@@ -241,7 +241,7 @@ export const POLICY_CARRIERS = {
     dependents: {
       table: 'project_groups',
       column: 'array',
-      also: ['fixed_policy_ids'],
+      also: ['control_policy_ids'],
       noun: 'project group',
       meta: { count: 'project_groups', sample: 'project_group_sample' },
     },
@@ -250,7 +250,7 @@ export const POLICY_CARRIERS = {
         sql: `SELECT DISTINCT :every AS public_id
                 FROM project_groups g
                WHERE :id = ANY(g.policy_ids)
-                  OR :id = ANY(g.fixed_policy_ids)`,
+                  OR :id = ANY(g.control_policy_ids)`,
         replacements: { id: policy.publicId, every: EVERY_PROJECT },
       });
     },

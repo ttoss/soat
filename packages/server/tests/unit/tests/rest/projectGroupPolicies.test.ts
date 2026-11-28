@@ -398,7 +398,7 @@ describe('policies of a project group', () => {
       expect(user.status).toBe(400);
       const fixed = await admin()
         .patch(`/api/v1/project-groups/${projectGroupId}`)
-        .send({ fixed_policy_ids: [policyId] });
+        .send({ control_policy_ids: [policyId] });
       expect(fixed.status).toBe(400);
     });
   });

@@ -147,10 +147,10 @@ describe('project group actions a deployment registers', () => {
         ],
       });
       expect(cap.status).toBe(201);
-      const attach = (fixedPolicyIds: string[]) => {
+      const attach = (controlPolicyIds: string[]) => {
         return authenticatedTestClient(adminToken)
           .patch(`/api/v1/project-groups/${projectGroupId}`)
-          .send({ fixed_policy_ids: fixedPolicyIds });
+          .send({ control_policy_ids: controlPolicyIds });
       };
       expect((await attach([cap.body.id])).status).toBe(200);
       try {

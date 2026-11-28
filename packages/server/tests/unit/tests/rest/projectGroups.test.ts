@@ -112,7 +112,7 @@ describe('groups', () => {
         name: 'Acme',
         owner_id: ownerId,
         policy_ids: [],
-        fixed_policy_ids: [],
+        control_policy_ids: [],
         project_ids: [],
       });
       projectGroupId = res.body.id;
@@ -219,14 +219,14 @@ describe('groups', () => {
     });
   });
 
-  describe('the fixed policy', () => {
+  describe('the control policy', () => {
     beforeAll(async () => {
       planPolicyId = await createPolicy({ document: PLAN });
       const res = await admin()
         .patch(`/api/v1/project-groups/${projectGroupId}`)
-        .send({ fixed_policy_ids: [planPolicyId] });
+        .send({ control_policy_ids: [planPolicyId] });
       expect(res.status).toBe(200);
-      expect(res.body.fixed_policy_ids).toEqual([planPolicyId]);
+      expect(res.body.control_policy_ids).toEqual([planPolicyId]);
     });
 
     test('denies a project group action on the project group', async () => {
@@ -284,7 +284,7 @@ describe('groups', () => {
     test('the owner can neither detach nor edit it', async () => {
       const detach = await authenticatedTestClient(ownerToken)
         .patch(`/api/v1/project-groups/${projectGroupId}`)
-        .send({ fixed_policy_ids: [] });
+        .send({ control_policy_ids: [] });
       expect(detach.status).toBe(403);
       const edit = await authenticatedTestClient(ownerToken)
         .put(`/api/v1/policies/${planPolicyId}`)
@@ -293,7 +293,7 @@ describe('groups', () => {
       const group = await admin().get(
         `/api/v1/project-groups/${projectGroupId}`
       );
-      expect(group.body.fixed_policy_ids).toEqual([planPolicyId]);
+      expect(group.body.control_policy_ids).toEqual([planPolicyId]);
     });
 
     test('a policy a project group names cannot be deleted', async () => {
@@ -312,7 +312,7 @@ describe('groups', () => {
       });
       const res = await admin()
         .patch(`/api/v1/project-groups/${projectGroupId}`)
-        .send({ fixed_policy_ids: [planPolicyId, scoped] });
+        .send({ control_policy_ids: [planPolicyId, scoped] });
       expect(res.status).toBe(400);
     });
   });

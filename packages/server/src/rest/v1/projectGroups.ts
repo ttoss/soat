@@ -32,7 +32,7 @@ projectGroupsRouter.post('/project-groups', async (ctx: Context) => {
     name: body.name,
     ownerId: body.owner_id,
     policyIds: body.policy_ids,
-    fixedPolicyIds: body.fixed_policy_ids,
+    controlPolicyIds: body.control_policy_ids,
     writer: ctx.authUser!,
   });
 });
@@ -101,7 +101,7 @@ projectGroupsRouter.patch(
     requireAuth(ctx);
     const body = ctx.request.body as Record<string, unknown>;
     // The operator's policies cap the project group whatever its owner holds.
-    if (body.fixed_policy_ids !== undefined) {
+    if (body.control_policy_ids !== undefined) {
       await requireAdmin(ctx, 'project-groups:UpdateProjectGroup');
     }
     const group = await authorizeProjectGroup({
@@ -113,7 +113,7 @@ projectGroupsRouter.patch(
       group,
       name: body.name,
       policyIds: body.policy_ids,
-      fixedPolicyIds: body.fixed_policy_ids,
+      controlPolicyIds: body.control_policy_ids,
       writer: ctx.authUser,
     });
   }

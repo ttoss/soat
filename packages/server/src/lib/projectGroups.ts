@@ -25,7 +25,7 @@ const mapProjectGroup = async (group: ProjectGroupRow) => {
     name: group.name,
     owner_id: owner?.publicId ?? null,
     policy_ids: group.policyIds,
-    fixed_policy_ids: group.fixedPolicyIds,
+    control_policy_ids: group.controlPolicyIds,
     project_ids: projects.map((project) => {
       return project.publicId;
     }),
@@ -61,18 +61,18 @@ const requireName = (name: unknown): string => {
 };
 
 /**
- * The fixed policies stored as written once the writer holds them: global
+ * The control policies stored as written once the writer holds them: global
  * ones only, so nobody but the operator edits them.
  */
-const heldFixedPolicyIds = async (args: {
-  fixedPolicyIds: unknown;
+const heldControlPolicyIds = async (args: {
+  controlPolicyIds: unknown;
   writer: Writer;
 }): Promise<string[]> => {
   const policies = await assertWriterHolds({
     carrier: 'projectGroups',
     writer: args.writer,
     projectId: null,
-    carried: { policyIds: args.fixedPolicyIds as string[] | undefined },
+    carried: { policyIds: args.controlPolicyIds as string[] | undefined },
   });
   const rows = await db.Policy.findAll({
     where: {
@@ -88,8 +88,8 @@ const heldFixedPolicyIds = async (args: {
   if (scoped) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      `fixed_policy_ids names only global policies; '${scoped.publicId}' belongs to a project or a project group.`,
-      { field: 'fixed_policy_ids' }
+      `control_policy_ids names only global policies; '${scoped.publicId}' belongs to a project or a project group.`,
+      { field: 'control_policy_ids' }
     );
   }
   return policies.map((policy) => {
@@ -141,7 +141,7 @@ export const createProjectGroup = async (args: {
   name: unknown;
   ownerId: unknown;
   policyIds: unknown;
-  fixedPolicyIds: unknown;
+  controlPolicyIds: unknown;
   writer: Writer;
 }): Promise<ProjectGroupRecord> => {
   const name = requireName(args.name);
@@ -162,8 +162,8 @@ export const createProjectGroup = async (args: {
       policyIds: args.policyIds,
       writer: args.writer,
     }),
-    fixedPolicyIds: await heldFixedPolicyIds({
-      fixedPolicyIds: args.fixedPolicyIds,
+    controlPolicyIds: await heldControlPolicyIds({
+      controlPolicyIds: args.controlPolicyIds,
       writer: args.writer,
     }),
   });
@@ -214,14 +214,14 @@ export const listProjectGroups = async (args: {
 };
 
 /**
- * Writes what the body names: `fixedPolicyIds` only when the caller is the
+ * Writes what the body names: `controlPolicyIds` only when the caller is the
  * operator, which the route decides.
  */
 export const updateProjectGroup = async (args: {
   group: ProjectGroupRow;
   name?: unknown;
   policyIds?: unknown;
-  fixedPolicyIds?: unknown;
+  controlPolicyIds?: unknown;
   writer: Writer;
 }): Promise<ProjectGroupRecord> => {
   const updates: Record<string, unknown> = {};
@@ -233,9 +233,9 @@ export const updateProjectGroup = async (args: {
       writer: args.writer,
     });
   }
-  if (args.fixedPolicyIds !== undefined) {
-    updates.fixedPolicyIds = await heldFixedPolicyIds({
-      fixedPolicyIds: args.fixedPolicyIds,
+  if (args.controlPolicyIds !== undefined) {
+    updates.controlPolicyIds = await heldControlPolicyIds({
+      controlPolicyIds: args.controlPolicyIds,
       writer: args.writer,
     });
   }
