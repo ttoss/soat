@@ -164,6 +164,38 @@ describe('actor issuer and execute.auth actor_token', () => {
       expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
     });
+
+    test("a project key without project_id reads its own project's issuer", async () => {
+      const allowed = await authenticatedTestClient(turn.adminToken)
+        .post('/api/v1/policies')
+        .send({
+          document: {
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['actors:GetActorIssuer'],
+                resource: ['*'],
+              },
+            ],
+          },
+        });
+      expect(allowed.status).toBe(201);
+      const key = await authenticatedTestClient(turn.adminToken)
+        .post('/api/v1/api-keys')
+        .send({
+          name: turn.unique('key'),
+          project_id: turn.projectId,
+          policy_ids: [allowed.body.id],
+        });
+      expect(key.status).toBe(201);
+
+      const res = await authenticatedTestClient(key.body.key).get(
+        '/api/v1/actor-issuer'
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.project_id).toBe(turn.projectId);
+    });
   });
 
   describe('the issuer documents, unauthenticated', () => {
