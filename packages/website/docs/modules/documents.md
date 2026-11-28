@@ -133,6 +133,8 @@ The prefix is a **path boundary, not a substring**: `/reports` matches `/reports
 
 ### Async File Ingestion
 
+The source `file_id` must be a file of the project the document is filed into; a file of another project answers `400 FILE_NOT_FOUND`, the same body as an id that names no file.
+
 [`POST /api/v1/documents/ingest`](/docs/api/documents/ingest-document) returns `202 Accepted` by default; the document is created with `status: pending` and extraction + embedding run in the background. Poll [`GET /api/v1/documents/:id`](/docs/api/documents/get-document) until `status` is `ready` or `failed`.
 
 `?wait=true` blocks until completion and returns `201 Created` with `status: ready` (or `failed`). Both answers carry `chunk_count`, the chunks indexed when the response was built: the final count under `?wait=true`, usually `0` on a `202`. See [Synchronous & Asynchronous Execution](../advanced/sync-and-async.md) for the platform-wide `wait` contract. A file larger than `SYNC_INGESTION_MAX_BYTES` (default 10 MB) is rejected with `413 FILE_TOO_LARGE_FOR_SYNC`; ingest it in background mode instead.

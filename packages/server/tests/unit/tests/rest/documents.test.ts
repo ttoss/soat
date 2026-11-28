@@ -15,6 +15,7 @@ describe('Documents', () => {
   let adminToken: string;
   let userToken: string;
   let projectId: string;
+  let otherProjectId: string;
   let noPermToken: string;
   let policyId: string;
 
@@ -47,9 +48,11 @@ describe('Documents', () => {
         'documents:IngestDocument',
         'files:UploadFile',
       ],
+      createOtherProject: true,
     });
 
     adminToken = setup.adminToken;
+    otherProjectId = setup.otherProjectId as string;
     userToken = setup.userToken;
     projectId = setup.projectId;
     noPermToken = setup.noPermToken as string;
@@ -1225,6 +1228,39 @@ describe('Documents', () => {
         .send({ file_id: 'file_doesnotexist000', project_id: projectId });
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('FILE_NOT_FOUND');
+    });
+
+    test('a file of another project answers as an unknown one and files nothing', async () => {
+      const upload = await authenticatedTestClient(adminToken)
+        .post('/api/v1/files/upload')
+        .attach('file', ONE_PAGE_PDF_BUFFER, {
+          filename: 'foreign.pdf',
+          contentType: 'application/pdf',
+        })
+        .field('project_id', otherProjectId);
+      expect(upload.status).toBe(201);
+      const foreignFileId = upload.body.id as string;
+      const unknownFileId = 'file_doesnotexist001';
+
+      const ingest = (fileId: string) => {
+        return authenticatedTestClient(userToken)
+          .post('/api/v1/documents/ingest')
+          .send({ file_id: fileId, project_id: projectId });
+      };
+      const foreign = await ingest(foreignFileId);
+      const unknown = await ingest(unknownFileId);
+
+      expect(foreign.status).toBe(400);
+      expect(foreign.body.error.code).toBe('FILE_NOT_FOUND');
+      expect(foreign.body.error.message).toBe(
+        unknown.body.error.message.replace(unknownFileId, foreignFileId)
+      );
+      const filed = await db.Document.count({
+        include: [
+          { model: db.File, as: 'file', where: { publicId: foreignFileId } },
+        ],
+      });
+      expect(filed).toBe(0);
     });
 
     test('returns 400 for an unsupported content type', async () => {

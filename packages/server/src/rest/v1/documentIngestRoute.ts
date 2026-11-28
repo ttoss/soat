@@ -8,7 +8,7 @@ import { enqueueDocumentIngestion } from 'src/lib/documents';
 import { assertNoSystemTagKeys, readTagBag } from 'src/lib/tags';
 import { captureAuthority } from 'src/lib/workAuthority';
 
-import { requireAuth } from './helpers';
+import { requireAuth, resolveWriteProjectPublicId } from './helpers';
 import { resolvePathWriteProjectId } from './pathWriteAccess';
 import { declareBodyTags } from './tagRoutes';
 
@@ -37,8 +37,14 @@ export const registerDocumentIngestRoute = (args: {
     // Background by default; ?wait=true blocks and returns 201.
     const wait = ctx.query['wait'] === 'true';
 
+    // The source is looked up only in the target project, so a file elsewhere
+    // is judged as no file at all.
     const sourceFilename = await findIngestSourceFilename({
       fileId: body.file_id,
+      projectPublicId: resolveWriteProjectPublicId({
+        ctx,
+        projectPublicId: body.project_id,
+      }),
     });
     const targetProjectId = await resolvePathWriteProjectId({
       ctx,

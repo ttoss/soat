@@ -17,25 +17,24 @@ import {
   resolveChunkConfig,
 } from './documentIngestionCore';
 import { ingestedDocumentPath, sourceFilename } from './documentIngestPath';
+import {
+  assertFileTypeIngestible,
+  loadIngestibleFile,
+} from './documentIngestSource';
 import { countIndexedChunks } from './documentLoaders';
 import { mapDocument } from './documentMapper';
 import {
   askEmbeddingWrite,
   type EmbeddingWriteAsk,
 } from './embeddingAdmission';
-import { assertIngestible } from './fileLifetime';
 import { assertFilePathFree } from './filePathConflict';
 import {
   assertCallerEndUser,
   type GenerationEndUser,
 } from './generationAttribution';
-import { resolveIngestionRule } from './ingestionRules';
 import { loggableError } from './loggableError';
 import { principalOfAuthority } from './principals';
-import {
-  resolveSourcePages,
-  SUPPORTED_CONTENT_TYPES,
-} from './sourcePageResolver';
+import { resolveSourcePages } from './sourcePageResolver';
 import { isUniqueViolation } from './uniqueViolation';
 import type { WorkAuthority } from './workAuthority';
 
@@ -68,52 +67,6 @@ const assertSyncIngestible = (
       `File is ${size} bytes, which exceeds the ${max}-byte synchronous ingestion limit.`
     );
   }
-};
-
-/**
- * Admission gate shared by first-time ingestion and re-ingestion: a content
- * type is ingestible either natively (SUPPORTED_CONTENT_TYPES) or via a
- * matching project IngestionRule (converter). Keeping this in one place means
- * a document ingested through a converter rule can always be re-ingested the
- * same way.
- */
-const assertFileTypeIngestible = async (args: {
-  fileId: string;
-  projectId: number;
-  contentType: string | null | undefined;
-}): Promise<void> => {
-  if (SUPPORTED_CONTENT_TYPES.includes(args.contentType ?? '')) return;
-
-  const rule = await resolveIngestionRule({
-    projectId: args.projectId,
-    contentType: args.contentType ?? '',
-  });
-  if (!rule) {
-    throw new DomainError(
-      'UNSUPPORTED_FILE_TYPE',
-      `File '${args.fileId}' has unsupported content type '${args.contentType ?? 'unknown'}' and no matching ingestion rule. Natively supported: ${SUPPORTED_CONTENT_TYPES.join(', ')}.`
-    );
-  }
-};
-
-const loadIngestibleFile = async (fileId: string) => {
-  const file = await db.File.findOne({
-    where: { publicId: fileId },
-    include: [{ model: db.Project, as: 'project' }],
-  });
-
-  if (!file) {
-    throw new DomainError('FILE_NOT_FOUND', `File '${fileId}' not found.`);
-  }
-  assertIngestible(file);
-
-  await assertFileTypeIngestible({
-    fileId,
-    projectId: file.projectId,
-    contentType: file.contentType,
-  });
-
-  return file;
 };
 
 const createDocumentOrThrowConflict = async (args: {
@@ -337,7 +290,10 @@ export const enqueueDocumentIngestion = async (args: {
     !runAsync
   );
 
-  const file = await loadIngestibleFile(args.fileId);
+  const file = await loadIngestibleFile({
+    fileId: args.fileId,
+    projectId: args.projectId,
+  });
 
   if (!runAsync) {
     assertSyncIngestible(file);
