@@ -280,6 +280,7 @@ paths:
         time.
       operationId: createChatCompletion
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AGENT_NOT_FOUND

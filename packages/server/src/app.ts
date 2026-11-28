@@ -28,6 +28,7 @@ import { requestAttributionMiddleware } from './middleware/requestAttribution';
 import { requestIdMiddleware } from './middleware/requestId';
 import { unansweredApiRequestMiddleware } from './middleware/unansweredApiRequest';
 import { oauthAuthorizationServer } from './oauth/server';
+import { actorIssuerKeysRouter } from './rest/actorIssuerKeys';
 import { hooksRouter } from './rest/hooks';
 import { restRouter } from './rest/router';
 import { toolAssertionKeysRouter } from './rest/toolAssertionKeys';
@@ -86,6 +87,10 @@ app.use(hooksRouter.routes());
 
 // Public key set tool servers verify tool assertions against.
 app.use(toolAssertionKeysRouter.routes());
+
+// Each project's actor issuer: the key set and discovery document a tenant's
+// API verifies actor tokens against.
+app.use(actorIssuerKeysRouter.routes());
 
 app.use(restRouter.routes());
 app.use(restRouter.allowedMethods());

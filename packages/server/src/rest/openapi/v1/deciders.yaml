@@ -592,6 +592,7 @@ paths:
       operationId: createDecision
       x-raises:
         - ACTION_NOT_HELD
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
@@ -741,6 +742,7 @@ paths:
         `POST /api/v1/deciders/{decider_id}/decisions`.
       operationId: createInlineDecision
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE

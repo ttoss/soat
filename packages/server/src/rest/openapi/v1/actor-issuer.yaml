@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: SOAT Actor Issuer API
+  version: 1.0.0
+  description: >-
+    Each project issues short-lived tokens for its actors under an issuer of
+    its own: an `http` tool sends one (`execute.auth.type: actor_token`) and an
+    actor session hands one to an application. A receiver verifies a token
+    against the issuer's JWKS, checking `iss` and `aud`.
+  contact:
+    name: SOAT Team
+    url: https://github.com/ttoss/soat
+servers:
+  - url: '{baseUrl}'
+    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    variables:
+      baseUrl:
+        description: The base URL of your SOAT deployment
+        default: http://localhost:5047
+tags:
+  - name: Actor Issuer
+    description: The issuer of a project's actor tokens
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/actor-issuer:
+    get:
+      tags:
+        - Actor Issuer
+      summary: Get the project's actor issuer
+      description: >-
+        Returns the project's issuer URL (the `iss` of every actor token it
+        signs), the JWKS a receiver verifies them against and the token
+        lifetimes. The JWKS and an OpenID-style discovery document are served
+        without a credential under the issuer URL.
+      operationId: getActorIssuer
+      x-raises:
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:GetActorIssuer
+      x-iam-resource-type: actor
+      parameters:
+        - name: project_id
+          in: query
+          description: Project ID (required if not using project key auth)
+          schema:
+            type: string
+            example: proj_V1StGXR8Z5jdHi6B
+      responses:
+        '200':
+          description: The project's actor issuer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActorIssuer'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: JWT token or sk_ api key
+  schemas:
+    ActorIssuer:
+      type: object
+      properties:
+        project_id:
+          x-soat-ref: projects
+          type: string
+          example: proj_V1StGXR8Z5jdHi6B
+        issuer:
+          type: string
+          description: >-
+            The `iss` of every actor token the project signs; distinct per
+            project.
+          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B
+        jwks_uri:
+          type: string
+          description: The public keys actor tokens verify against.
+          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B/.well-known/jwks.json
+        access_token_ttl_seconds:
+          type: integer
+          description: How long an actor token is valid.
+          example: 600
+        refresh_token_ttl_seconds:
+          type: integer
+          description: How long an actor session's refresh token is valid.
+          example: 2592000

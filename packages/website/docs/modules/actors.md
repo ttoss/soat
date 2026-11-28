@@ -1,5 +1,5 @@
 ---
-description: "The Actors module represents people, bots, and external participants within a SOAT project, correlating them with external systems via external_id."
+description: 'The Actors module represents people, bots, and external participants within a SOAT project, correlating them with external systems via external_id.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -23,18 +23,18 @@ An Actor belongs to a project and has a display name, an optional `external_id`,
 
 ## Data Model
 
-| Field          | Type           | Required | Description                                                                                                       |
-| -------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `id`           | string         | —        | Public identifier prefixed with `actor_`                                                                          |
-| `project_id`   | string         | —        | Public ID of the owning project (`proj_` prefix)                                                                  |
-| `name`         | string         | Yes      | Display name of the actor                                                                                         |
-| `external_id`  | string         | No       | External identifier (e.g. WhatsApp phone number). Unique per project; `null` is never unique                      |
-| `instructions` | string \| null | No       | Persona-specific instructions composed into the effective system prompt for generate calls                        |
-| `agent_id`     | string \| null | No       | Public ID of the linked [Agent](./agents.md) (`agent_` prefix). Mutually exclusive with `chat_id`                 |
-| `chat_id`      | string \| null | No       | Public ID of the linked [Chat](./chats.md) (`chat_` prefix). Mutually exclusive with `agent_id`                   |
-| `tags`         | object         | No       | Key-value string pairs used for ABAC conditions (see [Tags](#tags))                                               |
-| `created_at`   | string         | —        | ISO 8601 creation timestamp                                                                                       |
-| `updated_at`   | string         | —        | ISO 8601 last-updated timestamp                                                                                   |
+| Field          | Type           | Required | Description                                                                                       |
+| -------------- | -------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `id`           | string         | —        | Public identifier prefixed with `actor_`                                                          |
+| `project_id`   | string         | —        | Public ID of the owning project (`proj_` prefix)                                                  |
+| `name`         | string         | Yes      | Display name of the actor                                                                         |
+| `external_id`  | string         | No       | External identifier (e.g. WhatsApp phone number). Unique per project; `null` is never unique      |
+| `instructions` | string \| null | No       | Persona-specific instructions composed into the effective system prompt for generate calls        |
+| `agent_id`     | string \| null | No       | Public ID of the linked [Agent](./agents.md) (`agent_` prefix). Mutually exclusive with `chat_id` |
+| `chat_id`      | string \| null | No       | Public ID of the linked [Chat](./chats.md) (`chat_` prefix). Mutually exclusive with `agent_id`   |
+| `tags`         | object         | No       | Key-value string pairs used for ABAC conditions (see [Tags](#tags))                               |
+| `created_at`   | string         | —        | ISO 8601 creation timestamp                                                                       |
+| `updated_at`   | string         | —        | ISO 8601 last-updated timestamp                                                                   |
 
 ## Key Concepts
 
@@ -95,6 +95,10 @@ Deleting an actor deletes nothing in any memory store.
 ### Project Scope
 
 Project-scoped API keys make `project_id` optional (omitted defaults to the key's project; a different project is `403`); JWT callers must supply it on writes. See [Implicit project id](./api-keys.md#implicit-project-id).
+
+### Tokens for an actor
+
+A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an actor (`sub`) and its `external_id`. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token); an [actor session](./actor-sessions.md) hands one to an application. Deleting an actor revokes its sessions.
 
 ### Tags
 

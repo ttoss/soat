@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 
 import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 
+import { deploymentSigningKey } from './deploymentSigningKey';
+
 const requireJwtSecret = () => {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
@@ -76,6 +78,47 @@ export const verifyToken = <T extends TokenType>(args: {
   } catch {
     return null;
   }
+};
+
+/**
+ * The kinds signed with the deployment's Ed25519 key, for a receiver outside
+ * the server to verify against a published JWKS. The server never accepts one.
+ */
+export const DEPLOYMENT_TOKEN_TYPES = ['actor'] as const;
+
+export type DeploymentTokenType = (typeof DEPLOYMENT_TOKEN_TYPES)[number];
+
+const encodeSegment = (value: object): string => {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+};
+
+/**
+ * An EdDSA JWT over `claims`, `typ` and `iat`/`exp` written last; `null` when
+ * the deployment configures no key.
+ */
+export const signDeploymentToken = (args: {
+  typ: DeploymentTokenType;
+  claims: Record<string, unknown>;
+  expiresInSeconds: number;
+  now?: Date;
+}): string | null => {
+  const key = deploymentSigningKey();
+  if (!key) return null;
+  const iat = Math.floor((args.now ?? new Date()).getTime() / 1000);
+  const signingInput = `${encodeSegment({
+    alg: 'EdDSA',
+    typ: 'JWT',
+    kid: key.published.kid,
+  })}.${encodeSegment({
+    ...args.claims,
+    typ: args.typ,
+    iat,
+    exp: iat + args.expiresInSeconds,
+  })}`;
+  const signature = crypto
+    .sign(null, Buffer.from(signingInput), key.privateKey)
+    .toString('base64url');
+  return `${signingInput}.${signature}`;
 };
 
 /** A 32-byte key derived from the server's secret, distinct per `info` label. */

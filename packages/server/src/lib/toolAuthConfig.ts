@@ -32,14 +32,21 @@ export type OauthConnectionAuthConfig = {
   oauthClientId: string;
 };
 
-export type HttpToolAuthConfig =
-  AwsSigV4AuthConfig | GcpServiceAccountAuthConfig | OauthConnectionAuthConfig;
+/** A token the project's actor issuer signs for the turn's actor. */
+export type ActorTokenAuthConfig = {
+  type: 'actor_token';
+  audience: string;
+};
 
-const AUTH_TYPES = [
-  'aws_sigv4',
-  'gcp_service_account',
-  'oauth_connection',
-] as const;
+/** The token the direct call's caller sent, to an origin the call lists. */
+export type CallerTokenAuthConfig = { type: 'caller_token' };
+
+export type HttpToolAuthConfig =
+  | AwsSigV4AuthConfig
+  | GcpServiceAccountAuthConfig
+  | OauthConnectionAuthConfig
+  | ActorTokenAuthConfig
+  | CallerTokenAuthConfig;
 
 export const asString = (value: unknown): string | undefined => {
   return typeof value === 'string' && value ? value : undefined;
@@ -110,6 +117,11 @@ export const parseHttpToolAuthConfig = (
     const oauthClientId = asString(value.oauth_client_id);
     return oauthClientId ? { type, oauthClientId } : undefined;
   }
+  if (type === 'actor_token') {
+    const audience = asString(value.audience);
+    return audience ? { type, audience } : undefined;
+  }
+  if (type === 'caller_token') return { type };
 
   return undefined;
 };
@@ -159,6 +171,60 @@ const validateGcpAuth = (auth: Record<string, unknown>): void => {
   }
 };
 
+/** The URL's origin, or `null` for one that does not parse. */
+export const originOf = (url: string): string | null => {
+  try {
+    const { origin } = new URL(url);
+    return origin === 'null' ? null : origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * An actor token names one receiver: the origin the tool calls, so a token
+ * minted for one API is never sent to another.
+ */
+const validateActorTokenAuth = (args: {
+  auth: Record<string, unknown>;
+  url?: unknown;
+}): void => {
+  requireField({ value: args.auth.audience, field: 'audience' });
+  const audience = args.auth.audience as string;
+  const toolOrigin = typeof args.url === 'string' ? originOf(args.url) : null;
+  if (originOf(audience) !== audience || audience !== toolOrigin) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      `execute.auth.audience must be the origin of execute.url (${toolOrigin ?? 'a URL that does not parse'}); got '${audience}'.`
+    );
+  }
+};
+
+type AuthValidatorArgs = {
+  auth: Record<string, unknown>;
+  bodyMode?: 'json' | 'multipart';
+  url?: unknown;
+};
+
+/** One validator per `execute.auth.type`: the list of supported types. */
+const AUTH_VALIDATORS: Record<
+  HttpToolAuthConfig['type'],
+  (args: AuthValidatorArgs) => void
+> = {
+  aws_sigv4: validateAwsSigV4Auth,
+  gcp_service_account: (args) => {
+    validateGcpAuth(args.auth);
+  },
+  oauth_connection: (args) => {
+    requireField({
+      value: args.auth.oauth_client_id,
+      field: 'oauth_client_id',
+    });
+  },
+  actor_token: validateActorTokenAuth,
+  caller_token: () => {},
+};
+
 /**
  * Validates an authored `execute.auth` bag at write time, so a malformed
  * credential config fails on `POST /tools` instead of at first call. Reads the
@@ -167,6 +233,7 @@ const validateGcpAuth = (auth: Record<string, unknown>): void => {
 export const validateHttpToolAuth = (args: {
   auth: unknown;
   bodyMode?: 'json' | 'multipart';
+  url?: unknown;
 }): void => {
   if (args.auth === undefined || args.auth === null) {
     return;
@@ -180,28 +247,19 @@ export const validateHttpToolAuth = (args: {
   }
 
   const type = asString(args.auth.type);
+  const validate =
+    type && Object.hasOwn(AUTH_VALIDATORS, type)
+      ? AUTH_VALIDATORS[type as HttpToolAuthConfig['type']]
+      : undefined;
 
-  if (!type || !(AUTH_TYPES as readonly string[]).includes(type)) {
+  if (!validate) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      `Unsupported execute.auth type '${type ?? ''}'. Supported types: ${AUTH_TYPES.join(', ')}.`
+      `Unsupported execute.auth type '${type ?? ''}'. Supported types: ${Object.keys(AUTH_VALIDATORS).join(', ')}.`
     );
   }
 
-  if (type === 'aws_sigv4') {
-    validateAwsSigV4Auth({ auth: args.auth, bodyMode: args.bodyMode });
-    return;
-  }
-
-  if (type === 'oauth_connection') {
-    requireField({
-      value: args.auth.oauth_client_id,
-      field: 'oauth_client_id',
-    });
-    return;
-  }
-
-  validateGcpAuth(args.auth);
+  validate({ auth: args.auth, bodyMode: args.bodyMode, url: args.url });
 };
 
 /**
@@ -223,6 +281,7 @@ export const validateExecuteAuth = (args: { execute: unknown }): void => {
   validateHttpToolAuth({
     auth: args.execute.auth,
     bodyMode: rawBodyMode === 'multipart' ? 'multipart' : 'json',
+    url: args.execute.url,
   });
 };
 

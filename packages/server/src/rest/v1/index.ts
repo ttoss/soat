@@ -1,7 +1,9 @@
 import { Router } from '@ttoss/http-server';
 
 import { activityRouter } from './activity';
+import { actorIssuerRouter } from './actorIssuer';
 import { actorsRouter } from './actors';
+import { actorSessionsRouter } from './actorSessions';
 import { actorTagsRouter } from './actorTags';
 import { agentsRouter } from './agents';
 import { aiProvidersRouter } from './aiProviders';
@@ -68,6 +70,8 @@ v1Router.use(sessionsRouter.routes());
 v1Router.use(chainsRouter.routes());
 v1Router.use(chatsRouter.routes());
 v1Router.use(actorsRouter.routes());
+v1Router.use(actorIssuerRouter.routes());
+v1Router.use(actorSessionsRouter.routes());
 v1Router.use(actorTagsRouter.routes());
 v1Router.use(aiProvidersRouter.routes());
 v1Router.use(apiKeysRouter.routes());

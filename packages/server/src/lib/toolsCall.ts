@@ -7,6 +7,7 @@ import type { PipelineStepCaller } from './pipelineTools';
 import { runPipeline } from './pipelineTools';
 import { isPlainObject } from './plainObject';
 import { admitSharedCall } from './shareCaps';
+import type { CallerCredential } from './toolAuth';
 import { gateToolCall } from './toolCallGate';
 import {
   assertToolCallAllowed,
@@ -257,6 +258,11 @@ type CallResolvedToolArgs = {
   caller?: SenderCredential;
   /** The calling work's cancellation; the call stops when it aborts. */
   abortSignal?: AbortSignal;
+  /**
+   * The direct caller's own token, for this call's `caller_token` tool only:
+   * a pipeline's steps never receive it.
+   */
+  callerCredential?: CallerCredential;
 };
 
 /**

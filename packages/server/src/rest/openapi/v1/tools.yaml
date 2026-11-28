@@ -554,8 +554,15 @@ paths:
         `actor_id` runs the call for an actor without a session or a
         generation, such as a scheduled sync reading each user's own data
         through their OAuth connection.
+
+
+        `Caller-Token` and `Caller-Token-Origins` hand an `http` tool with
+        `execute.auth.type: caller_token` the caller's own token for this call
+        only: it is never stored, logged, traced or passed to a pipeline's
+        steps.
       operationId: callTool
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
@@ -597,6 +604,23 @@ paths:
           required: true
           schema:
             type: string
+        - name: Caller-Token
+          in: header
+          required: false
+          description: >-
+            The caller's own bearer token, sent by a `caller_token` tool to an
+            origin `Caller-Token-Origins` lists. Sent with it or not at all.
+          schema:
+            type: string
+        - name: Caller-Token-Origins
+          in: header
+          required: false
+          description: >-
+            Comma-separated `https` origins (`https://host[:port]`) the
+            `Caller-Token` may be sent to.
+          schema:
+            type: string
+          example: https://api.example.com
       requestBody:
         required: false
         content:
@@ -717,6 +741,14 @@ paths:
             `structuredContent`, `upstream_status`, `upstream_code`,
             `upstream_message` and `upstream_meta`. A `builtin` action answers
             its error as its REST call does, under its own status and code.
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          description: >-
+            `ACTOR_ISSUER_NOT_CONFIGURED`: an `actor_token` tool on a
+            deployment that configures no signing key.
           content:
             application/json:
               schema:
@@ -911,6 +943,20 @@ components:
             connection. With no actor it fails with `TOOL_AUTH_FAILED`; for an
             actor holding no connected connection, `409 OAUTH_CONNECTION_REQUIRED`
             naming how to reconnect.
+
+            - `actor_token` — sends a short-lived JWT the project's actor issuer
+            signs for the turn's actor (`GET /api/v1/actor-issuer`): `iss` the
+            project's issuer, `sub` the actor's id, `external_id` the actor's,
+            `aud` the `audience`, which must be the origin of `url`. The
+            receiver verifies it against the issuer's JWKS. With no actor it
+            fails with `TOOL_AUTH_FAILED`; a deployment with no signing key
+            answers `503 ACTOR_ISSUER_NOT_CONFIGURED`.
+
+            - `caller_token` — sends the token the direct call's caller passed in
+            the `Caller-Token` header, only when the request's final URL is on an
+            `https` origin the call lists in `Caller-Token-Origins`, and on no
+            redirect. A call without it, an agent turn included, or toward an
+            unlisted origin fails with `TOOL_AUTH_FAILED` and sends nothing.
 
 
             Credential fields accept `{{secret:...}}` references and should use
@@ -1502,6 +1548,20 @@ components:
         actor holding no connected connection, `409 OAUTH_CONNECTION_REQUIRED`
         naming how to reconnect.
 
+        - `actor_token` — sends a short-lived JWT the project's actor issuer
+        signs for the turn's actor (`GET /api/v1/actor-issuer`): `iss` the
+        project's issuer, `sub` the actor's id, `external_id` the actor's,
+        `aud` the `audience`, which must be the origin of `url`. The
+        receiver verifies it against the issuer's JWKS. With no actor it
+        fails with `TOOL_AUTH_FAILED`; a deployment with no signing key
+        answers `503 ACTOR_ISSUER_NOT_CONFIGURED`.
+
+        - `caller_token` — sends the token the direct call's caller passed in
+        the `Caller-Token` header, only when the request's final URL is on an
+        `https` origin the call lists in `Caller-Token-Origins`, and on no
+        redirect. A call without it, an agent turn included, or toward an
+        unlisted origin fails with `TOOL_AUTH_FAILED` and sends nothing.
+
 
         Credential fields accept `{{secret:...}}` references and should use
         them — a tool is readable by anyone who can `GET /tools`, and the
@@ -1580,7 +1640,8 @@ components:
         value cannot be expressed as a static header. `aws_sigv4` requires
         `region`, `service`, `access_key_id` and `secret_access_key`;
         `gcp_service_account` requires `credentials` and `scopes`;
-        `oauth_connection` requires `oauth_client_id`. Every credential field
+        `oauth_connection` requires `oauth_client_id`; `actor_token` requires
+        `audience`; `caller_token` takes nothing. Every credential field
         takes a `{{secret:...}}` reference; a literal is refused with
         `400 LITERAL_CREDENTIAL`.
       required:
@@ -1592,6 +1653,8 @@ components:
             - aws_sigv4
             - gcp_service_account
             - oauth_connection
+            - actor_token
+            - caller_token
           description: Which credential is computed.
         region:
           type: string
@@ -1637,6 +1700,12 @@ components:
             `oauth_connection`: the OAuth client whose connection the turn's
             actor holds.
           example: oauc_V1StGXR8Z5jdHi6B
+        audience:
+          type: string
+          nullable: true
+          description: >-
+            `actor_token`: the token's `aud`, the origin of `url`.
+          example: https://api.example.com
     ToolMcpConfig:
       type: object
       nullable: true

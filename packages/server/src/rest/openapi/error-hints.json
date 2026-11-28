@@ -11,10 +11,25 @@
       "hint": "The request is well-formed but the resource is not in a state that allows it. Resolve the conflicting state named in the message, then retry.",
       "routes": []
     },
+    "ACTOR_ISSUER_NOT_CONFIGURED": {
+      "http_status": 503,
+      "hint": "Set `TOOL_ASSERTION_PRIVATE_KEY` on the deployment to an Ed25519 PEM private key; actor tokens are signed with it.",
+      "routes": []
+    },
     "ACTOR_NOT_FOUND": {
       "http_status": 400,
       "hint": "Fix the request and retry — the payload, parameters, or referenced ids are invalid. Compare the request against the operation in `/api/v1/openapi.json`.",
       "routes": []
+    },
+    "ACTOR_SESSION_INVALID": {
+      "http_status": 401,
+      "hint": "Create a new session with POST /api/v1/actor-sessions once the person signs in again; a refresh token works once.",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/actor-sessions"
+        }
+      ]
     },
     "ADMISSION_REFUSED": {
       "http_status": 403,

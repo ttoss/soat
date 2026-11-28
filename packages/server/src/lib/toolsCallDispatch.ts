@@ -17,6 +17,7 @@ import { callAddedBuiltinAction } from './builtinAddedActions';
 import { findDeferredProxy, innerToolName } from './mcpDeferredProxy';
 import { fetchMcpToolListing } from './mcpToolListing';
 import { type McpTransport, openMcpTransport } from './mcpTransport';
+import type { CallerCredential } from './toolAuth';
 import { buildContextHeaders } from './toolContext';
 import type { CallableToolDefinition } from './toolsCall';
 import type { ToolExecutionMeter } from './usageToolRecording';
@@ -49,6 +50,7 @@ export const callHttpTool = (
     authority: WorkAuthority | null;
     agentAuthority?: AgentAuthority;
     abortSignal?: AbortSignal;
+    callerCredential?: CallerCredential;
   }
 ): Promise<unknown> => {
   const { idempotencyKey, toolContext } = call;
@@ -77,6 +79,7 @@ export const callHttpTool = (
         : undefined,
       authority: call.authority,
       agentAuthority: call.agentAuthority,
+      callerCredential: call.callerCredential,
     },
     toolContext
     // Presets were already merged into `mergedInput` by `callResolvedTool`, so
@@ -355,6 +358,7 @@ export const dispatchDirectTool = async (args: {
   toolContext?: Record<string, string>;
   agentAuthority?: AgentAuthority;
   abortSignal?: AbortSignal;
+  callerCredential?: CallerCredential;
 }): Promise<unknown> => {
   if (args.type === 'http') {
     return callHttpTool(args.tool, args.mergedInput, args.meter, {
@@ -363,6 +367,7 @@ export const dispatchDirectTool = async (args: {
       authority: args.authority,
       agentAuthority: args.agentAuthority,
       abortSignal: args.abortSignal,
+      callerCredential: args.callerCredential,
     });
   }
   if (args.type === 'builtin') {
