@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.139.0](https://github.com/ttoss/soat/compare/v0.138.1...v0.139.0) (2026-11-28)
+
+### Features
+
+* **server:** actor issuer, actor sessions and http tool auth actor_token / caller_token ([#2239](https://github.com/ttoss/soat/issues/2239)) ([e6ab9f3](https://github.com/ttoss/soat/commit/e6ab9f3924ac47bf48ddbb075aa2a7fccbf294be))
+
 ## [0.138.1](https://github.com/ttoss/soat/compare/v0.138.0...v0.138.1) (2026-11-28)
 
 **Note:** Version bump only for package @soat/sdk
