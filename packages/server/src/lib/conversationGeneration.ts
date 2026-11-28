@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import type { AuthUser } from '../Context';
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { createGeneration, type CreateGenerationArgs } from './agentGeneration';
 import type { GenerationResult } from './agentGenerationTypes';
 import { addConversationMessage } from './conversationMessages';
@@ -155,10 +155,7 @@ const runAgentGeneration = async (args: {
   });
 
   if (result instanceof ReadableStream) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      'Unexpected streaming response'
-    );
+    throw new Error('Unexpected streaming response');
   }
 
   if (result.status === 'requires_action') {
@@ -194,7 +191,7 @@ export const resolveConversationAndAgent = async (args: {
   });
 
   if (!conversation) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+    throw notFound({ noun: 'Conversation', id: args.conversationId });
   }
 
   const generatingAgent = await agentReferences.find({
@@ -204,7 +201,7 @@ export const resolveConversationAndAgent = async (args: {
   });
 
   if (!generatingAgent) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Agent not found');
+    throw notFound({ noun: 'Agent', id: args.agentId });
   }
 
   return { conversation, generatingAgent };
@@ -334,7 +331,7 @@ const storeGeneratedTurn = async (args: {
   });
 
   if (!message) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+    throw notFound({ noun: 'Conversation', id: args.conversation.publicId });
   }
 
   emitResourceEvent({
@@ -382,10 +379,11 @@ export const assertGenerationAnswersConversation = async (args: {
     attributes: ['id'],
   });
   if (generation) return;
-  throw new DomainError(
-    'GENERATION_NOT_FOUND',
-    `Generation '${args.generationId}' not found in this conversation.`
-  );
+  throw notFound({
+    noun: 'Generation',
+    id: args.generationId,
+    code: 'GENERATION_NOT_FOUND',
+  });
 };
 
 /**

@@ -3,7 +3,7 @@ import type { LanguageModel, Tool } from 'ai';
 import createDebug from 'debug';
 import type { AuthUser } from 'src/Context';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { type AgentAuthority, resolveAgentAuthority } from './agentAuthority';
 import { buildAllMessages } from './agentGenerationHelpers';
 import { resolveAgentForGeneration } from './agentGenerationRecovery';
@@ -330,11 +330,7 @@ const requireLiveAgent = async (args: {
     projectIds: args.projectIds,
     runProjectId: args.runProjectId,
   });
-  if (!liveAgent)
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Agent '${args.agentId}' not found.`
-    );
+  if (!liveAgent) throw notFound({ noun: 'Agent', id: args.agentId });
   return liveAgent;
 };
 

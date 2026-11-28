@@ -1,7 +1,7 @@
 import type { MemorySource } from '@soat/postgresdb';
 import { db } from 'src/db';
 
-import { DomainError } from '../../errors';
+import { notFound } from '../../errors';
 import { lookupMemoryStoreInternalId } from '../formationLookups';
 import {
   assertMemoryWriteQuotas,
@@ -61,10 +61,7 @@ export const memoriesFormationModule = defineFormationModule({
     });
 
     if (!entry) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Memory not found: ${physicalResourceId}`
-      );
+      throw notFound({ noun: 'Memory', id: physicalResourceId });
     }
 
     const content = toOptionalString(properties.content);

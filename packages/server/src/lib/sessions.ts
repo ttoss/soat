@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { destroyConversation } from './conversationTurnDocuments';
 import { assertEnumField } from './enumField';
 import { emitResourceEvent } from './eventBus';
@@ -300,10 +300,7 @@ export const getSession = async (args: {
   });
 
   if (!session) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Session '${args.sessionId}' not found.`
-    );
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   await checkAndExpireSession(session);
@@ -365,10 +362,7 @@ export const updateSession = async (args: {
   });
 
   if (!session) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Session '${args.sessionId}' not found.`
-    );
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   const closesSession = args.status === 'closed' || args.status === 'expired';
@@ -413,10 +407,7 @@ export const deleteSession = async (args: {
   });
 
   if (!session) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Session '${args.sessionId}' not found.`
-    );
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   // Read before the delete: the event carries the session as it stood.

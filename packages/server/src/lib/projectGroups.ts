@@ -2,7 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { paginatedList } from './pagination';
 import { mapProject } from './projects';
 import { assertWriterHolds, type Writer } from './writerRule';
@@ -36,8 +36,8 @@ const mapProjectGroup = async (group: ProjectGroupRow) => {
 
 export type ProjectGroupRecord = Awaited<ReturnType<typeof mapProjectGroup>>;
 
-export const projectGroupNotFound = (): DomainError => {
-  return new DomainError('RESOURCE_NOT_FOUND', 'Project group not found');
+export const projectGroupNotFound = (publicId: string): DomainError => {
+  return notFound({ noun: 'Project group', id: publicId });
 };
 
 /** The project group named `publicId`, or `RESOURCE_NOT_FOUND`. */
@@ -47,7 +47,7 @@ export const findProjectGroup = async (args: {
   const group = await db.ProjectGroup.findOne({
     where: { publicId: args.publicId },
   });
-  if (!group) throw projectGroupNotFound();
+  if (!group) throw projectGroupNotFound(args.publicId);
   return group;
 };
 
@@ -264,8 +264,7 @@ export const deleteProjectGroup = async (args: {
 
 const findProject = async (publicId: string) => {
   const project = await db.Project.findOne({ where: { publicId } });
-  if (!project)
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Project not found');
+  if (!project) throw notFound({ noun: 'Project', id: publicId });
   return project;
 };
 
@@ -297,10 +296,7 @@ export const removeProjectGroupProject = async (args: {
 }): Promise<void> => {
   const project = await findProject(args.projectPublicId);
   if (project.projectGroupId !== args.group.id) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      'Project not found in project group'
-    );
+    throw notFound({ noun: 'Project', id: args.projectPublicId });
   }
   await project.update({ projectGroupId: null });
 };

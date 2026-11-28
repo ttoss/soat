@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { lockForTransaction } from './advisoryLocks';
 import type { Transaction } from './dbTransaction';
 import { paginatedList } from './pagination';
@@ -58,7 +58,7 @@ const dependencyIncludes = () => {
 const requireTask = async (args: { id: string }): Promise<TaskInstance> => {
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   return task;
 };

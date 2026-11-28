@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { AttachedSource } from './attachedFileCitations';
 import { citationColumns } from './citations';
 import type { Transaction } from './dbTransaction';
@@ -297,10 +297,7 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
   });
 
   if (!fullGeneration) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Generation '${args.publicId}' not found.`
-    );
+    throw notFound({ noun: 'Generation', id: args.publicId });
   }
 
   return mapGeneration(fullGeneration);

@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import {
   generateConversationMessage,
   resolveConversationAndAgent,
@@ -45,14 +45,17 @@ conversationSubResourcesRouter.get(
     });
 
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:GetConversation',
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found'),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     const { limit, cursor } = parsePagination(ctx);
@@ -95,17 +98,17 @@ conversationSubResourcesRouter.post(
     });
 
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found.');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:UpdateConversation',
-      notFound: new DomainError(
-        'RESOURCE_NOT_FOUND',
-        'Conversation not found.'
-      ),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     const message = await addConversationMessage({
@@ -128,10 +131,9 @@ conversationSubResourcesRouter.post(
     });
 
     if (!message) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        'Conversation or actor not found.'
-      );
+      throw body.actor_id
+        ? notFound({ noun: 'Actor', id: body.actor_id })
+        : notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     ctx.status = 201;
@@ -149,17 +151,17 @@ conversationSubResourcesRouter.delete(
     });
 
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found.');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:UpdateConversation',
-      notFound: new DomainError(
-        'RESOURCE_NOT_FOUND',
-        'Conversation not found.'
-      ),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     const result = await removeConversationMessage({
@@ -168,7 +170,7 @@ conversationSubResourcesRouter.delete(
     });
 
     if (!result) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Message not found.');
+      throw notFound({ noun: 'Message', id: ctx.params.document_id });
     }
 
     ctx.status = 204;
@@ -184,7 +186,10 @@ const resolveConversation = async (args: {
   });
 
   if (!conversation) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+    throw notFound({
+      noun: 'Conversation',
+      id: args.ctx.params.conversation_id,
+    });
   }
 
   await requireConversationAccess({
@@ -194,7 +199,10 @@ const resolveConversation = async (args: {
       args.access === 'read'
         ? 'conversations:GetConversation'
         : 'conversations:UpdateConversation',
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found'),
+    notFound: notFound({
+      noun: 'Conversation',
+      id: args.ctx.params.conversation_id,
+    }),
   });
 
   return conversation;
@@ -231,14 +239,17 @@ conversationSubResourcesRouter.post(
       id: ctx.params.conversation_id,
     });
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:GenerateConversationMessage',
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found'),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     const turn = {

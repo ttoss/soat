@@ -396,6 +396,29 @@ describe('Project policies', () => {
       }
     );
 
+    test.each(['get', 'put', 'delete'] as const)(
+      "another project's policy and an unknown id answer the same 404 (%s)",
+      async (method) => {
+        const unknownId = 'pol_doesnotexist0000';
+        const bodyFor = async (policyId: string) => {
+          const req = authenticatedTestClient(projectKey)[method](
+            `/api/v1/policies/${policyId}`
+          );
+          const res =
+            method === 'put'
+              ? await req.send({ document: allowIn({ project: projectId }) })
+              : await req;
+          return JSON.parse(
+            JSON.stringify(res.body).replaceAll(policyId, '<policy_id>')
+          );
+        };
+
+        expect(await bodyFor(otherProjectPolicyId)).toEqual(
+          await bodyFor(unknownId)
+        );
+      }
+    );
+
     test('an update granting outside the policy project is 400', async () => {
       const created = await createProjectPolicy({
         token: projectAdminToken,

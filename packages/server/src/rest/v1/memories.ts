@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { buildSrn } from 'src/lib/iam';
 import {
   assertMemoryWriteQuotas,
@@ -110,7 +110,7 @@ const resolveMemoryStoreForAction = async (
   }
   const memoryStore = await getMemoryStore({ id: memoryStorePublicId });
   if (!memoryStore) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Memory store not found');
+    throw notFound({ noun: 'Memory store', id: memoryStorePublicId });
   }
   await requireAllowed({
     ctx,
@@ -127,16 +127,12 @@ const resolveMemoryStoreForAction = async (
         tags: memoryStore.tags,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Memory store not found'),
+    notFound: notFound({ noun: 'Memory store', id: memoryStorePublicId }),
   });
   const memoryStoreRow = await db.MemoryStore.findOne({
     where: { publicId: memoryStorePublicId },
   });
   return { memoryStore, memoryStoreRowId: memoryStoreRow!.id as number };
-};
-
-const memoryNotFound = (): DomainError => {
-  return new DomainError('RESOURCE_NOT_FOUND', 'Memory not found');
 };
 
 /**
@@ -153,11 +149,13 @@ const resolveEntryForAction = async (
   const entry = memoryPins.assertItem({
     ctx,
     item: await getMemory({ id: entryId }),
-    notFound: memoryNotFound,
+    notFound: () => {
+      return notFound({ noun: 'Memory', id: entryId });
+    },
   });
   const memoryStore = await getMemoryStore({ id: entry.memory_store_id! });
   if (!memoryStore) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Memory not found');
+    throw notFound({ noun: 'Memory', id: entryId });
   }
 
   // Two tag bags govern an entry, so the action is evaluated once against each.
@@ -198,7 +196,7 @@ const resolveEntryForAction = async (
       throw await resourceRefusal({
         ctx,
         projectPublicId: memoryStore.project_id!,
-        notFound: new DomainError('RESOURCE_NOT_FOUND', 'Memory not found'),
+        notFound: notFound({ noun: 'Memory', id: entryId }),
         action,
         resource: resources[0],
       });

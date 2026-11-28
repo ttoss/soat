@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { Op } from '@ttoss/postgresdb';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { missingParameterErrors } from './formationsHelpers';
 import { resolveParameterValues } from './formationsParameters';
 import type { FormationTemplate } from './formationsTypes';
@@ -130,10 +130,7 @@ const storedTemplate = async (
 ): Promise<FormationTemplate> => {
   const formation = await findStoredFormation(stored);
   if (!formation) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Formation '${stored.formationId}' not found.`
-    );
+    throw notFound({ noun: 'Formation', id: String(stored.formationId) });
   }
   return formation.template as FormationTemplate;
 };

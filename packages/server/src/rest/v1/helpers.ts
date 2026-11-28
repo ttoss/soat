@@ -12,7 +12,7 @@
  * both properties statically.
  */
 import type { AuthUser, Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import {
   EMBEDDING_SPEND,
@@ -180,10 +180,7 @@ export const requireFound = <T>(args: {
   id: string;
 }): T => {
   if (!args.value) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `${args.label} '${args.id}' not found.`
-    );
+    throw notFound({ noun: args.label, id: args.id });
   }
   return args.value;
 };

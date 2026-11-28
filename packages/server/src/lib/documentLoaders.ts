@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { emitResourceEvent } from './eventBus';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
@@ -54,7 +54,7 @@ export const findDocumentProjectId = async (args: {
     include: [
       { model: db.File, as: 'file', attributes: ['projectId'], required: true },
     ],
-    rejectOnEmpty: new DomainError('RESOURCE_NOT_FOUND', 'Document not found'),
+    rejectOnEmpty: notFound({ noun: 'Document', id: args.id }),
   });
   return doc.file.projectId;
 };

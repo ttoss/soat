@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import {
   signatureHeader,
   verifyTimestampedSignature,
@@ -63,7 +63,7 @@ hooksRouter.post('/hooks/triggers/:trigger_id', async (ctx: Context) => {
   const trigger = await findWebhookTriggerForDelivery({ id: triggerId });
   // Unknown or non-webhook trigger → 404 (existence is not leaked).
   if (!trigger) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Not found.');
+    throw notFound({ noun: 'Trigger', id: triggerId });
   }
 
   const rawBody = (ctx.hookRawBody as string | undefined) ?? '';

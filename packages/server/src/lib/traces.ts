@@ -2,7 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import type { ActsFor } from './actsFor';
 import { emptyPage, type Page, paginatedList } from './pagination';
 import { servedPrincipal } from './principals';
@@ -206,11 +206,7 @@ export const getTraceTree = async (args: {
 
   const allTraces = allRows.map(mapTrace);
   const tree = buildTraceTree(allTraces);
-  if (!tree)
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Trace tree for '${args.traceId}' not found.`
-    );
+  if (!tree) throw notFound({ noun: 'Trace tree for', id: args.traceId });
 
   return tree;
 };

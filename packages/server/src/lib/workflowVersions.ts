@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import type { RequestPrincipal } from './principals';
 import {
   type ArchivedVersionRow,
@@ -67,10 +67,11 @@ const findWorkflowInstance = async (args: {
      reaches this. It stays because the archive must not be reachable with a
      dangling id through any future caller. */
   if (!workflow) {
-    throw new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${args.id}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow',
+      id: args.id,
+      code: 'WORKFLOW_NOT_FOUND',
+    });
   }
   return workflow as WorkflowInstance;
 };

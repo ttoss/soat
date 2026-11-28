@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import {
   boundKeyPolicyIds,
   createApiKey,
@@ -261,7 +261,7 @@ apiKeysRouter.get('/api-keys/:api_key_id', async (ctx: Context) => {
 
   const apiKey = await getApiKey({ id: ctx.params.api_key_id });
   if (!apiKey) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'API key not found');
+    throw notFound({ noun: 'API key', id: ctx.params.api_key_id });
   }
 
   assertCredentialProjectScope({
@@ -298,7 +298,7 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
 
   const existing = await getApiKey({ id: ctx.params.api_key_id });
   if (!existing) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'API key not found');
+    throw notFound({ noun: 'API key', id: ctx.params.api_key_id });
   }
 
   // Both ends of a re-scope are checked: the key as it stands, and the project
@@ -379,7 +379,7 @@ apiKeysRouter.delete('/api-keys/:api_key_id', async (ctx: Context) => {
 
   const existing = await getApiKey({ id: ctx.params.api_key_id });
   if (!existing) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'API key not found');
+    throw notFound({ noun: 'API key', id: ctx.params.api_key_id });
   }
 
   assertCredentialProjectScope({

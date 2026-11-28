@@ -2,7 +2,7 @@ import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { PolicyDocument } from './iam';
 import { validatePolicyActions, validatePolicyDocument } from './iam';
 import { emptyPage, paginatedList } from './pagination';
@@ -317,10 +317,7 @@ export const updatePolicy = async (args: {
     include: projectInclude(),
   });
   if (!policy) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Policy '${args.policyId}' not found.`
-    );
+    throw notFound({ noun: 'Policy', id: args.policyId });
   }
   const owner = ownerOf(policy);
   const published = publishedOf({
@@ -363,10 +360,7 @@ export const deletePolicy = async (args: {
     where: { publicId: args.policyId },
   });
   if (!policy) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Policy '${args.policyId}' not found.`
-    );
+    throw notFound({ noun: 'Policy', id: args.policyId });
   }
 
   const dependents = await findPolicyDependents({

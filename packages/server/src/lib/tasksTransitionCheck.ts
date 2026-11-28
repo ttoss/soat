@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { evaluateLogic } from './jsonLogicMapping';
 import { type Page, pageOf } from './pagination';
@@ -153,7 +153,7 @@ export const listTaskTransitions = async (args: {
   log('listTaskTransitions: id=%s principal=%s', args.id, args.principal.kind);
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   const { transitions, states } = await resolveTaskDefinition({
     task,

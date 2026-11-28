@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { emitResourceEvent, resolveProjectPublicId } from './eventBus';
 import { type Page, paginatedList } from './pagination';
 import { isPlainObject } from './plainObject';
@@ -186,10 +186,7 @@ const findExceptionOrThrow = async (id: string): Promise<ExceptionInstance> => {
     include: buildIncludes(),
   });
   if (!item) {
-    throw new DomainError(
-      'EXCEPTION_NOT_FOUND',
-      `Exception '${id}' not found.`
-    );
+    throw notFound({ noun: 'Exception', id, code: 'EXCEPTION_NOT_FOUND' });
   }
   return item;
 };

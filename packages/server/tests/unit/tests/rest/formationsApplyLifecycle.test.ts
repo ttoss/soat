@@ -243,7 +243,7 @@ describe('PUT /api/v1/formations/:formation_id — a changed declaration updates
     expect(res.body.status).toBe('failed');
     expect(res.body.error).toMatchObject({
       code: 'RESOURCE_NOT_FOUND',
-      message: `Memory not found: ${memoryId}`,
+      message: `Memory '${memoryId}' not found.`,
     });
   });
 });

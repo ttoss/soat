@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { AuthUser, Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { buildSrn } from 'src/lib/iam';
 import { mayStart, startCheck } from 'src/lib/startActions';
@@ -100,10 +100,7 @@ const authorizeTrigger = async (args: {
         resourceId: args.trigger.id,
       }),
     },
-    notFound: new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Trigger '${args.trigger.id}' not found.`
-    ),
+    notFound: notFound({ noun: 'Trigger', id: args.trigger.id }),
   });
 };
 
@@ -359,10 +356,7 @@ triggersRouter.get('/trigger-firings/:firing_id', async (ctx: Context) => {
         resourceId: firing.id,
       }),
     },
-    notFound: new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Trigger firing '${ctx.params.firing_id}' not found.`
-    ),
+    notFound: notFound({ noun: 'Trigger firing', id: ctx.params.firing_id }),
   });
 
   ctx.body = firing;

@@ -1,6 +1,6 @@
 import type { AuthUser } from '../Context';
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import {
   type CreateGenerationArgs,
   submitToolOutputs,
@@ -146,7 +146,7 @@ export const generateSessionResponse = async (args: {
   });
 
   if (!session) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Session not found');
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   if (session.status === 'closed') {
@@ -223,7 +223,7 @@ const findSessionAcceptingMessages = async (args: {
   const session = await findSessionRecord(args);
 
   if (!session) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Session not found');
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   if (session.status === 'closed') {
@@ -375,7 +375,7 @@ const fetchSessionAndConversation = async (args: {
   });
 
   if (!session) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Session not found');
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   const conversation = session.conversation as InstanceType<
@@ -420,7 +420,10 @@ export const submitSessionToolOutputs = async (args: {
     agentId: args.agentPublicId,
   });
   if (!turn) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+    throw notFound({
+      noun: 'Conversation',
+      id: conversation.publicId as string,
+    });
   }
   return mapGeneratedTurn(turn);
 };

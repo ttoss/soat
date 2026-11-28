@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import type { AuthUser } from '../Context';
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { AgentAuthority } from './agentAuthority';
 import { fileAccessCheck } from './fileAuthorization';
 import { assertNotSingleUse } from './fileLifetime';
@@ -44,10 +44,7 @@ const readableFile = async (args: FilePartArgs) => {
     include: [{ model: db.Project, as: 'project', attributes: ['publicId'] }],
   });
   if (!file?.project) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `File '${args.part.file_id}' not found.`
-    );
+    throw notFound({ noun: 'File', id: args.part.file_id });
   }
 
   await assertAllowedUnder({

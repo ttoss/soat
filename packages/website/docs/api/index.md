@@ -67,8 +67,7 @@ Errors return a 4xx or 5xx status with a structured body:
     "code": "RESOURCE_NOT_FOUND",
     "message": "Project 'proj_abc123' not found.",
     "hint": "Check the id, and check that the credential can see the project that owns the resource — a resource in another project is indistinguishable from one that does not exist. List the collection to confirm.",
-    "docs_url": "https://soat.ttoss.dev/docs/error-codes#resource_not_found",
-    "meta": { "id": "proj_abc123" }
+    "docs_url": "https://soat.ttoss.dev/docs/error-codes#resource_not_found"
   }
 }
 ```
@@ -77,6 +76,10 @@ Errors return a 4xx or 5xx status with a structured body:
 this occurrence, never what to do about it; `hint` says what to do; `docs_url` points at that code's section on the
 [Error Codes](/docs/error-codes) page; `meta` is optional, present only for
 some codes.
+
+A `404` names the resource and the id the request named, `<Resource> '<id>'
+not found.`, and reads the same whether the id names nothing or a resource the
+credential cannot see.
 
 **Every** error response uses this shape (`error` is always an object with a
 `code` and a `message`), including:

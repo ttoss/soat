@@ -1,6 +1,6 @@
 import type { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { rebuildKey } from 'src/lib/filePaths';
 import {
   deleteFile,
@@ -31,14 +31,14 @@ const collectStreamToBuffer = async (args: {
   return Buffer.concat(chunks);
 };
 
-const fileNotFound = () => {
-  return new DomainError('RESOURCE_NOT_FOUND', 'File not found.');
+const fileNotFound = (ctx: Context) => {
+  return notFound({ noun: 'File', id: ctx.params.file_id });
 };
 
 const ensureFileExists = async (args: { ctx: Context }) => {
   const file = await getFile({ id: args.ctx.params.file_id });
   if (!file) {
-    throw fileNotFound();
+    throw fileNotFound(args.ctx);
   }
 
   return file;
@@ -74,7 +74,7 @@ const ensureAllowed = async (args: {
     throw await resourceRefusal({
       ctx: args.ctx,
       projectPublicId: args.file.project_id!,
-      notFound: fileNotFound(),
+      notFound: fileNotFound(args.ctx),
       action: args.action,
       resource: buildSrn({
         projectPublicId: args.file.project_id!,
@@ -105,7 +105,7 @@ const registerDeleteFileRoute = (args: { filesRouter: Router<Context> }) => {
       include: [{ model: db.Project, as: 'project' }],
     });
     if (!file) {
-      throw fileNotFound();
+      throw fileNotFound(ctx);
     }
 
     await ensureAllowed({
@@ -121,7 +121,7 @@ const registerDeleteFileRoute = (args: { filesRouter: Router<Context> }) => {
 
     const result = await deleteFile({ id: ctx.params.file_id });
     if (result === null) {
-      throw fileNotFound();
+      throw fileNotFound(ctx);
     }
 
     ctx.status = 204;
@@ -170,7 +170,7 @@ const registerDownloadRoutes = (args: { filesRouter: Router<Context> }) => {
 
     const result = await downloadFile({ id: ctx.params.file_id });
     if (!result) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'File not found on disk');
+      throw notFound({ noun: 'File', id: ctx.params.file_id });
     }
 
     ctx.set('Content-Type', result.contentType ?? 'application/octet-stream');
@@ -200,7 +200,7 @@ const registerDownloadRoutes = (args: { filesRouter: Router<Context> }) => {
       });
       const result = await downloadFile({ id: ctx.params.file_id });
       if (!result) {
-        throw new DomainError('RESOURCE_NOT_FOUND', 'File not found on disk');
+        throw notFound({ noun: 'File', id: ctx.params.file_id });
       }
 
       const buffer = await collectStreamToBuffer({ stream: result.stream });

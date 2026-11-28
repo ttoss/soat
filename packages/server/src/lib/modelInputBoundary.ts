@@ -3,7 +3,7 @@ import { wrapLanguageModel } from 'ai';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { readFileBuffer } from './fileStorage';
 import {
   assertWithinInputLimits,
@@ -73,10 +73,7 @@ const readReferencedFile = async (args: {
   });
   const bytes = file ? await readFileBuffer(file) : null;
   if (!file || !bytes) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `File '${args.fileId}' not found.`
-    );
+    throw notFound({ noun: 'File', id: args.fileId });
   }
   return {
     bytes,

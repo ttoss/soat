@@ -10,7 +10,7 @@
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 
 import {
   isResourceAlreadyGone,
@@ -265,11 +265,7 @@ export const deleteFormation = async (args: {
   const formation = await db.Formation.findOne({
     where: { publicId: args.id, status: { [Op.ne]: 'deleted' } },
   });
-  if (!formation)
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Formation '${args.id}' not found.`
-    );
+  if (!formation) throw notFound({ noun: 'Formation', id: args.id });
 
   const existingResources = await db.FormationResource.findAll({
     where: { formationId: formation.id as number },

@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { loggableError } from './loggableError';
 import type { OnBehalfOf } from './onBehalfOf';
@@ -390,10 +390,7 @@ export const getPlaybookCaseExport = async (args: {
     include: EXPORT_INCLUDES(),
   });
   if (!exported) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Playbook export '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Playbook export', id: args.id });
   }
   return mapPlaybookExport({
     row: exported as ExportRow,

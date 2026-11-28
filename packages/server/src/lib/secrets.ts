@@ -5,7 +5,7 @@ import { db } from 'src/db';
 import { paginatedList } from 'src/lib/pagination';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { readSecretsEncryptionKey } from './secretsEncryptionKey';
 
@@ -152,11 +152,7 @@ export const updateSecret = async (args: {
     where: { publicId: args.id },
     include: [{ model: db.Project, as: 'project' }],
   });
-  if (!secret)
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Secret '${args.id}' not found.`
-    );
+  if (!secret) throw notFound({ noun: 'Secret', id: args.id });
 
   if (args.name !== undefined) {
     secret.name = args.name;
@@ -348,11 +344,7 @@ export const deleteSecret = async (args: {
   force?: boolean;
 }): Promise<void> => {
   const secret = await db.Secret.findOne({ where: { publicId: args.id } });
-  if (!secret)
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Secret '${args.id}' not found.`
-    );
+  if (!secret) throw notFound({ noun: 'Secret', id: args.id });
 
   const dependentCount = await db.AiProvider.count({
     where: { secretId: secret.id },

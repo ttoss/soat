@@ -100,6 +100,39 @@ const valueOf = (file, name) => {
   return value ? { file: imported.file, value } : undefined;
 };
 
+/**
+ * `notFound({ noun, id, code })` (`errors/notFound.ts`, also imported as
+ * `notFoundError`) raises its `code`, or `RESOURCE_NOT_FOUND` when it names
+ * none or a code only its caller knows.
+ */
+const NOT_FOUND_RAISERS = ['notFound', 'notFoundError'];
+
+const notFoundCall = (node) => {
+  if (
+    !ts.isCallExpression(node) ||
+    !ts.isIdentifier(node.expression) ||
+    !NOT_FOUND_RAISERS.includes(node.expression.text)
+  ) {
+    return undefined;
+  }
+  const [options] = node.arguments;
+  const code =
+    options &&
+    ts.isObjectLiteralExpression(options) &&
+    options.properties.find((property) => {
+      return (
+        ts.isPropertyAssignment(property) &&
+        ts.isIdentifier(property.name) &&
+        property.name.text === 'code'
+      );
+    });
+  return code &&
+    ts.isStringLiteralLike(code.initializer) &&
+    isCode(code.initializer.text)
+    ? code.initializer.text
+    : 'RESOURCE_NOT_FOUND';
+};
+
 const throws = (node) => {
   return ts.isThrowStatement(node) || Boolean(ts.forEachChild(node, throws));
 };
@@ -143,6 +176,8 @@ const codesIn = (args) => {
   // A value is followed into its initializer: `agentAccess.authorizeRead`
   // reaches what `makeItemRouteAuthorizer` builds.
   const follow = (identifier) => {
+    // Its calls are read by `notFoundCall`; a `notFound` key or value is not one.
+    if (NOT_FOUND_RAISERS.includes(identifier.text)) return;
     const target =
       lookup(file, identifier.text, 'functions') ??
       valueOf(file, identifier.text);
@@ -156,6 +191,12 @@ const codesIn = (args) => {
       for (const code of literalCodes(file, child.arguments?.[0])) {
         found.add(code);
       }
+    }
+    const raised = notFoundCall(child);
+    if (raised) {
+      found.add(raised);
+      for (const argument of child.arguments) visit(argument);
+      return;
     }
     const handed = handedCode(child);
     if (handed) found.add(handed);

@@ -1,5 +1,5 @@
 import type { AuthUser } from '../Context';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { AgentAuthority } from './agentAuthority';
 import { agentDenied } from './authorizationDenial';
 import { getDocument } from './documents';
@@ -154,10 +154,7 @@ const resolveDocumentContent = async (args: {
   });
 
   if (!document || !document.project_id) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Document '${args.content.document_id}' not found.`
-    );
+    throw notFound({ noun: 'Document', id: args.content.document_id });
   }
 
   await assertAllowedUnder({

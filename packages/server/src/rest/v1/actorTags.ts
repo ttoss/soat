@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { getActor, getActorTags, updateActorTags } from 'src/lib/actors';
 import { buildSrn } from 'src/lib/iam';
 import { buildResourceTagContext } from 'src/lib/tags';
@@ -32,10 +32,7 @@ const resolveActor = async (args: {
         tags: actor.tags,
       }),
     },
-    notFound: new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Actor '${args.ctx.params.actor_id}' not found.`
-    ),
+    notFound: notFound({ noun: 'Actor', id: args.ctx.params.actor_id }),
   });
 
   return actor;

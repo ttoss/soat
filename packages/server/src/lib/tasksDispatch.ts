@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { createGeneration } from './agentGeneration';
 import type { GenerationResult } from './agentGenerationTypes';
 import type { GenerationInputMessage } from './generationInputMessages';
@@ -57,10 +57,11 @@ const waitForOrchestrationRunSettlement = async (args: {
       attributes: ['id', 'status'],
     });
     if (!row) {
-      throw new DomainError(
-        'ORCHESTRATION_RUN_NOT_FOUND',
-        `Run '${args.orchestrationRunId}' not found.`
-      );
+      throw notFound({
+        noun: 'Run',
+        id: args.orchestrationRunId,
+        code: 'ORCHESTRATION_RUN_NOT_FOUND',
+      });
     }
     if (
       !RUN_IN_FLIGHT_STATUSES.has(

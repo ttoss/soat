@@ -674,7 +674,9 @@ describe('Conversations', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-      expect(response.body.error.message).toMatch(/conversation or actor/i);
+      expect(response.body.error.message).toBe(
+        "Actor 'actor_doesnotexist000' not found."
+      );
     });
 
     test('stores metadata and returns it in the response', async () => {
@@ -842,7 +844,9 @@ describe('Conversations', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-      expect(response.body.error.message).toMatch(/conversation not found/i);
+      expect(response.body.error.message).toBe(
+        "Conversation 'conv_nonexistent' not found."
+      );
     });
 
     test('returns 404 for a user without conversation permission', async () => {

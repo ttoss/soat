@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { buildSrn } from 'src/lib/iam';
 import {
   createWorkflow,
@@ -65,10 +65,11 @@ workflowsRouter.get('/workflows/:workflow_id', async (ctx: Context) => {
         resourceId: workflow.id,
       }),
     },
-    notFound: new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${ctx.params.workflow_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Workflow',
+      id: ctx.params.workflow_id,
+      code: 'WORKFLOW_NOT_FOUND',
+    }),
   });
 
   ctx.body = workflow;
@@ -125,10 +126,11 @@ workflowsRouter.patch('/workflows/:workflow_id', async (ctx: Context) => {
         resourceId: workflow.id,
       }),
     },
-    notFound: new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${ctx.params.workflow_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Workflow',
+      id: ctx.params.workflow_id,
+      code: 'WORKFLOW_NOT_FOUND',
+    }),
   });
 
   const body = ctx.request.body as {
@@ -170,10 +172,11 @@ workflowsRouter.delete('/workflows/:workflow_id', async (ctx: Context) => {
         resourceId: workflow.id,
       }),
     },
-    notFound: new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${ctx.params.workflow_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Workflow',
+      id: ctx.params.workflow_id,
+      code: 'WORKFLOW_NOT_FOUND',
+    }),
   });
 
   await deleteWorkflow({ id: ctx.params.workflow_id });

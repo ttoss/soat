@@ -1,5 +1,5 @@
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { findCollectionItem } from 'src/lib/collectionItems';
 import { type CollectionRow, collections } from 'src/lib/collections';
 import { buildSrn } from 'src/lib/iam';
@@ -64,10 +64,7 @@ export const assertItemAllowed = async (args: {
   tagBags: (Record<string, string> | null | undefined)[];
 }): Promise<void> => {
   requireAuth(args.ctx);
-  const notFound = new DomainError(
-    'RESOURCE_NOT_FOUND',
-    `Item '${args.key}' not found.`
-  );
+  const itemNotFound = notFound({ noun: 'Item', id: args.key });
   const bags = args.tagBags.length > 0 ? args.tagBags : [null];
   const resource = buildSrn({
     projectPublicId: args.projectPublicId,
@@ -90,7 +87,7 @@ export const assertItemAllowed = async (args: {
       throw await readRefusal({
         ctx: args.ctx,
         projectPublicId: args.projectPublicId,
-        notFound,
+        notFound: itemNotFound,
         action: args.action,
         resource,
         context,
@@ -100,7 +97,7 @@ export const assertItemAllowed = async (args: {
     throw await resourceRefusal({
       ctx: args.ctx,
       projectPublicId: args.projectPublicId,
-      notFound,
+      notFound: itemNotFound,
       action: args.action,
       resource,
     });
@@ -122,7 +119,7 @@ export const requireCollectionItem = async (args: {
   const key: string = args.ctx.params.key;
   const item = await findCollectionItem({ collection, key });
   if (!item) {
-    throw new DomainError('RESOURCE_NOT_FOUND', `Item '${key}' not found.`);
+    throw notFound({ noun: 'Item', id: key });
   }
   await assertItemAllowed({
     ctx: args.ctx,

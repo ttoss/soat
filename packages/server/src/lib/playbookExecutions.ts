@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { onEvent, retryOrRecordDrop, type SoatEvent } from './eventBus';
 import { loggableError } from './loggableError';
 import type { OnBehalfOf } from './onBehalfOf';
@@ -129,10 +129,7 @@ export const getPlaybookCaseExecution = async (args: {
     where: { publicId: args.id, caseId: row.id as number },
   });
   if (!execution) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Playbook execution '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Playbook execution', id: args.id });
   }
   return mapPlaybookExecution({
     row: execution as ExecutionRow,

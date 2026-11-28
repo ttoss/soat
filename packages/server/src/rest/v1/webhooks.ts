@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { buildSrn } from 'src/lib/iam';
 import {
   createWebhook,
@@ -82,7 +82,7 @@ webhooksRouter.get('/webhooks/:webhook_id', async (ctx: Context) => {
 
   const webhook = await getWebhook({ id: ctx.params.webhook_id });
   if (!webhook) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+    throw notFound({ noun: 'Webhook', id: ctx.params.webhook_id });
   }
 
   await requireAllowed({
@@ -96,7 +96,7 @@ webhooksRouter.get('/webhooks/:webhook_id', async (ctx: Context) => {
         resourceId: webhook.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found'),
+    notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
   });
 
   ctx.body = webhook;
@@ -107,7 +107,7 @@ webhooksRouter.put('/webhooks/:webhook_id', async (ctx: Context) => {
 
   const webhook = await getWebhook({ id: ctx.params.webhook_id });
   if (!webhook) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+    throw notFound({ noun: 'Webhook', id: ctx.params.webhook_id });
   }
 
   await requireAllowed({
@@ -121,7 +121,7 @@ webhooksRouter.put('/webhooks/:webhook_id', async (ctx: Context) => {
         resourceId: webhook.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found'),
+    notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
   });
 
   const body = ctx.request.body as {
@@ -156,7 +156,7 @@ webhooksRouter.delete('/webhooks/:webhook_id', async (ctx: Context) => {
 
   const webhook = await getWebhook({ id: ctx.params.webhook_id });
   if (!webhook) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+    throw notFound({ noun: 'Webhook', id: ctx.params.webhook_id });
   }
 
   await requireAllowed({
@@ -170,7 +170,7 @@ webhooksRouter.delete('/webhooks/:webhook_id', async (ctx: Context) => {
         resourceId: webhook.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found'),
+    notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
   });
 
   await deleteWebhook({ id: ctx.params.webhook_id });
@@ -190,7 +190,7 @@ webhooksRouter.get('/webhook-deliveries', async (ctx: Context) => {
 
   const webhook = await getWebhook({ id: webhookPublicId });
   if (!webhook) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+    throw notFound({ noun: 'Webhook', id: webhookPublicId });
   }
 
   await requireAllowed({
@@ -204,7 +204,7 @@ webhooksRouter.get('/webhook-deliveries', async (ctx: Context) => {
         resourceId: webhook.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found'),
+    notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
   });
 
   const webhookRecord = await db.Webhook.findOne({
@@ -222,12 +222,12 @@ webhooksRouter.get('/webhook-deliveries/:delivery_id', async (ctx: Context) => {
 
   const delivery = await getWebhookDelivery({ id: ctx.params.delivery_id });
   if (!delivery) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Delivery not found');
+    throw notFound({ noun: 'Delivery', id: ctx.params.delivery_id });
   }
 
   const webhook = await getWebhook({ id: delivery.webhook_id! });
   if (!webhook) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Delivery not found');
+    throw notFound({ noun: 'Delivery', id: ctx.params.delivery_id });
   }
 
   await requireAllowed({
@@ -241,7 +241,7 @@ webhooksRouter.get('/webhook-deliveries/:delivery_id', async (ctx: Context) => {
         resourceId: webhook.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Delivery not found'),
+    notFound: notFound({ noun: 'Delivery', id: ctx.params.delivery_id }),
   });
 
   ctx.body = delivery;
@@ -256,12 +256,12 @@ webhooksRouter.post(
 
     const delivery = await getWebhookDelivery({ id: ctx.params.delivery_id });
     if (!delivery) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Delivery not found');
+      throw notFound({ noun: 'Delivery', id: ctx.params.delivery_id });
     }
 
     const webhook = await getWebhook({ id: delivery.webhook_id! });
     if (!webhook) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Delivery not found');
+      throw notFound({ noun: 'Delivery', id: ctx.params.delivery_id });
     }
 
     await requireAllowed({
@@ -275,7 +275,7 @@ webhooksRouter.post(
           resourceId: webhook.id,
         }),
       },
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Delivery not found'),
+      notFound: notFound({ noun: 'Delivery', id: ctx.params.delivery_id }),
     });
 
     ctx.status = 202;
@@ -288,7 +288,7 @@ webhooksRouter.get('/webhooks/:webhook_id/secret', async (ctx: Context) => {
 
   const webhook = await getWebhook({ id: ctx.params.webhook_id });
   if (!webhook) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+    throw notFound({ noun: 'Webhook', id: ctx.params.webhook_id });
   }
 
   await requireAllowed({
@@ -302,12 +302,12 @@ webhooksRouter.get('/webhooks/:webhook_id/secret', async (ctx: Context) => {
         resourceId: webhook.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found'),
+    notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
   });
 
   const secretData = await findWebhookSecret({ id: ctx.params.webhook_id });
   if (!secretData) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+    throw notFound({ noun: 'Webhook', id: ctx.params.webhook_id });
   }
   ctx.body = secretData;
 });
@@ -319,7 +319,7 @@ webhooksRouter.post(
 
     const webhook = await getWebhook({ id: ctx.params.webhook_id });
     if (!webhook) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found');
+      throw notFound({ noun: 'Webhook', id: ctx.params.webhook_id });
     }
 
     await requireAllowed({
@@ -333,7 +333,7 @@ webhooksRouter.post(
           resourceId: webhook.id,
         }),
       },
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Webhook not found'),
+      notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
     });
 
     const rotated = await rotateWebhookSecret({

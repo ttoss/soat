@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { claimIdempotencyKey } from './idempotencyClaim';
 import { emitUnblocked } from './taskDependencies';
@@ -480,7 +480,7 @@ export const transitionTask = async (args: TransitionArgs) => {
 
   const loaded = await findTaskInstance({ id: args.id });
   if (!loaded) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   // The machine the task entered on, not the one the workflow holds now.
   const { states, transitions, payloadSchema } = await resolveTaskDefinition({

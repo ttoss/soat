@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import {
   createActorSession,
   deleteActorSession,
@@ -107,10 +107,7 @@ actorSessionsRouter.delete(
     const id = ctx.params.actor_session_id;
     const scope = await findActorSessionScope({ id });
     if (!scope) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Actor session '${id}' does not exist.`
-      );
+      throw notFound({ noun: 'Actor session', id });
     }
     await resolveWriteProjectId({
       ctx,

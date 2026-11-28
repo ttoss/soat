@@ -7,7 +7,7 @@ import {
 } from 'src/lib/aiProviders';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import {
   buildResolvedChatModel,
   buildRoutedChatModel,
@@ -166,7 +166,7 @@ export const getChat = async (args: { id: string }): Promise<MappedChat> => {
   const chat = await findChat(args);
 
   if (!chat) {
-    throw new DomainError('RESOURCE_NOT_FOUND', `Chat '${args.id}' not found.`);
+    throw notFound({ noun: 'Chat', id: args.id });
   }
 
   return chat;
@@ -201,7 +201,7 @@ export const deleteChat = async (args: { id: string }): Promise<void> => {
   const chat = await db.Chat.findOne({ where: { publicId: args.id } });
 
   if (!chat) {
-    throw new DomainError('RESOURCE_NOT_FOUND', `Chat '${args.id}' not found.`);
+    throw notFound({ noun: 'Chat', id: args.id });
   }
 
   // Null out chatId on any actors linked to this chat before destroying.

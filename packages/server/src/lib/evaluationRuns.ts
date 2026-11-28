@@ -11,7 +11,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { datasetItemOrder } from './evaluationDatasets';
 import { pinDeciderVersions } from './evaluationDeciderScorer';
 import { assertRunProbesHold } from './evaluationProbeRuns';
@@ -231,10 +231,7 @@ const planRun = async (args: {
   /* istanbul ignore next -- both FKs are NOT NULL and the includes always load
      them; the narrowing keeps the reads below type-safe. */
   if (!agent || !dataset) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Eval '${args.evalId}' is missing its agent or dataset.`
-    );
+    throw new Error(`Eval '${args.evalId}' is missing its agent or dataset.`);
   }
 
   // Authoritative re-check: the agent's `output_schema` is mutable, so an Eval
@@ -479,10 +476,7 @@ export const cancelEvalRun = async (args: {
     where: { publicId: args.runId, evalId: evaluation.id as number },
   });
   if (!run) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Eval run '${args.runId}' not found.`
-    );
+    throw notFound({ noun: 'Eval run', id: args.runId });
   }
   const alreadyFinished = () => {
     return new DomainError(

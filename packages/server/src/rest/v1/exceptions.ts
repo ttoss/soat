@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import {
   acknowledgeException,
   EXCEPTION_KINDS,
@@ -75,10 +75,11 @@ exceptionsRouter.get('/exceptions/:exception_id', async (ctx: Context) => {
       action: 'exceptions:GetException',
       resource: exceptionSrn(exception),
     },
-    notFound: new DomainError(
-      'EXCEPTION_NOT_FOUND',
-      `Exception '${ctx.params.exception_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Exception',
+      id: ctx.params.exception_id,
+      code: 'EXCEPTION_NOT_FOUND',
+    }),
   });
 
   ctx.body = exception;
@@ -98,10 +99,11 @@ exceptionsRouter.post(
         action: 'exceptions:AcknowledgeException',
         resource: exceptionSrn(exception),
       },
-      notFound: new DomainError(
-        'EXCEPTION_NOT_FOUND',
-        `Exception '${ctx.params.exception_id}' not found.`
-      ),
+      notFound: notFound({
+        noun: 'Exception',
+        id: ctx.params.exception_id,
+        code: 'EXCEPTION_NOT_FOUND',
+      }),
     });
 
     ctx.body = await acknowledgeException({
@@ -125,10 +127,11 @@ exceptionsRouter.post(
         action: 'exceptions:ResolveException',
         resource: exceptionSrn(exception),
       },
-      notFound: new DomainError(
-        'EXCEPTION_NOT_FOUND',
-        `Exception '${ctx.params.exception_id}' not found.`
-      ),
+      notFound: notFound({
+        noun: 'Exception',
+        id: ctx.params.exception_id,
+        code: 'EXCEPTION_NOT_FOUND',
+      }),
     });
 
     const body = ctx.request.body as { note?: string };

@@ -2,7 +2,8 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import type { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { servedActsFor } from './actsFor';
 import { loggableError } from './loggableError';
 import { createdByColumns, servedPrincipal } from './principals';
@@ -87,10 +88,11 @@ const findWorkflowRow = async (args: { id: string }) => {
     include: [{ model: db.Project, as: 'project', attributes: ['publicId'] }],
   });
   if (!workflow) {
-    throw new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${args.id}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow',
+      id: args.id,
+      code: 'WORKFLOW_NOT_FOUND',
+    });
   }
   return workflow;
 };
@@ -101,10 +103,11 @@ const readMigration = async (args: { workflowId: string; id: string }) => {
     where: { publicId: args.id, workflowId: workflow.id as number },
   });
   if (!row) {
-    throw new DomainError(
-      'WORKFLOW_MIGRATION_NOT_FOUND',
-      `Workflow migration '${args.id}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow migration',
+      id: args.id,
+      code: 'WORKFLOW_MIGRATION_NOT_FOUND',
+    });
   }
   return mapWorkflowMigration({
     row,

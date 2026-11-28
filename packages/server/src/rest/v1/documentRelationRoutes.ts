@@ -1,6 +1,6 @@
 import type { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import {
   createDocumentRelation,
   deleteDocumentRelation,
@@ -37,7 +37,7 @@ const gateDocument = async (args: {
 }): Promise<void> => {
   const doc = await getDocument({ id: args.ctx.params.document_id });
   if (!doc) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: args.ctx.params.document_id });
   }
   await assertDocumentPermission(args.ctx, doc, args.action);
 };

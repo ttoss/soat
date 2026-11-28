@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { createGeneration } from './agentGeneration';
 import type { SourcePage } from './chunking';
 import { buildFileDownloadUrl } from './fileDownloadToken';
@@ -38,10 +38,7 @@ const readFileBase64 = async (file: ConverterFile): Promise<string> => {
     storagePath: file.storagePath,
   });
   if (!buffer) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `File '${file.publicId}' bytes are missing from storage.`
-    );
+    throw notFound({ noun: 'File', id: file.publicId });
   }
   return buffer.toString('base64');
 };

@@ -1,6 +1,6 @@
 import type { AuthUser } from '../Context';
 import type { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import {
   addConversationDocumentMessage,
   addConversationMessage,
@@ -89,7 +89,7 @@ export const addResolvedSessionUserMessage = async (args: {
       });
 
   if (!userMsg) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Session not found');
+    throw notFound({ noun: 'Conversation', id: args.conversationId });
   }
 
   return { resolvedContent, userMsg };

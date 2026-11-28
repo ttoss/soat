@@ -1,5 +1,5 @@
 import { db } from '../../db';
-import { DomainError } from '../../errors';
+import { notFound } from '../../errors';
 import { lookupAgentInternalId } from '../formationLookups';
 import {
   toNullableString,
@@ -23,10 +23,7 @@ const getSessionAgentInternalId = async (
     where: { publicId: sessionPublicId },
   });
   if (!session?.agentId) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Session not found: ${sessionPublicId}`
-    );
+    throw notFound({ noun: 'Session', id: sessionPublicId });
   }
   return session.agentId;
 };

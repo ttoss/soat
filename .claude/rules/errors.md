@@ -29,6 +29,9 @@ WIDGET_LOCKED: { httpStatus: 409, description: 'The widget is locked and cannot 
 - A refusal another party decided (admission) passes `relayed: { code,
   httpStatus }`: the response and a stored error carry that code (`wireCode`);
   `code` still picks the hint and docs.
+- A `404` is `notFound({ noun, id, code? })` (`errors/notFound.ts`), the same
+  text whether the id names nothing or something the caller may not see;
+  `tests/harness/notFoundChokepoint.test.mjs`.
 - "Referenced entity not found" codes (e.g. `AGENT_NOT_FOUND`) are **400**
   (bad request field), not 404 (missing top-level resource).
 

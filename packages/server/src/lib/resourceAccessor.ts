@@ -1,7 +1,11 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError, type ErrorCode } from '../errors';
+import {
+  type DomainError,
+  notFound as notFoundError,
+  type NotFoundCode,
+} from '../errors';
 import type { Transaction } from './dbTransaction';
 import type { ResourceIncludes } from './modelIncludes';
 import { projectScopeWhere } from './projectScope';
@@ -99,9 +103,9 @@ export type ResourceAccessor<TRow> = {
     id: string;
     projectIds?: number[];
     where?: Record<string, unknown>;
-    errorCode?: ErrorCode;
+    errorCode?: NotFoundCode;
   }) => Promise<TRow>;
-  notFound: (id: string, errorCode?: ErrorCode) => DomainError;
+  notFound: (id: string, errorCode?: NotFoundCode) => DomainError;
   reload: (
     row: { id?: unknown },
     options?: { transaction?: Transaction }
@@ -147,13 +151,14 @@ export const makeResourceAccessor = <TRow extends { id?: unknown }>(config: {
   /** The noun the not-found message names, e.g. `Actor`. */
   label: string;
   /** Defaults to `RESOURCE_NOT_FOUND`. */
-  errorCode?: ErrorCode;
+  errorCode?: NotFoundCode;
 }): ResourceAccessor<TRow> => {
-  const notFound = (id: string, errorCode?: ErrorCode) => {
-    return new DomainError(
-      errorCode ?? config.errorCode ?? 'RESOURCE_NOT_FOUND',
-      `${config.label} '${id}' not found.`
-    );
+  const notFound = (id: string, errorCode?: NotFoundCode) => {
+    return notFoundError({
+      noun: config.label,
+      id,
+      code: errorCode ?? config.errorCode,
+    });
   };
 
   const findByPublicId = async (args: {
@@ -178,7 +183,7 @@ export const makeResourceAccessor = <TRow extends { id?: unknown }>(config: {
      * miss elsewhere (`CHAT_NOT_FOUND`) names the second code here, rather
      * than dropping back to a hand-rolled lookup.
      */
-    errorCode?: ErrorCode;
+    errorCode?: NotFoundCode;
   }): Promise<TRow> => {
     const row = await findByPublicId(args);
     if (!row) throw notFound(args.id, args.errorCode);

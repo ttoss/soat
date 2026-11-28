@@ -11,7 +11,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import {
   assertValid,
   requireName,
@@ -228,10 +228,7 @@ const findItem = async (args: {
   })) as DatasetItemRow | null;
 
   if (!item) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Dataset item '${args.itemId}' not found.`
-    );
+    throw notFound({ noun: 'Dataset item', id: args.itemId });
   }
   return item;
 };

@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { buildSrn } from 'src/lib/iam';
 import {
@@ -30,10 +30,11 @@ const authorizeWorkflow = async (args: { ctx: Context; action: string }) => {
         resourceId: workflow.id,
       }),
     },
-    notFound: new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${ctx.params.workflow_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Workflow',
+      id: ctx.params.workflow_id,
+      code: 'WORKFLOW_NOT_FOUND',
+    }),
   });
   return workflow;
 };

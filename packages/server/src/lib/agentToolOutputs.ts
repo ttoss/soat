@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { pendingGenerations } from './agentGenerationHelpers';
 import { recoverPendingFromDb } from './agentGenerationRecovery';
 import {
@@ -160,10 +160,11 @@ const loadPendingFor = async (args: {
       projectId: pending.projectId,
     })
   ) {
-    throw new DomainError(
-      'GENERATION_NOT_FOUND',
-      `Generation '${args.generationId}' not found or does not belong to agent '${args.agentId}'.`
-    );
+    throw notFound({
+      noun: 'Generation',
+      id: args.generationId,
+      code: 'GENERATION_NOT_FOUND',
+    });
   }
   return pending;
 };

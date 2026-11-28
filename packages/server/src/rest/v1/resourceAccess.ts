@@ -36,7 +36,11 @@
  * the reason {@link beyondReach} gives.
  */
 import type { AuthUser, Context } from 'src/Context';
-import { DomainError, type ErrorCode } from 'src/errors';
+import {
+  type DomainError,
+  notFound as notFoundError,
+  type NotFoundCode,
+} from 'src/errors';
 import { callerDenied, requestRefusal } from 'src/lib/authorizationDenial';
 import { buildSrn, policySetsConcernProject } from 'src/lib/iam';
 import { policyGroupsAllow } from 'src/lib/permissions';
@@ -314,15 +318,16 @@ export const authorizeResource = async (args: {
    * different code for the same absence is the shape split
    * `errorShapeContract.test.ts` exists to prevent.
    */
-  errorCode?: ErrorCode;
+  errorCode?: NotFoundCode;
 }): Promise<ResourceAccess> => {
   const { ctx } = args;
   requireAuth(ctx);
 
-  const notFound = new DomainError(
-    args.errorCode ?? 'RESOURCE_NOT_FOUND',
-    `${args.label} '${args.missingId ?? args.resourceId}' not found.`
-  );
+  const notFound = notFoundError({
+    noun: args.label,
+    id: args.missingId ?? args.resourceId,
+    code: args.errorCode,
+  });
 
   if (!args.scope) throw notFound;
 
@@ -413,7 +418,7 @@ export const makeItemRouteAuthorizer = (config: {
   param: string;
   label: string;
   /** See {@link authorizeResource}'s `errorCode`. */
-  errorCode?: ErrorCode;
+  errorCode?: NotFoundCode;
   /** See {@link authorizeResource}'s `shownBy`. */
   shownBy: readonly string[];
 }) => {

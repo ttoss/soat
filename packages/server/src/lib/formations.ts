@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 import { emptyPage, type Page, paginatedList } from 'src/lib/pagination';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { applyFormationTemplate } from './formationsApply';
 import {
   assertResourceActionsAuthorized,
@@ -299,10 +299,7 @@ export const updateFormation = async (args: {
   });
   if (!formation) {
     log('updateFormation: formation not found formationId=%s', args.id);
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Formation '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Formation', id: args.id });
   }
 
   const existingResources = await db.FormationResource.findAll({

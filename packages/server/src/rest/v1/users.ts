@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import {
   attachUserPolicies,
   createFirstAdminUser,
@@ -35,7 +35,7 @@ usersRouter.get('/users/:user_id', async (ctx: Context) => {
   const user = await getUser({ id: ctx.params.user_id });
 
   if (!user) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'User not found');
+    throw notFound({ noun: 'User', id: ctx.params.user_id });
   }
 
   ctx.body = user;
@@ -90,7 +90,7 @@ usersRouter.delete('/users/:user_id', async (ctx: Context) => {
   const deleted = await deleteUser({ id: ctx.params.user_id });
 
   if (!deleted) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'User not found');
+    throw notFound({ noun: 'User', id: ctx.params.user_id });
   }
 
   ctx.status = 204;

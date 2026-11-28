@@ -4,7 +4,7 @@ import { paginatedList } from 'src/lib/pagination';
 import { toResourceRef } from 'src/lib/resourceVersions';
 import type { VersionedWrite } from 'src/lib/writePrecondition';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import {
   assertDispatchTargetsValid,
@@ -119,10 +119,11 @@ export const findWorkflow = async (args: { id: string }) => {
 export const getWorkflow = async (args: { id: string }) => {
   const workflow = await findWorkflow({ id: args.id });
   if (!workflow) {
-    throw new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${args.id}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow',
+      id: args.id,
+      code: 'WORKFLOW_NOT_FOUND',
+    });
   }
   return workflow;
 };
@@ -210,10 +211,11 @@ export const updateWorkflow = async (args: UpdateWorkflowArgs) => {
 
   const workflow = await findWorkflowInstance({ id: args.id });
   if (!workflow) {
-    throw new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${args.id}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow',
+      id: args.id,
+      code: 'WORKFLOW_NOT_FOUND',
+    });
   }
 
   await revalidateWorkflowUpdate({
@@ -268,10 +270,11 @@ export const deleteWorkflow = async (args: { id: string }) => {
   log('deleteWorkflow: id=%s', args.id);
   const workflow = await db.Workflow.findOne({ where: { publicId: args.id } });
   if (!workflow) {
-    throw new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${args.id}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow',
+      id: args.id,
+      code: 'WORKFLOW_NOT_FOUND',
+    });
   }
 
   const openTasks = await db.Task.count({

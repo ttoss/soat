@@ -1,6 +1,6 @@
 import type { AuthUser } from '../Context';
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import {
   NO_PROVENANCE,
   type ProvenanceCounts,
@@ -320,10 +320,7 @@ export const findInitiatorGeneration = async (args: {
   });
 
   if (!initiatorGeneration) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Generation '${args.initiatorGenerationId}' not found.`
-    );
+    throw notFound({ noun: 'Generation', id: args.initiatorGenerationId });
   }
 
   return initiatorGeneration;

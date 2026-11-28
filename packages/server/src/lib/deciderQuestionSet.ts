@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import {
   type DeciderQuestions,
   parseDeciderQuestions,
@@ -33,10 +33,10 @@ export const deciderQuestionSetAt = async (args: {
   /* istanbul ignore next -- versions are append-only and a pin is always one
      the decider held. */
   if (!archived) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Decider '${decider.publicId}' has no version ${args.version}.`
-    );
+    throw notFound({
+      noun: `Decider '${decider.publicId}' version`,
+      id: String(args.version),
+    });
   }
   const { questions } = archived.config as { questions: unknown };
   return {

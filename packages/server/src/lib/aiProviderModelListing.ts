@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { offeredAliases } from './aiProviderModelAliases';
 import {
   enumerateProviderModels,
@@ -57,7 +57,7 @@ const vendorCatalogue = async (args: { aiProviderId: string }) => {
     ],
   });
   if (!owner) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+    throw notFound({ noun: 'AI provider', id: args.aiProviderId });
   }
 
   // A closed catalog refuses every other id with MODEL_NOT_OFFERED, and one
@@ -81,7 +81,7 @@ const vendorCatalogue = async (args: { aiProviderId: string }) => {
   /* istanbul ignore next -- the row was just read; only a delete racing this
      call resolves it away. */
   if (!resolved) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+    throw notFound({ noun: 'AI provider', id: args.aiProviderId });
   }
 
   const models = await enumerateProviderModels({

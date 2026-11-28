@@ -265,8 +265,7 @@ export const getGenerationTurn = async (args: {
   /* istanbul ignore next -- both are non-null FKs, so neither association can be
      missing; the guard exists to narrow the types below. */
   if (!generation.project || !generation.agent) {
-    throw new DomainError(
-      'GENERATION_NOT_FOUND',
+    throw new Error(
       `Generation '${args.generationId}' is missing its project or agent.`
     );
   }

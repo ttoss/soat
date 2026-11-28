@@ -2,7 +2,7 @@ import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { agents } from './agentAccessor';
 import { type AgentAuthority, resolveAgentAuthority } from './agentAuthority';
 import {
@@ -216,10 +216,7 @@ export const buildDepthGuardIfExhausted = async (args: {
     runProjectId: args.runProjectId,
   });
   if (!depthAgent) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Agent '${args.agentId}' not found.`
-    );
+    throw notFound({ noun: 'Agent', id: args.agentId });
   }
   return buildDepthGuardResult({
     traceId: args.traceId,
