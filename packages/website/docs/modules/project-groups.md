@@ -23,7 +23,7 @@ The unrestricted admin creates a project group for an owner (a [user](./users.md
 | `name`             | string   | The project group's name                                                                          |
 | `owner_id`         | string   | The user holding the project group's own resources                                                |
 | `policy_ids`       | string[] | Policies the owner attached: global ones, the project group's own, or policies of a project in it |
-| `fixed_policy_ids` | string[] | Global policies the unrestricted admin attached; only it writes them                              |
+| `control_policy_ids` | string[] | Global policies the unrestricted admin attached; only it writes them                              |
 | `project_ids`      | string[] | The projects in the project group                                                                 |
 | `created_at`       | string   | ISO 8601 creation timestamp                                                                       |
 | `updated_at`       | string   | ISO 8601 last-updated timestamp                                                                   |
@@ -58,9 +58,9 @@ A deployment fronting the runtime registers project group actions of its own in 
 ### Who holds what
 
 - The **owner** holds every project group action on its project group, `project-groups:*` and every [registered](#registered-project-group-actions) one on `srn:project-group:<project_group_id>:*`, never on its projects: a project grants as it does outside a project group.
-- The project group's policies, `fixed_policy_ids` and `policy_ids` together, are one more set every check in the project group must satisfy, on its projects and on its own resources. A project group with none caps nothing. They cap everyone but the unrestricted admin, so a `Deny` in them holds against every credential acting in the project group; `meta.denied_by` names `{ "type": "project_group", "id": "<project_group_id>" }`.
+- The project group's policies, `control_policy_ids` and `policy_ids` together, are one more set every check in the project group must satisfy, on its projects and on its own resources. A project group with none caps nothing, and one whose policies allow nothing refuses every check: a control policy that only denies leads with an `Allow` of `*`. They cap everyone but the unrestricted admin, so a `Deny` in them holds against every credential acting in the project group; `meta.denied_by` names `{ "type": "project_group", "id": "<project_group_id>" }`.
 - **Attaching** goes through the grant check: the writer holds every grant the policy carries ([`POLICY_GRANT_NOT_HELD`](../error-codes.md#policy_grant_not_held)), as for any carrier; a `Deny`-only policy carries none. A project policy outside the project group, or another project group's policy, is `400 POLICY_OUTSIDE_PROJECT`.
-- **Fixed policies** are global and written only by the unrestricted admin: the owner can neither detach one ([`PATCH /api/v1/project-groups/{project_group_id}`](/docs/api/project-groups/update-project-group) with `fixed_policy_ids` is `403`) nor edit it (a global policy is the admin's). A policy a project group names cannot be deleted (`409 POLICY_HAS_DEPENDENTS`, `meta.project_groups`).
+- **Control policies** are global and written only by the unrestricted admin: the owner can neither detach one ([`PATCH /api/v1/project-groups/{project_group_id}`](/docs/api/project-groups/update-project-group) with `control_policy_ids` is `403`) nor edit it (a global policy is the admin's). A policy a project group names cannot be deleted (`409 POLICY_HAS_DEPENDENTS`, `meta.project_groups`).
 
 ### Refusals
 
@@ -91,7 +91,7 @@ The owner writes policies owned by the project group, which name only its own re
 soat create-project-group \
   --name "Acme" \
   --owner-id user_V1StGXR8Z5jdHi6B \
-  --fixed-policy-ids pol_V1StGXR8Z5jdHi6C
+  --control-policy-ids pol_V1StGXR8Z5jdHi6C
 ```
 
 </TabItem>
@@ -108,7 +108,7 @@ const { data, error } = await soat.projectGroups.createProjectGroup({
   body: {
     name: 'Acme',
     owner_id: 'user_V1StGXR8Z5jdHi6B',
-    fixed_policy_ids: ['pol_V1StGXR8Z5jdHi6C'],
+    control_policy_ids: ['pol_V1StGXR8Z5jdHi6C'],
   },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -124,7 +124,7 @@ curl -X POST https://api.example.com/api/v1/project-groups \
   -d '{
     "name": "Acme",
     "owner_id": "user_V1StGXR8Z5jdHi6B",
-    "fixed_policy_ids": ["pol_V1StGXR8Z5jdHi6C"]
+    "control_policy_ids": ["pol_V1StGXR8Z5jdHi6C"]
   }'
 ```
 

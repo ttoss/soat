@@ -35,7 +35,7 @@ const projectGroupOfScope = async (
 };
 
 /**
- * The project group's attached policies, fixed and the owner's, as one document every
+ * The project group's attached policies, control and the owner's, as one document every
  * check in the project group must satisfy; `null` when the scope is in no project group or the
  * project group attaches none. A policy that no longer resolves allows nothing.
  */
@@ -45,10 +45,10 @@ export const loadProjectGroupCap = async (args: {
   const found = await projectGroupOfScope(args.scope);
   if (!found) return null;
   const group = await db.ProjectGroup.findByPk(found.id, {
-    attributes: ['policyIds', 'fixedPolicyIds'],
+    attributes: ['policyIds', 'controlPolicyIds'],
   });
   const policyIds = [
-    ...(group?.fixedPolicyIds ?? []),
+    ...(group?.controlPolicyIds ?? []),
     ...(group?.policyIds ?? []),
   ];
   const document = await resolveAttachedPolicies({

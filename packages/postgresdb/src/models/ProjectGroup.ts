@@ -77,7 +77,7 @@ export class ProjectGroup extends Model {
     allowNull: false,
     defaultValue: [],
   })
-  declare fixedPolicyIds: string[];
+  declare controlPolicyIds: string[];
 
   @Column({ type: DataType.DATE })
   declare createdAt: Date;

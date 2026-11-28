@@ -158,8 +158,8 @@ paths:
       summary: Update a project group
       description: >-
         Needs `project-groups:UpdateProjectGroup` on `srn:project-group:<project_group_id>:*`.
-        `fixed_policy_ids` is written by the unrestricted admin only, so the
-        owner can neither detach nor edit a fixed policy.
+        `control_policy_ids` is written by the unrestricted admin only, so the
+        owner can neither detach nor edit a control policy.
       operationId: updateProjectGroup
       x-raises:
         - ACTION_NOT_HELD
@@ -430,7 +430,7 @@ components:
         - name
         - owner_id
         - policy_ids
-        - fixed_policy_ids
+        - control_policy_ids
         - project_ids
         - created_at
         - updated_at
@@ -455,12 +455,12 @@ components:
           x-soat-ref: policies
           description: >-
             Policies the owner attached: global ones or policies of a project
-            in the project group. With `fixed_policy_ids` they cap every check in the
+            in the project group. With `control_policy_ids` they cap every check in the
             project group; none caps nothing.
           items:
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
-        fixed_policy_ids:
+        control_policy_ids:
           type: array
           x-soat-ref: policies
           description: >-
@@ -505,7 +505,7 @@ components:
           items:
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
-        fixed_policy_ids:
+        control_policy_ids:
           type: array
           x-soat-ref: policies
           description: Global policies capping the project group that only the admin writes.
@@ -527,10 +527,10 @@ components:
           items:
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
-        fixed_policy_ids:
+        control_policy_ids:
           type: array
           x-soat-ref: policies
-          description: Replaces the fixed policies; unrestricted admin only.
+          description: Replaces the control policies; unrestricted admin only.
           items:
             type: string
           example: ['pol_V1StGXR8Z5jdHi6C']
