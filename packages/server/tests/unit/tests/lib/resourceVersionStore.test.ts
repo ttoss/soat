@@ -113,19 +113,28 @@ describe('resource version store', () => {
     await hold.entered;
 
     let queuedWrote = false;
-    const queuedWrite = commit({
+    // Its outcome is taken at once: it can be refused while `heldWrite` is
+    // still awaited, and a rejection nothing holds yet fails the test.
+    const refused = commit({
       row: queued!,
       document: documentAllowing(700),
       before: documentAllowing(500),
       onWrite: async () => {
         queuedWrote = true;
       },
-    });
+    }).then(
+      () => {
+        return undefined;
+      },
+      (error: unknown) => {
+        return error;
+      }
+    );
 
     hold.release();
     await heldWrite;
 
-    await expect(queuedWrite).rejects.toMatchObject({
+    expect(await refused).toMatchObject({
       code: 'VERSION_CONFLICT',
       meta: { current_version: 2 },
     });
@@ -149,13 +158,13 @@ describe('resource version store', () => {
       row: queued!,
       document: documentAllowing(700),
       before: documentAllowing(500),
+    }).catch(() => {
+      return undefined;
     });
 
     hold.release();
     await heldWrite;
-    await queuedWrite.catch(() => {
-      return undefined;
-    });
+    await queuedWrite;
 
     const settled = await db.Guardrail.findOne({ where: { id: held.id } });
     expect(settled!.version).toBe(2);
