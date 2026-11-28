@@ -12,11 +12,4 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [
-  {
-    expand: '2026-11-28-project-group-control-policy-ids',
-    oldShape:
-      'project_groups.fixed_policy_ids, its trigger project_groups_control_policy_ids and function soat_project_group_control_policy_ids',
-    shims: [],
-  },
-];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [];
