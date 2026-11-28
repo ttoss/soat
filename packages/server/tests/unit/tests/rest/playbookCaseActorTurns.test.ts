@@ -31,6 +31,7 @@ describe('Playbook case nodes run as the case actor', () => {
   let storeId: string;
   let memoryA: string;
   let memoryB: string;
+  let memoryNone: string;
   let toolName: string;
   let agentId: string;
   let agentPlaybookId: string;
@@ -164,15 +165,20 @@ describe('Playbook case nodes run as the case actor', () => {
     actorA = await create('/api/v1/actors', { name: 'A' });
     actorB = await create('/api/v1/actors', { name: 'B' });
     storeId = await create('/api/v1/memory-stores', { name: 'people' });
-    const remember = async (content: string, actorId: string) => {
+    const remember = async (content: string, actorId?: string) => {
       const res = await asAdmin()
         .post('/api/v1/memories')
-        .send({ memory_store_id: storeId, content, actor_id: actorId });
+        .send({
+          memory_store_id: storeId,
+          content,
+          ...(actorId ? { actor_id: actorId } : {}),
+        });
       expect(res.status).toBe(201);
       return res.body.id as string;
     };
     memoryA = await remember('A prefers email.', actorA);
     memoryB = await remember('B prefers phone.', actorB);
+    memoryNone = await remember('The office is in Lisbon.');
 
     toolName = `whoami_${crypto.randomUUID().slice(0, 8)}`;
     const toolId = await create('/api/v1/tools', {
@@ -253,11 +259,12 @@ describe('Playbook case nodes run as the case actor', () => {
       expect(request.headers['x-soat-context-actor_id']).toBe(actorA);
     });
 
-    test('an agent node of a case with no actor runs for no actor', async () => {
+    test('an agent node of a case with no actor reads only memories of no actor', async () => {
       const text = injected(await agentTurn({ calls: [] }));
 
-      expect(text).toContain(memoryA);
-      expect(text).toContain(memoryB);
+      expect(text).not.toContain(memoryA);
+      expect(text).not.toContain(memoryB);
+      expect(text).toContain(memoryNone);
     });
 
     test("an orchestration node's agent runs for the case actor", async () => {
