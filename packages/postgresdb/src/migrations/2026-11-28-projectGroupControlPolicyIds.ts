@@ -39,6 +39,15 @@ export const projectGroupControlPolicyIds = defineMigration({
     'project_groups.control_policy_ids beside fixed_policy_ids, backfilled and kept equal by a trigger.',
   isApplied: async (context) => {
     if (!(await context.tableExists({ table: 'project_groups' }))) return true;
+    // A schema `sync` built has no old column, so nothing to keep equal.
+    if (
+      !(await context.columnExists({
+        table: 'project_groups',
+        column: 'fixed_policy_ids',
+      }))
+    ) {
+      return true;
+    }
     if (
       !(await context.columnExists({
         table: 'project_groups',
