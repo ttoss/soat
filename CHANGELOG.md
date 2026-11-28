@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.138.1](https://github.com/ttoss/soat/compare/v0.138.0...v0.138.1) (2026-11-28)
+
+### Bug Fixes
+
+* **server:** scope=global accepts the caller's project group ([#2237](https://github.com/ttoss/soat/issues/2237)) ([474d31e](https://github.com/ttoss/soat/commit/474d31e3fc221a62830100d9cd836252c7e80f74))
+
 # [0.138.0](https://github.com/ttoss/soat/compare/v0.137.1...v0.138.0) (2026-11-28)
 
 ### Bug Fixes
