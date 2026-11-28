@@ -1,6 +1,10 @@
 import createDebug from 'debug';
 
-import { docsBaseUrl as getDocsBaseUrl, DomainError } from '../errors';
+import {
+  docsBaseUrl as getDocsBaseUrl,
+  DomainError,
+  notFound,
+} from '../errors';
 
 const log = createDebug('soat:docs');
 
@@ -9,10 +13,7 @@ export const getDocsIndex = async (): Promise<string> => {
   log('getDocsIndex: url=%s', url);
   const res = await fetch(url);
   if (!res.ok) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      'Documentation index unavailable'
-    );
+    throw notFound({ noun: 'Documentation index', id: url });
   }
   return res.text();
 };
@@ -25,22 +26,19 @@ export const getDocPage = async (args: { url: string }): Promise<string> => {
   try {
     requestedUrl = new URL(args.url);
   } catch {
-    throw new DomainError('RESOURCE_NOT_FOUND', `Invalid URL: ${args.url}`);
+    throw new DomainError('VALIDATION_FAILED', `Invalid URL: ${args.url}`);
   }
 
   if (requestedUrl.hostname !== baseHostname) {
     throw new DomainError(
-      'RESOURCE_NOT_FOUND',
+      'VALIDATION_FAILED',
       `URL must be from ${baseHostname}`
     );
   }
 
   const res = await fetch(args.url);
   if (!res.ok) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Documentation page not found: ${args.url}`
-    );
+    throw notFound({ noun: 'Documentation page', id: args.url });
   }
   return res.text();
 };

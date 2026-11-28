@@ -1,4 +1,3 @@
-import { DomainError } from '../errors';
 import {
   findGuardrailInstance,
   type MappedGuardrail,
@@ -58,8 +57,7 @@ const guardrailVersionArchive = makeVersionArchive({
        archived config is built by `buildGuardrailConfigSnapshot`, so a version
        without one means the row was edited outside the application. */
     if (!document) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
+      throw new Error(
         `Guardrail '${args.id}' has an archived version with no document.`
       );
     }

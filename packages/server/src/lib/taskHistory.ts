@@ -1,6 +1,6 @@
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { type ActsFor, actsForColumns, servedActsFor } from './actsFor';
 import type { Transaction } from './dbTransaction';
 import { paginatedList } from './pagination';
@@ -47,7 +47,7 @@ export const getTaskHistory = async (args: {
 }) => {
   const task = await db.Task.findOne({ where: { publicId: args.id } });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   return paginatedList({
     limit: args.limit,

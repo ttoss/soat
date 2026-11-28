@@ -14,6 +14,7 @@ export {
 } from './errorBody';
 export { initErrorHintOverrides } from './hintOverrides';
 export { hintRoutes, renderHint, routePrefix } from './hintRoutes';
+export { notFound, type NotFoundCode } from './notFound';
 export {
   DEFAULT_RESOLUTION,
   docsUrlFor,

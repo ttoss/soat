@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { ChunkStrategy } from './chunking';
 import { parseConverterOutput } from './converterInvocation';
 import { DOCUMENT_FAILURES } from './documentFailures';
@@ -169,10 +169,7 @@ export const completeIngestionCallback = async (args: {
     include: [{ model: db.File, as: 'file' }],
   });
   if (!doc) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Document '${args.documentId}' not found.`
-    );
+    throw notFound({ noun: 'Document', id: args.documentId });
   }
 
   // Read before the reload below, which need not carry the association forward.

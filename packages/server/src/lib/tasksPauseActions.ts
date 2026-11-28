@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { assertProjectAcceptsWork } from './projectPause';
 import { emitTaskEvent } from './taskEvents';
 import {
@@ -53,7 +53,7 @@ export const pauseTask = async (args: {
 
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   if (task.status === 'closed') {
     throw new DomainError(
@@ -96,7 +96,7 @@ export const resumeTask = async (args: {
 
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   if (!isTaskPaused(task)) {
     throw new DomainError(

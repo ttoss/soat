@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { resolveProjectPublicId } from './eventBus';
 import { readFileLifetime } from './fileLifetime';
 import { assertCallerPath } from './filePaths';
@@ -120,12 +120,17 @@ export const createPresignedUrl = async (args: {
 
 type UploadTokenRow = InstanceType<(typeof db)['UploadToken']>;
 
-const assertTokenOpen = (token: UploadTokenRow | null): UploadTokenRow => {
+const assertTokenOpen = (args: {
+  token: UploadTokenRow | null;
+  presented: string;
+}): UploadTokenRow => {
+  const { token } = args;
   if (!token) {
-    throw new DomainError(
-      'UPLOAD_TOKEN_NOT_FOUND',
-      'The upload token was not found.'
-    );
+    throw notFound({
+      noun: 'Upload token',
+      id: fingerprintToken(args.presented),
+      code: 'UPLOAD_TOKEN_NOT_FOUND',
+    });
   }
   if (token.usedAt) {
     throw new DomainError(
@@ -191,12 +196,13 @@ export const consumeUploadToken = async (args: {
     args.size
   );
 
-  const token = assertTokenOpen(
-    await db.UploadToken.findOne({
+  const token = assertTokenOpen({
+    token: await db.UploadToken.findOne({
       where: { publicId: args.token },
       include: [{ model: db.Project, as: 'project' }],
-    })
-  );
+    }),
+    presented: args.token,
+  });
   assertUploadFits({ token, size: args.size, contentType: args.contentType });
   // Counted from the upload, not from when the token was issued.
   const lifetime = readFileLifetime({

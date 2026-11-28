@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import type { DecisionOutput, MappedApproval } from './approvals';
 import { emitApproval, registerApprovalResumeHandler } from './approvals';
 import { persistGuardrailEvaluations } from './guardrailEvaluationRecord';
@@ -884,10 +884,11 @@ const prepareRunDrive = async (args: {
   });
   if (!orch) {
     if (args.onMissing === 'throw') {
-      throw new DomainError(
-        'ORCHESTRATION_NOT_FOUND',
-        `Orchestration for run not found.`
-      );
+      throw notFound({
+        noun: 'Orchestration of run',
+        id: run.publicId as string,
+        code: 'ORCHESTRATION_NOT_FOUND',
+      });
     }
     await failRunOrchestrationGone({ run });
     return null;

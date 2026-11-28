@@ -1,5 +1,5 @@
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { buildSrn } from 'src/lib/iam';
 import { getMemoryStore } from 'src/lib/memoryStores';
 import { buildResourceTagContext } from 'src/lib/tags';
@@ -27,7 +27,7 @@ export const requireMemoryStore = async (args: {
 }): Promise<LoadedMemoryStore> => {
   const memoryStore = await getMemoryStore({ id: args.memoryStorePublicId });
   if (!memoryStore) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Memory store not found');
+    throw notFound({ noun: 'Memory store', id: args.memoryStorePublicId });
   }
 
   await requireAllowed({
@@ -45,7 +45,7 @@ export const requireMemoryStore = async (args: {
         tags: memoryStore.tags,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Memory store not found'),
+    notFound: notFound({ noun: 'Memory store', id: args.memoryStorePublicId }),
   });
 
   return memoryStore;

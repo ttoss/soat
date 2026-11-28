@@ -56,7 +56,7 @@ export const authorizeProjectGroup = async (args: {
   recordAuthorizationDecision(ctx, { action, allowed });
   if (!allowed) {
     if (!(await withinReach({ ctx, projectGroupPublicId }))) {
-      throw projectGroupNotFound();
+      throw projectGroupNotFound(projectGroupPublicId);
     }
     throw callerDenied({ authUser: ctx.authUser, action, resource });
   }

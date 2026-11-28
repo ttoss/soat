@@ -9,7 +9,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { getEvalRow } from './evaluations';
 import type { ResourceIncludes } from './modelIncludes';
 import { type Page, paginatedList } from './pagination';
@@ -143,10 +143,7 @@ export const findEvalRun = async (args: {
   })) as EvalRunRow | null;
 
   if (!run) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Eval run '${args.runId}' not found.`
-    );
+    throw notFound({ noun: 'Eval run', id: args.runId });
   }
   return run;
 };
@@ -165,10 +162,7 @@ export const findEvalResult = async (args: {
     include: evalResultIncludes(),
   })) as EvalResultRow | null;
   if (!result) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Eval result '${args.resultId}' not found.`
-    );
+    throw notFound({ noun: 'Eval result', id: args.resultId });
   }
   return result;
 };

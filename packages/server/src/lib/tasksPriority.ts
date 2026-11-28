@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { findTaskInstance, presentTask } from './tasks';
 
 const log = createDebug('soat:tasks');
@@ -47,7 +47,7 @@ export const setTaskPriority = async (args: {
   log('setTaskPriority: id=%s priority=%s', args.id, args.priority);
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   task.priority = args.priority;
   await task.save();

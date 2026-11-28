@@ -2,7 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { hasPolicyConstraints, referencesAssociation } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import {
@@ -31,8 +31,11 @@ const log = createDebug('soat:knowledgeSimilaritySource');
 
 const ACTION = 'knowledge:SearchKnowledge';
 
-const notFound = (): DomainError => {
-  return new DomainError('RESOURCE_NOT_FOUND', 'Similarity source not found');
+/** The source the caller named, `404` whether absent or out of reach. */
+const sourceNotFound = (source: SimilaritySourceRef): DomainError => {
+  return source.documentId !== undefined
+    ? notFound({ noun: 'Document', id: source.documentId })
+    : notFound({ noun: 'Memory', id: String(source.memoryId) });
 };
 
 const notEmbedded = (): DomainError => {
@@ -84,7 +87,7 @@ const resolveDocumentSource = async (args: {
     policySets: args.policySets,
     resourceType: 'document',
   });
-  if (!policyWhere) throw notFound();
+  if (!policyWhere) throw notFound({ noun: 'Document', id: args.documentId });
 
   const fileWhere = projectScopeWhere({ projectIds: args.projectIds });
   const document = await db.Document.findOne({
@@ -105,7 +108,7 @@ const resolveDocumentSource = async (args: {
     ],
     subQuery: referencesAssociation(policyWhere) ? false : undefined,
   });
-  if (!document) throw notFound();
+  if (!document) throw notFound({ noun: 'Document', id: args.documentId });
 
   const chunks = await db.DocumentChunk.findAll({
     where: { documentId: document.id, embedding: { [Op.ne]: null } },
@@ -139,7 +142,8 @@ const resolveMemorySource = async (args: {
     policySets: args.policySets,
     resourceType: 'memory_store',
   });
-  if (!memoryWhere || !memoryStoreWhere) throw notFound();
+  if (!memoryWhere || !memoryStoreWhere)
+    throw notFound({ noun: 'Memory', id: args.memoryId });
 
   const memory = await db.Memory.findOne({
     where: { [Op.and]: [memoryWhere, { publicId: args.memoryId }] },
@@ -157,7 +161,7 @@ const resolveMemorySource = async (args: {
     ],
     subQuery: false,
   });
-  if (!memory) throw notFound();
+  if (!memory) throw notFound({ noun: 'Memory', id: args.memoryId });
 
   const content = memory.get('content') as InstanceType<
     (typeof db)['MemoryContent']
@@ -183,7 +187,7 @@ export const resolveSimilaritySource = async (args: {
     args.source.memoryId
   );
   if (args.projectIds !== undefined && args.projectIds.length === 0) {
-    throw notFound();
+    throw sourceNotFound(args.source);
   }
   return args.source.documentId !== undefined
     ? resolveDocumentSource({

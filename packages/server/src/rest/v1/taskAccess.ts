@@ -1,5 +1,5 @@
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { buildSrn } from 'src/lib/iam';
 import { findTask, getTask } from 'src/lib/tasks';
 
@@ -29,7 +29,7 @@ type TaskAction =
 
 const taskNotFound = (id: string) => {
   return () => {
-    return new DomainError('TASK_NOT_FOUND', `Task '${id}' not found.`);
+    return notFound({ noun: 'Task', id, code: 'TASK_NOT_FOUND' });
   };
 };
 

@@ -1,6 +1,6 @@
 import type { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { getDocument } from 'src/lib/documents';
 import {
   getDocumentVersion,
@@ -63,7 +63,7 @@ export const registerDocumentVersionRoutes = (args: RegisterArgs) => {
   const requireDocument = async (ctx: Context, action: string) => {
     const doc = await getDocument({ id: ctx.params.document_id });
     if (!doc) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+      throw notFound({ noun: 'Document', id: ctx.params.document_id });
     }
     await assertDocumentPermission(ctx, doc, action);
   };

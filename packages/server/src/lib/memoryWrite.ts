@@ -1,7 +1,7 @@
 import type { MemorySource } from '@soat/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import type { MemoryAssertionSource } from 'src/lib/memoryAssertions';
 import { writeAssertedMemory } from 'src/lib/memoryAssertions';
 import { resolveMemoryContent } from 'src/lib/memoryContents';
@@ -193,7 +193,7 @@ const resolveDeclaredTarget = async (args: {
   })) as MemoryRow | null;
 
   if (!target) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Memory not found');
+    throw notFound({ noun: 'Memory', id: args.supersedes });
   }
   if (target.memoryStoreId !== args.memoryStoreId) {
     throw new DomainError(

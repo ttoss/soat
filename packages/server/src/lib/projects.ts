@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import type { AuthUser } from '../Context';
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { invalidateReadAuditCache } from './auditLog';
 import { callerDenied } from './authorizationDenial';
 import { validateContentBoundTagKeys } from './contentBoundTags';
@@ -115,7 +115,7 @@ export const getProjectOrThrow = async (
   const project = await db.Project.findOne({ where: { publicId: id } });
 
   if (!project) {
-    throw new DomainError('RESOURCE_NOT_FOUND', `Project '${id}' not found.`);
+    throw notFound({ noun: 'Project', id });
   }
 
   return project;
@@ -139,10 +139,7 @@ export const findProjectPublicId = async (args: {
     attributes: ['publicId'],
   });
   if (!project) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Project '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Project', id: String(args.id) });
   }
   return project.publicId;
 };
@@ -199,10 +196,7 @@ export const getProject = async (args: { id: string; authUser: AuthUser }) => {
   const project = await db.Project.findOne({ where: { publicId: args.id } });
 
   if (!project) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Project '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Project', id: String(args.id) });
   }
 
   const allowed = await args.authUser.isAllowed({
@@ -404,10 +398,7 @@ export const deleteProject = async (args: {
   const project = await db.Project.findOne({ where: { publicId: args.id } });
 
   if (!project) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Project '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Project', id: String(args.id) });
   }
 
   const projectId = (project as unknown as { id: number }).id;

@@ -8,7 +8,7 @@
  * (`shareLifecycle.ts`) in its module's delete, never a new route.
  */
 import { db } from '../db';
-import { DomainError, type ErrorCode } from '../errors';
+import { type ErrorCode, notFound } from '../errors';
 import { inlineBindingSecretIds, toolSecretIds } from './secretUse';
 import { assertWriterHolds, type Writer } from './writerRule';
 
@@ -171,10 +171,7 @@ export const getShareProjection = async (args: {
     { projectId: args.ownerProjectId, id: args.id }
   );
   if (!projection) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Resource '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Resource', id: args.id });
   }
   return projection;
 };

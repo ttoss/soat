@@ -4,7 +4,7 @@ import type { Model, ModelCtor } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import type { ResourceIncludes } from './modelIncludes';
 import { createdByColumns, type RequestPrincipal } from './principals';
@@ -172,8 +172,7 @@ const makeVersionRows = (args: VersionTable) => {
       config === null ||
       Array.isArray(config)
     ) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
+      throw new Error(
         `${resourceLabel} '${row.publicId}' has an unreadable archived config.`
       );
     }
@@ -189,10 +188,10 @@ const makeVersionRows = (args: VersionTable) => {
     });
 
     if (!row) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `${resourceLabel} '${a.resource.publicId}' has no version ${a.version}.`
-      );
+      throw notFound({
+        noun: `${resourceLabel} '${a.resource.publicId}' version`,
+        id: String(a.version),
+      });
     }
     return row;
   };

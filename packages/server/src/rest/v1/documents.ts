@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { assertCorpusWriteQuotas } from 'src/lib/corpusWriteQuotas';
 import { streamDocumentsNdjson } from 'src/lib/documentExport';
 import { callerDocumentPath } from 'src/lib/documentFiling';
@@ -119,7 +119,7 @@ export const assertDocumentPermission = async (
     throw await resourceRefusal({
       ctx,
       projectPublicId: doc.project_id!,
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Document not found'),
+      notFound: notFound({ noun: 'Document', id: doc.id }),
       action,
       resource: resources[0],
     });
@@ -215,7 +215,7 @@ documentsRouter.get('/documents/:document_id', async (ctx: Context) => {
 
   const doc = await getDocument({ id: ctx.params.document_id });
   if (!doc) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: ctx.params.document_id });
   }
 
   await assertDocumentPermission(ctx, doc, 'documents:GetDocument');
@@ -280,14 +280,14 @@ documentsRouter.delete('/documents/:document_id', async (ctx: Context) => {
 
   const doc = await getDocument({ id: ctx.params.document_id });
   if (!doc) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: ctx.params.document_id });
   }
 
   await assertDocumentPermission(ctx, doc, 'documents:DeleteDocument');
 
   const result = await deleteDocument({ id: ctx.params.document_id });
   if (result === null) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: ctx.params.document_id });
   }
 
   ctx.status = 204;
@@ -299,7 +299,7 @@ documentsRouter.patch('/documents/:document_id', async (ctx: Context) => {
 
   const doc = await getDocument({ id: ctx.params.document_id });
   if (!doc) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: ctx.params.document_id });
   }
 
   await assertDocumentPermission(ctx, doc, 'documents:UpdateDocument');
@@ -357,7 +357,7 @@ documentsRouter.get('/documents/:document_id/status', async (ctx: Context) => {
 
   const status = await getDocumentStatus({ id: ctx.params.document_id });
   if (!status) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: ctx.params.document_id });
   }
 
   await assertDocumentPermission(ctx, status, 'documents:GetDocument');
@@ -380,7 +380,7 @@ const resolveDocument = async (args: {
 }) => {
   const doc = await getDocument({ id: args.ctx.params.document_id });
   if (!doc) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: args.ctx.params.document_id });
   }
 
   await assertDocumentPermission(
@@ -413,7 +413,7 @@ documentsRouter.post('/documents/:document_id/ingest', async (ctx: Context) => {
 
   const doc = await getDocumentStatus({ id: ctx.params.document_id });
   if (!doc) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: ctx.params.document_id });
   }
 
   await assertDocumentPermission(ctx, doc, 'documents:IngestDocument');

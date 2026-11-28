@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { ActsFor } from './actsFor';
 import type { Transaction } from './dbTransaction';
 import { claimIdempotencyKey } from './idempotencyClaim';
@@ -180,7 +180,7 @@ export const findTask = async (args: { id: string }) => {
 export const getTask = async (args: { id: string }) => {
   const task = await findTask({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   return task;
 };
@@ -346,10 +346,11 @@ const startableWorkflow = async (args: CreateTaskArgs) => {
     where: { publicId: args.workflowId, projectId: args.projectId },
   });
   if (!workflow) {
-    throw new DomainError(
-      'WORKFLOW_NOT_FOUND',
-      `Workflow '${args.workflowId}' not found.`
-    );
+    throw notFound({
+      noun: 'Workflow',
+      id: args.workflowId,
+      code: 'WORKFLOW_NOT_FOUND',
+    });
   }
   await gateStart({
     type: 'workflow',

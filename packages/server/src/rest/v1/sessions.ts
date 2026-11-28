@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { notFound } from 'src/errors';
 import { agents } from 'src/lib/agentAccessor';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { buildSrn } from 'src/lib/iam';
@@ -69,7 +69,7 @@ export const checkSessionAccess = async (
 
   const access = await findSessionAccess({ sessionId: ctx.params.session_id });
   if (!access) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Session not found');
+    throw notFound({ noun: 'Session', id: ctx.params.session_id });
   }
 
   await requireAllowed({
@@ -87,7 +87,7 @@ export const checkSessionAccess = async (
         tags: access.tags,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'Session not found'),
+    notFound: notFound({ noun: 'Session', id: ctx.params.session_id }),
   });
 
   return access;

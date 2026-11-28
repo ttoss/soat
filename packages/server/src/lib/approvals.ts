@@ -2,7 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import {
   type ApprovalStatus,
   assertValidApprovalFilters,
@@ -275,7 +275,7 @@ const findApprovalOrThrow = async (id: string): Promise<ApprovalInstance> => {
     include: buildIncludes(),
   });
   if (!item) {
-    throw new DomainError('APPROVAL_NOT_FOUND', `Approval '${id}' not found.`);
+    throw notFound({ noun: 'Approval', id, code: 'APPROVAL_NOT_FOUND' });
   }
   return item;
 };

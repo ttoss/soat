@@ -294,7 +294,7 @@ describe('Workflow versions', () => {
         `/api/v1/workflows/${workflow.id}/versions/99`
       );
       expect(res.status).toBe(404);
-      expect(res.body.error.message).toMatch(/has no version 99/);
+      expect(res.body.error.message).toMatch(/version '99' not found/);
     });
 
     test('non-integer version returns 400', async () => {

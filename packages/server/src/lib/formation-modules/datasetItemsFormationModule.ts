@@ -1,4 +1,4 @@
-import { DomainError } from '../../errors';
+import { DomainError, notFound } from '../../errors';
 import {
   createDatasetItem,
   deleteDatasetItem,
@@ -32,10 +32,7 @@ const resolveParentDatasetId = async (args: {
 }): Promise<string> => {
   const item = await findDatasetItemById({ itemId: args.itemId });
   if (!item?.dataset_id) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Dataset item '${args.itemId}' not found.`
-    );
+    throw notFound({ noun: 'Dataset item', id: args.itemId });
   }
   if (
     typeof args.declaredDatasetId === 'string' &&

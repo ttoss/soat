@@ -12,7 +12,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { type ActivityKind, emitActivityEntry } from './activity';
 import { findShareReferences } from './shareReferences';
 import {
@@ -80,10 +80,7 @@ const shareRevoked = (share: ShareRow): DomainError => {
 };
 
 const acceptanceNotFound = (id: string): DomainError => {
-  return new DomainError(
-    'RESOURCE_NOT_FOUND',
-    `Share acceptance '${id}' not found.`
-  );
+  return notFound({ noun: 'Share acceptance', id });
 };
 
 const reloadAcceptance = async (id: number): Promise<MappedShareAcceptance> => {
@@ -301,10 +298,7 @@ export const revokeOwnAcceptance = async (args: {
     projectId: args.projectId,
   });
   if (!acceptance) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `This project has not accepted share '${share.publicId}'.`
-    );
+    throw notFound({ noun: 'Share acceptance', id: share.publicId as string });
   }
   if (acceptance.status === 'active') {
     await assertNotInUse({

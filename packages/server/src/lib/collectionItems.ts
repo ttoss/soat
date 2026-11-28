@@ -1,7 +1,8 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import type { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { assertItemData, mergePatch, readItemKey } from './collectionItemData';
 import type { CollectionRow } from './collections';
 import { paginatedList } from './pagination';
@@ -51,7 +52,7 @@ const mapItem = (args: { row: ItemRow; collectionPublicId: string }) => {
 export type MappedCollectionItem = ReturnType<typeof mapItem>;
 
 const itemNotFound = (key: string): DomainError => {
-  return new DomainError('RESOURCE_NOT_FOUND', `Item '${key}' not found.`);
+  return notFound({ noun: 'Item', id: key });
 };
 
 const findRow = (args: { collection: CollectionRow; key: string }) => {

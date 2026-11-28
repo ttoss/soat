@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import type { PolicyDocument } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
@@ -142,8 +142,8 @@ const holdsInProjectGroup = async (args: {
   return false;
 };
 
-const policyNotFound = (): DomainError => {
-  return new DomainError('RESOURCE_NOT_FOUND', 'Policy not found');
+const policyNotFound = (policyId: string): DomainError => {
+  return notFound({ noun: 'Policy', id: policyId });
 };
 
 /**
@@ -157,13 +157,13 @@ const policyNotFound = (): DomainError => {
 const authorizeGlobalPolicies = async (args: {
   ctx: AuthenticatedContext;
   action: string;
-  policy?: { published: boolean };
+  policy?: { id: string; published: boolean };
   projectGroupPublicId?: string;
 }): Promise<{ publishedOnly: boolean }> => {
   const { ctx, action, projectGroupPublicId } = args;
   const { unrestricted } = ctx.authUser;
   if (!unrestricted && args.policy?.published === false) {
-    throw policyNotFound();
+    throw policyNotFound(args.policy.id);
   }
   if (projectGroupPublicId !== undefined) {
     await authorizeProjectGroupPolicy({ ctx, projectGroupPublicId, action });
@@ -204,7 +204,7 @@ const authorizePolicy = async (args: {
     return;
   }
   const found = await findPolicyScope({ policyId });
-  if (found === null) throw policyNotFound();
+  if (found === null) throw policyNotFound(policyId);
   if ('projectGroupPublicId' in found) {
     await authorizeProjectGroupPolicy({
       ctx,
@@ -218,7 +218,7 @@ const authorizePolicy = async (args: {
     await authorizeGlobalPolicies({
       ctx,
       action: args.action,
-      policy: { published: found.published },
+      policy: { id: policyId, published: found.published },
     });
     return;
   }
@@ -395,7 +395,7 @@ policiesRouter.get('/policies/:policy_id', async (ctx: Context) => {
   });
   const policy = await getPolicy({ policyId: ctx.params.policy_id });
 
-  if (!policy) throw policyNotFound();
+  if (!policy) throw policyNotFound(ctx.params.policy_id);
 
   ctx.body = policy;
 });

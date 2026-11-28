@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
@@ -282,10 +282,7 @@ usageRouter.delete('/usage/thresholds/:threshold_id', async (ctx: Context) => {
     projectIds: projectIds ?? undefined,
   });
   if (!deleted) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Usage threshold '${ctx.params.threshold_id}' not found.`
-    );
+    throw notFound({ noun: 'Usage threshold', id: ctx.params.threshold_id });
   }
 
   ctx.status = 204;
@@ -312,10 +309,10 @@ const resolveReceipt = async (args: {
       projectIds: args.projectIds,
     });
     if (!receipt) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Orchestration run '${args.orchestrationRunId}' not found.`
-      );
+      throw notFound({
+        noun: 'Orchestration run',
+        id: args.orchestrationRunId,
+      });
     }
     return receipt;
   }
@@ -332,10 +329,7 @@ const resolveReceipt = async (args: {
     projectIds: args.projectIds,
   });
   if (!receipt) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Generation '${args.generationId}' not found.`
-    );
+    throw notFound({ noun: 'Generation', id: args.generationId });
   }
   return receipt;
 };

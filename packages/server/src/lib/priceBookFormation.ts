@@ -6,7 +6,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import type { PersistedPrice } from './priceBook';
 import { mapPrice, persistPriceRow } from './priceBook';
 import { validatePriceInput } from './priceCompute';
@@ -47,7 +47,7 @@ const loadPriceById = async (id: number): Promise<PersistedPrice> => {
   });
   /* istanbul ignore next */
   if (!row) {
-    throw new DomainError('RESOURCE_NOT_FOUND', `Price '${id}' not found.`);
+    throw notFound({ noun: 'Price', id: String(id) });
   }
   return mapPrice(row);
 };
@@ -152,10 +152,7 @@ export const updateFormationProjectPrice = async (args: {
   log('updateFormationProjectPrice: id=%s', args.id);
   const row = await db.PriceBook.findOne({ where: { publicId: args.id } });
   if (!row) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Project price '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Project price', id: args.id });
   }
 
   assertPriceInput({

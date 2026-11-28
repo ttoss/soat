@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { assertCorpusWriteQuotas } from './corpusWriteQuotas';
 import { findDocumentProjectId } from './documentLoaders';
 import { updateDocument } from './documents';
@@ -53,10 +53,7 @@ const loadDocumentRef = async (args: { id: string }) => {
      `getDocument` and answers `404` before reaching here, so this guards the
      lib function's own contract rather than a path a request takes. */
   if (!document) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Document '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Document', id: args.id });
   }
 
   return toResourceRef(document);
@@ -122,8 +119,7 @@ const documentVersionArchive = makeVersionArchive({
        `buildDocumentConfigSnapshot`, which always carries `content`, so a
        version without one means the row was edited outside the application. */
     if (content === null) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
+      throw new Error(
         `Document '${args.id}' has an archived version with no content.`
       );
     }
@@ -155,10 +151,7 @@ const documentVersionArchive = makeVersionArchive({
     /* istanbul ignore next -- the archive loaded the document to find the
        version, so it exists by the time this runs. */
     if (!restored) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Document '${args.id}' not found.`
-      );
+      throw notFound({ noun: 'Document', id: args.id });
     }
 
     return restored;

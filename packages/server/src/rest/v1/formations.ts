@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { AuthUser, Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { callerPrincipal, requestRefusal } from 'src/lib/authorizationDenial';
 import {
   createFormation,
@@ -297,10 +297,7 @@ formationsRouter.get('/formations/:formation_id', async (ctx: Context) => {
         resourceId: formation.id,
       }),
     },
-    notFound: new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Formation '${ctx.params.formation_id}' not found.`
-    ),
+    notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
   });
 
   ctx.body = formation;
@@ -322,10 +319,7 @@ formationsRouter.put('/formations/:formation_id', async (ctx: Context) => {
         resourceId: formation.id,
       }),
     },
-    notFound: new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Formation '${ctx.params.formation_id}' not found.`
-    ),
+    notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
   });
 
   const body = ctx.request.body as {
@@ -375,10 +369,7 @@ formationsRouter.delete('/formations/:formation_id', async (ctx: Context) => {
         resourceId: formation.id,
       }),
     },
-    notFound: new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Formation '${ctx.params.formation_id}' not found.`
-    ),
+    notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
   });
 
   const result = await deleteFormation({
@@ -411,10 +402,7 @@ formationsRouter.get(
           resourceId: formation.id,
         }),
       },
-      notFound: new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Formation '${ctx.params.formation_id}' not found.`
-      ),
+      notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
     });
 
     ctx.body = await listFormationEvents({

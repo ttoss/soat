@@ -2,7 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { createEffectiveFromResolver } from './priceBookEffectiveFrom';
 import { type PriceRowKey, resolvePriceRowKey } from './priceBookResource';
 import { DEFAULT_METER_TYPE, validatePriceInput } from './priceCompute';
@@ -362,10 +362,7 @@ export const upsertProviderPrices = async (args: {
 const getProjectForPricing = async (projectId: string): Promise<number> => {
   const project = await db.Project.findOne({ where: { publicId: projectId } });
   if (!project) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Project '${projectId}' not found.`
-    );
+    throw notFound({ noun: 'Project', id: projectId });
   }
   return project.id as number;
 };

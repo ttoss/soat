@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { parseMetadataBag } from 'src/lib/metadataBag';
 import {
   parseOrchestrationGraph,
@@ -191,7 +191,10 @@ orchestrationsRouter.get(
     });
 
     if (!result) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Orchestration not found');
+      throw notFound({
+        noun: 'Orchestration',
+        id: ctx.params.orchestration_id,
+      });
     }
 
     ctx.body = result;
@@ -388,10 +391,7 @@ orchestrationsRouter.get(
     });
 
     if (!result) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        'Orchestration run not found'
-      );
+      throw notFound({ noun: 'Orchestration run', id: orchestrationRunId });
     }
 
     ctx.body = result;

@@ -16,7 +16,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { contentColumns } from './conversationMessageWrites';
 import { provenanceColumns, storedProvenance } from './generationProvenance';
 import { paginatedList } from './pagination';
@@ -39,10 +39,7 @@ const loadParentSession = async (args: {
   });
 
   if (!session) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Session '${args.sessionId}' not found.`
-    );
+    throw notFound({ noun: 'Session', id: args.sessionId });
   }
 
   return session;

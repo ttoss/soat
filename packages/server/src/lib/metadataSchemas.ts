@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { isSystemPath, normalizePath } from './filePaths';
 import { compileJsonSchema, describeSchemaErrors } from './jsonSchemaValidator';
 import { paginatedList } from './pagination';
@@ -365,10 +365,7 @@ const resolveCheckedProjectId = async (args: {
       attributes: ['id'],
     });
     if (!project) {
-      throw new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Project '${args.projectPublicId}' not found.`
-      );
+      throw notFound({ noun: 'Project', id: args.projectPublicId });
     }
     return project.id as number;
   }

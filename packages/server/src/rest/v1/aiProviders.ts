@@ -3,7 +3,7 @@ import { AI_PROVIDER_SLUGS } from '@soat/postgresdb';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { redactAiProviderSecrets } from 'src/lib/aiProviderConfigSecrets';
 import { deleteAiProvider } from 'src/lib/aiProviderDeletion';
 import type { ModelAliases } from 'src/lib/aiProviderModelAliases';
@@ -90,7 +90,7 @@ aiProvidersRouter.get('/ai-providers/:ai_provider_id', async (ctx: Context) => {
 
   const provider = await getAiProvider({ id: ctx.params.ai_provider_id });
   if (!provider) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+    throw notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id });
   }
 
   await requireAllowed({
@@ -104,7 +104,7 @@ aiProvidersRouter.get('/ai-providers/:ai_provider_id', async (ctx: Context) => {
         resourceId: provider.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found'),
+    notFound: notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id }),
   });
 
   ctx.body = redactAiProviderSecrets(provider);
@@ -131,7 +131,7 @@ const authorizeProviderPrices = async (args: {
 
   const provider = await getAiProvider({ id: ctx.params.ai_provider_id });
   if (!provider) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+    throw notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id });
   }
 
   await requireAllowed({
@@ -145,7 +145,7 @@ const authorizeProviderPrices = async (args: {
         resourceId: provider.id,
       }),
     },
-    notFound: new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found'),
+    notFound: notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id }),
   });
 
   return provider;
@@ -245,7 +245,7 @@ aiProvidersRouter.patch(
 
     const existing = await getAiProvider({ id: ctx.params.ai_provider_id });
     if (!existing) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+      throw notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id });
     }
 
     await requireAllowed({
@@ -259,7 +259,10 @@ aiProvidersRouter.patch(
           resourceId: existing.id,
         }),
       },
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found'),
+      notFound: notFound({
+        noun: 'AI provider',
+        id: ctx.params.ai_provider_id,
+      }),
     });
 
     const body = ctx.request.body as {
@@ -318,7 +321,7 @@ aiProvidersRouter.get(
 
     const existing = await getAiProvider({ id: ctx.params.ai_provider_id });
     if (!existing) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+      throw notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id });
     }
 
     await requireAllowed({
@@ -332,7 +335,10 @@ aiProvidersRouter.get(
           resourceId: existing.id,
         }),
       },
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found'),
+      notFound: notFound({
+        noun: 'AI provider',
+        id: ctx.params.ai_provider_id,
+      }),
     });
 
     ctx.body = await listAiProviderModels({
@@ -350,7 +356,7 @@ aiProvidersRouter.delete(
 
     const existing = await getAiProvider({ id: ctx.params.ai_provider_id });
     if (!existing) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+      throw notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id });
     }
 
     await requireAllowed({
@@ -364,7 +370,10 @@ aiProvidersRouter.delete(
           resourceId: existing.id,
         }),
       },
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found'),
+      notFound: notFound({
+        noun: 'AI provider',
+        id: ctx.params.ai_provider_id,
+      }),
     });
 
     await deleteAiProvider({

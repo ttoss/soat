@@ -2,7 +2,7 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 
 import type { AuthUser } from '../Context';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { workCaller } from '../middleware/auth';
 import type { GenerationInputMessage } from './generationInputMessages';
 import { loggableError } from './loggableError';
@@ -223,10 +223,7 @@ const loadActiveTrigger = async (args: {
 }): Promise<TriggerInstance> => {
   const trigger = await db.Trigger.findOne({ where: args.where });
   if (!trigger) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Trigger '${args.label}' not found.`
-    );
+    throw notFound({ noun: 'Trigger', id: args.label });
   }
   if (!trigger.active) {
     throw new DomainError(

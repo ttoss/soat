@@ -211,7 +211,7 @@ describe('Files', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-      expect(response.body.error.message).toBe('File not found on disk');
+      expect(response.body.error.message).toBe(`File '${orphanId}' not found.`);
     });
 
     test('unauthenticated request cannot download a file', async () => {
@@ -240,7 +240,7 @@ describe('Files', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-      expect(response.body.error.message).toMatch(/file not found/i);
+      expect(response.body.error.message).toMatch(/^File '.+' not found\.$/);
     });
 
     test('a malformed token falls back to session auth and returns 401', async () => {
@@ -517,7 +517,7 @@ describe('Files', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-      expect(response.body.error.message).toBe('File not found on disk');
+      expect(response.body.error.message).toBe(`File '${orphanId}' not found.`);
     });
 
     test('unauthenticated request returns 401', async () => {

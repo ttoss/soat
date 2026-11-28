@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import {
   comparePassword,
   DUMMY_PASSWORD_HASH,
@@ -134,10 +134,7 @@ export const attachUserPolicies = async (args: {
   const user = await db.User.findOne({ where: { publicId: args.userId } });
 
   if (!user) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `User '${args.userId}' not found.`
-    );
+    throw notFound({ noun: 'User', id: args.userId });
   }
 
   const policies = await assertWriterHolds({

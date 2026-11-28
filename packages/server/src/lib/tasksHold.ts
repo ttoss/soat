@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { findTaskInstance, presentTask } from './tasks';
 
 const log = createDebug('soat:tasks');
@@ -52,7 +52,7 @@ export const setTaskHold = async (args: { id: string; hold: TaskHold }) => {
   log('setTaskHold: id=%s until=%s', args.id, args.hold?.until);
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
-    throw new DomainError('TASK_NOT_FOUND', `Task '${args.id}' not found.`);
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   task.holdUntil = args.hold?.until ?? null;
   task.holdReason = args.hold?.reason ?? null;

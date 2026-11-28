@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { AuthUser, Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { isNativeProposal } from 'src/lib/agentToolApproval';
 import {
   nativeProposalEditChecks,
@@ -279,10 +279,11 @@ approvalsRouter.get('/approvals/:approval_id', async (ctx: Context) => {
       action: 'approvals:GetApproval',
       resource: approvalSrn(approval),
     },
-    notFound: new DomainError(
-      'APPROVAL_NOT_FOUND',
-      `Approval '${ctx.params.approval_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Approval',
+      id: ctx.params.approval_id,
+      code: 'APPROVAL_NOT_FOUND',
+    }),
   });
 
   ctx.body = approval;
@@ -302,10 +303,11 @@ approvalsRouter.post(
         action: 'approvals:ResolveApproval',
         resource: approvalSrn(approval),
       },
-      notFound: new DomainError(
-        'APPROVAL_NOT_FOUND',
-        `Approval '${ctx.params.approval_id}' not found.`
-      ),
+      notFound: notFound({
+        noun: 'Approval',
+        id: ctx.params.approval_id,
+        code: 'APPROVAL_NOT_FOUND',
+      }),
     });
 
     const body = ctx.request.body as {
@@ -350,10 +352,11 @@ approvalsRouter.post('/approvals/:approval_id/reject', async (ctx: Context) => {
       action: 'approvals:ResolveApproval',
       resource: approvalSrn(approval),
     },
-    notFound: new DomainError(
-      'APPROVAL_NOT_FOUND',
-      `Approval '${ctx.params.approval_id}' not found.`
-    ),
+    notFound: notFound({
+      noun: 'Approval',
+      id: ctx.params.approval_id,
+      code: 'APPROVAL_NOT_FOUND',
+    }),
   });
 
   // `reason` is guaranteed present by the strict-field middleware (required in

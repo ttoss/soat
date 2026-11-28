@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { DomainError } from '../errors';
+import { notFound } from '../errors';
 import { paginatedList } from './pagination';
 import type { StoredError } from './storedError';
 import {
@@ -187,10 +187,7 @@ export const getTriggerFiring = async (args: { id: string }) => {
     include: firingIncludes(),
   });
   if (!firing) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Trigger firing '${args.id}' not found.`
-    );
+    throw notFound({ noun: 'Trigger firing', id: args.id });
   }
   return mapTriggerFiring(firing);
 };

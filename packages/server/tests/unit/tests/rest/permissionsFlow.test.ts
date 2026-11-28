@@ -732,7 +732,9 @@ describe('Group 6: API key cannot access files in a different project', () => {
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-    expect(response.body.error.message).toBe('File not found.');
+    expect(response.body.error.message).toBe(
+      `File '${fileInProjectB}' not found.`
+    );
   });
 });
 
@@ -1045,7 +1047,9 @@ describe('Group 10: JWT — policy with explicit project-scoped resource SRN gra
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
-    expect(response.body.error.message).toBe('File not found.');
+    expect(response.body.error.message).toBe(
+      `File '${fileInProjectB}' not found.`
+    );
   });
 
   test('listing files filtered by the allowed project returns results', async () => {

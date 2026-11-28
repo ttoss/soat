@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { resolveAiProviderSecret } from 'src/lib/aiProviders';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { resolveAgentForGeneration } from './agentGenerationRecovery';
 import { buildPricedModel } from './modelPricingGate';
 import {
@@ -125,10 +125,7 @@ const loadCompletionAgent = async (args: {
   });
 
   if (!typedAgent) {
-    throw new DomainError(
-      'RESOURCE_NOT_FOUND',
-      `Agent '${args.agentId}' not found.`
-    );
+    throw notFound({ noun: 'Agent', id: args.agentId });
   }
 
   const projectId = typedAgent.project.id as number;

@@ -6,7 +6,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
+import { DomainError, notFound } from '../errors';
 import { paginatedList } from './pagination';
 
 const log = createDebug('soat:documents');
@@ -76,7 +76,7 @@ const requireDocumentRow = async (args: {
     (projectId !== undefined && args.projectIds.includes(projectId));
 
   if (!document || !inScope) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Document not found');
+    throw notFound({ noun: 'Document', id: args.publicId });
   }
 
   return document;
@@ -220,7 +220,7 @@ export const deleteDocumentRelation = async (args: {
   });
 
   if (!relation) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'Relation not found');
+    throw notFound({ noun: 'Relation', id: args.relationId });
   }
 
   await relation.destroy();

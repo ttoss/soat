@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import type { RetrievalMode } from 'src/lib/conversationRetrieval';
 import {
   createConversation,
@@ -71,14 +71,17 @@ conversationsRouter.get(
       id: ctx.params.conversation_id,
     });
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:GetConversation',
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found'),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     ctx.body = conversation;
@@ -150,14 +153,17 @@ conversationsRouter.patch(
     });
 
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:UpdateConversation',
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found'),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     const updated = await updateConversation({
@@ -182,14 +188,17 @@ conversationsRouter.delete(
     });
 
     if (!conversation) {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found');
+      throw notFound({ noun: 'Conversation', id: ctx.params.conversation_id });
     }
 
     await requireConversationAccess({
       ctx,
       conversation,
       action: 'conversations:DeleteConversation',
-      notFound: new DomainError('RESOURCE_NOT_FOUND', 'Conversation not found'),
+      notFound: notFound({
+        noun: 'Conversation',
+        id: ctx.params.conversation_id,
+      }),
     });
 
     await deleteConversation({ id: ctx.params.conversation_id });

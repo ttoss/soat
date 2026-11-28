@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
 import { getAiProvider } from 'src/lib/aiProviders';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import type { ChatMessageInput, MappedChat } from 'src/lib/chats';
@@ -54,10 +54,7 @@ const assertChatPermission = async (
     throw await resourceRefusal({
       ctx,
       projectPublicId: chat.project_id,
-      notFound: new DomainError(
-        'RESOURCE_NOT_FOUND',
-        `Chat '${chat.id}' not found.`
-      ),
+      notFound: notFound({ noun: 'Chat', id: chat.id }),
       action,
       resource,
     });
@@ -190,7 +187,7 @@ const requireStatelessCompletionAccess = async (args: {
   });
 
   if (!provider) {
-    throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+    throw notFound({ noun: 'AI provider', id: args.aiProviderId });
   }
 
   // Passing the `undefined` through would read as "no project named" and fall
@@ -360,7 +357,9 @@ chatsRouter.post('/chat/completions', async (ctx: Context) => {
     };
   } catch (error) {
     if (error instanceof Error && error.message === 'AI provider not found') {
-      throw new DomainError('RESOURCE_NOT_FOUND', 'AI provider not found');
+      throw aiProviderId === undefined
+        ? notFound({ noun: 'Chat', id: String(chatId) })
+        : notFound({ noun: 'AI provider', id: aiProviderId });
     }
 
     // Without this an upstream rejection came back as a bare
