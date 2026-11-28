@@ -13,6 +13,12 @@ import { proposeCalls, type ScriptedCall } from '../../fixtures/scriptedModel';
 
 const DEADLINE_MS = '600';
 
+/**
+ * Long enough for the turn to reach the tool before it runs out, on a loaded
+ * runner too: a test of what happens to a call in flight needs the call sent.
+ */
+const IN_FLIGHT_DEADLINE_MS = '4000';
+
 describe('POST /api/v1/agents/{agent_id}/generate past the deadline', () => {
   let turn: AgentToolTurn;
   let savedDeadline: string | undefined;
@@ -48,8 +54,25 @@ describe('POST /api/v1/agents/{agent_id}/generate past the deadline', () => {
     return httpToolAt(hangingPath());
   };
 
+  /** Runs `fn` with the deadline every generation it starts reads. */
+  const withDeadline = async (ms: string, fn: () => Promise<void>) => {
+    process.env.GENERATION_DEADLINE_MS = ms;
+    try {
+      await fn();
+    } finally {
+      process.env.GENERATION_DEADLINE_MS = DEADLINE_MS;
+    }
+  };
+
   /** Whether the call the turn abandoned at `path` was itself cancelled. */
   const expectAbandoned = async (path: string) => {
+    const reached = turn.target.requestsAt(path).some((request) => {
+      return (
+        request.body.method === undefined ||
+        request.body.method === 'tools/call'
+      );
+    });
+    expect(reached).toBe(true);
     const abandoned = await pollUntil({
       read: async () => {
         return turn.target.requestsAt(path).some((request) => {
@@ -170,9 +193,11 @@ describe('POST /api/v1/agents/{agent_id}/generate past the deadline', () => {
       mcp: { url: `${turn.target.baseUrl}${path}` },
     });
 
-    await expectCancelled({
-      toolId: tool.id,
-      call: { name: 'slow', args: {} },
+    await withDeadline(IN_FLIGHT_DEADLINE_MS, async () => {
+      await expectCancelled({
+        toolId: tool.id,
+        call: { name: 'slow', args: {} },
+      });
     });
 
     await expectAbandoned(path);
@@ -197,9 +222,11 @@ describe('POST /api/v1/agents/{agent_id}/generate past the deadline', () => {
       },
     });
 
-    await expectCancelled({
-      toolId: pipeline.id,
-      call: { name: pipeline.name, args: {} },
+    await withDeadline(IN_FLIGHT_DEADLINE_MS, async () => {
+      await expectCancelled({
+        toolId: pipeline.id,
+        call: { name: pipeline.name, args: {} },
+      });
     });
     for (const release of releases.splice(0)) release();
 
