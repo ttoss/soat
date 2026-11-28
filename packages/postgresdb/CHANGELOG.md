@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.139.1](https://github.com/ttoss/soat/compare/v0.139.0...v0.139.1) (2026-11-28)
+
+**Note:** Version bump only for package @soat/postgresdb
+
 # [0.139.0](https://github.com/ttoss/soat/compare/v0.138.1...v0.139.0) (2026-11-28)
 
 * feat(server)!: a project group's operator policies are control_policy_ids (#2240) ([f4be5e1](https://github.com/ttoss/soat/commit/f4be5e14bd1d991d8f9f82170d7fd33aa9f794e4)), closes [#2240](https://github.com/ttoss/soat/issues/2240)
