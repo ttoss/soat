@@ -332,6 +332,7 @@ paths:
         user message.
       operationId: addSessionMessage
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
@@ -486,6 +487,7 @@ paths:
         call, until it settles; `stream: true` with `?wait=false` is `400`.
       operationId: generateSessionResponse
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
@@ -691,6 +693,7 @@ paths:
         the caller's.
       operationId: submitSessionToolOutputs
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE

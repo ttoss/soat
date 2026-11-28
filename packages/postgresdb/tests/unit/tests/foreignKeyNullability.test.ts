@@ -24,6 +24,9 @@ jest.setTimeout(180_000);
  */
 const NOT_NULL_FOREIGN_KEYS = [
   'activity_entries.project_id',
+  'actor_session_refresh_tokens.actor_session_id',
+  'actor_sessions.actor_id',
+  'actor_sessions.project_id',
   'actors.project_id',
   'agent_versions.agent_id',
   'agents.project_id',

@@ -42,6 +42,7 @@ import {
 import { admitEachSharedCall } from './shareCaps';
 import {
   applyHttpToolAuth,
+  type CallerCredential,
   type HttpToolAuthConfig,
   type HttpToolAuthIdentity,
   mergeAuthHeaders,
@@ -335,7 +336,13 @@ const resolveAuthSecrets = async (args: {
     return resolveSecretRefsInString({ value, projectId });
   };
 
-  if (auth.type === 'oauth_connection') return auth;
+  if (
+    auth.type === 'oauth_connection' ||
+    auth.type === 'actor_token' ||
+    auth.type === 'caller_token'
+  ) {
+    return auth;
+  }
 
   if (auth.type === 'aws_sigv4') {
     return {
@@ -592,10 +599,15 @@ type HttpToolExecuteArgs = {
   // Who the call runs for: gates and selects an `oauth_connection` credential.
   authority: WorkAuthority | null;
   agentAuthority?: AgentAuthority;
+  // The direct call's caller token, for a `caller_token` tool; never a turn's.
+  callerCredential?: CallerCredential;
 };
 
 const authIdentity = (args: {
-  call: Pick<HttpToolExecuteArgs, 'projectId' | 'authority' | 'agentAuthority'>;
+  call: Pick<
+    HttpToolExecuteArgs,
+    'projectId' | 'authority' | 'agentAuthority' | 'callerCredential'
+  >;
   toolContext?: Record<string, string>;
 }): HttpToolAuthIdentity => {
   return {
@@ -603,6 +615,7 @@ const authIdentity = (args: {
     actorId: args.toolContext?.actor_id,
     authority: args.call.authority,
     agentAuthority: args.call.agentAuthority,
+    callerCredential: args.call.callerCredential,
   };
 };
 
@@ -701,6 +714,9 @@ const sendHttpToolRequest = async (
           args.markSent({ input: rawArgs });
         },
         credentialHeaders: secretBearingHeaderNames(args.execute.headers),
+        // The caller's own token follows no redirect, even to its own origin.
+        strippedOnEveryRedirect:
+          resolved.auth?.type === 'caller_token' ? ['authorization'] : [],
         secrets: resolved.urlSecrets,
       }
     );

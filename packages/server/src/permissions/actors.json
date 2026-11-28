@@ -40,6 +40,31 @@
       "operationId": "mergeActorTags",
       "action": "actors:UpdateActor",
       "description": "Merge an actor's tags"
+    },
+    {
+      "operationId": "getActorIssuer",
+      "action": "actors:GetActorIssuer",
+      "description": "Get the project's actor issuer: its URL, key set and token lifetimes"
+    },
+    {
+      "operationId": "listActorSessions",
+      "action": "actors:ListActorSessions",
+      "description": "List an actor's active sessions (tokens are never returned)"
+    },
+    {
+      "operationId": "createActorSession",
+      "action": "actors:CreateActorSession",
+      "description": "Create a session for an actor: an access token and a refresh token"
+    },
+    {
+      "operationId": "refreshActorSession",
+      "action": "actors:RefreshActorSession",
+      "description": "Exchange an actor session's refresh token for a new pair"
+    },
+    {
+      "operationId": "deleteActorSession",
+      "action": "actors:DeleteActorSession",
+      "description": "Revoke an actor session"
     }
   ]
 }

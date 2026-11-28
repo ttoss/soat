@@ -375,8 +375,12 @@ const nextRequest = (args: {
   body: RequestInit['body'];
   headers: Headers;
   credentialHeaders?: readonly string[];
+  strippedOnEveryRedirect?: readonly string[];
 }): { method: string; body: RequestInit['body']; headers: Headers } => {
   const headers = new Headers(args.headers);
+  for (const header of args.strippedOnEveryRedirect ?? []) {
+    headers.delete(header);
+  }
   if (args.from.origin !== args.to.origin) {
     for (const header of CREDENTIAL_HEADERS) headers.delete(header);
     for (const header of args.credentialHeaders ?? []) headers.delete(header);
@@ -436,6 +440,8 @@ type EgressFetchOptions = {
   // Headers of the caller's own that carry a credential, dropped with
   // `CREDENTIAL_HEADERS` on a redirect to another origin.
   credentialHeaders?: readonly string[];
+  // Headers dropped on every redirect, to any origin.
+  strippedOnEveryRedirect?: readonly string[];
   // The `{{secret:}}` values resolved into `url`, by secret id: a refusal's
   // message and meta carry the reference in their place.
   secrets?: ReadonlyMap<string, string>;
@@ -489,6 +495,7 @@ const followRedirects = async (
       body,
       headers,
       credentialHeaders: options.credentialHeaders,
+      strippedOnEveryRedirect: options.strippedOnEveryRedirect,
     });
     method = next.method;
     body = next.body;

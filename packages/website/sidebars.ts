@@ -98,6 +98,8 @@ const sidebars: SidebarsConfig = {
             'modules/conversations',
             'modules/chats',
             'modules/actors',
+            'modules/actor-issuer',
+            'modules/actor-sessions',
             'modules/generations',
             'modules/chains',
             'modules/deciders',

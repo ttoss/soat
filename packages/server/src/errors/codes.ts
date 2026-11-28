@@ -16,6 +16,16 @@ export const ERROR_CODES = {
     httpStatus: 400,
     description: 'A referenced actor does not exist.',
   },
+  ACTOR_ISSUER_NOT_CONFIGURED: {
+    httpStatus: 503,
+    description:
+      'The deployment configures no signing key (`TOOL_ASSERTION_PRIVATE_KEY`), so it cannot issue an actor token: an http-type tool with `execute.auth` `actor_token` and every actor session write are refused.',
+  },
+  ACTOR_SESSION_INVALID: {
+    httpStatus: 401,
+    description:
+      'A refresh token that is unknown, expired, already refreshed away or of a revoked session. Presenting one already refreshed away revokes its session.',
+  },
   OAUTH_CLIENT_NOT_FOUND: {
     httpStatus: 400,
     description: 'A referenced OAuth client does not exist.',
@@ -763,7 +773,7 @@ export const ERROR_CODES = {
   TOOL_AUTH_FAILED: {
     httpStatus: 502,
     description:
-      "An http-type tool's `execute.auth` credentials could not be turned into a request credential — malformed service account JSON, an unusable private key, a token endpoint that rejected the assertion or was unavailable, or an `oauth_connection` tool run with no actor. An actor with no connected connection is `OAUTH_CONNECTION_REQUIRED`. The error `meta` carries the token endpoint's status and body when it responded. Distinct from `TOOL_HTTP_ERROR`, which is the tool's own target rejecting the call.",
+      "An http-type tool's `execute.auth` credentials could not be turned into a request credential — malformed service account JSON, an unusable private key, a token endpoint that rejected the assertion or was unavailable, an `oauth_connection` or `actor_token` tool run with no actor, or a `caller_token` tool called without the caller's token or toward an origin the call does not list (`meta.reason`). An actor with no connected connection is `OAUTH_CONNECTION_REQUIRED`. The error `meta` carries the token endpoint's status and body when it responded. Distinct from `TOOL_HTTP_ERROR`, which is the tool's own target rejecting the call.",
   },
   EXPRESSION_FAILED: {
     httpStatus: 422,

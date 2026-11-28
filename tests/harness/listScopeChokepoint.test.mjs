@@ -16,6 +16,7 @@ const routesDir = fileURLToPath(
  * (`rest/v1/listScope.ts`).
  */
 const NOT_PROJECT_SCOPED = {
+  'actorIssuer.ts /actor-issuer': "one project's issuer, not a list",
   'apiKeys.ts /api-keys': 'owner-scoped: a user administers their own keys',
   'projectGroups.ts /project-groups': 'the project groups the caller owns',
   'memories.ts /memories':

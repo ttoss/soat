@@ -1,0 +1,99 @@
+import crypto from 'node:crypto';
+
+import createDebug from 'debug';
+
+import { DomainError } from '../errors';
+import { deploymentJwks, type PublishedKey } from './deploymentSigningKey';
+import { ISSUER } from './serverIssuer';
+import { signDeploymentToken } from './signedTokens';
+
+const log = createDebug('soat:actorIssuer');
+
+/**
+ * Each project issues tokens for its actors under an `iss` of its own, so a
+ * verifier checking only `iss` and `aud` never accepts a token another project
+ * minted for an actor carrying the same `external_id`. Every project's tokens
+ * are signed with the deployment's key.
+ */
+
+/** Long enough for a few calls, short enough that a leaked copy goes stale. */
+export const ACTOR_ACCESS_TOKEN_TTL_SECONDS = 600;
+
+export const ACTOR_REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+export const ACTOR_ISSUERS_PATH = '/actor-issuers';
+
+export const actorIssuerUrl = (args: { projectPublicId: string }): string => {
+  return `${ISSUER}${ACTOR_ISSUERS_PATH}/${args.projectPublicId}`;
+};
+
+const jwksUri = (args: { projectPublicId: string }): string => {
+  return `${actorIssuerUrl(args)}/.well-known/jwks.json`;
+};
+
+export const getActorIssuer = (args: { projectPublicId: string }) => {
+  log('getActorIssuer: project=%s', args.projectPublicId);
+  return {
+    project_id: args.projectPublicId,
+    issuer: actorIssuerUrl(args),
+    jwks_uri: jwksUri(args),
+    access_token_ttl_seconds: ACTOR_ACCESS_TOKEN_TTL_SECONDS,
+    refresh_token_ttl_seconds: ACTOR_REFRESH_TOKEN_TTL_SECONDS,
+  };
+};
+
+/** The discovery document served under the issuer, for a verifier's library. */
+export const actorIssuerMetadata = (args: { projectPublicId: string }) => {
+  return {
+    issuer: actorIssuerUrl(args),
+    jwks_uri: jwksUri(args),
+    id_token_signing_alg_values_supported: ['EdDSA'],
+    subject_types_supported: ['public'],
+    response_types_supported: [],
+  };
+};
+
+export const actorIssuerJwks = (): { keys: PublishedKey[] } => {
+  return deploymentJwks();
+};
+
+export type TokenActor = {
+  id: string;
+  externalId?: string | null;
+  projectPublicId: string;
+};
+
+/**
+ * A short-lived JWT naming `actor` to `audience`. Throws
+ * `ACTOR_ISSUER_NOT_CONFIGURED` when the deployment configures no key.
+ */
+export const mintActorAccessToken = (args: {
+  actor: TokenActor;
+  audience: string;
+  now?: Date;
+}): { accessToken: string; expiresIn: number } => {
+  log(
+    'mintActorAccessToken: actor=%s audience=%s',
+    args.actor.id,
+    args.audience
+  );
+  const token = signDeploymentToken({
+    typ: 'actor',
+    claims: {
+      iss: actorIssuerUrl({ projectPublicId: args.actor.projectPublicId }),
+      sub: args.actor.id,
+      aud: args.audience,
+      ...(args.actor.externalId ? { external_id: args.actor.externalId } : {}),
+      jti: crypto.randomUUID(),
+    },
+    expiresInSeconds: ACTOR_ACCESS_TOKEN_TTL_SECONDS,
+    now: args.now,
+  });
+  if (!token) {
+    throw new DomainError(
+      'ACTOR_ISSUER_NOT_CONFIGURED',
+      'This deployment configures no signing key, so it issues no actor token.'
+    );
+  }
+  return { accessToken: token, expiresIn: ACTOR_ACCESS_TOKEN_TTL_SECONDS };
+};

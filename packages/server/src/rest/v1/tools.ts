@@ -1,6 +1,11 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
+import {
+  CALLER_TOKEN_HEADER,
+  CALLER_TOKEN_ORIGINS_HEADER,
+  parseCallerCredential,
+} from 'src/lib/callerCredential';
 import { pinCallerActorToolContext } from 'src/lib/generationAttribution';
 import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
@@ -454,6 +459,10 @@ toolsRouter.post('/tools/:tool_id/call', async (ctx: Context) => {
       : undefined;
 
   const authority = captureAuthority({ authUser: ctx.authUser });
+  const callerCredential = parseCallerCredential({
+    token: ctx.get(CALLER_TOKEN_HEADER),
+    origins: ctx.get(CALLER_TOKEN_ORIGINS_HEADER),
+  });
 
   const result = await startToolCall({
     guardrails: 'apply',
@@ -477,6 +486,7 @@ toolsRouter.post('/tools/:tool_id/call', async (ctx: Context) => {
       caller: ctx.authUser,
     }),
     attribution: {},
+    callerCredential,
   });
 
   setCallToolResponseBody(ctx, result);

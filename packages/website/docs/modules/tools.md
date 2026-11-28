@@ -44,7 +44,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `execute.headers`       | `object`                                                         | Additional headers sent with the execution request.                                                                                                                                                                                                                                        |
 | `execute.body_mode`     | `"json" \| "multipart"`                                          | How the request body is encoded for `POST`/`PUT`/`PATCH` (default: `json`). Use `multipart` for APIs that require `multipart/form-data`.                                                                                                                                                   |
 | `execute.response_mode` | `"json" \| "base64"`                                             | How a 2xx response body is returned (default: `json`). `base64` returns `{ content_type, filename, data_base64 }` for binary targets. See [Binary responses](#binary-responses-response_mode).                                                                                             |
-| `execute.auth`          | `object \| null`                                                 | Computed request credential, for targets whose `Authorization` value cannot be a static header. `type` is `aws_sigv4`, `gcp_service_account` or `oauth_connection`. See [Computed credentials](#computed-credentials-executeauth).                                                         |
+| `execute.auth`          | `object \| null`                                                 | Computed request credential, for targets whose `Authorization` value cannot be a static header. `type` is `aws_sigv4`, `gcp_service_account`, `oauth_connection`, `actor_token` or `caller_token`. See [Computed credentials](#computed-credentials-executeauth).                                                         |
 | `mcp`                   | `object \| null`                                                 | MCP server config (`url`, `headers`). Required for `mcp` type.                                                                                                                                                                                                                             |
 | `mcp.url`               | `string`                                                         | URL of the MCP server (SSE or Streamable HTTP transport).                                                                                                                                                                                                                                  |
 | `mcp.headers`           | `object`                                                         | Additional headers sent when connecting to the MCP server.                                                                                                                                                                                                                                 |
@@ -186,6 +186,8 @@ The allowlist is per tool, not per agent.
 | `aws_sigv4`           | `region`, `service`, `access_key_id`, `secret_access_key`            | `session_token` | `Authorization: AWS4-HMAC-SHA256 …`, `X-Amz-Date`, plus `X-Amz-Security-Token` and `X-Amz-Content-Sha256` when applicable                  |
 | `gcp_service_account` | `credentials` (service account key file JSON, as a string), `scopes` | —               | `Authorization: Bearer <access token>`                                                                                                     |
 | `oauth_connection`    | `oauth_client_id`                                                    | —               | `Authorization: Bearer <the call's actor's access token>` — see [OAuth Connections](./oauth-connections.md#using-a-connection-from-a-tool) |
+| `actor_token`         | `audience` (the origin of `url`)                                     | —               | `Authorization: Bearer <an actor token for the call's actor>` — see [below](#who-a-call-is-for-actor_token-and-caller_token)             |
+| `caller_token`        | —                                                                    | —               | `Authorization: Bearer <the direct caller's own token>` — see [below](#who-a-call-is-for-actor_token-and-caller_token)                  |
 
 Credential values take [secret references](./secrets.md#secret-references-secret), stored and returned as-is, resolved only before signing:
 
@@ -221,6 +223,13 @@ Credential values take [secret references](./secrets.md#secret-references-secret
 - **Credential failures are `502 TOOL_AUTH_FAILED`** (distinct from `502 TOOL_HTTP_ERROR`, the target rejecting the call); a token endpoint's status and body land in error `meta` as `upstream_status` and `upstream_body`.
 
 Every `auth` field is validated at create/update (`400 VALIDATION_FAILED`) and by `validate-formation`.
+
+#### Who a call is for (`actor_token` and `caller_token`)
+
+Both tell the target's API, verifiably, which person a call is for.
+
+- **`actor_token`** sends an actor token the project's [actor issuer](./actor-issuer.md) signs for the call's actor: `sub` the actor, `external_id` its external id, `aud` the `audience`. `audience` must equal the origin of `url` (`400 VALIDATION_FAILED` otherwise), and a request whose resolved URL leaves that origin is refused. The target verifies the token as [Verifying a token](./actor-issuer.md#verifying-a-token) describes. A call with no actor is `502 TOOL_AUTH_FAILED` (`meta.reason: actor_required`); a deployment with no signing key is `503 ACTOR_ISSUER_NOT_CONFIGURED`.
+- **`caller_token`** sends the token the caller of [`POST /api/v1/tools/{tool_id}/call`](/docs/api/tools/call-tool) passes in the `Caller-Token` header, only when the request's final URL is on an `https` origin listed in `Caller-Token-Origins` (comma-separated, `https://host[:port]`), and on no redirect, even to the same origin. The two headers come together (`400 VALIDATION_FAILED` otherwise). The token lives for that one call: it is never stored, logged, traced, shown to a model or passed to a pipeline's steps. Without it (an agent turn, a pipeline step) the call is `502 TOOL_AUTH_FAILED` with `meta.reason: caller_token_required`; toward an unlisted origin, `caller_token_origin_not_listed`. Nothing is sent in either case.
 
 #### Request body encoding (`body_mode`)
 
@@ -647,7 +656,8 @@ On a `builtin` tool without a body `action`, an `action` in `input` or `preset_p
 - [`execute.auth`](#computed-credentials-executeauth) failing to produce the credential is `502 TOOL_AUTH_FAILED`; an `oauth_connection` tool whose actor holds no connected connection is `409 OAUTH_CONNECTION_REQUIRED` ([Using a connection from a tool](./oauth-connections.md#using-a-connection-from-a-tool)).
 - A 2xx body that is not valid JSON is returned as raw text; an empty result (a `builtin` action answering `204`) is `200` with a JSON `null` body.
 - `tool_context` reaches a tool declaring a [`{{context:<key>}}` token](#context-references-in-headers); with no session on this route, `session_id`, `actor_id` and `actor_external_id` are dropped from it — [Calling a context-dependent tool directly](../advanced/tool-context.md#calling-a-context-dependent-tool-directly).
-- `actor_id` runs the call for that actor of the calling project: the tool receives `actor_id` and `actor_external_id`, and an [`oauth_connection`](./oauth-connections.md#using-a-connection-from-a-tool) credential is the actor's. An actor outside the calling project is `400 ACTOR_NOT_FOUND`; one the caller may not read (`actors:GetActor`) is `403`.
+- `actor_id` runs the call for that actor of the calling project: the tool receives `actor_id` and `actor_external_id`, and an [`oauth_connection`](./oauth-connections.md#using-a-connection-from-a-tool) credential or an [`actor_token`](#who-a-call-is-for-actor_token-and-caller_token) is the actor's.
+- `Caller-Token` and `Caller-Token-Origins` hand a [`caller_token`](#who-a-call-is-for-actor_token-and-caller_token) tool the caller's own token for this call. An actor outside the calling project is `400 ACTOR_NOT_FOUND`; one the caller may not read (`actors:GetActor`) is `403`.
 
 ### Trusted output
 
@@ -703,7 +713,7 @@ Listing tools stays project-scoped: [`GET /api/v1/tools`](/docs/api/tools/list-t
 | Environment Variable         | Required | Description                                                                                                                                                                                                                          |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `TOOL_RESPONSE_MAX_BYTES`    | No       | Ceiling on an http or mcp tool's response body, in bytes. Defaults to `FILE_UPLOAD_MAX_BYTES` (25 MB), so a downloaded file can be uploaded. A larger 2xx body is `502 TOOL_RESPONSE_TOO_LARGE`; a larger non-2xx body is cut to it. |
-| `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs [tool assertions](#tool-assertions); `\n` escapes are accepted. Unset sends none. Any other key type fails the call before it is sent.                                                  |
+| `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs [tool assertions](#tool-assertions) and [actor tokens](./actor-issuer.md); `\n` escapes are accepted. Unset sends no assertion and issues no actor token. Any other key type fails the call before it is sent. |
 
 ## Examples
 

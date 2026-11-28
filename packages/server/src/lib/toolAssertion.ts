@@ -1,16 +1,13 @@
 import crypto from 'node:crypto';
 
-import createDebug from 'debug';
-
 import {
   type AssertionAuthority,
   sealAssertionAuthority,
 } from './assertionAuthority';
+import { deploymentJwks, deploymentSigningKey } from './deploymentSigningKey';
 import { soatHeader } from './headerPrefix';
 import { ISSUER } from './serverIssuer';
 import { RESERVED_TOOL_CONTEXT_KEYS } from './toolContext';
-
-const log = createDebug('soat:toolAssertion');
 
 /**
  * Tool assertions — a short-lived EdDSA JWT on every outbound tool request,
@@ -22,80 +19,12 @@ const log = createDebug('soat:toolAssertion');
 /** Long enough for one request to arrive, short enough that a copy is stale. */
 export const TOOL_ASSERTION_TTL_SECONDS = 60;
 
-type PublishedKey = {
-  kty: 'OKP';
-  crv: 'Ed25519';
-  x: string;
-  kid: string;
-  alg: 'EdDSA';
-  use: 'sig';
-};
-
-type SigningKey = { privateKey: crypto.KeyObject; published: PublishedKey };
-
-let cached: { pem: string; key: SigningKey } | undefined;
-
-/** RFC 7638: members in lexicographic order, no whitespace. */
-const thumbprint = (x: string): string => {
-  return crypto
-    .createHash('sha256')
-    .update(JSON.stringify({ crv: 'Ed25519', kty: 'OKP', x }))
-    .digest('base64url');
-};
-
-/**
- * The deployment's signing key, or `null` when it configures none. Read per
- * call, like the context header prefix, so the value set is the value used.
- * `\n` escapes are accepted because a PEM in an env var usually arrives so.
- */
-const signingKey = (): SigningKey | null => {
-  const configured = process.env.TOOL_ASSERTION_PRIVATE_KEY;
-  if (!configured) return null;
-  if (cached?.pem === configured) return cached.key;
-
-  let privateKey: crypto.KeyObject;
-  try {
-    privateKey = crypto.createPrivateKey(configured.replace(/\\n/g, '\n'));
-  } catch {
-    throw new Error('TOOL_ASSERTION_PRIVATE_KEY is not a PEM private key.');
-  }
-  if (privateKey.asymmetricKeyType !== 'ed25519') {
-    throw new Error(
-      `TOOL_ASSERTION_PRIVATE_KEY must be an Ed25519 key; got ${privateKey.asymmetricKeyType ?? 'an unknown type'}.`
-    );
-  }
-  const { x } = crypto.createPublicKey(privateKey).export({ format: 'jwk' });
-  if (typeof x !== 'string') {
-    throw new Error(
-      'TOOL_ASSERTION_PRIVATE_KEY has no public half to publish.'
-    );
-  }
-
-  const key: SigningKey = {
-    privateKey,
-    published: {
-      kty: 'OKP',
-      crv: 'Ed25519',
-      x,
-      kid: thumbprint(x),
-      alg: 'EdDSA',
-      use: 'sig',
-    },
-  };
-  cached = { pem: configured, key };
-  log('signingKey: loaded kid=%s', key.published.kid);
-  return key;
-};
-
 export const isToolAssertionConfigured = (): boolean => {
-  return signingKey() !== null;
+  return deploymentSigningKey() !== null;
 };
 
 /** The public half, for `GET /.well-known/tool-assertion-jwks.json`. */
-export const toolAssertionJwks = (): { keys: PublishedKey[] } => {
-  const key = signingKey();
-  return { keys: key ? [key.published] : [] };
-};
+export const toolAssertionJwks = deploymentJwks;
 
 /** `<SOAT_HEADER_PREFIX>Tool-Assertion`. */
 export const toolAssertionHeaderName = (): string => {
@@ -158,7 +87,7 @@ export const toolAssertionHeaders = (args: {
   url: string;
   body: string;
 }): Record<string, string> => {
-  const key = signingKey();
+  const key = deploymentSigningKey();
   if (!key) return {};
   const name = toolAssertionHeaderName();
 
@@ -231,7 +160,7 @@ const ownSegments = (args: { token: string; kid: string }) => {
 export const verifyOwnToolAssertion = (
   token: string
 ): Record<string, unknown> | null => {
-  const key = signingKey();
+  const key = deploymentSigningKey();
   if (!key) return null;
   const segments = ownSegments({ token, kid: key.published.kid });
   if (!segments) return null;

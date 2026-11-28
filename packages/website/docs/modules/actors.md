@@ -96,6 +96,10 @@ Deleting an actor deletes nothing in any memory store.
 
 Project-scoped API keys make `project_id` optional (omitted defaults to the key's project; a different project is `403`); JWT callers must supply it on writes. See [Implicit project id](./api-keys.md#implicit-project-id).
 
+### Tokens for an actor
+
+A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an actor (`sub`) and its `external_id`. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token); an [actor session](./actor-sessions.md) hands one to an application. Deleting an actor revokes its sessions.
+
 ### Tags
 
 Key-value string pairs managed via `tags` or the tag sub-endpoints, matched by `iam:ResourceTag/<key>`. `tags` on [`PATCH /api/v1/actors/{actor_id}`](/docs/api/actors/update-actor) replaces the whole bag; omit it to keep the bag. [`GET /api/v1/actors`](/docs/api/actors/list-actors) filters by pair with `?tags=key:value` (repeatable, all must match). SRN type `actor` (`srn:proj_ABC:actor:actor_123`). See [IAM — Tags](iam.md#tags) and [SRNs](iam.md#soat-resource-names-srns).

@@ -1,0 +1,306 @@
+openapi: 3.0.3
+info:
+  title: SOAT Actor Sessions API
+  version: 1.0.0
+  description: >-
+    A session for an actor an application has authenticated: a short-lived
+    access token from the project's actor issuer and a refresh token that
+    works once. Refresh tokens are stored hashed and never returned again.
+  contact:
+    name: SOAT Team
+    url: https://github.com/ttoss/soat
+servers:
+  - url: '{baseUrl}'
+    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    variables:
+      baseUrl:
+        description: The base URL of your SOAT deployment
+        default: http://localhost:5047
+tags:
+  - name: Actor Sessions
+    description: Access and refresh tokens for an actor
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/actor-sessions:
+    get:
+      tags:
+        - Actor Sessions
+      summary: List actor sessions
+      description: Returns a project's active actor sessions, without tokens.
+      operationId: listActorSessions
+      x-raises:
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - INVALID_CURSOR
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:ListActorSessions
+      x-iam-resource-type: actor
+      parameters:
+        - name: project_id
+          in: query
+          description: Project ID (required if not using project key auth)
+          schema:
+            type: string
+            example: proj_V1StGXR8Z5jdHi6B
+        - name: actor_id
+          in: query
+          description: Only this actor's sessions
+          schema:
+            type: string
+            example: actor_V1StGXR8Z5jdHi6B
+        - $ref: './pagination.yaml#/components/parameters/Limit'
+        - $ref: './pagination.yaml#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Actor sessions
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './pagination.yaml#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ActorSession'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+    post:
+      tags:
+        - Actor Sessions
+      summary: Create an actor session
+      description: >-
+        Starts a session for an actor the caller has authenticated and returns
+        its first access token and refresh token. The access token is an actor
+        token (`GET /api/v1/actor-issuer`) whose `aud` is `audience`. Create
+        one only for the person the actor is.
+      operationId: createActorSession
+      x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
+        - ACTOR_NOT_FOUND
+        - ACTOR_SESSION_INVALID
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:CreateActorSession
+      x-iam-resource-type: actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [actor_id, audience]
+              properties:
+                actor_id:
+                  x-soat-ref: actors
+                  type: string
+                  description: The actor the session is for.
+                  example: actor_V1StGXR8Z5jdHi6B
+                audience:
+                  type: string
+                  maxLength: 512
+                  description: The receiver the access tokens name (`aud`).
+                  example: https://api.example.com
+      responses:
+        '201':
+          description: The session and its first tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedActorSession'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          description: The deployment configures no signing key
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+  /api/v1/actor-sessions/refresh:
+    post:
+      tags:
+        - Actor Sessions
+      summary: Refresh an actor session
+      description: >-
+        Exchanges a refresh token for a new access token and refresh token.
+        The presented refresh token stops working; presenting it again revokes
+        the session. An unknown, expired, spent or revoked refresh token is
+        `401 ACTOR_SESSION_INVALID`.
+      operationId: refreshActorSession
+      x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
+        - ACTOR_SESSION_INVALID
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:RefreshActorSession
+      x-iam-resource-type: actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+                  description: The session's current refresh token, prefixed `asrt_`.
+      responses:
+        '200':
+          description: The session and its new tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedActorSession'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          description: The deployment configures no signing key
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+  /api/v1/actor-sessions/{actor_session_id}:
+    parameters:
+      - name: actor_session_id
+        in: path
+        required: true
+        description: Actor session ID
+        schema:
+          type: string
+          example: asess_V1StGXR8Z5jdHi6B
+    delete:
+      tags:
+        - Actor Sessions
+      summary: Revoke an actor session
+      description: >-
+        Revokes the session: its refresh token stops working. Access tokens
+        already issued stay valid until they expire. Deleting the actor
+        revokes all of its sessions.
+      operationId: deleteActorSession
+      x-raises:
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:DeleteActorSession
+      x-iam-resource-type: actor
+      responses:
+        '204':
+          description: Revoked
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './errors.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: JWT token or sk_ api key
+  schemas:
+    ActorSession:
+      type: object
+      properties:
+        id:
+          type: string
+          example: asess_V1StGXR8Z5jdHi6B
+        project_id:
+          x-soat-ref: projects
+          type: string
+          example: proj_V1StGXR8Z5jdHi6B
+        actor_id:
+          x-soat-ref: actors
+          type: string
+          example: actor_V1StGXR8Z5jdHi6B
+        audience:
+          type: string
+          description: The receiver the access tokens name (`aud`).
+          example: https://api.example.com
+        expires_at:
+          type: string
+          format: date-time
+          description: When the current refresh token, and with it the session, expires.
+        last_refreshed_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    IssuedActorSession:
+      allOf:
+        - $ref: '#/components/schemas/ActorSession'
+        - type: object
+          properties:
+            access_token:
+              type: string
+              description: >-
+                An actor token: an EdDSA JWT with `iss` the project's issuer,
+                `sub` the actor's id and `aud` the session's audience.
+            refresh_token:
+              type: string
+              description: Works once, with `POST /api/v1/actor-sessions/refresh`.
+            expires_in:
+              type: integer
+              description: Seconds until the access token expires.
+              example: 600

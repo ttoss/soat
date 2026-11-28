@@ -10,6 +10,7 @@ import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { type ReferenceReach, toolReferences } from './resourceReferences';
 import { assertToolSecretUseAllowed } from './secretUse';
+import type { CallerCredential } from './toolAuth';
 import type { ToolCallGuardrailMode } from './toolCallGuardrail';
 import { carriedActionsOfTool } from './toolCarriedActions';
 import {
@@ -387,6 +388,8 @@ export const callTool = async (args: {
   caller?: SenderCredential;
   /** The calling work's cancellation; the call stops when it aborts. */
   abortSignal?: AbortSignal;
+  /** The direct caller's own token, for a `caller_token` tool. */
+  callerCredential?: CallerCredential;
 }): Promise<unknown> => {
   const referenced = await toolReferences.find({
     id: args.id,
@@ -415,6 +418,7 @@ export const callTool = async (args: {
     agentAuthority: args.agentAuthority,
     caller: args.caller,
     abortSignal: args.abortSignal,
+    callerCredential: args.callerCredential,
   });
 };
 

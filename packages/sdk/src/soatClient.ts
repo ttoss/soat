@@ -3,7 +3,9 @@ import { createClient, createConfig } from './generated/client/index.js';
 import type * as GeneratedSdk from './generated/sdk.gen.js';
 import {
   Activity as ActivitySdk,
+  ActorIssuer as ActorIssuerSdk,
   Actors as ActorsSdk,
+  ActorSessions as ActorSessionsSdk,
   Agents as AgentsSdk,
   AgentVersions as AgentVersionsSdk,
   AiProviders as AiProvidersSdk,
@@ -122,7 +124,9 @@ export interface SoatClientOptions {
  */
 export class SoatClient {
   readonly activity: typeof ActivitySdk;
+  readonly actorIssuer: typeof ActorIssuerSdk;
   readonly actors: typeof ActorsSdk;
+  readonly actorSessions: typeof ActorSessionsSdk;
   readonly agents: typeof AgentsSdk;
   readonly agentVersions: typeof AgentVersionsSdk;
   readonly aiProviders: typeof AiProvidersSdk;
@@ -183,7 +187,9 @@ export class SoatClient {
     );
 
     this.activity = bindResource(ActivitySdk, httpClient);
+    this.actorIssuer = bindResource(ActorIssuerSdk, httpClient);
     this.actors = bindResource(ActorsSdk, httpClient);
+    this.actorSessions = bindResource(ActorSessionsSdk, httpClient);
     this.agents = bindResource(AgentsSdk, httpClient);
     this.agentVersions = bindResource(AgentVersionsSdk, httpClient);
     this.aiProviders = bindResource(AiProvidersSdk, httpClient);

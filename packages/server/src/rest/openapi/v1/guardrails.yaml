@@ -637,6 +637,7 @@ paths:
         widely-attached one. Pass an optional `tool_id` to resolve `runtime.tools.*`.
       operationId: evaluateGuardrail
       x-raises:
+        - ACTOR_ISSUER_NOT_CONFIGURED
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AGENT_NOT_FOUND
