@@ -28,7 +28,7 @@ describe('a resume handed a run whose orchestration is gone', () => {
     await expect(resumeOrchestrationRunExecution({ run })).rejects.toThrow(
       new DomainError(
         'ORCHESTRATION_NOT_FOUND',
-        'Orchestration for run not found.'
+        `Orchestration of run '${run.publicId as string}' not found.`
       )
     );
   });
