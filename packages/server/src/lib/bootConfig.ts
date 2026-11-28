@@ -1,3 +1,4 @@
+import { readActorIssuerUrlTemplate } from './actorIssuer';
 import { initDeploymentRegistrations } from './deploymentRegistrations';
 import {
   EMBEDDING_INPUT_1M_TOKEN_PRICE_ENV,
@@ -22,6 +23,7 @@ export const loadBootConfig = (): void => {
   reservedToolContextPrefix();
   readSecretsEncryptionKey();
   readUploadUrlTemplate();
+  readActorIssuerUrlTemplate();
 };
 
 /**

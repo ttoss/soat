@@ -18,6 +18,10 @@ const SETTINGS = [
     valid:
       'https://gateway.example.com/v1/projects/{project_id}/files/upload/{token}',
   },
+  {
+    env: 'ACTOR_ISSUER_URL_TEMPLATE',
+    valid: 'https://gateway.example.com/v1/projects/{project_id}/actor-issuer',
+  },
 ];
 
 describe('loadBootConfig', () => {
@@ -66,6 +70,20 @@ describe('loadBootConfig', () => {
       return loadBootConfig();
     }).toThrow('SECRETS_ENCRYPTION_KEY');
   });
+
+  test.each([
+    ['no {project_id}', 'https://gateway.example.com/actor-issuer'],
+    ['no absolute http(s) URL', '/v1/projects/{project_id}/actor-issuer'],
+    ['another scheme', 'ftp://gateway.example.com/{project_id}'],
+  ])(
+    'an ACTOR_ISSUER_URL_TEMPLATE with %s fails boot, naming it',
+    (_, value) => {
+      process.env.ACTOR_ISSUER_URL_TEMPLATE = value;
+      expect(() => {
+        return loadBootConfig();
+      }).toThrow('ACTOR_ISSUER_URL_TEMPLATE');
+    }
+  );
 });
 
 /**

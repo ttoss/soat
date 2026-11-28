@@ -20,7 +20,7 @@ An actor token is an EdDSA JWT naming one actor to one receiver. An `http` tool 
 | Field                       | Type    | Description                                                                               |
 | --------------------------- | ------- | ----------------------------------------------------------------------------------------- |
 | `project_id`                | string  | The project (`proj_` prefix)                                                              |
-| `issuer`                    | string  | The `iss` of every actor token the project signs: `<base URL>/actor-issuers/<project_id>` |
+| `issuer`                    | string  | The `iss` of every actor token the project signs: `<base URL>/actor-issuers/<project_id>`, or `ACTOR_ISSUER_URL_TEMPLATE` filled with the project's id |
 | `jwks_uri`                  | string  | `<issuer>/.well-known/jwks.json`, the public keys tokens verify against                   |
 | `access_token_ttl_seconds`  | integer | How long an actor token is valid: `600`                                                   |
 | `refresh_token_ttl_seconds` | integer | How long an actor session's refresh token is valid: `2592000` (30 days)                   |
@@ -50,6 +50,12 @@ The issuer serves without a credential, for JWT libraries that discover keys:
 - `GET <issuer>/.well-known/jwks.json` — the key set, `Cache-Control: public, max-age=300`.
 - `GET <issuer>/.well-known/openid-configuration` — `issuer`, `jwks_uri`, `id_token_signing_alg_values_supported: ["EdDSA"]`.
 
+The API serves the same two documents without a credential, by `project_id`: [`GET /api/v1/actor-issuer/.well-known/jwks.json`](/docs/api/actor-issuer/get-actor-issuer-jwks) and [`GET /api/v1/actor-issuer/.well-known/openid-configuration`](/docs/api/actor-issuer/get-actor-issuer-configuration). A gateway relaying the API serves them under its own issuer URL.
+
+### Issuer URL
+
+Unset, a project's issuer is `<SOAT_BASE_URL>/actor-issuers/<project_id>`. A deployment whose issuer documents a gateway serves sets `ACTOR_ISSUER_URL_TEMPLATE` (e.g. `https://gateway.example.com/v1/projects/{project_id}/actor-issuer`): `issuer`, `jwks_uri`, the discovery document and every token's `iss` are built from it, and `jwks_uri` is `<issuer>/.well-known/jwks.json`. A template without `{project_id}`, or not an absolute `http(s)` URL, fails boot.
+
 ### Signing key
 
 Every project's tokens are signed with the deployment's Ed25519 key, the one that signs [tool assertions](./tools.md#tool-assertions). With none configured, an `actor_token` tool and every actor session write answer `503 ACTOR_ISSUER_NOT_CONFIGURED`.
@@ -59,6 +65,7 @@ Every project's tokens are signed with the deployment's Ed25519 key, the one tha
 | Environment Variable         | Required | Description                                                                                 |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------- |
 | `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs actor tokens. Unset, no actor token is issued. |
+| `ACTOR_ISSUER_URL_TEMPLATE`  | No       | Template every project's issuer URL is built from; `{project_id}` is required. Unset, `<SOAT_BASE_URL>/actor-issuers/<project_id>` ([Issuer URL](#issuer-url)). |
 
 ## Examples
 

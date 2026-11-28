@@ -17,6 +17,10 @@ const routesDir = fileURLToPath(
  */
 const NOT_PROJECT_SCOPED = {
   'actorIssuer.ts /actor-issuer': "one project's issuer, not a list",
+  'actorIssuer.ts /actor-issuer/.well-known/jwks.json':
+    "public: one project's issuer key set",
+  'actorIssuer.ts /actor-issuer/.well-known/openid-configuration':
+    "public: one project's issuer discovery document",
   'apiKeys.ts /api-keys': 'owner-scoped: a user administers their own keys',
   'projectGroups.ts /project-groups': 'the project groups the caller owns',
   'memories.ts /memories':

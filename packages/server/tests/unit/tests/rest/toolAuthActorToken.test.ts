@@ -216,12 +216,99 @@ describe('actor issuer and execute.auth actor_token', () => {
       expect(jwks.body.keys[0].d).toBeUndefined();
     });
 
+    test('serves both under the API route, by project_id', async () => {
+      const { issuer: iss, jwks_uri: jwksUri } = await issuer();
+
+      const discovery = await testClient
+        .get('/api/v1/actor-issuer/.well-known/openid-configuration')
+        .query({ project_id: turn.projectId });
+      const jwks = await testClient
+        .get('/api/v1/actor-issuer/.well-known/jwks.json')
+        .query({ project_id: turn.projectId });
+
+      expect(discovery.status).toBe(200);
+      expect(discovery.headers['cache-control']).toBe('public, max-age=300');
+      expect(discovery.body.issuer).toBe(iss);
+      expect(discovery.body.jwks_uri).toBe(jwksUri);
+      expect(jwks.status).toBe(200);
+      expect(jwks.body.keys).toHaveLength(1);
+      expect(jwks.body.keys[0].d).toBeUndefined();
+    });
+
+    test.each(['jwks.json', 'openid-configuration'])(
+      'the API route %s answers 400 without a project id',
+      async (document) => {
+        const res = await testClient.get(
+          `/api/v1/actor-issuer/.well-known/${document}`
+        );
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      }
+    );
+
     test('404 for a path segment that is no project id', async () => {
       const res = await testClient.get(
         '/actor-issuers/not-a-project/.well-known/jwks.json'
       );
 
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe('ACTOR_ISSUER_URL_TEMPLATE', () => {
+    const TEMPLATE =
+      'https://gateway.example.com/v1/projects/{project_id}/actor-issuer';
+    const savedTemplate = process.env.ACTOR_ISSUER_URL_TEMPLATE;
+
+    beforeEach(() => {
+      process.env.ACTOR_ISSUER_URL_TEMPLATE = TEMPLATE;
+    });
+
+    afterEach(() => {
+      if (savedTemplate === undefined) {
+        delete process.env.ACTOR_ISSUER_URL_TEMPLATE;
+      } else {
+        process.env.ACTOR_ISSUER_URL_TEMPLATE = savedTemplate;
+      }
+    });
+
+    const expectedIssuer = () => {
+      return TEMPLATE.replace('{project_id}', turn.projectId);
+    };
+
+    test('names the issuer and its JWKS from the template', async () => {
+      const body = await issuer();
+
+      expect(body.issuer).toBe(expectedIssuer());
+      expect(body.jwks_uri).toBe(`${expectedIssuer()}/.well-known/jwks.json`);
+    });
+
+    test('the discovery document carries the templated issuer', async () => {
+      const res = await testClient
+        .get('/api/v1/actor-issuer/.well-known/openid-configuration')
+        .query({ project_id: turn.projectId });
+
+      expect(res.status).toBe(200);
+      expect(res.body.issuer).toBe(expectedIssuer());
+      expect(res.body.jwks_uri).toBe(
+        `${expectedIssuer()}/.well-known/jwks.json`
+      );
+    });
+
+    test("a minted token's iss is the templated issuer", async () => {
+      const actorId = await createActor();
+      const tool = await actorTokenTool();
+
+      const res = await turn
+        .api()
+        .post(`/api/v1/tools/${tool.id}/call`)
+        .send({ input: { amount: 1 }, actor_id: actorId });
+
+      expect(res.status).toBe(200);
+      const [request] = turn.target.requestsAt(tool.path);
+      const token = bearerOf(request.headers);
+      expect(decodeSegment(token.split('.')[1]).iss).toBe(expectedIssuer());
     });
   });
 

@@ -6,6 +6,7 @@ import { DomainError } from '../errors';
 import { deploymentJwks, type PublishedKey } from './deploymentSigningKey';
 import { ISSUER } from './serverIssuer';
 import { signDeploymentToken } from './signedTokens';
+import { fillUrlTemplate, readUrlTemplate } from './urlTemplate';
 
 const log = createDebug('soat:actorIssuer');
 
@@ -23,7 +24,37 @@ export const ACTOR_REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 export const ACTOR_ISSUERS_PATH = '/actor-issuers';
 
+const ISSUER_URL_TEMPLATE_ENV = 'ACTOR_ISSUER_URL_TEMPLATE';
+
+/**
+ * The template every project's issuer URL is built from, for a deployment whose
+ * issuer documents a gateway serves. It names the project, so no two projects
+ * share an `iss`. Validated at boot by `loadBootConfig`.
+ */
+export const readActorIssuerUrlTemplate = (): string | undefined => {
+  const template = readUrlTemplate({
+    env: ISSUER_URL_TEMPLATE_ENV,
+    placeholder: '{project_id}',
+    without: 'every project would sign under one issuer',
+  });
+  if (!template) return undefined;
+  if (!/^https?:\/\/[^/]/.test(template)) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      `${ISSUER_URL_TEMPLATE_ENV} must be an absolute http(s) URL: a token's iss is one.`
+    );
+  }
+  return template.replace(/\/+$/, '');
+};
+
 export const actorIssuerUrl = (args: { projectPublicId: string }): string => {
+  const template = readActorIssuerUrlTemplate();
+  if (template) {
+    return fillUrlTemplate({
+      template,
+      values: { project_id: args.projectPublicId },
+    });
+  }
   return `${ISSUER}${ACTOR_ISSUERS_PATH}/${args.projectPublicId}`;
 };
 

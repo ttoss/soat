@@ -65,6 +65,78 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+  /api/v1/actor-issuer/.well-known/jwks.json:
+    get:
+      tags:
+        - Actor Issuer
+      summary: Get the actor issuer's key set
+      description: >-
+        Returns the JSON Web Key Set actor tokens verify against, without a
+        credential: a verifier holds none. Served with
+        `Cache-Control: public, max-age=300`.
+      operationId: getActorIssuerJwks
+      x-raises:
+        - VALIDATION_FAILED
+      # A verifier's document, not an action an agent takes.
+      x-soat-mcp-exclude: true
+      security: []
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          description: The project whose issuer it is
+          schema:
+            type: string
+            example: proj_V1StGXR8Z5jdHi6B
+      responses:
+        '200':
+          description: The issuer's key set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActorIssuerJwks'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+  /api/v1/actor-issuer/.well-known/openid-configuration:
+    get:
+      tags:
+        - Actor Issuer
+      summary: Get the actor issuer's discovery document
+      description: >-
+        Returns the OpenID-style discovery document of the project's issuer,
+        for a JWT library that discovers keys from `iss`, without a
+        credential. Served with `Cache-Control: public, max-age=300`.
+      operationId: getActorIssuerConfiguration
+      x-raises:
+        - VALIDATION_FAILED
+      # A verifier's document, not an action an agent takes.
+      x-soat-mcp-exclude: true
+      security: []
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          description: The project whose issuer it is
+          schema:
+            type: string
+            example: proj_V1StGXR8Z5jdHi6B
+      responses:
+        '200':
+          description: The issuer's discovery document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActorIssuerConfiguration'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
 components:
   securitySchemes:
     bearerAuth:
@@ -97,3 +169,58 @@ components:
           type: integer
           description: How long an actor session's refresh token is valid.
           example: 2592000
+    ActorIssuerJwks:
+      type: object
+      properties:
+        keys:
+          type: array
+          description: The deployment's Ed25519 public keys; empty when it configures none.
+          items:
+            $ref: '#/components/schemas/ActorIssuerJwk'
+    ActorIssuerJwk:
+      type: object
+      properties:
+        kty:
+          type: string
+          enum: [OKP]
+        crv:
+          type: string
+          enum: [Ed25519]
+        x:
+          type: string
+          description: The public key, base64url.
+        kid:
+          type: string
+          description: The key id a token's header names.
+        alg:
+          type: string
+          enum: [EdDSA]
+        use:
+          type: string
+          enum: [sig]
+    ActorIssuerConfiguration:
+      type: object
+      properties:
+        issuer:
+          type: string
+          description: The project's issuer, the `iss` of its actor tokens.
+          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B
+        jwks_uri:
+          type: string
+          description: Where the issuer's key set is served.
+          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B/.well-known/jwks.json
+        id_token_signing_alg_values_supported:
+          type: array
+          items:
+            type: string
+          example: [EdDSA]
+        subject_types_supported:
+          type: array
+          items:
+            type: string
+          example: [public]
+        response_types_supported:
+          type: array
+          items:
+            type: string
+          example: []
