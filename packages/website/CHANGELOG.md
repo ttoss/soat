@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.139.0](https://github.com/ttoss/soat/compare/v0.138.1...v0.139.0) (2026-11-28)
+
+* feat(server)!: a project group's operator policies are control_policy_ids (#2240) ([f4be5e1](https://github.com/ttoss/soat/commit/f4be5e14bd1d991d8f9f82170d7fd33aa9f794e4)), closes [#2240](https://github.com/ttoss/soat/issues/2240)
+
+### Features
+
+* **server:** actor issuer, actor sessions and http tool auth actor_token / caller_token ([#2239](https://github.com/ttoss/soat/issues/2239)) ([e6ab9f3](https://github.com/ttoss/soat/commit/e6ab9f3924ac47bf48ddbb075aa2a7fccbf294be))
+
+### BREAKING CHANGES
+
+* `fixed_policy_ids` on project groups is `control_policy_ids`.
+
 ## [0.138.1](https://github.com/ttoss/soat/compare/v0.138.0...v0.138.1) (2026-11-28)
 
 ### Bug Fixes
