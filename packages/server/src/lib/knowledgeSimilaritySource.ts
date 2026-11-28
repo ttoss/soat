@@ -31,13 +31,6 @@ const log = createDebug('soat:knowledgeSimilaritySource');
 
 const ACTION = 'knowledge:SearchKnowledge';
 
-/** The source the caller named, `404` whether absent or out of reach. */
-const sourceNotFound = (source: SimilaritySourceRef): DomainError => {
-  return source.documentId !== undefined
-    ? notFound({ noun: 'Document', id: source.documentId })
-    : notFound({ noun: 'Memory', id: String(source.memoryId) });
-};
-
 const notEmbedded = (): DomainError => {
   return new DomainError(
     'SIMILARITY_SOURCE_NOT_EMBEDDED',
@@ -186,9 +179,6 @@ export const resolveSimilaritySource = async (args: {
     args.source.documentId,
     args.source.memoryId
   );
-  if (args.projectIds !== undefined && args.projectIds.length === 0) {
-    throw sourceNotFound(args.source);
-  }
   return args.source.documentId !== undefined
     ? resolveDocumentSource({
         documentId: args.source.documentId,
