@@ -22,8 +22,12 @@ const specDir = path.join(serverRoot, 'src/rest/openapi/v1');
 
 const SEGMENT = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*|\{[a-z][a-z0-9_]*\})$/;
 
-/** RFC 8615 fixes this segment's spelling. */
+/**
+ * RFC 8615 fixes this segment's spelling, and the registry the name under it;
+ * OpenID discovery places it under an issuer's path, not only at the root.
+ */
 const WELL_KNOWN = '.well-known';
+const WELL_KNOWN_NAME = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
 
 const specPaths = () => {
   return fs
@@ -43,13 +47,14 @@ test('every path segment is a kebab-case literal or a {snake_case} parameter', (
   const routes = specPaths();
   assert.ok(routes.length > 0, 'no spec paths found');
   const offenders = routes.filter(({ route }) => {
-    return route
-      .split('/')
-      .filter(Boolean)
-      .some((segment, index) => {
-        if (index === 0 && segment === WELL_KNOWN) return false;
-        return !SEGMENT.test(segment);
-      });
+    const segments = route.split('/').filter(Boolean);
+    return segments.some((segment, index) => {
+      if (segment === WELL_KNOWN) return false;
+      if (segments[index - 1] === WELL_KNOWN) {
+        return !WELL_KNOWN_NAME.test(segment);
+      }
+      return !SEGMENT.test(segment);
+    });
   });
   assert.deepEqual(
     offenders.map(({ file, route }) => {
@@ -57,6 +62,12 @@ test('every path segment is a kebab-case literal or a {snake_case} parameter', (
     }),
     []
   );
+});
+
+test('a dotted name is a segment only under .well-known', () => {
+  assert.equal(WELL_KNOWN_NAME.test('jwks.json'), true);
+  assert.equal(SEGMENT.test('jwks.json'), false);
+  assert.equal(WELL_KNOWN_NAME.test('Jwks_json'), false);
 });
 
 test('a ":verb" suffix is refused', () => {

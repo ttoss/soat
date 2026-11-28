@@ -31,6 +31,11 @@ const PERMISSIONLESS_OPERATIONS = new Map([
   ['completeIngestionCallback', 'internal ingestion callback'],
   ['getOauthAuthorizationServerMetadata', 'public OAuth discovery'],
   ['getOauthProtectedResourceMetadata', 'public OAuth discovery'],
+  ['getActorIssuerJwks', 'public: a token verifier holds no credential'],
+  [
+    'getActorIssuerConfiguration',
+    'public: a token verifier holds no credential',
+  ],
   ['registerOauthClient', 'OAuth dynamic client registration'],
   ['authorizeOauthClient', 'OAuth authorization endpoint'],
   ['createOauthToken', 'OAuth token endpoint'],

@@ -1,26 +1,12 @@
-import { DomainError } from '../errors';
+import { fillUrlTemplate, readUrlTemplate } from './urlTemplate';
 
-export const UPLOAD_URL_TEMPLATE_ENV = 'FILES_UPLOAD_URL_TEMPLATE';
-
-const TOKEN_PLACEHOLDER = '{token}';
-const PROJECT_PLACEHOLDER = '{project_id}';
-
-/**
- * The template an upload token's `upload_url` is built from, for a deployment
- * serving the token route somewhere other than this server's own path (a
- * gateway that re-roots routes under a project). Read per call; validated at
- * boot by `loadBootConfig`.
- */
+/** The template an upload token's `upload_url` is built from, if any. */
 export const readUploadUrlTemplate = (): string | undefined => {
-  const value = process.env[UPLOAD_URL_TEMPLATE_ENV]?.trim();
-  if (!value) return undefined;
-  if (!value.includes(TOKEN_PLACEHOLDER)) {
-    throw new DomainError(
-      'VALIDATION_FAILED',
-      `${UPLOAD_URL_TEMPLATE_ENV} must contain ${TOKEN_PLACEHOLDER}: without it every upload URL would name no token.`
-    );
-  }
-  return value;
+  return readUrlTemplate({
+    env: 'FILES_UPLOAD_URL_TEMPLATE',
+    placeholder: '{token}',
+    without: 'every upload URL would name no token',
+  });
 };
 
 /**
@@ -33,9 +19,10 @@ export const buildUploadUrl = (args: {
 }): string => {
   const template = readUploadUrlTemplate();
   if (template) {
-    return template
-      .replaceAll(PROJECT_PLACEHOLDER, encodeURIComponent(args.projectPublicId))
-      .replaceAll(TOKEN_PLACEHOLDER, encodeURIComponent(args.token));
+    return fillUrlTemplate({
+      template,
+      values: { project_id: args.projectPublicId, token: args.token },
+    });
   }
   const baseUrl = process.env.SOAT_BASE_URL?.replace(/\/$/, '') ?? '';
   return `${baseUrl}/api/v1/files/upload/${args.token}`;
