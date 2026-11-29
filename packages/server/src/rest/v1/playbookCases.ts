@@ -69,15 +69,17 @@ playbookCasesRouter.post(
     });
     const body = ctx.request.body as Record<string, unknown>;
 
-    ctx.status = 201;
-    ctx.body = await createPlaybookCase({
+    const { created, playbookCase } = await createPlaybookCase({
       projectIds,
       playbookId: ctx.params.playbook_id,
       subject: body.subject,
       actorId: caseCreateActor({ ctx, actorId: body.actor_id }),
       upstreams: body.upstreams,
       canReadCase: caseReadableBy(ctx),
+      reuseExisting: body.reuse_existing,
     });
+    ctx.status = created ? 201 : 200;
+    ctx.body = playbookCase;
   }
 );
 

@@ -7,6 +7,10 @@ import { type Page, paginatedList } from './pagination';
 import { advancePlaybookCase } from './playbookCascade';
 import { automationWhere, caseAutomation } from './playbookCaseAutomation';
 import {
+  findOrInsertReusableCase,
+  readReuseExisting,
+} from './playbookCaseReuse';
+import {
   caseDefinition,
   caseIncludes,
   caseNodeStates,
@@ -142,7 +146,9 @@ export const createPlaybookCase = async (args: {
   upstreams?: unknown;
   /** Whether the caller may read a case it binds as an upstream. */
   canReadCase: (casePublicId: string) => Promise<boolean>;
-}): Promise<MappedPlaybookCase> => {
+  /** Return the actor's case on this subject instead, when one exists. */
+  reuseExisting: unknown;
+}): Promise<{ created: boolean; playbookCase: MappedPlaybookCase }> => {
   log('createPlaybookCase: playbookId=%s', args.playbookId);
   if (typeof args.subject !== 'string' || args.subject.trim() === '') {
     throw new DomainError(
@@ -150,6 +156,10 @@ export const createPlaybookCase = async (args: {
       'subject is required and must be a non-empty string.'
     );
   }
+  const reuse = readReuseExisting({
+    reuseExisting: args.reuseExisting,
+    actorId: args.actorId,
+  });
 
   const playbook = await playbooks.getByPublicId({
     projectIds: args.projectIds,
@@ -160,6 +170,10 @@ export const createPlaybookCase = async (args: {
     projectId: playbook.projectId,
     projectLabel: "the playbook's project",
   });
+  const reusable =
+    reuse && actorDbId !== null
+      ? { playbookId: playbook.id as number, actorDbId, subject: args.subject }
+      : null;
   const bindings = await readCaseBindings({
     definition: parsePlaybookDefinition({ definition: playbook.definition }),
     raw: args.upstreams,
@@ -171,28 +185,39 @@ export const createPlaybookCase = async (args: {
   const subject = args.subject;
   // A case runs on the version it was created on; editing the playbook later
   // never reshapes it.
-  const created = await db.sequelize.transaction(async (transaction) => {
-    const row = await db.PlaybookCase.create(
-      {
-        projectId: playbook.projectId,
-        playbookId: playbook.id as number,
-        playbookVersion: playbook.version,
-        subject,
-        actorId: actorDbId,
-      },
-      { transaction }
-    );
-    await writeCaseBindings({
-      caseDbId: row.id as number,
-      bindings,
-      transaction,
+  const insert = () => {
+    return db.sequelize.transaction(async (transaction) => {
+      const row = await db.PlaybookCase.create(
+        {
+          projectId: playbook.projectId,
+          playbookId: playbook.id as number,
+          playbookVersion: playbook.version,
+          subject,
+          actorId: actorDbId,
+          reusableSubject: reusable ? subject : null,
+        },
+        { transaction }
+      );
+      await writeCaseBindings({
+        caseDbId: row.id as number,
+        bindings,
+        transaction,
+      });
+      return row;
     });
-    return row;
-  });
+  };
+  const { row, created } = reusable
+    ? await findOrInsertReusableCase({ reusable, insert })
+    : { row: await insert(), created: true };
 
-  log('createPlaybookCase: created id=%s', created.publicId);
-  await advancePlaybookCase({ caseDbId: created.id as number });
-  return mapPlaybookCase(await playbookCases.reload(created));
+  if (created) {
+    log('createPlaybookCase: created id=%s', row.publicId);
+    await advancePlaybookCase({ caseDbId: row.id as number });
+  }
+  return {
+    created,
+    playbookCase: await mapPlaybookCase(await playbookCases.reload(row)),
+  };
 };
 
 export const listPlaybookCases = async (args: {

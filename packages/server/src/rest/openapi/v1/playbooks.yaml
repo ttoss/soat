@@ -1013,7 +1013,11 @@ paths:
         life of the case. A request serving an actor (a session turn of the
         actor, an `On-Behalf-Of` assertion naming it) creates only that
         actor's cases: an `actor_id` absent or naming another actor is
-        `400 PLAYBOOK_CASE_ACTOR_MISMATCH`.
+        `400 PLAYBOOK_CASE_ACTOR_MISMATCH`. With `reuse_existing`, the actor's
+        oldest case on the playbook with the same `subject` is returned with
+        `200` and left unchanged; only when none exists is one created, with
+        `201`. Concurrent requests for the same actor and subject create one
+        case.
       operationId: createPlaybookCase
       x-raises:
         - ACTION_NOT_HELD
@@ -1119,6 +1123,12 @@ paths:
             schema:
               $ref: '#/components/schemas/CreatePlaybookCaseRequest'
       responses:
+        '200':
+          description: The actor's existing case, returned for `reuse_existing`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookCase'
         '201':
           description: Case created
           content:
@@ -1126,7 +1136,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlaybookCase'
         '400':
-          description: Bad request — subject is missing, or an upstream is unbound or bound to a case it may not be
+          description: Bad request — subject is missing, `reuse_existing` names no actor, or an upstream is unbound or bound to a case it may not be
           content:
             application/json:
               schema:
@@ -3502,6 +3512,14 @@ components:
           example: actor_V1StGXR8Z5jdHi6B
         upstreams:
           $ref: '#/components/schemas/PlaybookCaseUpstreams'
+        reuse_existing:
+          type: boolean
+          default: false
+          description: >-
+            Return the actor's existing case on this playbook and `subject`
+            (`200`) instead of creating another; a case is created (`201`) only
+            when none exists. Requires `actor_id`. An existing case is returned
+            as it is: `upstreams` is not applied to it.
     PlaybookNodeState:
       type: string
       enum:

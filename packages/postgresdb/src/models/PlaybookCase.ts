@@ -39,6 +39,11 @@ import { Project } from './Project';
       name: 'playbook_cases_actor_id_idx',
       fields: ['actor_id'],
     },
+    {
+      name: 'playbook_cases_playbook_id_actor_id_reusable_subject_unique',
+      unique: true,
+      fields: ['playbook_id', 'actor_id', 'reusable_subject'],
+    },
   ],
   hooks: {
     beforeValidate: (instance: PlaybookCase) => {
@@ -108,6 +113,13 @@ export class PlaybookCase extends Model {
     { onDelete: 'SET NULL' }
   )
   declare actor: Actor | null;
+
+  /**
+   * The subject of a case created with `reuse_existing`, else null: the unique
+   * index over it keeps one reusable case per playbook, actor and subject.
+   */
+  @Column({ type: DataType.STRING, allowNull: true })
+  declare reusableSubject: string | null;
 
   /**
    * The case's revision counter: every entry takes the next value, so a
