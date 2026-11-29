@@ -393,9 +393,7 @@ describe('Event trigger dispatch', () => {
       expect(await listFirings({ triggerId: otherPrefix })).toHaveLength(0);
     }, 60_000);
 
-    test('a trigger whose input cannot satisfy its target is skipped, the others still run', async () => {
-      // An `input_schema` the event envelope cannot satisfy fails before any
-      // firing row is written.
+    test('a trigger whose input cannot satisfy its target records a failed firing, the others still run', async () => {
       const strict = await asUser()
         .post('/api/v1/orchestrations')
         .send({
@@ -424,7 +422,10 @@ describe('Event trigger dispatch', () => {
 
       const [firing] = await waitForFirings({ triggerId: healthy, count: 1 });
       expect(firing.status).toBe('completed');
-      expect(await listFirings({ triggerId: broken })).toHaveLength(0);
+      const [refused] = await waitForFirings({ triggerId: broken, count: 1 });
+      expect(refused.status).toBe('failed');
+      expect(refused.source).toBe('event');
+      expect(refused.error).toMatchObject({ code: 'TRIGGER_INPUT_INVALID' });
     }, 60_000);
   });
 

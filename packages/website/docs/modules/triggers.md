@@ -377,6 +377,11 @@ row another process redelivers.
 work is different: that firing is `failed` with the reason in `error`, and is
 never retried.
 
+A schedule or event firing refused before it starts (an input its target
+refuses, `400 TRIGGER_INPUT_INVALID`, or an authority that no longer resolves)
+is recorded as a `failed` firing with the refusal in `error`; a manual or
+webhook fire answers the refusal to its caller and records none.
+
 A firing interrupted three times without reaching a result is closed `failed`
 with `error.code = TRIGGER_FIRING_ABANDONED`, so it does not sit `queued` with
 nothing coming for it.

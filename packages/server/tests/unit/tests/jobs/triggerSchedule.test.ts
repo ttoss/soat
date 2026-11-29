@@ -65,6 +65,7 @@ describe('Schedule trigger tick', () => {
       source: string;
       input: Record<string, unknown> | null;
       result: { result_id: string } | null;
+      error: { code: string; message: string } | null;
     }>;
   };
 
@@ -152,6 +153,38 @@ describe('Schedule trigger tick', () => {
 
       await waitForSettledFiring(trigger.id);
       expect(await listFirings(trigger.id)).toHaveLength(1);
+    });
+  });
+
+  describe('a due schedule trigger whose input its target refuses', () => {
+    test('records a failed firing carrying the refusal', async () => {
+      const strict = await asUser()
+        .post('/api/v1/orchestrations')
+        .send({
+          project_id: projectId,
+          name: 'Strict input',
+          input_schema: {
+            type: 'object',
+            required: ['name'],
+            properties: { name: { type: 'string' } },
+          },
+          nodes: [{ id: 'start', type: 'transform', expression: 42 }],
+          edges: [],
+        });
+      expect(strict.status).toBe(201);
+      const trigger = await createScheduleTrigger('0 8 * * *', {
+        id: strict.body.id,
+        input: undefined,
+      });
+
+      await fireDueTriggers({
+        now: new Date(trigger.nextFireAt.getTime() + HOUR_MS),
+      });
+
+      const firing = await waitForSettledFiring(trigger.id);
+      expect(firing.source).toBe('schedule');
+      expect(firing.status).toBe('failed');
+      expect(firing.error?.code).toBe('TRIGGER_INPUT_INVALID');
     });
   });
 

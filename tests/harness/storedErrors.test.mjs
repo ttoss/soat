@@ -26,7 +26,7 @@ const RECORDERS = [
   'playbookExecutionSettle.ts',
   'playbookExportRender.ts',
   'triggerDispatch.ts',
-  'triggerEventDispatch.ts',
+  'triggerFirings.ts',
 ];
 
 test('every recorder of a failure goes through toStoredError', () => {

@@ -3,7 +3,11 @@ import { db } from 'src/db';
 
 import { notFound } from '../errors';
 import { paginatedList } from './pagination';
-import type { StoredError } from './storedError';
+import {
+  INTERNAL_FAILURE,
+  type StoredError,
+  toStoredError,
+} from './storedError';
 import {
   parseWorkAuthority,
   storedAuthority,
@@ -206,4 +210,38 @@ export const triggerAuthorityIn = async (args: {
         projectPublicId: project.publicId as string,
       })
     : null;
+};
+
+/**
+ * Records a firing nobody called that was refused before it reached its
+ * target, as a terminal `failed` firing: no caller would see the refusal, so
+ * it goes where an operator reads a trigger's history. Every unattended
+ * refusal (`schedule`, `event`) is written here.
+ */
+export const recordRefusedFiring = async (args: {
+  trigger: InstanceType<(typeof db)['Trigger']>;
+  source: 'schedule' | 'event';
+  input: Record<string, unknown> | null;
+  error: unknown;
+}): Promise<void> => {
+  log(
+    'recordRefusedFiring: trigger=%s source=%s',
+    args.trigger.publicId,
+    args.source
+  );
+  const firing = await createFiringRecord({
+    triggerId: args.trigger.id as number,
+    projectId: args.trigger.projectId as number,
+    source: args.source,
+    input: args.input,
+    authority: null,
+  });
+  await finalizeFiringFailed({
+    firing,
+    error: toStoredError({
+      error: args.error,
+      opaque: INTERNAL_FAILURE,
+      label: 'trigger firing',
+    }),
+  });
 };

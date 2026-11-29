@@ -9,6 +9,7 @@ import {
   failExhaustedEventFirings,
   sweepDueEventFirings,
 } from './triggerEventFirings';
+import { recordRefusedFiring } from './triggerFirings';
 import { computeNextFireAt } from './triggerValidation';
 
 const log = createDebug('soat:triggers');
@@ -84,11 +85,22 @@ export const fireDueTriggers = createSweep({
   handle: async ({ row: trigger }) => {
     const { prepareFiring, runFiringDispatch } =
       await import('./triggerDispatch');
-    const prepared = await prepareFiring({
-      triggerPublicId: trigger.publicId as string,
-      source: 'schedule',
-      fireInput: null,
-    });
+    let prepared: Awaited<ReturnType<typeof prepareFiring>>;
+    try {
+      prepared = await prepareFiring({
+        triggerPublicId: trigger.publicId as string,
+        source: 'schedule',
+        fireInput: null,
+      });
+    } catch (error) {
+      await recordRefusedFiring({
+        trigger,
+        source: 'schedule',
+        input: (trigger.input as Record<string, unknown> | null) ?? null,
+        error,
+      });
+      return;
+    }
     await runFiringDispatch(prepared);
     void emitActivityEntry({
       projectId: trigger.projectId as number,
