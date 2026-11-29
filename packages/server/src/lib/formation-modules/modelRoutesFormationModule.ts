@@ -56,14 +56,18 @@ export const modelRoutesFormationModule = defineFormationModule({
    * Rules): a non-empty ordered target list within the attempt cap, a known
    * `retry_on` vocabulary, and positive breaker values.
    *
-   * The schema loader only knows each property's declared type, so it cannot see
-   * inside `targets` — these checks are what keep a template from declaring a
-   * route the REST API would reject.
+   * The schema walk refuses an undeclared or missing target field; these checks
+   * hold the values and the attempt cap, each reported at the path it names.
    */
   extraChecks: ({ properties, basePath, forUpdate, errors }) => {
     if (properties.targets !== undefined || !forUpdate) {
-      const message = validateModelRouteTargets(properties.targets);
-      if (message) errors.push({ path: `${basePath}.targets`, message });
+      const error = validateModelRouteTargets(properties.targets);
+      if (error) {
+        errors.push({
+          path: `${basePath}.${error.path}`,
+          message: error.message,
+        });
+      }
     }
 
     if (properties.retry_on !== undefined) {

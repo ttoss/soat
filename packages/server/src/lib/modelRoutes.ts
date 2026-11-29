@@ -197,7 +197,7 @@ export const createModelRoute = async (args: {
   const failureThreshold = args.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD;
   const cooldownSeconds = args.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS;
 
-  assertValid(validateModelRouteTargets(args.targets));
+  assertValid(validateModelRouteTargets(args.targets)?.message ?? null);
   assertValid(validateModelRouteRetryOn(retryOn));
   assertValid(
     validateModelRouteBreakerConfig({ failureThreshold, cooldownSeconds })
@@ -288,7 +288,7 @@ export const updateModelRoute = async (args: {
   }
 
   if (args.targets !== undefined) {
-    assertValid(validateModelRouteTargets(args.targets));
+    assertValid(validateModelRouteTargets(args.targets)?.message ?? null);
     const targets = args.targets as ModelRouteTarget[];
     await assertTargetProvidersInProject({ projectId, targets });
     updates.targets = targets;
