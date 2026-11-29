@@ -28,6 +28,7 @@ import { freeExpiredPath, removeFile } from './fileRemoval';
 import { getActiveStorageProvider, getStorageProvider } from './fileStorage';
 import { categoryFromPath, persistFileBytes } from './fileStorageLayout';
 import { emptyPage, paginatedList } from './pagination';
+import { assertPathWriteAllowed, type PathWrite } from './pathWriteAccess';
 import {
   type CompiledPolicy,
   compilePolicy,
@@ -300,17 +301,40 @@ export const updateFileMetadata = async (args: {
   prefix?: string;
   /** New filename — renames the key's leaf and the download name. */
   filename?: string;
+  /** Who moves the file when `prefix` or `filename` is stated. */
+  pathWrite: PathWrite;
   /** Raw `expires_at` / `delete_after`; `undefined` leaves each. */
   expiresAt?: unknown;
   deleteAfter?: unknown;
 }) => {
-  const file = await db.File.findOne({ where: { publicId: args.id } });
+  const file = await db.File.findOne({
+    where: { publicId: args.id },
+    include: [{ model: db.Project, as: 'project', attributes: ['publicId'] }],
+  });
 
   if (!file) {
     return null;
   }
 
   assertCallerPath(file.path);
+
+  const moves = args.prefix !== undefined || args.filename !== undefined;
+  if (moves) {
+    await assertPathWriteAllowed({
+      pathWrite: args.pathWrite,
+      projectPublicId: file.project!.publicId,
+      resourceType: 'file',
+      key: () => {
+        return rebuildKey({
+          currentPath: file.path,
+          currentFilename: file.filename,
+          prefix: args.prefix,
+          filename: args.filename,
+        }).path;
+      },
+      tags: { resource: file.tags },
+    });
+  }
 
   const updates: Record<string, unknown> = {
     ...(await readStoredFileLifetimeUpdate({ file, ...args })),
@@ -320,7 +344,7 @@ export const updateFileMetadata = async (args: {
   }
   // `path` is the full key, rebuilt from prefix + filename. Changing either
   // recomputes it (and moves/renames the file accordingly).
-  if (args.prefix !== undefined || args.filename !== undefined) {
+  if (moves) {
     const rebuilt = rebuildKey({
       currentPath: file.path,
       currentFilename: file.filename,

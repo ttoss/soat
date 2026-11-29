@@ -19,12 +19,14 @@ import type { db } from 'src/db';
 
 import { authorizationDenied } from './authorizationDenial';
 import { isCreateChange } from './formationsApplyHelpers';
+import { normalizeDeclaredProperties } from './formationsProperties';
 import { getFormationModule } from './formationsRegistry';
 import {
   authorizationDenialToWire,
   type FormationAuthorizationDenial,
   type FormationAuthorizationRequest,
   type FormationAuthorizer,
+  type FormationCreatePath,
   type FormationResourceOperation,
   type FormationTemplate,
 } from './formationsTypes';
@@ -38,6 +40,31 @@ type ResourceRow = InstanceType<(typeof db)['FormationResource']>;
 const NEW_RESOURCE_ID = '*';
 
 /**
+ * The path a create declares by literal values, asked on as the REST create
+ * asks on it; `*` when it has none or a value resolves only at deploy, where
+ * the apply asks again on the resolved path.
+ */
+const declaredCreatePath = (args: {
+  createPath: FormationCreatePath | undefined;
+  properties: unknown;
+}): string => {
+  if (!args.createPath || !isPlainObject(args.properties)) {
+    return NEW_RESOURCE_ID;
+  }
+  const properties = normalizeDeclaredProperties(args.properties);
+  const literal = args.createPath.fields.every((field) => {
+    const value = properties[field];
+    return value === undefined || value === null || typeof value === 'string';
+  });
+  if (!literal) return NEW_RESOURCE_ID;
+  try {
+    return args.createPath.key(properties) ?? NEW_RESOURCE_ID;
+  } catch {
+    return NEW_RESOURCE_ID;
+  }
+};
+
+/**
  * One authorization question, or `null` when the type has no SOAT action to ask
  * about: an operator-registered type, or a type not in the registry at
  * all — the apply refuses that itself, and inventing a denial for it would
@@ -48,6 +75,7 @@ const buildAuthorizationRequest = (args: {
   resourceType: string;
   operation: FormationResourceOperation;
   physicalResourceId?: string | null;
+  properties?: unknown;
 }): FormationAuthorizationRequest | null => {
   const formationModule = getFormationModule({
     resourceType: args.resourceType,
@@ -68,7 +96,12 @@ const buildAuthorizationRequest = (args: {
     operation: args.operation,
     action,
     srnResourceType: authorization.srnResourceType,
-    resourceId: args.physicalResourceId ?? NEW_RESOURCE_ID,
+    resourceId:
+      args.physicalResourceId ??
+      declaredCreatePath({
+        createPath: authorization.createPath,
+        properties: args.properties,
+      }),
   };
 };
 
@@ -153,6 +186,7 @@ export const collectApplyAuthorizationRequests = (args: {
       resourceType: decl.type,
       operation: creating ? 'create' : 'update',
       physicalResourceId: creating ? null : existing?.physicalResourceId,
+      properties: decl.properties,
     });
     if (!built) continue;
     const request = { ...built, ...declaredRequestTags(decl) };

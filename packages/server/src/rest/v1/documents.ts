@@ -17,7 +17,6 @@ import {
   updateDocument,
   updateDocumentTags,
 } from 'src/lib/documents';
-import { normalizeStatedPath } from 'src/lib/documentWriteGuard';
 import { buildSrn } from 'src/lib/iam';
 import { parseMetadataBag, readNullableMetadataBag } from 'src/lib/metadataBag';
 import { emptyPage } from 'src/lib/pagination';
@@ -45,10 +44,7 @@ import {
 import { registerIngestionCallbackRoute } from './ingestionCallbackRoute';
 import { resolveListScope } from './listScope';
 import { sendNdjson } from './ndjsonResponse';
-import {
-  assertPathMoveAllowed,
-  resolvePathWriteProjectId,
-} from './pathWriteAccess';
+import { requestPathWrite, resolvePathWriteProjectId } from './pathWriteAccess';
 import { compileReadPolicy } from './readPolicy';
 import { resourceRefusal } from './resourceAccess';
 import {
@@ -314,20 +310,6 @@ documentsRouter.patch('/documents/:document_id', async (ctx: Context) => {
 
   assertDocumentFiling(ctx)(body);
 
-  if (body.path !== undefined) {
-    const destination = body.path;
-    await assertPathMoveAllowed({
-      ctx,
-      projectPublicId: doc.project_id!,
-      tags: doc.tags,
-      action: 'documents:UpdateDocument',
-      resourceType: 'document',
-      key: () => {
-        return normalizeStatedPath(destination);
-      },
-    });
-  }
-
   if (body.content !== undefined) {
     const projectId = await findDocumentProjectId({
       id: ctx.params.document_id,
@@ -343,6 +325,7 @@ documentsRouter.patch('/documents/:document_id', async (ctx: Context) => {
     content: body.content,
     title: body.title,
     path: body.path,
+    pathWrite: requestPathWrite(ctx, 'documents:UpdateDocument'),
     metadata: readNullableMetadataBag(body.metadata),
     tags: assertNoSystemTagKeys(readTagBag(body.tags)),
     expectedVersion: writePreconditionOf(ctx),

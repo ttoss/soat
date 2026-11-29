@@ -138,6 +138,10 @@ const documentVersionArchive = makeVersionArchive({
       content,
       title: configString(args.config.title),
       path: configString(args.config.path),
+      pathWrite: {
+        isAllowed: args.writer.isAllowed,
+        action: 'documents:RestoreDocumentVersion',
+      },
       metadata: readMetadataConfig(args.config.metadata),
       archivedTags: readTagConfig(args.config.tags),
       chunkStrategy: readChunkStrategy(args.config.chunk_strategy),
