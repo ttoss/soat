@@ -790,7 +790,7 @@ Usage is metered as each generation settles: read the roll-up from `get-orchestr
 
 ### Reaching an agent node's generation
 
-An `agent` node's [node execution](#node-executions) artifact is the final answer (`{ content, object }`); reasoning, tool calls and token usage live on the [generation](./generations.md), which is stamped with `orchestration_run_id`, `node_id` and `node_attempt`. Filter the generations list:
+An `agent` node's [node execution](#node-executions) artifact is the final answer (`{ content, object }`); reasoning, tool calls and token usage live on the [generation](./generations.md), which is stamped with `orchestration_run_id`, `node_id` and `node_attempt`. The generation runs for the actor the run serves: the one whose turn started the run ([Work an actor's turn starts](./actors.md#work-an-actors-turn-starts)), so its `actor_id` and the memories it reads are that actor's. Filter the generations list:
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>

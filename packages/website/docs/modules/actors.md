@@ -84,6 +84,10 @@ Create one [memory store](./memories.md) per end user (keyed by `external_id`, f
 
 Deleting an actor deletes nothing in any memory store.
 
+### Work an actor's turn starts
+
+A request serves an actor when a turn of that actor makes it (a [`builtin`](./tools.md#builtin) tool call of a [session](./sessions.md) bound to the actor) or when it carries an [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call) assertion of such a call. Work the request starts serves the same actor: an [orchestration run](./orchestrations.md), a [task](./workflows.md)'s dispatches and a generation with no session of its own run their generations for it, so they read and write [that actor's memories](./memories.md) only. A [playbook case](./playbooks.md#cases-of-an-end-user) serves its own `actor_id`.
+
 ### Instructions
 
 `instructions` is injected into the system prompt when a generation is scoped to this actor: persona context (tone, name, constraints) consistent across interactions. `null` in [`PATCH /actors/:id`](/docs/api/actors/update-actor) clears it.

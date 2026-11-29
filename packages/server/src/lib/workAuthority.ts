@@ -354,7 +354,7 @@ const requestChain = (authUser: AuthUser): Omit<Chain, 'project'> => {
     work: authUser.work?.work ?? null,
     actsFor: actsForOf(authUser),
     toolContext: authUser.toolContextLayer ?? null,
-    actor: null,
+    actor: authUser.actor ?? null,
   };
 };
 
