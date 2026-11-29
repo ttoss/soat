@@ -276,6 +276,17 @@ Every operation on one case also takes `actor_id` as a query parameter: given, t
 
 The pin reaches the create, the listing and every case operation alike, and the model cannot override it. `actor_id` in `tool_context` is server-set from the [session](./sessions.md)'s actor, so a turn with no actor fails the call with `400 MISSING_TOOL_CONTEXT_KEY` rather than reaching every case. Deleting an actor leaves its cases with `actor_id: null`.
 
+A request that [serves an actor](./actors.md#work-an-actors-turn-starts) is confined to that actor's cases by the server, with or without the pin:
+
+| Operation | Served actor X |
+| --- | --- |
+| Listing | X's cases only; an `actor_id` naming another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH` |
+| Create | `actor_id` must be X; absent or another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH` |
+| Any operation on one case | another actor's case, or one with no actor, is `404` |
+| An [upstream](#upstream-cases) binding | another actor's case is refused as one that does not exist |
+
+A request serving no actor is confined only by the `actor_id` it names.
+
 A case's nodes run for its actor: every [generation](./agents.md) an executor starts — an agent node's, a decider's, and those of the task or [orchestration](./orchestrations.md) run it starts — runs as a session of that actor would. Retrieval reads the actor's [memories](./memories.md) only, `write_memory` writes memories of the actor, and `actor_id` in `tool_context` is the actor's, so the pinned tool above works inside a node. The nodes of a case with no actor run for none, and their retrieval reads memories of no actor only.
 
 ### Upstream cases

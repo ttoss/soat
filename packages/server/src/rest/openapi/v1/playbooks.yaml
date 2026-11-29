@@ -1010,7 +1010,10 @@ paths:
         declared playbook, in the same project, of the same `actor_id`, that the
         caller may read (`playbooks:GetPlaybookCase`); anything else is
         `400 PLAYBOOK_CASE_UPSTREAM_INVALID`. The binding is fixed for the
-        life of the case.
+        life of the case. A request serving an actor (a session turn of the
+        actor, an `On-Behalf-Of` assertion naming it) creates only that
+        actor's cases: an `actor_id` absent or naming another actor is
+        `400 PLAYBOOK_CASE_ACTOR_MISMATCH`.
       operationId: createPlaybookCase
       x-raises:
         - ACTION_NOT_HELD
@@ -1072,6 +1075,7 @@ paths:
         - PIPELINE_DEPTH_EXCEEDED
         - PIPELINE_INVALID_STEP
         - PIPELINE_STEP_FAILED
+        - PLAYBOOK_CASE_ACTOR_MISMATCH
         - PLAYBOOK_CASE_UPSTREAM_INVALID
         - PLAYBOOK_EXECUTION_FAILED
         - PROJECT_PAUSED
@@ -1169,6 +1173,7 @@ paths:
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INVALID_CURSOR
+        - PLAYBOOK_CASE_ACTOR_MISMATCH
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
@@ -1194,9 +1199,9 @@ paths:
             field: actor_id
             match: equals
           description: >-
-            Only the cases that belong to this actor. Pin it in a tool's
-            `preset_parameters` as `{{context:actor_id}}` so an agent lists
-            the cases of the end user it serves only.
+            Only the cases that belong to this actor. A request serving an
+            actor lists that actor's cases only, given or not; naming another
+            actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH`.
           schema:
             type: string
             example: actor_V1StGXR8Z5jdHi6B

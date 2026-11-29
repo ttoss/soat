@@ -931,6 +931,11 @@ export const ERROR_CODES = {
     description:
       'Other cases are bound to this case as their upstream and read what it holds, so it cannot be deleted while they exist. `meta.cases` lists them.',
   },
+  PLAYBOOK_CASE_ACTOR_MISMATCH: {
+    httpStatus: 400,
+    description:
+      "A request serving an actor (a session turn of the actor, an `On-Behalf-Of` assertion naming it) reaches only that actor's cases: a case create must name it in `actor_id`, and a listing's `actor_id` may name no other. `meta.actor_id` is the actor served.",
+  },
   PLAYBOOK_CASE_UPSTREAM_INVALID: {
     httpStatus: 400,
     description:

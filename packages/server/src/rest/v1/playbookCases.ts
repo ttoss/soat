@@ -41,10 +41,11 @@ import {
 } from './helpers';
 import { resolveListScope } from './listScope';
 import {
+  caseCreateActor,
+  caseListActor,
   caseReadableBy,
   playbookAccess,
   playbookCaseAccess,
-  playbookCasePins,
 } from './playbookAccess';
 
 const playbookCasesRouter = new Router<Context>();
@@ -73,7 +74,7 @@ playbookCasesRouter.post(
       projectIds,
       playbookId: ctx.params.playbook_id,
       subject: body.subject,
-      actorId: body.actor_id,
+      actorId: caseCreateActor({ ctx, actorId: body.actor_id }),
       upstreams: body.upstreams,
       canReadCase: caseReadableBy(ctx),
     });
@@ -98,7 +99,7 @@ playbookCasesRouter.get('/playbook-cases', async (ctx: Context) => {
   ctx.body = await listPlaybookCases({
     projectIds,
     playbookId: parseString(ctx.query.playbook_id),
-    actorId: playbookCasePins.read(ctx, 'actor_id'),
+    actorId: caseListActor(ctx),
     subject: parseString(ctx.query.subject),
     automationStatuses: parseEnumListQuery({
       ctx,

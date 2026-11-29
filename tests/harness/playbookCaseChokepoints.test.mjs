@@ -68,3 +68,78 @@ describe('playbook case chokepoints', () => {
     ]);
   });
 });
+
+const restDir = path.join(repoRoot, 'packages/server/src/rest/v1');
+const ACCESS = 'playbookAccess.ts';
+const ROUTE = /\b\w+\.(get|post|put|patch|delete)\(\s*'([^']+)'/g;
+
+/** Every route handler of a case, by method and path, with its source. */
+const caseRoutes = () => {
+  const routes = [];
+  for (const file of fs.readdirSync(restDir).sort()) {
+    if (!file.endsWith('.ts')) continue;
+    const source = stripComments(
+      fs.readFileSync(path.join(restDir, file), 'utf-8')
+    );
+    const matches = [...source.matchAll(ROUTE)];
+    for (const [index, match] of matches.entries()) {
+      const routePath = match[2];
+      if (
+        !routePath.startsWith('/playbook-cases') &&
+        routePath !== '/playbooks/:playbook_id/cases'
+      ) {
+        continue;
+      }
+      routes.push({
+        file,
+        route: `${match[1].toUpperCase()} ${routePath}`,
+        handler: source.slice(match.index, matches[index + 1]?.index),
+      });
+    }
+  }
+  return routes;
+};
+
+/** The `playbookAccess.ts` call that confines each kind of case route. */
+const confinementOf = (route) => {
+  if (route === 'POST /playbooks/:playbook_id/cases')
+    return /\bcaseCreateActor\(/;
+  if (route === 'GET /playbook-cases') return /\bcaseListActor\(/;
+  return /\bplaybookCaseAccess\.authorize(Read|Write)\(/;
+};
+
+/**
+ * The actor a request serves, and the `?actor_id` pin, confine a case route
+ * only through `playbookAccess.ts`: a route reading either itself would
+ * answer the confinement its own way.
+ */
+describe('playbook case actor confinement', () => {
+  test('every case route confines through playbookAccess.ts', () => {
+    const routes = caseRoutes();
+    assert.ok(routes.length > 0);
+    const unconfined = routes
+      .filter(({ route, handler }) => {
+        return !confinementOf(route).test(handler);
+      })
+      .map(({ file, route }) => {
+        return `${file}: ${route}`;
+      });
+    assert.deepEqual(unconfined, []);
+  });
+
+  test('no case route reads the served actor or the actor pin itself', () => {
+    const readers = caseRoutes()
+      .filter(({ file, handler }) => {
+        return (
+          file !== ACCESS &&
+          /authUser\??\.actor\b|\bactor_id\b|playbookCasePins/.test(
+            handler.replace(/body\.actor_id/g, '')
+          )
+        );
+      })
+      .map(({ file, route }) => {
+        return `${file}: ${route}`;
+      });
+    assert.deepEqual(readers, []);
+  });
+});
