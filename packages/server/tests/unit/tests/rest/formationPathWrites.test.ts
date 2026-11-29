@@ -33,7 +33,8 @@ describe('Path-addressed writes - formations and restores', () => {
 
     const userRes = await authenticatedTestClient(adminToken)
       .post('/api/v1/users')
-      .send({ username: 'formpathwritesuser', password: 'formpathpass' });
+      .send({ username: 'formpathwritespathuser', password: 'formpathpass' });
+    expect(userRes.status).toBe(201);
     const policyRes = await authenticatedTestClient(adminToken)
       .post('/api/v1/policies')
       .send({
@@ -76,7 +77,7 @@ describe('Path-addressed writes - formations and restores', () => {
     await authenticatedTestClient(adminToken)
       .post(`/api/v1/projects/${projectId}/members`)
       .send({ user_id: userRes.body.id });
-    pathToken = await loginAs('formpathwritesuser', 'formpathpass');
+    pathToken = await loginAs('formpathwritespathuser', 'formpathpass');
   });
 
   afterAll(() => {
