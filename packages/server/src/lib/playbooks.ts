@@ -122,23 +122,27 @@ const readDefinition = async (args: {
  * still throws: there is no graph to report on until the shape is read. The
  * upstreams and executors are checked only in a named `project`, as the
  * caller would author them there; `playbookId`, the playbook an update would
- * rewrite, must be one of its playbooks.
+ * rewrite, must be one of its playbooks. The executors are checked against
+ * `policyIds`, else that playbook's own; with neither, the grant is unchecked.
  */
 export const validatePlaybook = async (args: {
   definition: unknown;
   project?: { id: number; publicId: string; isAllowed: IsAllowedFn };
   playbookId?: string;
+  policyIds?: string[];
 }): Promise<{ valid: boolean; problems: PlaybookDefinitionProblem[] }> => {
   const { project } = args;
   log('validatePlaybook: projectId=%s', project?.publicId);
   const definition = parsePlaybookDefinition({ definition: args.definition });
   const problems = validatePlaybookDefinition({ definition });
   if (project !== undefined) {
+    let policyIds: string[] | null | undefined = args.policyIds;
     if (args.playbookId !== undefined) {
-      await playbooks.getByPublicId({
+      const playbook = await playbooks.getByPublicId({
         id: args.playbookId,
         projectIds: [project.id],
       });
+      policyIds ??= playbook.policyIds;
     }
     problems.push(
       ...(await playbookUpstreamProblems({
@@ -148,6 +152,7 @@ export const validatePlaybook = async (args: {
       })),
       ...(await executorReferenceProblems({
         definition,
+        policyIds,
         projectId: project.id,
         projectPublicId: project.publicId,
         isAllowed: project.isAllowed,

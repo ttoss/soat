@@ -101,7 +101,9 @@ paths:
         the tool's binding allows (`EXECUTOR_ACTION_REQUIRED`,
         `EXECUTOR_ACTION_UNAVAILABLE`). An executor cannot be a `client` tool
         (`EXECUTOR_TOOL_UNSUPPORTED`), nor a transformation's tool a `client`
-        or `mcp` tool (`TRANSFORMATION_TOOL_UNSUPPORTED`).
+        or `mcp` tool (`TRANSFORMATION_TOOL_UNSUPPORTED`). `policy_ids` must
+        allow starting each executor and transformation tool, or every run of
+        its node would fail (`EXECUTOR_NOT_GRANTED`).
       operationId: createPlaybook
       x-raises:
         - ACTION_NOT_HELD
@@ -187,7 +189,9 @@ paths:
         and name an action its `mcp` tool allows (`EXECUTOR_ACTION_REQUIRED`,
         `EXECUTOR_ACTION_UNAVAILABLE`) and not be a `client` tool
         (`EXECUTOR_TOOL_UNSUPPORTED`), and each transformation's tool must not
-        be a `client` or `mcp` tool (`TRANSFORMATION_TOOL_UNSUPPORTED`). The caller needs both `playbooks:ValidatePlaybook` and
+        be a `client` or `mcp` tool (`TRANSFORMATION_TOOL_UNSUPPORTED`). With
+        `policy_ids`, or the `playbook_id` whose own they are, each start
+        they do not allow is `EXECUTOR_NOT_GRANTED`. The caller needs both `playbooks:ValidatePlaybook` and
         `playbooks:ListPlaybooks` on the project. Without it, only the
         definition's own graph is checked.
       operationId: validatePlaybook
@@ -317,7 +321,8 @@ paths:
         `EXECUTOR_ACTION_REQUIRED` or `EXECUTOR_ACTION_UNAVAILABLE` for an
         `mcp` tool action a run could not call, `EXECUTOR_TOOL_UNSUPPORTED`
         for a `client` tool executor, `TRANSFORMATION_TOOL_UNSUPPORTED` for a
-        `client` or `mcp` transformation tool.
+        `client` or `mcp` transformation tool, `EXECUTOR_NOT_GRANTED` for a
+        start `policy_ids` do not allow.
       operationId: updatePlaybook
       x-raises:
         - ACTION_NOT_HELD
@@ -3397,7 +3402,7 @@ components:
             what an upstream node pulls) and the executors
             (`EXECUTOR_NOT_FOUND`, `EXECUTOR_ACTION_REQUIRED`,
             `EXECUTOR_ACTION_UNAVAILABLE`, `EXECUTOR_TOOL_UNSUPPORTED`,
-            `TRANSFORMATION_TOOL_UNSUPPORTED`).
+            `TRANSFORMATION_TOOL_UNSUPPORTED`, `EXECUTOR_NOT_GRANTED`).
           example: proj_V1StGXR8Z5jdHi6B
         playbook_id:
           type: string
@@ -3405,6 +3410,14 @@ components:
             The playbook the definition would update, so an upstream reading it
             back is `UPSTREAM_CYCLE`. Requires a project.
           example: pbk_V1StGXR8Z5jdHi6B
+        policy_ids:
+          description: >-
+            The policies the version would run under, checked to allow
+            starting each executor and transformation tool
+            (`EXECUTOR_NOT_GRANTED`); the `playbook_id`'s own when absent.
+            Requires a project.
+          allOf:
+            - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
         definition:
           description: The definition to check
           allOf:
@@ -3426,8 +3439,8 @@ components:
             `TRANSFORMATIONS_NOT_FINAL`, `DUPLICATE_TRANSFORMATION`, `CYCLE`,
             and, with `project_id`, `UNKNOWN_UPSTREAM`, `UPSTREAM_CYCLE`,
             `EXECUTOR_NOT_FOUND`, `EXECUTOR_ACTION_REQUIRED`,
-            `EXECUTOR_ACTION_UNAVAILABLE`, `EXECUTOR_TOOL_UNSUPPORTED` or
-            `TRANSFORMATION_TOOL_UNSUPPORTED`. The same items a refused write lists under
+            `EXECUTOR_ACTION_UNAVAILABLE`, `EXECUTOR_TOOL_UNSUPPORTED`,
+            `TRANSFORMATION_TOOL_UNSUPPORTED` or `EXECUTOR_NOT_GRANTED`. The same items a refused write lists under
             `meta.problems`.
           items:
             $ref: './errors.yaml#/components/schemas/ValidationProblem'
