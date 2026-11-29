@@ -4,7 +4,7 @@ import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
 /**
- * An actor session: an access token from the project's actor issuer and a
+ * An actor token: an access token from the project's actor issuer and a
  * refresh token that works once.
  */
 
@@ -33,7 +33,7 @@ const verifies = (args: { token: string; keys: Jwk[] }): boolean => {
   );
 };
 
-describe('Actor sessions', () => {
+describe('Actor tokens', () => {
   let setup: Awaited<ReturnType<typeof setupProjectWithUsers>>;
   let privateKeyPem: string;
   const savedKey = process.env.TOOL_ASSERTION_PRIVATE_KEY;
@@ -52,9 +52,9 @@ describe('Actor sessions', () => {
     return res.body.id;
   };
 
-  const createSession = async (actorId: string) => {
+  const createActorToken = async (actorId: string) => {
     const res = await admin()
-      .post('/api/v1/actor-sessions')
+      .post('/api/v1/actor-tokens')
       .send({ actor_id: actorId, audience: AUDIENCE });
     expect(res.status).toBe(201);
     return res.body;
@@ -62,7 +62,7 @@ describe('Actor sessions', () => {
 
   const refresh = (refreshToken: string) => {
     return admin()
-      .post('/api/v1/actor-sessions/refresh')
+      .post('/api/v1/actor-tokens/refresh')
       .send({ refresh_token: refreshToken });
   };
 
@@ -72,7 +72,7 @@ describe('Actor sessions', () => {
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString();
     setup = await setupProjectWithUsers({
-      prefix: 'actorsessions',
+      prefix: 'actortokens',
       policyActions: ['actors:ListActors'],
       createOtherProject: true,
     });
@@ -87,14 +87,14 @@ describe('Actor sessions', () => {
     else process.env.TOOL_ASSERTION_PRIVATE_KEY = savedKey;
   });
 
-  describe('POST /api/v1/actor-sessions', () => {
+  describe('POST /api/v1/actor-tokens', () => {
     test('issues an access token that verifies against the project JWKS', async () => {
       const actorId = await createActor();
 
-      const body = await createSession(actorId);
+      const body = await createActorToken(actorId);
 
       expect(body).toEqual({
-        id: expect.stringMatching(/^asess_/),
+        id: expect.stringMatching(/^atok_/),
         project_id: setup.projectId,
         actor_id: actorId,
         audience: AUDIENCE,
@@ -122,7 +122,7 @@ describe('Actor sessions', () => {
       const actorId = await createActor();
 
       const res = await admin()
-        .post('/api/v1/actor-sessions')
+        .post('/api/v1/actor-tokens')
         .send({ actor_id: actorId });
 
       expect(res.status).toBe(400);
@@ -131,7 +131,7 @@ describe('Actor sessions', () => {
 
     test('400 ACTOR_NOT_FOUND for an unknown actor', async () => {
       const res = await admin()
-        .post('/api/v1/actor-sessions')
+        .post('/api/v1/actor-tokens')
         .send({ actor_id: 'actor_doesnotexist0', audience: AUDIENCE });
 
       expect(res.status).toBe(400);
@@ -142,17 +142,17 @@ describe('Actor sessions', () => {
       const actorId = await createActor();
 
       const res = await testClient
-        .post('/api/v1/actor-sessions')
+        .post('/api/v1/actor-tokens')
         .send({ actor_id: actorId, audience: AUDIENCE });
 
       expect(res.status).toBe(401);
     });
 
-    test('403 for a user holding no actors:CreateActorSession', async () => {
+    test('403 for a user holding no actors:CreateActorToken', async () => {
       const actorId = await createActor();
 
       const res = await authenticatedTestClient(setup.userToken)
-        .post('/api/v1/actor-sessions')
+        .post('/api/v1/actor-tokens')
         .send({ actor_id: actorId, audience: AUDIENCE });
 
       expect(res.status).toBe(403);
@@ -163,7 +163,7 @@ describe('Actor sessions', () => {
       delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
 
       const res = await admin()
-        .post('/api/v1/actor-sessions')
+        .post('/api/v1/actor-tokens')
         .send({ actor_id: actorId, audience: AUDIENCE });
 
       expect(res.status).toBe(503);
@@ -171,86 +171,86 @@ describe('Actor sessions', () => {
     });
   });
 
-  describe('POST /api/v1/actor-sessions/refresh', () => {
+  describe('POST /api/v1/actor-tokens/refresh', () => {
     test('rotates the pair; the presented refresh token stops working', async () => {
-      const session = await createSession(await createActor());
+      const actorToken = await createActorToken(await createActor());
 
-      const first = await refresh(session.refresh_token);
+      const first = await refresh(actorToken.refresh_token);
 
       expect(first.status).toBe(200);
-      expect(first.body.id).toBe(session.id);
-      expect(first.body.refresh_token).not.toBe(session.refresh_token);
+      expect(first.body.id).toBe(actorToken.id);
+      expect(first.body.refresh_token).not.toBe(actorToken.refresh_token);
       expect(first.body.last_refreshed_at).toEqual(expect.any(String));
       const next = await refresh(first.body.refresh_token);
       expect(next.status).toBe(200);
     });
 
-    test('reusing a spent refresh token is 401 and revokes the session', async () => {
-      const session = await createSession(await createActor());
-      const rotated = await refresh(session.refresh_token);
+    test('reusing a spent refresh token is 401 and revokes the actorToken', async () => {
+      const actorToken = await createActorToken(await createActor());
+      const rotated = await refresh(actorToken.refresh_token);
       expect(rotated.status).toBe(200);
 
-      const reused = await refresh(session.refresh_token);
+      const reused = await refresh(actorToken.refresh_token);
 
       expect(reused.status).toBe(401);
-      expect(reused.body.error.code).toBe('ACTOR_SESSION_INVALID');
+      expect(reused.body.error.code).toBe('ACTOR_TOKEN_INVALID');
       const latest = await refresh(rotated.body.refresh_token);
       expect(latest.status).toBe(401);
-      expect(latest.body.error.code).toBe('ACTOR_SESSION_INVALID');
+      expect(latest.body.error.code).toBe('ACTOR_TOKEN_INVALID');
     });
 
-    test('an unknown refresh token is 401 ACTOR_SESSION_INVALID', async () => {
+    test('an unknown refresh token is 401 ACTOR_TOKEN_INVALID', async () => {
       const res = await refresh('asrt_unknown');
 
       expect(res.status).toBe(401);
-      expect(res.body.error.code).toBe('ACTOR_SESSION_INVALID');
+      expect(res.body.error.code).toBe('ACTOR_TOKEN_INVALID');
     });
 
     test('401 without a credential', async () => {
-      const session = await createSession(await createActor());
+      const actorToken = await createActorToken(await createActor());
 
       const res = await testClient
-        .post('/api/v1/actor-sessions/refresh')
-        .send({ refresh_token: session.refresh_token });
+        .post('/api/v1/actor-tokens/refresh')
+        .send({ refresh_token: actorToken.refresh_token });
 
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHORIZED');
     });
 
-    test('403 for a user holding no actors:RefreshActorSession, spending nothing', async () => {
-      const session = await createSession(await createActor());
+    test('403 for a user holding no actors:RefreshActorToken, spending nothing', async () => {
+      const actorToken = await createActorToken(await createActor());
 
       const res = await authenticatedTestClient(setup.userToken)
-        .post('/api/v1/actor-sessions/refresh')
-        .send({ refresh_token: session.refresh_token });
+        .post('/api/v1/actor-tokens/refresh')
+        .send({ refresh_token: actorToken.refresh_token });
 
       expect(res.status).toBe(403);
-      expect((await refresh(session.refresh_token)).status).toBe(200);
+      expect((await refresh(actorToken.refresh_token)).status).toBe(200);
     });
   });
 
-  describe('GET /api/v1/actor-sessions', () => {
-    test("lists an actor's active sessions, never a token", async () => {
+  describe('GET /api/v1/actor-tokens', () => {
+    test("lists an actor's active actor tokens, never a token", async () => {
       const actorId = await createActor();
-      const session = await createSession(actorId);
+      const actorToken = await createActorToken(actorId);
 
       const res = await admin()
-        .get('/api/v1/actor-sessions')
+        .get('/api/v1/actor-tokens')
         .query({ project_id: setup.projectId, actor_id: actorId });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
-      expect(res.body.data[0].id).toBe(session.id);
+      expect(res.body.data[0].id).toBe(actorToken.id);
       expect(res.body.data[0].access_token).toBeUndefined();
       expect(res.body.data[0].refresh_token).toBeUndefined();
     });
 
     test('an actor of another project matches nothing', async () => {
       const otherActor = await createActor(setup.otherProjectId);
-      await createSession(otherActor);
+      await createActorToken(otherActor);
 
       const res = await admin()
-        .get('/api/v1/actor-sessions')
+        .get('/api/v1/actor-tokens')
         .query({ project_id: setup.projectId, actor_id: otherActor });
 
       expect(res.status).toBe(200);
@@ -258,63 +258,63 @@ describe('Actor sessions', () => {
     });
 
     test('401 without a credential', async () => {
-      const res = await testClient.get('/api/v1/actor-sessions');
+      const res = await testClient.get('/api/v1/actor-tokens');
 
       expect(res.status).toBe(401);
     });
 
-    test('403 for a user holding no actors:ListActorSessions', async () => {
+    test('403 for a user holding no actors:ListActorTokens', async () => {
       const res = await authenticatedTestClient(setup.userToken)
-        .get('/api/v1/actor-sessions')
+        .get('/api/v1/actor-tokens')
         .query({ project_id: setup.projectId });
 
       expect(res.status).toBe(403);
     });
   });
 
-  describe('DELETE /api/v1/actor-sessions/:actor_session_id', () => {
-    test('revokes the session: its refresh token answers 401', async () => {
-      const session = await createSession(await createActor());
+  describe('DELETE /api/v1/actor-tokens/:actor_token_id', () => {
+    test('revokes the actorToken: its refresh token answers 401', async () => {
+      const actorToken = await createActorToken(await createActor());
 
-      const res = await admin().delete(`/api/v1/actor-sessions/${session.id}`);
+      const res = await admin().delete(`/api/v1/actor-tokens/${actorToken.id}`);
 
       expect(res.status).toBe(204);
-      expect((await refresh(session.refresh_token)).status).toBe(401);
+      expect((await refresh(actorToken.refresh_token)).status).toBe(401);
     });
 
-    test('deleting the actor revokes its sessions', async () => {
+    test('deleting the actor revokes its actor tokens', async () => {
       const actorId = await createActor();
-      const session = await createSession(actorId);
+      const actorToken = await createActorToken(actorId);
 
       const deleted = await admin().delete(`/api/v1/actors/${actorId}`);
 
       expect(deleted.status).toBe(204);
-      expect((await refresh(session.refresh_token)).status).toBe(401);
+      expect((await refresh(actorToken.refresh_token)).status).toBe(401);
     });
 
-    test('404 for an unknown session', async () => {
+    test('404 for an unknown actorToken', async () => {
       const res = await admin().delete(
-        '/api/v1/actor-sessions/asess_doesnotexist0'
+        '/api/v1/actor-tokens/atok_doesnotexist0'
       );
 
       expect(res.status).toBe(404);
     });
 
     test('401 without a credential', async () => {
-      const session = await createSession(await createActor());
+      const actorToken = await createActorToken(await createActor());
 
       const res = await testClient.delete(
-        `/api/v1/actor-sessions/${session.id}`
+        `/api/v1/actor-tokens/${actorToken.id}`
       );
 
       expect(res.status).toBe(401);
     });
 
-    test('403 for a user holding no actors:DeleteActorSession', async () => {
-      const session = await createSession(await createActor());
+    test('403 for a user holding no actors:DeleteActorToken', async () => {
+      const actorToken = await createActorToken(await createActor());
 
       const res = await authenticatedTestClient(setup.userToken).delete(
-        `/api/v1/actor-sessions/${session.id}`
+        `/api/v1/actor-tokens/${actorToken.id}`
       );
 
       expect(res.status).toBe(403);

@@ -1,7 +1,7 @@
 export { ActivityEntry } from './ActivityEntry';
 export { Actor } from './Actor';
-export { ActorSession } from './ActorSession';
-export { ActorSessionRefreshToken } from './ActorSessionRefreshToken';
+export { ActorToken } from './ActorToken';
+export { ActorTokenRefreshToken } from './ActorTokenRefreshToken';
 export { Agent } from './Agent';
 export { AgentVersion } from './AgentVersion';
 export { AiProvider } from './AiProvider';

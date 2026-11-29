@@ -47,24 +47,24 @@
       "description": "Get the project's actor issuer: its URL, key set and token lifetimes"
     },
     {
-      "operationId": "listActorSessions",
-      "action": "actors:ListActorSessions",
-      "description": "List an actor's active sessions (tokens are never returned)"
+      "operationId": "listActorTokens",
+      "action": "actors:ListActorTokens",
+      "description": "List an actor's active actor tokens (tokens are never returned)"
     },
     {
-      "operationId": "createActorSession",
-      "action": "actors:CreateActorSession",
-      "description": "Create a session for an actor: an access token and a refresh token"
+      "operationId": "createActorToken",
+      "action": "actors:CreateActorToken",
+      "description": "Create an actor token for an actor: an access token and a refresh token"
     },
     {
-      "operationId": "refreshActorSession",
-      "action": "actors:RefreshActorSession",
-      "description": "Exchange an actor session's refresh token for a new pair"
+      "operationId": "refreshActorToken",
+      "action": "actors:RefreshActorToken",
+      "description": "Exchange an actor token's refresh token for a new pair"
     },
     {
-      "operationId": "deleteActorSession",
-      "action": "actors:DeleteActorSession",
-      "description": "Revoke an actor session"
+      "operationId": "deleteActorToken",
+      "action": "actors:DeleteActorToken",
+      "description": "Revoke an actor token"
     }
   ]
 }

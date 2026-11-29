@@ -16,36 +16,36 @@ import { paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 
-const log = createDebug('soat:actorSessions');
+const log = createDebug('soat:actorTokens');
 
 /**
- * An actor's session: a short-lived access token from the project's actor
- * issuer and a refresh token that works once. Only hashes of refresh tokens
- * are stored; presenting a spent one is reuse and revokes the session.
+ * An actor token: a short-lived access token from the project's actor issuer
+ * and a refresh token that works once. Only hashes of refresh tokens are
+ * stored; presenting a spent one is reuse and revokes the actor token.
  */
 
 const REFRESH_TOKEN_PREFIX = 'asrt_';
 
 const MAX_AUDIENCE_LENGTH = 512;
 
-type SessionRow = InstanceType<(typeof db)['ActorSession']> & {
+type ActorTokenRow = InstanceType<(typeof db)['ActorToken']> & {
   project?: InstanceType<(typeof db)['Project']>;
   actor?: InstanceType<(typeof db)['Actor']>;
 };
 
-const sessionIncludes = (): ResourceIncludes => {
+const actorTokenIncludes = (): ResourceIncludes => {
   return [
     { model: db.Project, as: 'project', attributes: ['publicId'] },
     { model: db.Actor, as: 'actor', attributes: ['publicId', 'externalId'] },
   ];
 };
 
-const actorSessions = makeResourceAccessor<SessionRow>({
+const actorTokens = makeResourceAccessor<ActorTokenRow>({
   model: () => {
-    return db.ActorSession;
+    return db.ActorToken;
   },
-  includes: sessionIncludes,
-  label: 'Actor session',
+  includes: actorTokenIncludes,
+  label: 'Actor token',
 });
 
 const hashRefreshToken = (token: string): string => {
@@ -56,7 +56,7 @@ const newRefreshToken = (): string => {
   return `${REFRESH_TOKEN_PREFIX}${crypto.randomBytes(32).toString('base64url')}`;
 };
 
-const mapActorSession = (row: SessionRow) => {
+const mapActorToken = (row: ActorTokenRow) => {
   return {
     id: row.publicId,
     project_id: row.project?.publicId,
@@ -70,20 +70,20 @@ const mapActorSession = (row: SessionRow) => {
 
 const invalid = (): DomainError => {
   return new DomainError(
-    'ACTOR_SESSION_INVALID',
-    'The refresh token is unknown, expired, already used or of a revoked session.'
+    'ACTOR_TOKEN_INVALID',
+    'The refresh token is unknown, expired, already used or of a revoked actor token.'
   );
 };
 
-const reloadSession = async (id: unknown): Promise<SessionRow> => {
-  const row: SessionRow | null = await actorSessions.reload({ id });
+const reloadActorToken = async (id: unknown): Promise<ActorTokenRow> => {
+  const row: ActorTokenRow | null = await actorTokens.reload({ id });
   if (!row) throw invalid();
   return row;
 };
 
-/** The tokens of a session, its refresh token freshly issued. */
+/** The tokens of an actor token, its refresh token freshly issued. */
 const issueTokens = async (args: {
-  session: SessionRow;
+  actorToken: ActorTokenRow;
   now: Date;
   transaction: Transaction;
 }) => {
@@ -91,16 +91,19 @@ const issueTokens = async (args: {
   const expiresAt = new Date(
     args.now.getTime() + ACTOR_REFRESH_TOKEN_TTL_SECONDS * 1000
   );
-  await db.ActorSessionRefreshToken.create(
+  await db.ActorTokenRefreshToken.create(
     {
       tokenHash: hashRefreshToken(refreshToken),
-      actorSessionId: args.session.id,
+      actorTokenId: args.actorToken.id,
       expiresAt,
     },
     { transaction: args.transaction }
   );
-  await args.session.update({ expiresAt }, { transaction: args.transaction });
-  const { project, actor } = args.session;
+  await args.actorToken.update(
+    { expiresAt },
+    { transaction: args.transaction }
+  );
+  const { project, actor } = args.actorToken;
   if (!project || !actor) throw invalid();
   const { accessToken, expiresIn } = mintActorAccessToken({
     actor: {
@@ -108,11 +111,11 @@ const issueTokens = async (args: {
       externalId: actor.externalId ?? null,
       projectPublicId: project.publicId,
     },
-    audience: args.session.audience,
+    audience: args.actorToken.audience,
     now: args.now,
   });
   return {
-    ...mapActorSession(args.session),
+    ...mapActorToken(args.actorToken),
     expires_at: expiresAt,
     access_token: accessToken,
     refresh_token: refreshToken,
@@ -120,7 +123,7 @@ const issueTokens = async (args: {
   };
 };
 
-export const validateActorSessionAudience = (audience: unknown): string => {
+export const validateActorTokenAudience = (audience: unknown): string => {
   if (
     typeof audience !== 'string' ||
     !audience.trim() ||
@@ -136,7 +139,7 @@ export const validateActorSessionAudience = (audience: unknown): string => {
 };
 
 /** The project an actor is in, for the route to authorize the write on. */
-export const findActorSessionActorScope = async (args: { actorId: string }) => {
+export const findActorTokenActorScope = async (args: { actorId: string }) => {
   const scope = await actors.findScope({ id: args.actorId });
   if (!scope) {
     throw new DomainError(
@@ -148,19 +151,19 @@ export const findActorSessionActorScope = async (args: { actorId: string }) => {
   return scope;
 };
 
-export const createActorSession = async (args: {
+export const createActorToken = async (args: {
   actorId: string;
   audience: string;
   now?: Date;
 }) => {
-  log('createActorSession: actor=%s', args.actorId);
+  log('createActorToken: actor=%s', args.actorId);
   const now = args.now ?? new Date();
   const actor = await actors.getByPublicId({
     id: args.actorId,
     errorCode: 'ACTOR_NOT_FOUND',
   });
   return db.sequelize.transaction(async (transaction: Transaction) => {
-    const created = await db.ActorSession.create(
+    const created = await db.ActorToken.create(
       {
         projectId: actor.projectId,
         actorId: actor.id,
@@ -169,34 +172,34 @@ export const createActorSession = async (args: {
       },
       { transaction }
     );
-    const session = await actorSessions.reload(created, { transaction });
-    return issueTokens({ session, now, transaction });
+    const actorToken = await actorTokens.reload(created, { transaction });
+    return issueTokens({ actorToken, now, transaction });
   });
 };
 
 /**
- * The session a refresh token belongs to, and its actor's scope, for the
+ * The actor token a refresh token belongs to, and its actor's scope, for the
  * route to authorize the refresh before anything is spent or revoked.
  */
-export const findRefreshTokenSession = async (args: {
+export const findRefreshTokenOwner = async (args: {
   refreshToken: unknown;
 }) => {
   if (typeof args.refreshToken !== 'string' || !args.refreshToken) {
     throw invalid();
   }
-  const token = await db.ActorSessionRefreshToken.findOne({
+  const token = await db.ActorTokenRefreshToken.findOne({
     where: { tokenHash: hashRefreshToken(args.refreshToken) },
   });
   if (!token) throw invalid();
-  const session = await reloadSession(token.actorSessionId);
+  const actorToken = await reloadActorToken(token.actorTokenId);
   return {
-    sessionId: session.publicId,
-    actorId: session.actor?.publicId ?? '',
-    projectPublicId: session.project?.publicId ?? '',
+    actorTokenId: actorToken.publicId,
+    actorId: actorToken.actor?.publicId ?? '',
+    projectPublicId: actorToken.project?.publicId ?? '',
   };
 };
 
-export const refreshActorSession = async (args: {
+export const refreshActorToken = async (args: {
   refreshToken: string;
   now?: Date;
 }) => {
@@ -204,7 +207,7 @@ export const refreshActorSession = async (args: {
   const tokenHash = hashRefreshToken(args.refreshToken);
   return db.sequelize
     .transaction(async (transaction: Transaction) => {
-      const token = await db.ActorSessionRefreshToken.findOne({
+      const token = await db.ActorTokenRefreshToken.findOne({
         where: { tokenHash },
         transaction,
         lock: true,
@@ -212,25 +215,25 @@ export const refreshActorSession = async (args: {
       if (!token) throw invalid();
       if (token.spentAt) {
         log(
-          'refreshActorSession: reuse, revoking session=%d',
-          token.actorSessionId
+          'refreshActorToken: reuse, revoking actor token=%d',
+          token.actorTokenId
         );
-        await db.ActorSession.destroy({
-          where: { id: token.actorSessionId },
+        await db.ActorToken.destroy({
+          where: { id: token.actorTokenId },
           transaction,
         });
         return null;
       }
       if (token.expiresAt.getTime() <= now.getTime()) throw invalid();
       await token.update({ spentAt: now }, { transaction });
-      const session = (await db.ActorSession.findOne({
-        where: { id: token.actorSessionId },
-        include: sessionIncludes(),
+      const actorToken = (await db.ActorToken.findOne({
+        where: { id: token.actorTokenId },
+        include: actorTokenIncludes(),
         transaction,
-      })) as SessionRow | null;
-      if (!session) throw invalid();
-      await session.update({ lastRefreshedAt: now }, { transaction });
-      return issueTokens({ session, now, transaction });
+      })) as ActorTokenRow | null;
+      if (!actorToken) throw invalid();
+      await actorToken.update({ lastRefreshedAt: now }, { transaction });
+      return issueTokens({ actorToken, now, transaction });
     })
     .then((issued) => {
       // Thrown after the commit, so the revocation a reuse caused stands.
@@ -239,7 +242,7 @@ export const refreshActorSession = async (args: {
     });
 };
 
-export const listActorSessions = async (args: {
+export const listActorTokens = async (args: {
   projectIds?: number[];
   actorId?: string;
   limit?: number;
@@ -269,23 +272,23 @@ export const listActorSessions = async (args: {
     },
     order: [['createdAt', 'ASC']],
     query: ({ where, limit, order }) => {
-      return db.ActorSession.findAll({
+      return db.ActorToken.findAll({
         where,
         limit,
         order,
-        include: sessionIncludes(),
-      }) as Promise<SessionRow[]>;
+        include: actorTokenIncludes(),
+      }) as Promise<ActorTokenRow[]>;
     },
-    map: mapActorSession,
+    map: mapActorToken,
   });
 };
 
-/** The actor and project a session belongs to, `null` for an unknown id. */
-export const findActorSessionScope = async (args: { id: string }) => {
-  const row = (await db.ActorSession.findOne({
+/** The actor and project an actor token belongs to, `null` for an unknown id. */
+export const findActorTokenScope = async (args: { id: string }) => {
+  const row = (await db.ActorToken.findOne({
     where: { publicId: args.id },
-    include: sessionIncludes(),
-  })) as SessionRow | null;
+    include: actorTokenIncludes(),
+  })) as ActorTokenRow | null;
   if (!row?.project || !row.actor) return null;
   return {
     actorId: row.actor.publicId,
@@ -293,7 +296,7 @@ export const findActorSessionScope = async (args: { id: string }) => {
   };
 };
 
-export const deleteActorSession = async (args: { id: string }) => {
-  log('deleteActorSession: id=%s', args.id);
-  await db.ActorSession.destroy({ where: { publicId: args.id } });
+export const deleteActorToken = async (args: { id: string }) => {
+  log('deleteActorToken: id=%s', args.id);
+  await db.ActorToken.destroy({ where: { publicId: args.id } });
 };

@@ -4724,7 +4724,7 @@ if [ "$EUA_EVENTS_OK" != "true" ]; then
   printf '%s\n' "$EUA_EVENTS" >&2
   exit 1
 fi
-echo "Usage meters actor/session attribution: OK (actor $EUA_ACTOR_ID)"
+echo "Usage meters actor and session attribution: OK (actor $EUA_ACTOR_ID)"
 
 # The same spend must be reachable through the aggregate, bucketed by actor.
 EUA_AGG=$($SOAT_CLI get-usage-aggregate \

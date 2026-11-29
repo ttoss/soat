@@ -98,7 +98,7 @@ Project-scoped API keys make `project_id` optional (omitted defaults to the key'
 
 ### Tokens for an actor
 
-A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an actor (`sub`) and its `external_id`. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token); an [actor session](./actor-sessions.md) hands one to an application. Deleting an actor revokes its sessions.
+A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an actor (`sub`) and its `external_id`. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token); [actor tokens](./actor-tokens.md) hand one to an application. Deleting an actor revokes its actor tokens.
 
 ### Tags
 

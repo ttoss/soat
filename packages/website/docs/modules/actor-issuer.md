@@ -11,7 +11,7 @@ Each project issues short-lived tokens for its [actors](./actors.md) under an is
 
 ## Overview
 
-An actor token is an EdDSA JWT naming one actor to one receiver. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token), and an [actor session](./actor-sessions.md) hands one to an application. The receiver verifies it against the issuer's JWKS; it holds no secret of the deployment's.
+An actor token is an EdDSA JWT naming one actor to one receiver. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token), and [actor tokens](./actor-tokens.md) hand one to an application. The receiver verifies it against the issuer's JWKS; it holds no secret of the deployment's.
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -23,7 +23,7 @@ An actor token is an EdDSA JWT naming one actor to one receiver. An `http` tool 
 | `issuer`                    | string  | The `iss` of every actor token the project signs: `<base URL>/actor-issuers/<project_id>`, or `ACTOR_ISSUER_URL_TEMPLATE` filled with the project's id |
 | `jwks_uri`                  | string  | `<issuer>/.well-known/jwks.json`, the public keys tokens verify against                   |
 | `access_token_ttl_seconds`  | integer | How long an actor token is valid: `600`                                                   |
-| `refresh_token_ttl_seconds` | integer | How long an actor session's refresh token is valid: `2592000` (30 days)                   |
+| `refresh_token_ttl_seconds` | integer | How long an actor token's refresh token is valid: `2592000` (30 days)                     |
 
 ## Key Concepts
 
@@ -58,7 +58,7 @@ Unset, a project's issuer is `<SOAT_BASE_URL>/actor-issuers/<project_id>`. A dep
 
 ### Signing key
 
-Every project's tokens are signed with the deployment's Ed25519 key, the one that signs [tool assertions](./tools.md#tool-assertions). With none configured, an `actor_token` tool and every actor session write answer `503 ACTOR_ISSUER_NOT_CONFIGURED`.
+Every project's tokens are signed with the deployment's Ed25519 key, the one that signs [tool assertions](./tools.md#tool-assertions). With none configured, an `actor_token` tool and every actor token write answer `503 ACTOR_ISSUER_NOT_CONFIGURED`.
 
 ## Configuration
 

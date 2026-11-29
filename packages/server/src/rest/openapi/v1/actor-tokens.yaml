@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
-  title: SOAT Actor Sessions API
+  title: SOAT Actor Tokens API
   version: 1.0.0
   description: >-
-    A session for an actor an application has authenticated: a short-lived
-    access token from the project's actor issuer and a refresh token that
-    works once. Refresh tokens are stored hashed and never returned again.
+    An actor token for an actor an application has authenticated: a
+    short-lived access token from the project's actor issuer and a refresh
+    token that works once. Refresh tokens are stored hashed and never returned again.
   contact:
     name: SOAT Team
     url: https://github.com/ttoss/soat
@@ -17,25 +17,25 @@ servers:
         description: The base URL of your SOAT deployment
         default: http://localhost:5047
 tags:
-  - name: Actor Sessions
+  - name: Actor Tokens
     description: Access and refresh tokens for an actor
 security:
   - bearerAuth: []
 paths:
-  /api/v1/actor-sessions:
+  /api/v1/actor-tokens:
     get:
       tags:
-        - Actor Sessions
-      summary: List actor sessions
-      description: Returns a project's active actor sessions, without tokens.
-      operationId: listActorSessions
+        - Actor Tokens
+      summary: List actor tokens
+      description: Returns a project's active actor tokens, without tokens.
+      operationId: listActorTokens
       x-raises:
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INVALID_CURSOR
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: actors:ListActorSessions
+      x-iam-action: actors:ListActorTokens
       x-iam-resource-type: actor
       parameters:
         - name: project_id
@@ -46,7 +46,7 @@ paths:
             example: proj_V1StGXR8Z5jdHi6B
         - name: actor_id
           in: query
-          description: Only this actor's sessions
+          description: Only this actor's actor tokens
           schema:
             type: string
             example: actor_V1StGXR8Z5jdHi6B
@@ -54,7 +54,7 @@ paths:
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
         '200':
-          description: Actor sessions
+          description: Actor tokens
           content:
             application/json:
               schema:
@@ -64,7 +64,7 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/ActorSession'
+                          $ref: '#/components/schemas/ActorToken'
         '400':
           $ref: './errors.yaml#/components/responses/BadRequest'
         '401':
@@ -77,24 +77,24 @@ paths:
           $ref: './errors.yaml#/components/responses/InternalError'
     post:
       tags:
-        - Actor Sessions
-      summary: Create an actor session
+        - Actor Tokens
+      summary: Create an actor token
       description: >-
-        Starts a session for an actor the caller has authenticated and returns
-        its first access token and refresh token. The access token is an actor
-        token (`GET /api/v1/actor-issuer`) whose `aud` is `audience`. Create
-        one only for the person the actor is.
-      operationId: createActorSession
+        Creates an actor token for an actor the caller has authenticated and
+        returns its first access token and refresh token. The access token is
+        signed by the project's actor issuer (`GET /api/v1/actor-issuer`) and
+        its `aud` is `audience`. Create one only for the person the actor is.
+      operationId: createActorToken
       x-raises:
         - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
-        - ACTOR_SESSION_INVALID
+        - ACTOR_TOKEN_INVALID
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: actors:CreateActorSession
+      x-iam-action: actors:CreateActorToken
       x-iam-resource-type: actor
       requestBody:
         required: true
@@ -108,7 +108,7 @@ paths:
                 actor_id:
                   x-soat-ref: actors
                   type: string
-                  description: The actor the session is for.
+                  description: The actor the actor token is for.
                   example: actor_V1StGXR8Z5jdHi6B
                 audience:
                   type: string
@@ -117,11 +117,11 @@ paths:
                   example: https://api.example.com
       responses:
         '201':
-          description: The session and its first tokens
+          description: The actor token and its first tokens
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IssuedActorSession'
+                $ref: '#/components/schemas/IssuedActorToken'
         '400':
           $ref: './errors.yaml#/components/responses/BadRequest'
         '401':
@@ -144,26 +144,26 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
-  /api/v1/actor-sessions/refresh:
+  /api/v1/actor-tokens/refresh:
     post:
       tags:
-        - Actor Sessions
-      summary: Refresh an actor session
+        - Actor Tokens
+      summary: Refresh an actor token
       description: >-
         Exchanges a refresh token for a new access token and refresh token.
         The presented refresh token stops working; presenting it again revokes
-        the session. An unknown, expired, spent or revoked refresh token is
-        `401 ACTOR_SESSION_INVALID`.
-      operationId: refreshActorSession
+        the actor token. An unknown, expired, spent or revoked refresh token is
+        `401 ACTOR_TOKEN_INVALID`.
+      operationId: refreshActorToken
       x-raises:
         - ACTOR_ISSUER_NOT_CONFIGURED
-        - ACTOR_SESSION_INVALID
+        - ACTOR_TOKEN_INVALID
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: actors:RefreshActorSession
+      x-iam-action: actors:RefreshActorToken
       x-iam-resource-type: actor
       requestBody:
         required: true
@@ -176,14 +176,14 @@ paths:
               properties:
                 refresh_token:
                   type: string
-                  description: The session's current refresh token, prefixed `asrt_`.
+                  description: The actor token's current refresh token, prefixed `asrt_`.
       responses:
         '200':
-          description: The session and its new tokens
+          description: The actor token and its new tokens
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IssuedActorSession'
+                $ref: '#/components/schemas/IssuedActorToken'
         '400':
           $ref: './errors.yaml#/components/responses/BadRequest'
         '401':
@@ -206,31 +206,31 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
-  /api/v1/actor-sessions/{actor_session_id}:
+  /api/v1/actor-tokens/{actor_token_id}:
     parameters:
-      - name: actor_session_id
+      - name: actor_token_id
         in: path
         required: true
-        description: Actor session ID
+        description: Actor token ID
         schema:
           type: string
-          example: asess_V1StGXR8Z5jdHi6B
+          example: atok_V1StGXR8Z5jdHi6B
     delete:
       tags:
-        - Actor Sessions
-      summary: Revoke an actor session
+        - Actor Tokens
+      summary: Revoke an actor token
       description: >-
-        Revokes the session: its refresh token stops working. Access tokens
-        already issued stay valid until they expire. Deleting the actor
-        revokes all of its sessions.
-      operationId: deleteActorSession
+        Revokes the actor token: its refresh token stops working. Access
+        tokens already issued stay valid until they expire. Deleting the actor
+        revokes all of its actor tokens.
+      operationId: deleteActorToken
       x-raises:
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: actors:DeleteActorSession
+      x-iam-action: actors:DeleteActorToken
       x-iam-resource-type: actor
       responses:
         '204':
@@ -258,12 +258,12 @@ components:
       scheme: bearer
       description: JWT token or sk_ api key
   schemas:
-    ActorSession:
+    ActorToken:
       type: object
       properties:
         id:
           type: string
-          example: asess_V1StGXR8Z5jdHi6B
+          example: atok_V1StGXR8Z5jdHi6B
         project_id:
           x-soat-ref: projects
           type: string
@@ -279,7 +279,7 @@ components:
         expires_at:
           type: string
           format: date-time
-          description: When the current refresh token, and with it the session, expires.
+          description: When the current refresh token, and with it the actor token, expires.
         last_refreshed_at:
           type: string
           format: date-time
@@ -287,19 +287,19 @@ components:
         created_at:
           type: string
           format: date-time
-    IssuedActorSession:
+    IssuedActorToken:
       allOf:
-        - $ref: '#/components/schemas/ActorSession'
+        - $ref: '#/components/schemas/ActorToken'
         - type: object
           properties:
             access_token:
               type: string
               description: >-
-                An actor token: an EdDSA JWT with `iss` the project's issuer,
-                `sub` the actor's id and `aud` the session's audience.
+                An EdDSA JWT with `iss` the project's actor issuer, `sub` the
+                actor's id and `aud` the actor token's audience.
             refresh_token:
               type: string
-              description: Works once, with `POST /api/v1/actor-sessions/refresh`.
+              description: Works once, with `POST /api/v1/actor-tokens/refresh`.
             expires_in:
               type: integer
               description: Seconds until the access token expires.
