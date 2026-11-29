@@ -9,9 +9,20 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 * **server:** scope ingest sources, actorless retrieval and unattended firing refusals ([#2247](https://github.com/ttoss/soat/issues/2247)) ([8b5bae1](https://github.com/ttoss/soat/commit/8b5bae107cc8c8a53c68c06845d1544b5c29f1b0))
 
+### Code Refactoring
+
+* **server:** actor-sessions is actor-tokens ([#2249](https://github.com/ttoss/soat/issues/2249)) ([e72c65c](https://github.com/ttoss/soat/commit/e72c65c469253c38192c8ad8ef846d89c8f6db2b))
+
 ### Features
 
 * **server:** configurable actor issuer url (ACTOR_ISSUER_URL_TEMPLATE) ([#2246](https://github.com/ttoss/soat/issues/2246)) ([9dac36c](https://github.com/ttoss/soat/commit/9dac36c881a83312c8451cbb322b1c75d916551a))
+
+### BREAKING CHANGES
+
+* **server:** `/api/v1/actor-sessions` is `/api/v1/actor-tokens`
+(`{actor_token_id}`), its IAM actions are `actors:*ActorToken(s)`, new ids
+are prefixed `atok_`, `ACTOR_SESSION_INVALID` is `ACTOR_TOKEN_INVALID` and
+the SDK binding is `soat.actorTokens`.
 
 ## [0.139.1](https://github.com/ttoss/soat/compare/v0.139.0...v0.139.1) (2026-11-28)
 

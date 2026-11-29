@@ -5,7 +5,16 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 # [0.140.0](https://github.com/ttoss/soat/compare/v0.139.1...v0.140.0) (2026-11-29)
 
-**Note:** Version bump only for package @soat/postgresdb
+### Code Refactoring
+
+* **server:** actor-sessions is actor-tokens ([#2249](https://github.com/ttoss/soat/issues/2249)) ([e72c65c](https://github.com/ttoss/soat/commit/e72c65c469253c38192c8ad8ef846d89c8f6db2b))
+
+### BREAKING CHANGES
+
+* **server:** `/api/v1/actor-sessions` is `/api/v1/actor-tokens`
+(`{actor_token_id}`), its IAM actions are `actors:*ActorToken(s)`, new ids
+are prefixed `atok_`, `ACTOR_SESSION_INVALID` is `ACTOR_TOKEN_INVALID` and
+the SDK binding is `soat.actorTokens`.
 
 ## [0.139.1](https://github.com/ttoss/soat/compare/v0.139.0...v0.139.1) (2026-11-28)
 
