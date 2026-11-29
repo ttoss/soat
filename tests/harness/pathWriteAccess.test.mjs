@@ -11,6 +11,51 @@ const srcDir = path.join(repoRoot, 'packages/server/src');
 
 const CHOKEPOINT = 'rest/v1/pathWriteAccess.ts';
 
+/**
+ * Every lib source that stores a new `path` on a path-addressed row, and where
+ * that path is judged. A writer moving a resource takes a required `pathWrite`
+ * and asks `assertPathWriteAllowed` itself; ingest stores the path the route
+ * resolved through `resolvePathWriteProjectId`.
+ */
+const PATH_WRITERS = {
+  'lib/documentUpdateWrite.ts': {
+    judgedIn: 'lib/documentWriteGuard.ts',
+    writer: 'assertDocumentUpdatable',
+  },
+  'lib/files.ts': { judgedIn: 'lib/files.ts', writer: 'updateFileMetadata' },
+  'lib/documentIngestionCore.ts': {
+    judgedIn: 'rest/v1/documentIngestRoute.ts',
+    writer: null,
+  },
+};
+
+/** Whether `source` stores a `path` on a row it updates. */
+const writesPath = (source) => {
+  return (
+    /\.update\(\s*\{[^}]*\bpath\s*:/.test(source) ||
+    /\bupdates\.path\s*=/.test(source)
+  );
+};
+
+const declaresPathAddressedType = (source) => {
+  return pathAddressedTypes.some((type) => {
+    return new RegExp(`srnResourceType:\\s*'${type}'`).test(source);
+  });
+};
+
+const sourceOf = (entry) => {
+  return sources.find((candidate) => {
+    return candidate.entry === entry;
+  }).source;
+};
+
+/** The text of the declaration `export const <name> = ...` up to its body. */
+const signatureOf = (source, name) => {
+  const start = source.indexOf(`export const ${name} = `);
+  assert.ok(start >= 0, `no export named ${name}`);
+  return source.slice(start, source.indexOf('=> {', start));
+};
+
 const sources = fs
   .readdirSync(srcDir, { recursive: true })
   .filter((entry) => {
@@ -40,8 +85,8 @@ const callArguments = (source, callee) => {
 };
 
 /**
- * The path-addressed types, as `pathAddressedResourceTypes` derives them: every
- * `registerResourceFieldMap` call declaring a `pathColumn`.
+ * The path-addressed types: every `registerResourceFieldMap` call declaring a
+ * `pathColumn`.
  */
 const pathAddressedTypes = sources.flatMap(({ source }) => {
   return callArguments(source, 'registerResourceFieldMap')
@@ -53,6 +98,20 @@ const pathAddressedTypes = sources.flatMap(({ source }) => {
     })
     .filter(Boolean);
 });
+
+/** The literal `resourceType` of every path write call. */
+const namedPathWriteTypes = () => {
+  return sources.flatMap(({ source }) => {
+    return [
+      ...callArguments(source, 'resolvePathWriteProjectId'),
+      ...callArguments(source, 'assertPathWriteAllowed'),
+    ]
+      .map((args) => {
+        return /resourceType:\s*'([^']+)'/.exec(args)?.[1];
+      })
+      .filter(Boolean);
+  });
+};
 
 /** A type's IAM module is its plural (`file` → `files:`). */
 const isPathAddressedWrite = (args) => {
@@ -99,9 +158,85 @@ describe('path write access', () => {
     const [call] = callArguments(source, 'resolveWriteProjectId');
     assert.match(call, /resourceType:\s*args\.resourceType/);
     assert.match(call, /resourceId:[^,]*key\.path/);
+  });
+
+  test('a path write names a path-addressed type', () => {
+    const named = namedPathWriteTypes();
+    assert.ok(named.includes('file') && named.includes('document'));
+    assert.deepEqual(
+      named.filter((type) => {
+        return !pathAddressedTypes.includes(type);
+      }),
+      []
+    );
+  });
+});
+
+/**
+ * A write that stores a new path, a move or a formation's create, is asked on
+ * that path where it is stored, so a new route or formation module cannot
+ * reach the store without it.
+ */
+describe('path moves and formation writes', () => {
+  test('every source storing a path is judged at a chokepoint', () => {
+    const writers = sources
+      .filter(({ source }) => {
+        return writesPath(source);
+      })
+      .map(({ entry }) => {
+        return entry;
+      })
+      .sort();
+    assert.deepEqual(writers, Object.keys(PATH_WRITERS).sort());
+  });
+
+  test('a move asks on its destination in the writer itself', () => {
+    for (const { judgedIn, writer } of Object.values(PATH_WRITERS)) {
+      const source = sourceOf(judgedIn);
+      if (writer === null) {
+        assert.match(source, /resolvePathWriteProjectId\(/, judgedIn);
+        continue;
+      }
+      assert.match(
+        signatureOf(source, writer),
+        /\bpathWrite: PathWrite;/,
+        `${writer} takes a required pathWrite`
+      );
+      assert.match(
+        source,
+        /assertPathWriteAllowed\(\{\s*pathWrite: args\.pathWrite,/,
+        `${writer} asks on the destination`
+      );
+    }
+  });
+
+  test('a formation module of a path-addressed type declares its createPath', () => {
+    const offenders = sources
+      .filter(({ entry, source }) => {
+        return (
+          entry.startsWith('lib/formation-modules/') &&
+          declaresPathAddressedType(source) &&
+          !/\bcreatePath:\s*\{/.test(source)
+        );
+      })
+      .map(({ entry }) => {
+        return entry;
+      });
+    assert.deepEqual(offenders, []);
+  });
+
+  test('a formation create of a declared path asks on that path', () => {
     assert.match(
-      source,
-      /pathAddressedResourceTypes\(\)\.includes\(args\.resourceType\)/
+      sourceOf('lib/formation-modules/formationCreatePath.ts'),
+      /assertPathWriteAllowed\(/
+    );
+    assert.match(
+      sourceOf('lib/formation-modules/defineFormationModule.ts'),
+      /await checkCreatePath\(/
+    );
+    assert.match(
+      sourceOf('lib/formationsAuthorization.ts'),
+      /createPath: authorization\.createPath/
     );
   });
 });

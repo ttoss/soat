@@ -34,6 +34,7 @@ import { getStorageProvider } from './fileStorage';
 import { recoverStaleDocument } from './ingestionCallback';
 import { assertCreatedDocumentMetadataValid } from './metadataSchemas';
 import { emptyPage, paginatedList } from './pagination';
+import type { PathWrite } from './pathWriteAccess';
 import { registerResourceFieldMap } from './policyCompiler';
 import { hasPolicyConstraints, referencesAssociation } from './policyWhere';
 import type { RequestPrincipal } from './principals';
@@ -357,6 +358,8 @@ export const updateDocument = async (
     /** `null` clears the field; absent leaves it as it is. */
     title?: string | null;
     path?: string | null;
+    /** Who moves the document when `path` is stated. */
+    pathWrite: PathWrite;
     metadata?: Record<string, unknown> | null;
     tags?: Record<string, string> | null;
     /** A restore's archived bag; see `tagsAfterUpdate`. */
@@ -377,6 +380,7 @@ export const updateDocument = async (
   await assertDocumentUpdatable({
     doc,
     path: args.path,
+    pathWrite: args.pathWrite,
     metadata: args.metadata,
     expectedVersion: args.expectedVersion,
   });

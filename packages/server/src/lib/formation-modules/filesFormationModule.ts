@@ -1,4 +1,10 @@
-import { createFile, deleteFile, getFile, updateFileMetadata } from '../files';
+import {
+  buildPath,
+  createFile,
+  deleteFile,
+  getFile,
+  updateFileMetadata,
+} from '../files';
 import { toNullableMetadataBag } from '../metadataBag';
 import { toOptionalString } from '../resource-inputs/normalizers';
 import { defineFormationModule } from './defineFormationModule';
@@ -10,6 +16,15 @@ export const filesFormationModule = defineFormationModule({
     create: 'files:CreateFile',
     update: 'files:UpdateFileMetadata',
     delete: 'files:DeleteFile',
+    createPath: {
+      fields: ['prefix', 'filename'],
+      key: (properties) => {
+        return buildPath({
+          prefix: toOptionalString(properties.prefix) ?? undefined,
+          filename: toOptionalString(properties.filename) ?? undefined,
+        });
+      },
+    },
   },
 
   // storage_type / storage_path are not part of the file resource schema —
@@ -25,11 +40,15 @@ export const filesFormationModule = defineFormationModule({
     });
   },
 
-  update: async ({ properties, physicalResourceId }) => {
+  update: async ({ properties, physicalResourceId, actor }) => {
     await updateFileMetadata({
       id: physicalResourceId,
       prefix: toOptionalString(properties.prefix) ?? undefined,
       filename: toOptionalString(properties.filename) ?? undefined,
+      pathWrite: {
+        isAllowed: actor.isAllowed,
+        action: 'files:UpdateFileMetadata',
+      },
       metadata: toNullableMetadataBag(properties.metadata),
     });
   },

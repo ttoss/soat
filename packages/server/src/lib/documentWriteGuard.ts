@@ -3,6 +3,7 @@ import { documentVersionStore } from './documentVersionSnapshot';
 import { assertFilePathFree } from './filePathConflict';
 import { assertCallerPath, normalizeCallerPath } from './filePaths';
 import { assertUpdatedDocumentMetadataValid } from './metadataSchemas';
+import { assertPathWriteAllowed, type PathWrite } from './pathWriteAccess';
 import { toResourceRef } from './resourceVersions';
 
 /** A stated `path`, normalized and refused when it names the reserved root. */
@@ -18,6 +19,8 @@ export const normalizeStatedPath = (path: string | null): string | null => {
 export const assertDocumentUpdatable = async (args: {
   doc: LoadedDoc;
   path?: string | null;
+  /** Who moves the document when `path` is stated, checked on the destination. */
+  pathWrite: PathWrite;
   metadata?: Record<string, unknown> | null;
   expectedVersion?: number | null;
 }): Promise<void> => {
@@ -27,6 +30,19 @@ export const assertDocumentUpdatable = async (args: {
   // record another module keeps, and editing it would rewrite that module's
   // history behind its back.
   assertCallerPath(doc.file?.path);
+
+  const statedPath = args.path;
+  if (statedPath !== undefined) {
+    await assertPathWriteAllowed({
+      pathWrite: args.pathWrite,
+      projectPublicId: doc.file!.project!.publicId,
+      resourceType: 'document',
+      key: () => {
+        return normalizeStatedPath(statedPath);
+      },
+      tags: { resource: doc.tags },
+    });
+  }
 
   /* istanbul ignore else -- the backing file is optional in the loaded type and
      always present in practice; without one there is no project to judge

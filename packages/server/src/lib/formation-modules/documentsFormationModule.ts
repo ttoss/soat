@@ -1,5 +1,6 @@
 import type { ChunkStrategy } from '../chunking';
 import { assertCorpusWriteQuotas } from '../corpusWriteQuotas';
+import { callerDocumentPath } from '../documentFiling';
 import {
   createDocument,
   deleteDocument,
@@ -33,6 +34,15 @@ export const documentsFormationModule = defineFormationModule({
     create: 'documents:CreateDocument',
     update: 'documents:UpdateDocument',
     delete: 'documents:DeleteDocument',
+    createPath: {
+      fields: ['path', 'filename'],
+      key: (properties) => {
+        return callerDocumentPath({
+          path: toOptionalString(properties.path) ?? undefined,
+          filename: toOptionalString(properties.filename) ?? undefined,
+        });
+      },
+    },
   },
 
   create: async ({ properties, projectId, actor }) => {
@@ -80,6 +90,10 @@ export const documentsFormationModule = defineFormationModule({
       embedAs: actor.author,
       content,
       path: toNullableString(properties.path),
+      pathWrite: {
+        isAllowed: actor.isAllowed,
+        action: 'documents:UpdateDocument',
+      },
       title: toOptionalString(properties.title) ?? undefined,
       metadata: (toNullableObject(properties.metadata) ?? undefined) as
         Record<string, unknown> | undefined,

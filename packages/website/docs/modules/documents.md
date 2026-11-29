@@ -1,5 +1,5 @@
 ---
-description: "Store documents with per-chunk embedding vectors for semantic search across project content in SOAT."
+description: 'Store documents with per-chunk embedding vectors for semantic search across project content in SOAT.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -37,37 +37,37 @@ See the [Permissions Reference](../permissions.md) for the IAM action strings fo
 
 ### Document
 
-| Field        | Type           | Description                                                                                                        |
-| ------------ | -------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `id`         | string         | Public identifier prefixed with `doc_`                                                                             |
-| `file_id`    | string         | ID of the underlying File record                                                                                   |
-| `project_id` | string         | ID of the owning project                                                                                           |
-| `path`       | string \| null | Logical path within the project (e.g. `/reports/q1.txt`). Also used as the resource ID segment in path-based SRNs. |
-| `filename`   | string         | Original filename; the leaf of `path` when only `path` is given on create                                          |
-| `content_type` | string       | Media type of the source file the document was ingested from (e.g. `application/pdf`). Absent when the underlying file is gone. |
-| `size`       | number         | File size in bytes                                                                                                 |
-| `status`     | string         | Ingestion lifecycle state: `pending` → `processing` → `ready` \| `failed`, plus `withdrawn`. Plain-text documents are always `ready`. |
-| `version`    | number         | Content version, starting at `1` — see [Versioning](#versioning)                                                   |
-| `title`      | string \| null | Human-readable title (auto-set to filename for PDF ingestion)                                                      |
-| `metadata`   | object | Caller-supplied JSON, read by the server only to judge it against the project's [metadata schemas](#metadata-schemas) — see [Tags and metadata](iam.md#tags-and-metadata). Stored as JSON, so the structure written is the structure held; `null` on an update clears it. Key casing is preserved verbatim — unlike other response fields, `metadata` keys are not converted between `snake_case` and `camelCase`. Ingestion progress (`chunk_count`, `total_pages`) and failure info (`error`) live on [`GET /documents/:id/status`](/docs/api/documents/get-document-status) instead — see [Polling Ingestion Status](#polling-ingestion-status). |
-| `tags`       | object | Key-value string tags                                                                                              |
-| `content`    | string \| null | The document's text exactly as written; for an ingested binary (PDF), the extracted text, each window's overlap counted once — only present in [`GET /documents/:id`](/docs/api/documents/get-document) responses |
-| `chunk_strategy` | string | The chunk strategy the document was last (re-)ingested with (`page` \| `whole` \| `size`). Absent when the default (`whole`) was used — the key is omitted rather than sent as `null`. |
-| `chunk_size`   | number | Window size in characters used when `chunk_strategy` is `size`. Absent otherwise.                                |
-| `chunk_overlap`| number | Overlap in characters between consecutive windows used when `chunk_strategy` is `size`. Absent otherwise.        |
-| `created_at` | string         | ISO 8601 creation timestamp                                                                                        |
-| `updated_at` | string         | ISO 8601 last-updated timestamp                                                                                    |
+| Field            | Type           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | string         | Public identifier prefixed with `doc_`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `file_id`        | string         | ID of the underlying File record                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `project_id`     | string         | ID of the owning project                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `path`           | string \| null | Logical path within the project (e.g. `/reports/q1.txt`). Also used as the resource ID segment in path-based SRNs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `filename`       | string         | Original filename; the leaf of `path` when only `path` is given on create                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `content_type`   | string         | Media type of the source file the document was ingested from (e.g. `application/pdf`). Absent when the underlying file is gone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `size`           | number         | File size in bytes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `status`         | string         | Ingestion lifecycle state: `pending` → `processing` → `ready` \| `failed`, plus `withdrawn`. Plain-text documents are always `ready`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `version`        | number         | Content version, starting at `1` — see [Versioning](#versioning)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `title`          | string \| null | Human-readable title (auto-set to filename for PDF ingestion)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `metadata`       | object         | Caller-supplied JSON, read by the server only to judge it against the project's [metadata schemas](#metadata-schemas) — see [Tags and metadata](iam.md#tags-and-metadata). Stored as JSON, so the structure written is the structure held; `null` on an update clears it. Key casing is preserved verbatim — unlike other response fields, `metadata` keys are not converted between `snake_case` and `camelCase`. Ingestion progress (`chunk_count`, `total_pages`) and failure info (`error`) live on [`GET /documents/:id/status`](/docs/api/documents/get-document-status) instead — see [Polling Ingestion Status](#polling-ingestion-status). |
+| `tags`           | object         | Key-value string tags                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `content`        | string \| null | The document's text exactly as written; for an ingested binary (PDF), the extracted text, each window's overlap counted once — only present in [`GET /documents/:id`](/docs/api/documents/get-document) responses                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `chunk_strategy` | string         | The chunk strategy the document was last (re-)ingested with (`page` \| `whole` \| `size`). Absent when the default (`whole`) was used — the key is omitted rather than sent as `null`.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `chunk_size`     | number         | Window size in characters used when `chunk_strategy` is `size`. Absent otherwise.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `chunk_overlap`  | number         | Overlap in characters between consecutive windows used when `chunk_strategy` is `size`. Absent otherwise.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `created_at`     | string         | ISO 8601 creation timestamp                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `updated_at`     | string         | ISO 8601 last-updated timestamp                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### DocumentChunk (internal)
 
 Chunks are not exposed directly; they are used for embedding-based search. `content` on [`GET /documents/:id`](/docs/api/documents/get-document) is the stored text, not the chunks.
 
-| Field          | Type   | Description                                      |
-| -------------- | ------ | ------------------------------------------------ |
-| `chunk_index`  | number | Zero-based position of the chunk within the document |
-| `page_number`  | number \| null | Source page number (PDF ingestion only)   |
-| `content`      | string | Text of this chunk                               |
-| `embedding`    | vector | pgvector embedding — stored but never returned   |
+| Field         | Type           | Description                                          |
+| ------------- | -------------- | ---------------------------------------------------- |
+| `chunk_index` | number         | Zero-based position of the chunk within the document |
+| `page_number` | number \| null | Source page number (PDF ingestion only)              |
+| `content`     | string         | Text of this chunk                                   |
+| `embedding`   | vector         | pgvector embedding — stored but never returned       |
 
 ### Path Field
 
@@ -143,12 +143,12 @@ The source `file_id` must be a file of the project the document is filed into; a
 
 [`POST /api/v1/documents/ingest`](/docs/api/documents/ingest-document) and [`POST /api/v1/documents/:id/ingest`](/docs/api/documents/reingest-document) accept `session_id` or `actor_id`. The [converter](./ingestion-rules.md)'s generation or tool call and every chunk embedding are then metered against that end user, as a session's turns are ([End-user attribution](./usage.md#end-user-attribution)):
 
-| Body | Metered against |
-| --- | --- |
-| `session_id` | the session and its actor |
-| `actor_id` | the actor, no session |
-| both | the session and its actor; `actor_id` must be that session's actor, else `400 VALIDATION_FAILED` |
-| neither | no end user |
+| Body         | Metered against                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| `session_id` | the session and its actor                                                                        |
+| `actor_id`   | the actor, no session                                                                            |
+| both         | the session and its actor; `actor_id` must be that session's actor, else `400 VALIDATION_FAILED` |
+| neither      | no end user                                                                                      |
 
 An id not in the document's project is `400 SESSION_NOT_FOUND` or `400 ACTOR_NOT_FOUND`. The end user is kept across an async converter's callback.
 
@@ -164,12 +164,12 @@ Which field goes in `tags` and which in `metadata`: [IAM — Choosing a bag](iam
 
 `path_prefix` in the query string pins a write or by-id call to one directory, by the same path-boundary rule as [the listing filter](#listing-a-directory). It is accepted by [`POST /api/v1/documents`](/docs/api/documents/create-document) and every `/documents/{document_id}` route. [`POST /api/v1/documents/ingest`](/docs/api/documents/ingest-document) takes `path_prefix` in its body as the directory it files into, so one value confines everything a caller does with documents:
 
-| Case | Answer |
-| --- | --- |
-| A document outside the pin, by id (including a relation's target) | `404`, as if it did not exist |
-| A create or `PATCH` that would file the document outside it | `400 DOCUMENT_PATH_OUTSIDE_PREFIX` |
-| A create with no path, whose default lands at the root | `400 DOCUMENT_PATH_OUTSIDE_PREFIX` |
-| No `path_prefix` | unpinned |
+| Case                                                              | Answer                             |
+| ----------------------------------------------------------------- | ---------------------------------- |
+| A document outside the pin, by id (including a relation's target) | `404`, as if it did not exist      |
+| A create or `PATCH` that would file the document outside it       | `400 DOCUMENT_PATH_OUTSIDE_PREFIX` |
+| A create with no path, whose default lands at the root            | `400 DOCUMENT_PATH_OUTSIDE_PREFIX` |
+| No `path_prefix`                                                  | unpinned                           |
 
 A [builtin tool](./tools.md) presetting `path_prefix` confines an agent to that directory: the model cannot choose a path outside it, nor a wider prefix, and `ingest-document` files into it.
 
@@ -226,14 +226,14 @@ curl -X POST "https://api.example.com/api/v1/documents?path_prefix=/people/actor
 
 Field semantics (they change with `status`):
 
-| Field | Meaning |
-| --- | --- |
-| `status` | `pending` → `processing` → `ready` \| `failed` |
-| `chunk_count` | Chunks **currently indexed** — a live count. It is `0` while `pending`, grows during `processing`, and equals the final total once `ready`. |
-| `total_chunks` | Planned total number of chunks, known once chunking begins (`null` until then). The denominator for `progress`. Equals `chunk_count` once `ready`, for a document created from content as for an ingested file. |
-| `total_pages` | Source pages extracted. `null` until extraction has run (i.e. until `ready`/`failed`); `null` is not the same as zero pages. |
-| `progress` | Percentage `chunk_count / total_chunks`. `0` while `pending`, climbs while `processing` (capped at `99`), `100` when `ready`, `null` when `failed` or not yet computable. |
-| `error` | Why the ingestion failed, as a [recorded failure](/docs/api#recorded-failures) `{ code, message, meta? }` — `code` is for example `FILE_PARSE_FAILED`, `INGESTION_TIMEOUT` or `INGESTION_FAILED`. Only set when `status` is `failed`; otherwise `null`. |
+| Field          | Meaning                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`       | `pending` → `processing` → `ready` \| `failed`                                                                                                                                                                                                          |
+| `chunk_count`  | Chunks **currently indexed** — a live count. It is `0` while `pending`, grows during `processing`, and equals the final total once `ready`.                                                                                                             |
+| `total_chunks` | Planned total number of chunks, known once chunking begins (`null` until then). The denominator for `progress`. Equals `chunk_count` once `ready`, for a document created from content as for an ingested file.                                         |
+| `total_pages`  | Source pages extracted. `null` until extraction has run (i.e. until `ready`/`failed`); `null` is not the same as zero pages.                                                                                                                            |
+| `progress`     | Percentage `chunk_count / total_chunks`. `0` while `pending`, climbs while `processing` (capped at `99`), `100` when `ready`, `null` when `failed` or not yet computable.                                                                               |
+| `error`        | Why the ingestion failed, as a [recorded failure](/docs/api#recorded-failures) `{ code, message, meta? }` — `code` is for example `FILE_PARSE_FAILED`, `INGESTION_TIMEOUT` or `INGESTION_FAILED`. Only set when `status` is `failed`; otherwise `null`. |
 
 ### Ingestion Events
 
@@ -241,10 +241,10 @@ Every path that settles an ingestion (pipeline, async converter callback, stall
 sweeper) emits a terminal event on the project event bus, deliverable through a
 [webhook](./webhooks.md):
 
-| Event | Emitted when | Extra `data` field |
-| --- | --- | --- |
-| `documents.ingested` | The document reached `status: ready` and its chunks are queryable | `chunk_count` — the final number of chunks indexed |
-| `documents.ingest_failed` | The ingestion settled in `status: failed` | `error` — the same object [`GET /documents/:id/status`](/docs/api/documents/get-document-status) reports |
+| Event                     | Emitted when                                                      | Extra `data` field                                                                                       |
+| ------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `documents.ingested`      | The document reached `status: ready` and its chunks are queryable | `chunk_count` — the final number of chunks indexed                                                       |
+| `documents.ingest_failed` | The ingestion settled in `status: failed`                         | `error` — the same object [`GET /documents/:id/status`](/docs/api/documents/get-document-status) reports |
 
 Both carry the document in `data` in REST shape. A re-ingest emits a fresh event
 each time it settles; a document stuck in `processing` emits nothing until the
@@ -260,13 +260,13 @@ A document left in `processing` (or `pending`) by a dead worker is **self-recove
 
 **Lifecycle states:**
 
-| Status       | Meaning                                                                           |
-| ------------ | --------------------------------------------------------------------------------- |
-| `pending`    | Enqueued; background worker has not started yet                                   |
-| `processing` | Actively extracting pages, chunking, and generating embeddings                    |
-| `ready`      | Fully indexed; content and chunk embeddings are available for search              |
+| Status       | Meaning                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `pending`    | Enqueued; background worker has not started yet                                                                                           |
+| `processing` | Actively extracting pages, chunking, and generating embeddings                                                                            |
+| `ready`      | Fully indexed; content and chunk embeddings are available for search                                                                      |
 | `failed`     | Processing encountered an error. The `error` field on [`GET /documents/:id/status`](/docs/api/documents/get-document-status) describes it |
-| `withdrawn`  | Taken out of listings and knowledge search, with its chunks dropped — see [Withdrawal](#withdrawal) |
+| `withdrawn`  | Taken out of listings and knowledge search, with its chunks dropped — see [Withdrawal](#withdrawal)                                       |
 
 `error.code` values: `FILE_PARSE_FAILED` (no extractable text and no matching converter rule), `FILE_NOT_FOUND`, `INGESTION_TIMEOUT` (see [Stuck Ingestion Recovery](#stuck-ingestion-recovery)), `INGESTION_FAILED` (any other failure, its message kept); with an [Ingestion Rule](./ingestion-rules.md), also `CONVERTER_FAILED`, `CONVERTER_OUTPUT_INVALID`, and `CONVERSION_TIMEOUT`.
 
@@ -278,15 +278,15 @@ A document's content and annotations are versioned by the same append-only archi
 
 A write may name the version it is changing (`expected_version`, or an `If-Match` header) and is refused with `409 VERSION_CONFLICT` when the document has moved on — see [Concurrent Writes](../advanced/concurrent-writes.md). A refused write leaves the document exactly as it was — stored text, search chunks and path — and so does the loser of two concurrent writes that read the same version.
 
-| Operation | Endpoint |
-| --- | --- |
-| List versions, newest first | [`GET /api/v1/documents/{document_id}/versions`](/docs/api/documents/list-document-versions) |
-| Fetch one version | [`GET /api/v1/documents/{document_id}/versions/{version}`](/docs/api/documents/get-document-version) |
-| Roll back to a version | [`POST /api/v1/documents/{document_id}/versions/{version}/restore`](/docs/api/documents/restore-document-version) |
+| Operation                   | Endpoint                                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| List versions, newest first | [`GET /api/v1/documents/{document_id}/versions`](/docs/api/documents/list-document-versions)                      |
+| Fetch one version           | [`GET /api/v1/documents/{document_id}/versions/{version}`](/docs/api/documents/get-document-version)              |
+| Roll back to a version      | [`POST /api/v1/documents/{document_id}/versions/{version}/restore`](/docs/api/documents/restore-document-version) |
 
 **Restore appends.** Restoring v1 of a document at v2 writes v1's content as **v3**, so a run citing v2 still resolves. It runs through the ordinary update path, so the content is re-chunked and re-embedded; restoring the state the document already holds is a no-op.
 
-A snapshot is the whole state, not a diff. What a restore has to reproduce is what a run read, which is a read *by version*, and a diff chain would have to be replayed to answer that.
+A snapshot is the whole state, not a diff. What a restore has to reproduce is what a run read, which is a read _by version_, and a diff chain would have to be replayed to answer that.
 
 ### Withdrawal
 
@@ -336,11 +336,11 @@ A write that stores metadata violating the declaration in force is refused with 
 
 A document can say what it is to another document: [`POST /api/v1/documents/{document_id}/relations`](/docs/api/documents/create-document-relation) asserts a typed edge, and [`GET /api/v1/documents/{document_id}/relations`](/docs/api/documents/list-document-relations) pages the edges that document asserts.
 
-| Type | What the asserting document claims |
-| --- | --- |
+| Type           | What the asserting document claims      |
+| -------------- | --------------------------------------- |
 | `derived_from` | It was produced from the other document |
-| `supersedes` | It replaces the other document |
-| `cites` | It refers to the other document |
+| `supersedes`   | It replaces the other document          |
+| `cites`        | It refers to the other document         |
 
 The kinds are a declared set, not free text: a corpus many agents write into is read by consumers that act on an edge, and `derived-from`, `derivedFrom` and `derived from` are three edges to a reader and one to whoever typed them.
 
@@ -370,12 +370,12 @@ The export is not an MCP tool (an unbounded stream has no JSON projection); tool
 ?metadata={"quarter":"Q1","revision":{"gte":3,"lt":11},"status":{"in":["draft","final"]}}
 ```
 
-| Form | Meaning |
-| --- | --- |
-| `"field": value` | The bag holds that field with exactly that value |
-| `{ "in": [...] }` | Any one of the listed values |
-| `{ "gt": v }`, `{ "gte": v }`, `{ "lt": v }`, `{ "lte": v }` | Ordering; bounds on one field combine |
-| `{ "prefix": "text" }` | A string starting with `text`, read literally (`%` and `_` are characters, not wildcards); combines with bounds |
+| Form                                                         | Meaning                                                                                                         |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `"field": value`                                             | The bag holds that field with exactly that value                                                                |
+| `{ "in": [...] }`                                            | Any one of the listed values                                                                                    |
+| `{ "gt": v }`, `{ "gte": v }`, `{ "lt": v }`, `{ "lte": v }` | Ordering; bounds on one field combine                                                                           |
+| `{ "prefix": "text" }`                                       | A string starting with `text`, read literally (`%` and `_` are characters, not wildcards); combines with bounds |
 
 - **The match is exact.** `{"revision": 3}` and `{"revision": "3"}` are different filters, which is why the filter travels as JSON rather than as `key:value` pairs.
 - **Ordering compares by the operand's type.** `gt`/`gte`/`lt`/`lte` order the field against the value given: a number orders numerically, a string lexicographically. Any field, any scope. An operand with no ordering — a boolean, `null`, a list, an object — is `400 VALIDATION_FAILED` with `error.meta.field` naming it.
@@ -387,12 +387,12 @@ The export is not an MCP tool (an unbounded stream has no JSON projection); tool
 
 [`POST /api/v1/documents/ingest`](/docs/api/documents/ingest-document) ingests a file uploaded via [`POST /api/v1/files/upload`](/docs/api/files/upload-file). Format is detected from `content_type`:
 
-| Content type     | How the source text is extracted |
-| ---------------- | -------------------------------- |
-| `application/pdf`| Parsed page-by-page; blank pages are dropped. If no text is extracted (e.g. a scanned PDF), ingestion falls back to a converter tool when an [Ingestion Rule](./ingestion-rules.md) matches `application/pdf`. |
-| `text/plain`     | Read as a single source page     |
-| `text/markdown`  | Read as a single source page     |
-| other (`image/*`, `audio/*`, …) | Converted to text by the tool named in the matching [Ingestion Rule](./ingestion-rules.md), then chunked normally |
+| Content type                    | How the source text is extracted                                                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `application/pdf`               | Parsed page-by-page; blank pages are dropped. If no text is extracted (e.g. a scanned PDF), ingestion falls back to a converter tool when an [Ingestion Rule](./ingestion-rules.md) matches `application/pdf`. |
+| `text/plain`                    | Read as a single source page                                                                                                                                                                                   |
+| `text/markdown`                 | Read as a single source page                                                                                                                                                                                   |
+| other (`image/*`, `audio/*`, …) | Converted to text by the tool named in the matching [Ingestion Rule](./ingestion-rules.md), then chunked normally                                                                                              |
 
 A content type with no built-in extractor and no matching [Ingestion Rule](./ingestion-rules.md) is rejected with `UNSUPPORTED_FILE_TYPE` (`400`).
 
@@ -416,21 +416,23 @@ The last-used `chunk_strategy` / `chunk_size` / `chunk_overlap` are persisted on
 
 Policies can target documents by `path`; the server evaluates **both** the id-based and path-based SRN. Worked example: [Agent SOAT Tools and Preset Parameters — Step 4 (Create documents)](/docs/tutorials/agent-soat-tools#step-4--create-documents):
 
-| SRN form                                 | Matches                                      |
-| ---------------------------------------- | -------------------------------------------- |
+| SRN form                                | Matches                                      |
+| --------------------------------------- | -------------------------------------------- |
 | `srn:proj_ABC:document:doc_XYZ`         | Specific document by ID                      |
 | `srn:proj_ABC:document:/reports/q1.txt` | Document at the exact path `/reports/q1.txt` |
 | `srn:proj_ABC:document:/reports/*`      | All documents under `/reports/`              |
 | `srn:proj_ABC:document:*`               | All documents in the project (id wildcard)   |
-| `*`                                      | All resources in the project                 |
+| `*`                                     | All resources in the project                 |
 
 A write is checked on the path it writes: a grant on `srn:proj_ABC:document:/reports/*` admits writes under `/reports/` and refuses the rest.
 
-| Write                                                                                                            | Checked on                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [`POST /documents`](/docs/api/documents/create-document) (`documents:CreateDocument`)                            | `path`, else `/` + `filename`; neither: `srn:proj_ABC:document:*`                                            |
-| [`POST /documents/ingest`](/docs/api/documents/ingest-document) (`documents:IngestDocument`)                     | `path_prefix` + `/` + the source file's `filename`; a source file that does not exist: `srn:proj_ABC:document:*` |
-| [`PATCH /documents/{document_id}`](/docs/api/documents/update-document) with `path` (`documents:UpdateDocument`) | the document, and the destination `path`; `null`: `srn:proj_ABC:document:*`                                  |
+| Write                                                                                                                                                                    | Checked on                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| [`POST /documents`](/docs/api/documents/create-document) (`documents:CreateDocument`)                                                                                    | `path`, else `/` + `filename`; neither: `srn:proj_ABC:document:*`                                                |
+| [`POST /documents/ingest`](/docs/api/documents/ingest-document) (`documents:IngestDocument`)                                                                             | `path_prefix` + `/` + the source file's `filename`; a source file that does not exist: `srn:proj_ABC:document:*` |
+| [`PATCH /documents/{document_id}`](/docs/api/documents/update-document) with `path` (`documents:UpdateDocument`)                                                         | the document, and the destination `path`; `null`: `srn:proj_ABC:document:*`                                      |
+| [`POST /documents/{document_id}/versions/{version}/restore`](/docs/api/documents/restore-document-version) (`documents:RestoreDocumentVersion`)                          | the document, and the restored version's `path`; none: `srn:proj_ABC:document:*`                                 |
+| A `document` resource in a [formation](./formations.md#a-formation-only-does-what-the-caller-could-do-directly) (`documents:CreateDocument`, `documents:UpdateDocument`) | as the create and move above, on the declared `path`                                                             |
 
 A path the server refuses to read (a `..` segment, the reserved root) is checked on `srn:proj_ABC:document:*` before it is refused.
 
@@ -442,15 +444,15 @@ List and search apply policy filters in SQL, so pagination counts are accurate. 
 
 ## Configuration
 
-| Environment Variable   | Required | Description                                                  |
-| ---------------------- | -------- | ------------------------------------------------------------ |
-| `FILES_STORAGE_DIR`    | Yes      | Directory where `.txt` files are written (shared with Files) |
-| `EMBEDDING_PROVIDER`   | Yes      | Embedding backend: `ollama`, `openai`, or `bedrock`          |
-| `EMBEDDING_MODEL`      | Yes      | Model name, e.g. `qwen3-embedding:0.6b`                      |
-| `EMBEDDING_DIMENSIONS` | Yes      | Vector dimensions — must match the model output, e.g. `1024`, and be at most `2000` |
-| `OLLAMA_BASE_URL`      | No       | Ollama server URL, defaults to `http://localhost:11434`      |
-| `SYNC_INGESTION_MAX_BYTES` | No   | Max file size (bytes) allowed for synchronous ingestion (`?wait=true`). Larger files return `413`. Defaults to `10485760` (10 MB). |
-| `INGESTION_STALL_TIMEOUT_MS` | No | How long (ms) a document may stay in `pending`/`processing` with no progress before it is auto-failed with `INGESTION_TIMEOUT`. Defaults to `300000` (5 min). |
+| Environment Variable         | Required | Description                                                                                                                                                   |
+| ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FILES_STORAGE_DIR`          | Yes      | Directory where `.txt` files are written (shared with Files)                                                                                                  |
+| `EMBEDDING_PROVIDER`         | Yes      | Embedding backend: `ollama`, `openai`, or `bedrock`                                                                                                           |
+| `EMBEDDING_MODEL`            | Yes      | Model name, e.g. `qwen3-embedding:0.6b`                                                                                                                       |
+| `EMBEDDING_DIMENSIONS`       | Yes      | Vector dimensions — must match the model output, e.g. `1024`, and be at most `2000`                                                                           |
+| `OLLAMA_BASE_URL`            | No       | Ollama server URL, defaults to `http://localhost:11434`                                                                                                       |
+| `SYNC_INGESTION_MAX_BYTES`   | No       | Max file size (bytes) allowed for synchronous ingestion (`?wait=true`). Larger files return `413`. Defaults to `10485760` (10 MB).                            |
+| `INGESTION_STALL_TIMEOUT_MS` | No       | How long (ms) a document may stay in `pending`/`processing` with no progress before it is auto-failed with `INGESTION_TIMEOUT`. Defaults to `300000` (5 min). |
 
 Ollama setup: `ollama pull qwen3-embedding:0.6b`, then set `EMBEDDING_PROVIDER=ollama`, `EMBEDDING_MODEL=qwen3-embedding:0.6b`, `EMBEDDING_DIMENSIONS=1024`, and (if not local) `OLLAMA_BASE_URL`.
 
@@ -538,13 +540,18 @@ soat ingest-document \
 
 ```ts
 import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+const soat = new SoatClient({
+  baseUrl: 'https://api.example.com',
+  token: 'sk_...',
+});
 
 // Step 1: upload the file
 const formData = new FormData();
 formData.append('file', pdfBlob, 'report.pdf');
 formData.append('project_id', 'proj_ABC');
-const { data: file, error: uploadErr } = await soat.files.uploadFile({ body: formData });
+const { data: file, error: uploadErr } = await soat.files.uploadFile({
+  body: formData,
+});
 if (uploadErr) throw new Error(JSON.stringify(uploadErr));
 
 // Step 2: ingest (returns 202 immediately)
@@ -562,7 +569,9 @@ console.log(`Enqueued document ${data.id}, status=${data.status}`);
 let status = data;
 while (status.status === 'pending' || status.status === 'processing') {
   await new Promise((r) => setTimeout(r, 500));
-  const { data: polled } = await soat.documents.getDocumentStatus({ path: { document_id: data.id } });
+  const { data: polled } = await soat.documents.getDocumentStatus({
+    path: { document_id: data.id },
+  });
   status = polled!;
 }
 if (status.status === 'failed') {

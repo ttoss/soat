@@ -176,6 +176,11 @@ export type FormationModuleAuthorization =
        * resolved only at deploy is refused by the module's own lib call.
        */
       references?: (properties: unknown) => FormationReferenceAuthorization[];
+      /**
+       * The path a create writes. Declared by every path-addressed type
+       * (`tests/harness/pathWriteAccess.test.mjs`): its create asks on it.
+       */
+      createPath?: FormationCreatePath;
     }
   | {
       /**
@@ -189,6 +194,13 @@ export type FormationModuleAuthorization =
     };
 
 export type FormationResourceOperation = 'create' | 'update' | 'delete';
+
+export type FormationCreatePath = {
+  /** The properties the path derives from. */
+  fields: readonly string[];
+  /** The path the create stores, with the function the store uses. */
+  key: (properties: Record<string, unknown>) => string | null;
+};
 
 export type FormationReferenceAuthorization = {
   action: string;
