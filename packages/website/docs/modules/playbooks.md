@@ -259,6 +259,8 @@ Without `wait` the request answers `201` with the execution `running` and it set
 
 A case created with `actor_id` belongs to that [actor](./actors.md), one of the playbook's project (`400 ACTOR_NOT_FOUND` otherwise); an actor may hold many cases. [`GET /api/v1/playbook-cases`](/docs/api/playbooks/list-playbook-cases) takes `actor_id` and `subject` (exact match) to find them.
 
+To keep one case per actor and subject, create with `reuse_existing: true`: [`POST /api/v1/playbooks/{playbook_id}/cases`](/docs/api/playbooks/create-playbook-case) then answers `200` with the actor's oldest case on the playbook with that `subject`, unchanged, and creates one, `201`, only when there is none. It needs `actor_id` (`400 VALIDATION_FAILED` without). The database holds one such case per playbook, actor and subject, so concurrent requests create one case and every other request gets it.
+
 Every operation on one case also takes `actor_id` as a query parameter: given, the call reaches only a case that belongs to that actor, and any other case, one with no actor included, is `404` as if it did not exist. A repeated `actor_id` is `400`. So an agent serving an end user is confined to that user's cases by a [builtin tool](./tools.md#builtin) whose [`preset_parameters`](./tools.md#pinning-to-a-per-run-value-context) pin it to the run's actor:
 
 ```json
@@ -274,6 +276,8 @@ Every operation on one case also takes `actor_id` as a query parameter: given, t
 }
 ```
 
+A tool offering only `create-playbook-case` with `"reuse_existing": true` added to those presets gives the agent a get-or-create of the actor's case: the model names `playbook_id` and `subject`, and every call for the same subject returns the same case.
+
 The pin reaches the create, the listing and every case operation alike, and the model cannot override it. `actor_id` in `tool_context` is server-set from the [session](./sessions.md)'s actor, so a turn with no actor fails the call with `400 MISSING_TOOL_CONTEXT_KEY` rather than reaching every case. Deleting an actor leaves its cases with `actor_id: null`.
 
 A request that [serves an actor](./actors.md#work-an-actors-turn-starts) is confined to that actor's cases by the server, with or without the pin:
@@ -281,7 +285,7 @@ A request that [serves an actor](./actors.md#work-an-actors-turn-starts) is conf
 | Operation | Served actor X |
 | --- | --- |
 | Listing | X's cases only; an `actor_id` naming another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH` |
-| Create | `actor_id` must be X; absent or another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH` |
+| Create | `actor_id` must be X; absent or another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH`. `reuse_existing` returns only X's case |
 | Any operation on one case | another actor's case, or one with no actor, is `404` |
 | An [upstream](#upstream-cases) binding | another actor's case is refused as one that does not exist |
 

@@ -52,6 +52,7 @@ describe('Playbook cases of a request serving an actor', () => {
   let boundPlaybookId: string;
   let toolName: string;
   let agentId: string;
+  let pinned: { toolName: string; agentId: string };
   let actorA: string;
   let actorB: string;
   let seq = 0;
@@ -74,11 +75,13 @@ describe('Playbook cases of a request serving an actor', () => {
   const actorTurn = async (args: {
     actorId: string;
     calls: Array<{ action: string; args: Record<string, unknown> }>;
+    via?: { toolName: string; agentId: string };
   }): Promise<ToolResult[]> => {
+    const via = args.via ?? { toolName, agentId };
     const session = await turn
       .api()
       .post('/api/v1/sessions')
-      .send({ agent_id: agentId, actor_id: args.actorId });
+      .send({ agent_id: via.agentId, actor_id: args.actorId });
     expect(session.status).toBe(201);
     const message = await turn
       .api()
@@ -86,7 +89,7 @@ describe('Playbook cases of a request serving an actor', () => {
       .send({
         message: JSON.stringify({
           calls: args.calls.map((call) => {
-            return { name: `${toolName}_${call.action}`, args: call.args };
+            return { name: `${via.toolName}_${call.action}`, args: call.args };
           }),
         }),
       });
@@ -180,6 +183,22 @@ describe('Playbook cases of a request serving an actor', () => {
     agentId = await turn.createAgent({
       tool_bindings: [{ tool_id: tool.id }],
     });
+    const pinnedTool = await turn.createTool({
+      type: 'builtin',
+      execute: undefined,
+      parameters: undefined,
+      actions: [CREATE_PLAYBOOK_CASE_ACTION],
+      preset_parameters: {
+        actor_id: '{{context:actor_id}}',
+        reuse_existing: true,
+      },
+    });
+    pinned = {
+      toolName: pinnedTool.name,
+      agentId: await turn.createAgent({
+        tool_bindings: [{ tool_id: pinnedTool.id }],
+      }),
+    };
   });
 
   afterAll(async () => {
@@ -313,6 +332,53 @@ describe('Playbook cases of a request serving an actor', () => {
         },
       });
       expect(errorCode(result)).toBe('PLAYBOOK_CASE_ACTOR_MISMATCH');
+    });
+
+    test("reuse_existing returns the actor's own case, never another's", async () => {
+      const subject = turn.unique('reuse');
+      const theirs = await newCase({ actor_id: actorB, subject });
+      const call = {
+        action: CREATE_PLAYBOOK_CASE_ACTION,
+        args: { playbook_id: playbookId, subject, actor_id: actorA },
+      };
+      const [first] = await actorTurn({
+        actorId: actorA,
+        calls: [{ ...call, args: { ...call.args, reuse_existing: true } }],
+      });
+      const [second] = await actorTurn({
+        actorId: actorA,
+        calls: [{ ...call, args: { ...call.args, reuse_existing: true } }],
+      });
+      expect(first.actor_id).toBe(actorA);
+      expect(first.id).not.toBe(theirs);
+      expect(second.id).toBe(first.id);
+    });
+
+    test('a tool pinned to the actor gets or creates its one case', async () => {
+      const subject = turn.unique('pinned');
+      const call = {
+        action: CREATE_PLAYBOOK_CASE_ACTION,
+        args: { playbook_id: playbookId, subject },
+      };
+      const [mine] = await actorTurn({
+        actorId: actorA,
+        calls: [call],
+        via: pinned,
+      });
+      const [again] = await actorTurn({
+        actorId: actorA,
+        calls: [call],
+        via: pinned,
+      });
+      const [theirs] = await actorTurn({
+        actorId: actorB,
+        calls: [call],
+        via: pinned,
+      });
+      expect(mine.actor_id).toBe(actorA);
+      expect(again.id).toBe(mine.id);
+      expect(theirs.actor_id).toBe(actorB);
+      expect(theirs.id).not.toBe(mine.id);
     });
 
     test("binding another actor's upstream case is refused", async () => {
