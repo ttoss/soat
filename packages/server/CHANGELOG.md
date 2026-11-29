@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.140.0](https://github.com/ttoss/soat/compare/v0.139.1...v0.140.0) (2026-11-29)
+
+### Bug Fixes
+
+* **server:** scope ingest sources, actorless retrieval and unattended firing refusals ([#2247](https://github.com/ttoss/soat/issues/2247)) ([8b5bae1](https://github.com/ttoss/soat/commit/8b5bae107cc8c8a53c68c06845d1544b5c29f1b0))
+
+### Features
+
+* **server:** configurable actor issuer url (ACTOR_ISSUER_URL_TEMPLATE) ([#2246](https://github.com/ttoss/soat/issues/2246)) ([9dac36c](https://github.com/ttoss/soat/commit/9dac36c881a83312c8451cbb322b1c75d916551a))
+
 ## [0.139.1](https://github.com/ttoss/soat/compare/v0.139.0...v0.139.1) (2026-11-28)
 
 ### Bug Fixes
