@@ -821,6 +821,11 @@
       "hint": "The request was accepted and then could not be carried out. The failure is in the work, not the request shape — read `meta` and the trace for which step failed before retrying.",
       "routes": []
     },
+    "PLAYBOOK_CASE_ACTOR_MISMATCH": {
+      "http_status": 400,
+      "hint": "Pass `actor_id` as `meta.actor_id`, the actor the request serves, or omit it on a listing.",
+      "routes": []
+    },
     "PLAYBOOK_CASE_BUSY": {
       "http_status": 409,
       "hint": "Wait for the executions `meta.executions` names to settle — close a workflow task, or let an orchestration run end — then retry the upgrade.",

@@ -240,6 +240,8 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     'Remove the upstream from every playbook `meta.playbooks` lists, or delete those playbooks, then retry.',
   PLAYBOOK_CASE_HAS_DEPENDENTS:
     'Delete the cases `meta.cases` lists first; a binding is fixed for the life of the dependent case.',
+  PLAYBOOK_CASE_ACTOR_MISMATCH:
+    'Pass `actor_id` as `meta.actor_id`, the actor the request serves, or omit it on a listing.',
   PLAYBOOK_CASE_UPSTREAM_INVALID:
     "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor.",
   PLAYBOOK_INPUT_INVALID:

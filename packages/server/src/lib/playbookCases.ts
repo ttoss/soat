@@ -137,7 +137,8 @@ export const createPlaybookCase = async (args: {
   projectIds?: number[];
   playbookId: string;
   subject: unknown;
-  actorId?: unknown;
+  /** The owner; a request serving an actor names it (`caseCreateActor`). */
+  actorId: unknown;
   upstreams?: unknown;
   /** Whether the caller may read a case it binds as an upstream. */
   canReadCase: (casePublicId: string) => Promise<boolean>;
@@ -197,7 +198,8 @@ export const createPlaybookCase = async (args: {
 export const listPlaybookCases = async (args: {
   projectIds?: number[];
   playbookId?: string;
-  actorId?: string;
+  /** The served actor or the `?actor_id` pin (`caseListActor`). */
+  actorId: string | undefined;
   subject?: string;
   automationStatuses?: Parameters<typeof automationWhere>[0];
   limit?: number;
