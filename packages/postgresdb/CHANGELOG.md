@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.141.0](https://github.com/ttoss/soat/compare/v0.140.0...v0.141.0) (2026-11-29)
+
+### Bug Fixes
+
+* **postgresdb:** drop the actor_sessions views ([#2255](https://github.com/ttoss/soat/issues/2255)) ([c9f86dd](https://github.com/ttoss/soat/commit/c9f86dd087554932688ba4753d5d235d8713dade))
+
 # [0.140.0](https://github.com/ttoss/soat/compare/v0.139.1...v0.140.0) (2026-11-29)
 
 ### Code Refactoring

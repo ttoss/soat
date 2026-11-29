@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.141.0](https://github.com/ttoss/soat/compare/v0.140.0...v0.141.0) (2026-11-29)
+
+### Bug Fixes
+
+* **postgresdb:** drop the actor_sessions views ([#2255](https://github.com/ttoss/soat/issues/2255)) ([c9f86dd](https://github.com/ttoss/soat/commit/c9f86dd087554932688ba4753d5d235d8713dade))
+* **formations:** report a model_route target error at its item path, once ([#2252](https://github.com/ttoss/soat/issues/2252)) ([934f675](https://github.com/ttoss/soat/commit/934f6752e3217b7a0e2dc597245a22ec16edae4e))
+* **playbooks:** a request serving an actor reaches only that actor's cases ([#2253](https://github.com/ttoss/soat/issues/2253)) ([136a0f9](https://github.com/ttoss/soat/commit/136a0f960de4aff4f0a3e5297bf6f5548f36aedd))
+
+### Features
+
+* **actors:** work a request starts serves the actor the request serves ([#2251](https://github.com/ttoss/soat/issues/2251)) ([2e66659](https://github.com/ttoss/soat/commit/2e66659265b1d08319b1a5d712208905e9505038))
+
+### BREAKING CHANGES
+
+* **playbooks:** a request serving actor X (a session turn's builtin call, an
+`On-Behalf-Of` assertion naming X) reaches only X's playbook cases: another
+actor's case or one with no actor is `404`, a case create must name
+`actor_id` X, and a listing naming another actor is
+`400 PLAYBOOK_CASE_ACTOR_MISMATCH`.
+
 # [0.140.0](https://github.com/ttoss/soat/compare/v0.139.1...v0.140.0) (2026-11-29)
 
 ### Bug Fixes
