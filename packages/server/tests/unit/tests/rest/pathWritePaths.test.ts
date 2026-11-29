@@ -1,7 +1,5 @@
 import fs from 'node:fs';
 
-import { pathAddressedResourceTypes } from 'src/lib/policyCompiler';
-
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { storageDir } from '../../setupTests';
 import { authenticatedTestClient, loginAs } from '../../testClient';
@@ -86,10 +84,6 @@ describe('Path-addressed writes - path-scoped grants', () => {
 
   afterAll(() => {
     fs.rmSync(storageDir, { recursive: true, force: true });
-  });
-
-  test('the path-addressed types are the field maps declaring a path', () => {
-    expect(pathAddressedResourceTypes()).toEqual(['document', 'file']);
   });
 
   const writes = {

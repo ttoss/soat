@@ -1,5 +1,4 @@
 import type { Context } from 'src/Context';
-import { callerPrincipal } from 'src/lib/authorizationDenial';
 import { type PathWrite, readPathKey } from 'src/lib/pathWriteAccess';
 
 import {
@@ -40,9 +39,5 @@ export const requestPathWrite = (
   ctx: AuthenticatedContext,
   action: string
 ): PathWrite => {
-  return {
-    isAllowed: ctx.authUser.isAllowed,
-    action,
-    principal: callerPrincipal(ctx.authUser),
-  };
+  return { isAllowed: ctx.authUser.isAllowed, action };
 };

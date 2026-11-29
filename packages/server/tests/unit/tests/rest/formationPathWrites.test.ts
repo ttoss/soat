@@ -7,7 +7,8 @@ import { authenticatedTestClient, loginAs } from '../../testClient';
 /**
  * A formation writes a path-addressed resource through the same path check as
  * the REST routes: a create asks on the path it writes, a move asks on its
- * destination, and a version restore asks on the path it restores.
+ * destination, and a version restore asks on the path it restores. A path
+ * that cannot be read is judged on every path before it is refused as invalid.
  */
 describe('Path-addressed writes - formations and restores', () => {
   let adminToken: string;
@@ -193,6 +194,38 @@ describe('Path-addressed writes - formations and restores', () => {
         `/api/v1/files/${fileId}`
       );
       expect(file.body.path).toBe(`/allowed/${filename}`);
+    });
+  });
+
+  describe('PATCH /documents/{document_id}', () => {
+    const createAllowedDoc = async () => {
+      const created = await authenticatedTestClient(adminToken)
+        .post('/api/v1/documents')
+        .send({
+          project_id: projectId,
+          content: 'body',
+          path: `/allowed/unreadable-${Math.random()}.txt`,
+        });
+      expect(created.status).toBe(201);
+      return created.body.id as string;
+    };
+
+    test('a move to an unreadable path is judged on every path', async () => {
+      const docId = await createAllowedDoc();
+      const res = await authenticatedTestClient(pathToken)
+        .patch(`/api/v1/documents/${docId}`)
+        .send({ path: '/../escape.txt' });
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    });
+
+    test('a move to an unreadable path is refused as invalid once allowed', async () => {
+      const docId = await createAllowedDoc();
+      const res = await authenticatedTestClient(adminToken)
+        .patch(`/api/v1/documents/${docId}`)
+        .send({ path: '/../escape.txt' });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
   });
 

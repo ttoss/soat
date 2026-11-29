@@ -10,7 +10,6 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const srcDir = path.join(repoRoot, 'packages/server/src');
 
 const CHOKEPOINT = 'rest/v1/pathWriteAccess.ts';
-const LIB_CHOKEPOINT = 'lib/pathWriteAccess.ts';
 
 /**
  * Every lib source that stores a new `path` on a path-addressed row, and where
@@ -86,8 +85,8 @@ const callArguments = (source, callee) => {
 };
 
 /**
- * The path-addressed types, as `pathAddressedResourceTypes` derives them: every
- * `registerResourceFieldMap` call declaring a `pathColumn`.
+ * The path-addressed types: every `registerResourceFieldMap` call declaring a
+ * `pathColumn`.
  */
 const pathAddressedTypes = sources.flatMap(({ source }) => {
   return callArguments(source, 'registerResourceFieldMap')
@@ -99,6 +98,20 @@ const pathAddressedTypes = sources.flatMap(({ source }) => {
     })
     .filter(Boolean);
 });
+
+/** The literal `resourceType` of every path write call. */
+const namedPathWriteTypes = () => {
+  return sources.flatMap(({ source }) => {
+    return [
+      ...callArguments(source, 'resolvePathWriteProjectId'),
+      ...callArguments(source, 'assertPathWriteAllowed'),
+    ]
+      .map((args) => {
+        return /resourceType:\s*'([^']+)'/.exec(args)?.[1];
+      })
+      .filter(Boolean);
+  });
+};
 
 /** A type's IAM module is its plural (`file` → `files:`). */
 const isPathAddressedWrite = (args) => {
@@ -145,9 +158,16 @@ describe('path write access', () => {
     const [call] = callArguments(source, 'resolveWriteProjectId');
     assert.match(call, /resourceType:\s*args\.resourceType/);
     assert.match(call, /resourceId:[^,]*key\.path/);
-    assert.match(
-      sourceOf(LIB_CHOKEPOINT),
-      /pathAddressedResourceTypes\(\)\.includes\(args\.resourceType\)/
+  });
+
+  test('a path write names a path-addressed type', () => {
+    const named = namedPathWriteTypes();
+    assert.ok(named.includes('file') && named.includes('document'));
+    assert.deepEqual(
+      named.filter((type) => {
+        return !pathAddressedTypes.includes(type);
+      }),
+      []
     );
   });
 });

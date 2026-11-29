@@ -1,10 +1,5 @@
-import {
-  authorizationDenied,
-  type DeniedPrincipal,
-  type RefusedBy,
-} from './authorizationDenial';
+import { authorizationDenied, type RefusedBy } from './authorizationDenial';
 import { buildSrn } from './iam';
-import { pathAddressedResourceTypes } from './policyCompiler';
 import { buildRequestTagContext, buildResourceTagContext } from './tags';
 
 /** The credential a path write is checked against, as every caller holds it. */
@@ -22,8 +17,6 @@ export type PathWriteIsAllowed = ((args: {
 export type PathWrite = {
   isAllowed: PathWriteIsAllowed;
   action: string;
-  /** Whom a refusal names when the authorizer recorded none. */
-  principal?: DeniedPrincipal;
 };
 
 /**
@@ -35,9 +28,6 @@ export const readPathKey = (args: {
   resourceType: string;
   key: () => string | null;
 }): { path: string | null; refusal?: unknown } => {
-  if (!pathAddressedResourceTypes().includes(args.resourceType)) {
-    throw new Error(`'${args.resourceType}' declares no pathColumn`);
-  }
   try {
     return { path: args.key() };
   } catch (error) {
@@ -82,7 +72,7 @@ export const assertPathWriteAllowed = async (args: {
     const denied = { action, resource };
     throw authorizationDenied({
       ...(args.pathWrite.isAllowed.refusedBy?.(denied) ?? {
-        principal: args.pathWrite.principal ?? { type: 'caller', id: null },
+        principal: { type: 'caller', id: null },
         denial: null,
       }),
       denied: [denied],
