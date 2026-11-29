@@ -1,3 +1,4 @@
+import type { MemoryOwner } from './actorOwnership';
 import type { EmbeddingBilling } from './embedding';
 import type { QueryDocumentResult } from './knowledgeDocuments';
 import {
@@ -99,10 +100,10 @@ type SearchKnowledgeArgs = {
   documentIds?: string[];
   memoryStoreIds?: string[];
   /**
-   * Narrows the memory half to this actor's memories, in every scope: the
-   * actor is the caller's, not a scope's. Every owner's when absent.
+   * Whose memories the memory half reads, in every scope: the caller's, not a
+   * scope's.
    */
-  actorId?: string;
+  owner: MemoryOwner;
   /**
    * Key-value pairs a result's own `tags` must all contain. One filter for
    * both stores: it narrows documents and memories alike, and is the
@@ -283,7 +284,7 @@ const dedupeByKey = (results: KnowledgeResult[]): KnowledgeResult[] => {
 /** One scope's contribution from each store, before ranking. */
 const collectScope = async (args: {
   scope: KnowledgeScope;
-  actorId?: string;
+  owner: MemoryOwner;
   projectIds?: number[];
   probe: SearchProbe | undefined;
   similarTo?: SimilaritySource;
@@ -328,7 +329,7 @@ const collectScope = async (args: {
           policyWhere: scope.policyWhere,
           config: {
             memoryStoreIds: scope.memoryStoreIds,
-            actorId: args.actorId,
+            owner: args.owner,
             tags: scope.tags,
             excludeMemoryIds: args.similarTo?.excludeMemoryIds,
             minSimilarity: args.minSimilarity,
@@ -374,7 +375,7 @@ export const searchKnowledge = async (
     [args, ...(args.alsoScopes ?? [])].map((scope) => {
       return collectScope({
         scope,
-        actorId: args.actorId,
+        owner: args.owner,
         projectIds: args.projectIds,
         probe,
         similarTo: args.similarTo,

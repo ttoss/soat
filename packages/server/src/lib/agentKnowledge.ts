@@ -2,7 +2,7 @@ import type { Tool } from 'ai';
 import { jsonSchema, tool } from 'ai';
 import createDebug from 'debug';
 
-import { resolveOwnerActorDbId } from './actorOwnership';
+import { resolveOwnerActorDbId, servedMemoryOwner } from './actorOwnership';
 import type { AgentAuthority } from './agentAuthority';
 import type { TypedAgent } from './agentGenerationTypes';
 import {
@@ -180,7 +180,7 @@ export const buildKnowledgeMessages = async (args: {
     query,
     ...scope,
     alsoScopes,
-    actorId: args.actorId,
+    owner: servedMemoryOwner(args.actorId),
     // The agent record spells the cosine floor `min_score`, which is exactly
     // what `minSimilarity` is.
     minSimilarity: config.minScore,

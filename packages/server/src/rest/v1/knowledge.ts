@@ -167,7 +167,8 @@ knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
     paths: body.document_paths,
     documentIds: body.document_ids,
     memoryStoreIds: body.memory_store_ids,
-    actorId: body.actor_id,
+    // A search names its owner; absent, it reads every memory the caller may.
+    owner: body.actor_id ? { actorId: body.actor_id } : 'any',
     tags,
     metadata,
     includeDocuments: body.include_documents,

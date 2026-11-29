@@ -154,14 +154,61 @@ describe('Agent memory per actor', () => {
       expect(text).not.toContain(memoryNone);
     });
 
-    test('a turn of no actor retrieves every memory', async () => {
+    test('a turn of no actor retrieves only memories of no actor', async () => {
       const agentId = await agentWith({ memory_store_ids: [storeId] });
 
       const text = injected(await turn({ agentId }));
 
-      expect(text).toContain(memoryA);
-      expect(text).toContain(memoryB);
+      expect(text).not.toContain(memoryA);
+      expect(text).not.toContain(memoryB);
       expect(text).toContain(memoryNone);
+    });
+  });
+
+  describe('retrieval from an orchestration knowledge node', () => {
+    test('a run serving no actor reads only memories of no actor', async () => {
+      const storeId = await newStore();
+      const write = async (content: string, actorId?: string) => {
+        return create('/api/v1/memories', {
+          memory_store_id: storeId,
+          content,
+          ...(actorId ? { actor_id: actorId } : {}),
+        });
+      };
+      await write('A prefers email.', actorA);
+      const memoryNone = await write('The office is in Lisbon.');
+      const orchestrationId = await create('/api/v1/orchestrations', {
+        project_id: projectId,
+        name: `knowledge-${crypto.randomUUID()}`,
+        nodes: [
+          {
+            id: 'search',
+            type: 'knowledge',
+            input_mapping: {
+              query: { var: 'input.question' },
+              memoryStoreIds: { var: 'input.stores' },
+            },
+            state_mapping: { 'state.results': { var: 'output.results' } },
+          },
+        ],
+        edges: [],
+      });
+
+      const run = await asAdmin()
+        .post('/api/v1/orchestration-runs')
+        .send({
+          wait: true,
+          orchestration_id: orchestrationId,
+          input: { question: 'What do we know?', stores: [storeId] },
+        });
+
+      expect(run.status).toBe(201);
+      const ids = (run.body.state.results as Array<{ memory_id: string }>).map(
+        (result) => {
+          return result.memory_id;
+        }
+      );
+      expect(ids).toEqual([memoryNone]);
     });
   });
 

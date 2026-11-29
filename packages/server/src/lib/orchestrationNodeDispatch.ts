@@ -190,6 +190,7 @@ const dispatchNodeExecution = async (
         state,
         projectIds,
         embeddingBilling: projectEmbeddingBilling({ projectId }),
+        actorId: authority?.actor ?? null,
       });
     default:
       throw new DomainError(

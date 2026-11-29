@@ -56,3 +56,26 @@ export const ownerActorWhere = async (args: {
   });
   return { actorId: (actor?.id as number | undefined) ?? NO_ACTOR };
 };
+
+/**
+ * Whose memories a retrieval reads: one actor's, those of no actor, or every
+ * owner's. Work and generations state the actor they serve
+ * (`servedMemoryOwner`); only a search the caller names reads `any`.
+ */
+export type MemoryOwner = { actorId: string } | 'unowned' | 'any';
+
+/** The memories work serving `actorId` reads: that actor's, else no actor's. */
+export const servedMemoryOwner = (
+  actorId: string | null | undefined
+): MemoryOwner => {
+  return actorId ? { actorId } : 'unowned';
+};
+
+/** The `where` narrowing memories to `owner`'s. */
+export const memoryOwnerWhere = async (
+  owner: MemoryOwner
+): Promise<{ actorId?: number | null }> => {
+  if (owner === 'any') return {};
+  if (owner === 'unowned') return { actorId: null };
+  return ownerActorWhere({ actorId: owner.actorId });
+};

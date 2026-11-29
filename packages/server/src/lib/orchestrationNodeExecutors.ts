@@ -2,6 +2,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 import { emitActivityEntry } from './activity';
+import { servedMemoryOwner } from './actorOwnership';
 import { createGeneration } from './agentGeneration';
 import type { EmbeddingBilling } from './embedding';
 import { applyInputMapping, evaluateLogic } from './jsonLogicMapping';
@@ -309,6 +310,8 @@ export const executeKnowledgeNode = async (args: {
   projectIds: number[];
   /** The run's own project — what the query embedding is billed to. */
   embeddingBilling: EmbeddingBilling;
+  /** The actor the run serves, if any. */
+  actorId: string | null;
 }): Promise<NodeExecutionResult> => {
   const { node, state, projectIds } = args;
   const inputs = applyInputMapping(node.inputMapping, state);
@@ -321,6 +324,7 @@ export const executeKnowledgeNode = async (args: {
       ? (inputs['memoryStoreIds'] as string[])
       : undefined,
     tags: isStringRecord(inputs['tags']) ? inputs['tags'] : undefined,
+    owner: servedMemoryOwner(args.actorId),
   });
 
   return { kind: 'artifact', artifact: { results } };

@@ -1,7 +1,7 @@
 import { Op } from '@ttoss/postgresdb';
 
 import { db } from '../db';
-import { ownerActorWhere } from './actorOwnership';
+import { type MemoryOwner, memoryOwnerWhere } from './actorOwnership';
 import { distanceExpression } from './knowledgeEmbedding';
 import {
   lexicalMatchWhere,
@@ -23,8 +23,7 @@ import { withBoundedSearch, withIterativeVectorScan } from './vectorSearch';
 
 export type MemoryStoreQueryConfig = {
   memoryStoreIds?: string[];
-  /** Only this actor's memories; every owner's when absent. */
-  actorId?: string;
+  owner: MemoryOwner;
   tags?: Record<string, string>;
   /** Memories that may not be a result: a probe's own source. */
   excludeMemoryIds?: string[];
@@ -468,7 +467,7 @@ export const resolveMemoryStoreSearchLists = async (args: {
 
   const { entryWhere, memoryStoreWhere } = buildSearchWheres({
     selection,
-    owner: await ownerActorWhere({ actorId: config.actorId }),
+    owner: await memoryOwnerWhere(config.owner),
     excludeMemoryIds: config.excludeMemoryIds,
     projectIds,
     policyWhere: args.policyWhere,

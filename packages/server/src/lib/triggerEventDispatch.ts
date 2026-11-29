@@ -15,10 +15,9 @@ import { fileException } from './exceptions';
 import { loggableError } from './loggableError';
 import { projectPausedError, readProjectPause } from './projectPause';
 import { evaluateRequestQuotas, quotaBreachError } from './quotaEnforcement';
-import { INTERNAL_FAILURE, toStoredError } from './storedError';
 import { retryTransient } from './transientRetry';
 import { reserveEventFiring } from './triggerEventFirings';
-import { createFiringRecord, finalizeFiringFailed } from './triggerFirings';
+import { recordRefusedFiring } from './triggerFirings';
 
 const log = createDebug('soat:triggers');
 
@@ -98,34 +97,6 @@ const fileLoopException = async (args: {
 };
 
 /**
- * Records a firing that was refused before it reached its target, so the
- * refusal is visible where an operator already looks for a trigger's history.
- * Written straight to a terminal `failed` record: `prepareFiring` is never
- * called, because nothing about the target was even resolved.
- */
-const recordRefusedFiring = async (args: {
-  trigger: TriggerRow;
-  input: Record<string, unknown>;
-  error: DomainError;
-}): Promise<void> => {
-  const firing = await createFiringRecord({
-    triggerId: args.trigger.id as number,
-    projectId: args.trigger.projectId as number,
-    source: 'event',
-    input: args.input,
-    authority: null,
-  });
-  await finalizeFiringFailed({
-    firing,
-    error: toStoredError({
-      error: args.error,
-      opaque: INTERNAL_FAILURE,
-      label: 'trigger firing',
-    }),
-  });
-};
-
-/**
  * Admits one firing against the project's pause and its `requests` quotas
  * *before* dispatch, which is the only place either can act: an event trigger never passes through
  * the HTTP middleware that admits every other request, so without this a `*`
@@ -182,6 +153,7 @@ const dispatchTrigger = async (args: {
     );
     await recordRefusedFiring({
       trigger,
+      source: 'event',
       input,
       error: new DomainError(
         'TRIGGER_CAUSATION_LIMIT',
@@ -204,7 +176,12 @@ const dispatchTrigger = async (args: {
     fn: async () => {
       const rejected = await admitFiring({ trigger });
       if (rejected) {
-        await recordRefusedFiring({ trigger, input, error: rejected });
+        await recordRefusedFiring({
+          trigger,
+          source: 'event',
+          input,
+          error: rejected,
+        });
         return;
       }
 
@@ -214,15 +191,23 @@ const dispatchTrigger = async (args: {
         await import('./triggerDispatch');
 
       // Settled before the row is written, so `input` records what was
-      // dispatched. A trigger whose input cannot satisfy its target is a
-      // configuration defect rather than a firing that happened, so it is
-      // raised here and leaves no row — nothing is lost if this never runs.
+      // dispatched.
       const effectiveInput = mergeFiringInput({
         trigger,
         fireInput: input,
         firedAt: new Date(),
       });
-      await assertFireInputValid({ trigger, input: effectiveInput });
+      try {
+        await assertFireInputValid({ trigger, input: effectiveInput });
+      } catch (error) {
+        await recordRefusedFiring({
+          trigger,
+          source: 'event',
+          input: effectiveInput,
+          error,
+        });
+        return;
+      }
 
       // Written before the trigger's credentials are resolved and before its
       // target is touched: from here the firing is owned by the database, and
