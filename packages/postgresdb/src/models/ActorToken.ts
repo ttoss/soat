@@ -12,31 +12,31 @@ import { Actor } from './Actor';
 import { Project } from './Project';
 
 /**
- * An actor's session: access tokens for `audience`, renewed by a rotating
- * refresh token (`ActorSessionRefreshToken`). Revoking deletes the row.
+ * An actor token: access tokens for `audience`, renewed by a rotating
+ * refresh token (`ActorTokenRefreshToken`). Revoking deletes the row.
  */
 @Table({
-  tableName: 'actor_sessions',
+  tableName: 'actor_tokens',
   indexes: [
     {
-      name: 'actor_sessions_public_id_unique',
+      name: 'actor_tokens_public_id_unique',
       unique: true,
       fields: ['public_id'],
     },
     {
-      name: 'actor_sessions_project_id_actor_id_idx',
+      name: 'actor_tokens_project_id_actor_id_idx',
       fields: ['project_id', 'actor_id'],
     },
   ],
   hooks: {
-    beforeValidate: (instance: ActorSession) => {
+    beforeValidate: (instance: ActorToken) => {
       if (!instance.publicId) {
-        instance.publicId = generatePublicId(PUBLIC_ID_PREFIXES.actorSession);
+        instance.publicId = generatePublicId(PUBLIC_ID_PREFIXES.actorToken);
       }
     },
   },
 })
-export class ActorSession extends Model {
+export class ActorToken extends Model {
   @Column({ type: DataType.STRING(32), allowNull: false })
   declare publicId: string;
 
@@ -71,7 +71,7 @@ export class ActorSession extends Model {
   @Column({ type: DataType.TEXT, allowNull: false })
   declare audience: string;
 
-  /** When the newest refresh token expires; the session ends with it. */
+  /** When the newest refresh token expires; the actor token ends with it. */
   @Column({ type: DataType.DATE, allowNull: false })
   declare expiresAt: Date;
 

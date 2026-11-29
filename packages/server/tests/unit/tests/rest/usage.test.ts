@@ -181,8 +181,8 @@ describe('Usage', () => {
     traceId = genRes.body.trace_id;
 
     // A session-driven generation: the end user is an actor talking to the
-    // agent through a session, which is the surface actor/session attribution
-    // exists for.
+    // agent through a session, which is the surface actor and session
+    // attribution exists for.
     const actorRes = await authenticatedTestClient(userToken)
       .post('/api/v1/actors')
       .send({ project_id: projectId, name: 'Usage End User' });

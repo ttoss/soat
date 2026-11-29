@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: >-
     Each project issues short-lived tokens for its actors under an issuer of
-    its own: an `http` tool sends one (`execute.auth.type: actor_token`) and an
-    actor session hands one to an application. A receiver verifies a token
+    its own: an `http` tool sends one (`execute.auth.type: actor_token`) and
+    an actor token (`POST /api/v1/actor-tokens`) hands one to an application. A receiver verifies a token
     against the issuer's JWKS, checking `iss` and `aud`.
   contact:
     name: SOAT Team
@@ -167,7 +167,7 @@ components:
           example: 600
         refresh_token_ttl_seconds:
           type: integer
-          description: How long an actor session's refresh token is valid.
+          description: How long an actor token's refresh token is valid.
           example: 2592000
     ActorIssuerJwks:
       type: object

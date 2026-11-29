@@ -36,8 +36,8 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     'Start the connection again with {{POST /oauth-connections}} and send the person to the new authorize_url; each state is single-use and expires in 10 minutes.',
   ACTOR_ISSUER_NOT_CONFIGURED:
     'Set `TOOL_ASSERTION_PRIVATE_KEY` on the deployment to an Ed25519 PEM private key; actor tokens are signed with it.',
-  ACTOR_SESSION_INVALID:
-    'Create a new session with {{POST /actor-sessions}} once the person signs in again; a refresh token works once.',
+  ACTOR_TOKEN_INVALID:
+    'Create a new actor token with {{POST /actor-tokens}} once the person signs in again; a refresh token works once.',
   OAUTH_CONNECTION_REQUIRED:
     'Have the actor reconnect: start an OAuth connection for the `meta` oauth_client_id and actor_id and send the person to its authorize_url.',
   OAUTH_CONNECTION_REFRESH_FAILED:

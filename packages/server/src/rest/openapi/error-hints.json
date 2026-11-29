@@ -21,13 +21,13 @@
       "hint": "Fix the request and retry — the payload, parameters, or referenced ids are invalid. Compare the request against the operation in `/api/v1/openapi.json`.",
       "routes": []
     },
-    "ACTOR_SESSION_INVALID": {
+    "ACTOR_TOKEN_INVALID": {
       "http_status": 401,
-      "hint": "Create a new session with POST /api/v1/actor-sessions once the person signs in again; a refresh token works once.",
+      "hint": "Create a new actor token with POST /api/v1/actor-tokens once the person signs in again; a refresh token works once.",
       "routes": [
         {
           "method": "POST",
-          "path": "/actor-sessions"
+          "path": "/actor-tokens"
         }
       ]
     },

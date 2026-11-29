@@ -12,4 +12,11 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [
+  {
+    expand: '2026-11-29-actor-sessions-are-actor-tokens',
+    oldShape:
+      'views actor_sessions and actor_session_refresh_tokens (column actor_session_id)',
+    shims: [],
+  },
+];

@@ -19,12 +19,12 @@ export const ERROR_CODES = {
   ACTOR_ISSUER_NOT_CONFIGURED: {
     httpStatus: 503,
     description:
-      'The deployment configures no signing key (`TOOL_ASSERTION_PRIVATE_KEY`), so it cannot issue an actor token: an http-type tool with `execute.auth` `actor_token` and every actor session write are refused.',
+      'The deployment configures no signing key (`TOOL_ASSERTION_PRIVATE_KEY`), so it cannot issue an actor token: an http-type tool with `execute.auth` `actor_token` and every actor token write are refused.',
   },
-  ACTOR_SESSION_INVALID: {
+  ACTOR_TOKEN_INVALID: {
     httpStatus: 401,
     description:
-      'A refresh token that is unknown, expired, already refreshed away or of a revoked session. Presenting one already refreshed away revokes its session.',
+      'A refresh token that is unknown, expired, already refreshed away or of a revoked actor token. Presenting one already refreshed away revokes its actor token.',
   },
   OAUTH_CLIENT_NOT_FOUND: {
     httpStatus: 400,

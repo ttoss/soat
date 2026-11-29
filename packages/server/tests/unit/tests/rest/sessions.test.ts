@@ -2112,7 +2112,7 @@ describe('Sessions', () => {
   // and caller bags forwarded without inventing identity keys.
 
   describe('identity keys at the generation boundary', () => {
-    let withActorSessionId: string;
+    let sessionWithActorId: string;
     let testActorId: string;
     const testActorExternalId = '+15559876543';
 
@@ -2134,10 +2134,10 @@ describe('Sessions', () => {
           name: 'With Actor Context Test',
           actor_id: testActorId,
         });
-      withActorSessionId = withActorRes.body.id;
+      sessionWithActorId = withActorRes.body.id;
 
       await authenticatedTestClient(userToken)
-        .post(`/api/v1/sessions/${withActorSessionId}/messages`)
+        .post(`/api/v1/sessions/${sessionWithActorId}/messages`)
         .send({ message: 'test message with actor' });
     });
 
@@ -2158,7 +2158,7 @@ describe('Sessions', () => {
       });
 
       const response = await authenticatedTestClient(userToken).post(
-        `/api/v1/sessions/${withActorSessionId}/generate?wait=true`
+        `/api/v1/sessions/${sessionWithActorId}/generate?wait=true`
       );
 
       expect(response.status).toBe(200);
@@ -2170,7 +2170,7 @@ describe('Sessions', () => {
       };
       // Identity travels on the typed argument the chokepoint stamps from —
       // never invented into the caller bag on this path.
-      expect(callArgs.sessionId).toBe(withActorSessionId);
+      expect(callArgs.sessionId).toBe(sessionWithActorId);
       expect(callArgs.toolContext).not.toHaveProperty('session_id');
       expect(callArgs.toolContext).not.toHaveProperty('actor_id');
       expect(callArgs.toolContext).not.toHaveProperty('actor_external_id');
@@ -2178,7 +2178,7 @@ describe('Sessions', () => {
 
     test('caller bags merge with per-request values winning, and forged identity keys are left for the chokepoint to strip', async () => {
       await authenticatedTestClient(userToken)
-        .patch(`/api/v1/sessions/${withActorSessionId}`)
+        .patch(`/api/v1/sessions/${sessionWithActorId}`)
         .send({
           tool_context: { tenant: 'persisted', region: 'us-east-1' },
         });
@@ -2195,7 +2195,7 @@ describe('Sessions', () => {
       });
 
       const response = await authenticatedTestClient(userToken)
-        .post(`/api/v1/sessions/${withActorSessionId}/generate?wait=true`)
+        .post(`/api/v1/sessions/${sessionWithActorId}/generate?wait=true`)
         .send({
           tool_context: { tenant: 'request', session_id: 'ses_forged' },
         });
@@ -2214,11 +2214,11 @@ describe('Sessions', () => {
       // The forged key is forwarded verbatim here; createGeneration's context
       // builder strips it and stamps the trusted value from `sessionId`
       // (asserted end-to-end in lib/generationContextPinning.test.ts).
-      expect(callArgs.sessionId).toBe(withActorSessionId);
+      expect(callArgs.sessionId).toBe(sessionWithActorId);
 
       // Restore state so it doesn't leak into other tests in this block.
       await authenticatedTestClient(userToken)
-        .patch(`/api/v1/sessions/${withActorSessionId}`)
+        .patch(`/api/v1/sessions/${sessionWithActorId}`)
         .send({ tool_context: {} });
     });
   });
