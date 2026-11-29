@@ -16,12 +16,15 @@ export type ModelRouteTarget = {
   max_retries?: number;
 };
 
-const TARGET_FIELDS = new Set([
-  'ai_provider_id',
-  'model',
-  'timeout_seconds',
-  'max_retries',
-]);
+/**
+ * A refused target list, `path` relative to the route's fields: `targets` for
+ * the list as a whole, `targets.<index>` or `targets.<index>.<field>` for one
+ * target.
+ */
+export type ModelRouteTargetsError = {
+  path: string;
+  message: string;
+};
 
 export const DEFAULT_TARGET_MAX_RETRIES = 0;
 export const DEFAULT_FAILURE_THRESHOLD = 3;
@@ -56,29 +59,32 @@ export const modelRouteTotalAttempts = (
   }, 0);
 };
 
-const validateTargetValues = (args: {
-  entry: Record<string, unknown>;
-  at: string;
-}): string | null => {
-  const { entry, at } = args;
-
+const targetFieldProblem = (
+  entry: Record<string, unknown>
+): { field: string; problem: string } | null => {
   if (typeof entry.ai_provider_id !== 'string' || entry.ai_provider_id === '') {
-    return `${at}.ai_provider_id is required and must be a string.`;
+    return {
+      field: 'ai_provider_id',
+      problem: 'is required and must be a string',
+    };
   }
   if (typeof entry.model !== 'string' || entry.model === '') {
-    return `${at}.model is required and must be a string.`;
+    return { field: 'model', problem: 'is required and must be a string' };
   }
   if (
     entry.timeout_seconds !== undefined &&
     !isPositiveInteger(entry.timeout_seconds)
   ) {
-    return `${at}.timeout_seconds must be a positive integer.`;
+    return { field: 'timeout_seconds', problem: 'must be a positive integer' };
   }
   if (
     entry.max_retries !== undefined &&
     !isNonNegativeInteger(entry.max_retries)
   ) {
-    return `${at}.max_retries must be an integer greater than or equal to 0.`;
+    return {
+      field: 'max_retries',
+      problem: 'must be an integer greater than or equal to 0',
+    };
   }
 
   return null;
@@ -87,32 +93,34 @@ const validateTargetValues = (args: {
 const validateTargetEntry = (args: {
   entry: unknown;
   index: number;
-}): string | null => {
+}): ModelRouteTargetsError | null => {
   const { entry, index } = args;
   const at = `targets[${index}]`;
 
   if (!isPlainObject(entry)) {
-    return `${at} must be an object.`;
+    return { path: `targets.${index}`, message: `${at} must be an object.` };
   }
 
-  for (const key of Object.keys(entry)) {
-    if (!TARGET_FIELDS.has(key)) {
-      return `${at} has unknown field '${key}'.`;
-    }
-  }
-
-  return validateTargetValues({ entry, at });
+  const found = targetFieldProblem(entry);
+  if (!found) return null;
+  return {
+    path: `targets.${index}.${found.field}`,
+    message: `${at}.${found.field} ${found.problem}.`,
+  };
 };
 
 /**
- * Validates the ordered target list: at least one entry, known fields only,
- * and a bounded total attempt count. Returns a message on the first problem or
- * `null` when valid. Pure — the single source of truth shared by the REST
- * handlers and the formation module.
+ * Validates the ordered target list: at least one entry, valid field values
+ * and a bounded total attempt count. Returns the first problem or `null`.
+ * Which fields a target may carry is the `ModelRouteTarget` schema's to say,
+ * for the route and the template alike. Pure — shared by the REST handlers and
+ * the formation module.
  */
-export const validateModelRouteTargets = (targets: unknown): string | null => {
+export const validateModelRouteTargets = (
+  targets: unknown
+): ModelRouteTargetsError | null => {
   if (!Array.isArray(targets) || targets.length === 0) {
-    return 'targets must be a non-empty array.';
+    return { path: 'targets', message: 'targets must be a non-empty array.' };
   }
 
   for (const [index, entry] of targets.entries()) {
@@ -122,7 +130,10 @@ export const validateModelRouteTargets = (targets: unknown): string | null => {
 
   const total = modelRouteTotalAttempts(targets as ModelRouteTarget[]);
   if (total > MAX_MODEL_ROUTE_ATTEMPTS) {
-    return `targets would allow ${total} total attempts (sum of 1 + max_retries per target); the maximum is ${MAX_MODEL_ROUTE_ATTEMPTS}.`;
+    return {
+      path: 'targets',
+      message: `targets would allow ${total} total attempts (sum of 1 + max_retries per target); the maximum is ${MAX_MODEL_ROUTE_ATTEMPTS}.`,
+    };
   }
 
   return null;

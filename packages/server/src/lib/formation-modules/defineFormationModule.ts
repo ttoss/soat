@@ -36,12 +36,12 @@ import {
   isObjectRecord,
   loadModuleSchema,
   loadModuleSpec,
+  moduleRuleErrors,
   pickSpecFields,
   pushFieldEnumErrors,
   pushFieldTypeErrors,
   pushRequiredFieldErrors,
   pushUnknownFieldErrors,
-  withoutUnresolvedFieldErrors,
 } from './formationSpecLoader';
 
 // ── Derived names ─────────────────────────────────────────────────────────
@@ -255,11 +255,7 @@ const buildValidator = <TResource>(args: {
 
     return [
       ...errors,
-      ...withoutUnresolvedFieldErrors({
-        errors: extraErrors,
-        properties,
-        basePath,
-      }),
+      ...moduleRuleErrors({ errors, extraErrors, properties, basePath }),
     ];
   };
 };

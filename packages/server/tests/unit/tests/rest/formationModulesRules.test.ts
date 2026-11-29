@@ -476,6 +476,56 @@ describe('POST /api/v1/formations/validate — module rules', () => {
   });
 });
 
+describe('POST /api/v1/formations/validate — a model_route target is reported at its item path, once', () => {
+  const route = (target: Record<string, unknown>) => {
+    return one('model_route', {
+      name: 'r',
+      targets: [{ ai_provider_id: aiProviderId, model: 'gpt-4o', ...target }],
+    });
+  };
+  const at = (field: string) => {
+    return `resources.Res.properties.targets.0.${field}`;
+  };
+
+  test.each([
+    ['a null timeout_seconds', { timeout_seconds: null }, 'timeout_seconds'],
+    ['a negative max_retries', { max_retries: -1 }, 'max_retries'],
+    ['an unknown key', { bogus: 1 }, 'bogus'],
+    ['an empty model', { model: '' }, 'model'],
+  ])('%s', async (_name, target, field) => {
+    const result = await validate(route(target));
+
+    expect(result.valid).toBe(false);
+    expect(
+      result.errors.map((error) => {
+        return error.path;
+      })
+    ).toEqual([at(field)]);
+  });
+
+  test('a missing required field', async () => {
+    const result = await validate(
+      one('model_route', { name: 'r', targets: [{ model: 'gpt-4o' }] })
+    );
+
+    expect(
+      result.errors.map((error) => {
+        return error.path;
+      })
+    ).toEqual([at('ai_provider_id')]);
+  });
+
+  test('the attempt cap stays on the list', async () => {
+    const result = await validate(route({ max_retries: 10 }));
+
+    expect(
+      result.errors.map((error) => {
+        return error.path;
+      })
+    ).toEqual(['resources.Res.properties.targets']);
+  });
+});
+
 describe('POST /api/v1/formations — rules only the apply can check', () => {
   const FAILURES: Array<{
     name: string;

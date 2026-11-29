@@ -22,7 +22,32 @@ const target = (
   return { ai_provider_id: 'aip_1', model: 'gpt-4o-mini', ...overrides };
 };
 
+const messageOf = (targets: unknown) => {
+  return validateModelRouteTargets(targets)?.message;
+};
+
+const pathOf = (targets: unknown) => {
+  return validateModelRouteTargets(targets)?.path;
+};
+
 describe('validateModelRouteTargets', () => {
+  test.each([
+    [[], 'targets'],
+    [['nope'], 'targets.0'],
+    [[{ model: 'm' }], 'targets.0.ai_provider_id'],
+    [
+      [target(), { ...target(), timeout_seconds: null }],
+      'targets.1.timeout_seconds',
+    ],
+    [[target({ max_retries: 5 }), target({ max_retries: 5 })], 'targets'],
+  ] as Array<[unknown, string]>)('reports %j at %s', (targets, path) => {
+    expect(pathOf(targets)).toBe(path);
+  });
+
+  test('leaves which fields a target may carry to the schema', () => {
+    expect(validateModelRouteTargets([{ ...target(), weight: 2 }])).toBeNull();
+  });
+
   test('accepts a minimal ordered list', () => {
     expect(validateModelRouteTargets([target(), target()])).toBeNull();
   });
@@ -44,62 +69,56 @@ describe('validateModelRouteTargets', () => {
     [[null], /targets\[0\] must be an object/],
     [[[]], /targets\[0\] must be an object/],
   ] as Array<[unknown, RegExp]>)('rejects %p', (targets, expected) => {
-    expect(validateModelRouteTargets(targets)).toMatch(expected);
-  });
-
-  test('rejects an unknown field, naming it', () => {
-    expect(validateModelRouteTargets([{ ...target(), weight: 2 }])).toMatch(
-      /targets\[0\] has unknown field 'weight'/
-    );
+    expect(messageOf(targets)).toMatch(expected);
   });
 
   test('requires a non-empty string ai_provider_id', () => {
-    expect(validateModelRouteTargets([{ model: 'm' }])).toMatch(
+    expect(messageOf([{ model: 'm' }])).toMatch(
       /targets\[0\]\.ai_provider_id is required/
     );
-    expect(
-      validateModelRouteTargets([{ ai_provider_id: '', model: 'm' }])
-    ).toMatch(/ai_provider_id is required/);
-    expect(
-      validateModelRouteTargets([{ ai_provider_id: 7, model: 'm' }])
-    ).toMatch(/ai_provider_id is required/);
+    expect(messageOf([{ ai_provider_id: '', model: 'm' }])).toMatch(
+      /ai_provider_id is required/
+    );
+    expect(messageOf([{ ai_provider_id: 7, model: 'm' }])).toMatch(
+      /ai_provider_id is required/
+    );
   });
 
   test('requires a non-empty string model', () => {
-    expect(validateModelRouteTargets([{ ai_provider_id: 'aip_1' }])).toMatch(
+    expect(messageOf([{ ai_provider_id: 'aip_1' }])).toMatch(
       /targets\[0\]\.model is required/
     );
-    expect(
-      validateModelRouteTargets([{ ai_provider_id: 'aip_1', model: '' }])
-    ).toMatch(/model is required/);
-    expect(
-      validateModelRouteTargets([{ ai_provider_id: 'aip_1', model: 12 }])
-    ).toMatch(/model is required/);
+    expect(messageOf([{ ai_provider_id: 'aip_1', model: '' }])).toMatch(
+      /model is required/
+    );
+    expect(messageOf([{ ai_provider_id: 'aip_1', model: 12 }])).toMatch(
+      /model is required/
+    );
   });
 
   test.each([0, -1, 1.5, '30', null])(
     'rejects timeout_seconds %p',
     (timeout) => {
-      expect(
-        validateModelRouteTargets([{ ...target(), timeout_seconds: timeout }])
-      ).toMatch(/timeout_seconds must be a positive integer/);
+      expect(messageOf([{ ...target(), timeout_seconds: timeout }])).toMatch(
+        /timeout_seconds must be a positive integer/
+      );
     }
   );
 
   test.each([-1, 0.5, '1', null])('rejects max_retries %p', (retries) => {
-    expect(
-      validateModelRouteTargets([{ ...target(), max_retries: retries }])
-    ).toMatch(/max_retries must be an integer greater than or equal to 0/);
+    expect(messageOf([{ ...target(), max_retries: retries }])).toMatch(
+      /max_retries must be an integer greater than or equal to 0/
+    );
   });
 
   test('reports the first problem, in target order', () => {
-    expect(
-      validateModelRouteTargets([target(), { ...target(), max_retries: -1 }])
-    ).toMatch(/targets\[1\]\.max_retries/);
+    expect(messageOf([target(), { ...target(), max_retries: -1 }])).toMatch(
+      /targets\[1\]\.max_retries/
+    );
   });
 
   test('rejects an attempt budget over the cap, naming the computed total', () => {
-    const message = validateModelRouteTargets([
+    const message = messageOf([
       target({ max_retries: 5 }),
       target({ max_retries: 5 }),
     ]);

@@ -173,16 +173,27 @@ export const holdsFormationExpression = (value: unknown): boolean => {
   return false;
 };
 
-/** Drops each error on a field that resolves only at apply. */
-export const withoutUnresolvedFieldErrors = (args: {
+/**
+ * The module rules' errors a template is shown: none on a field that resolves
+ * only at apply, and none on a path the schema checks (`errors`) already
+ * refused, so each path carries one error.
+ */
+export const moduleRuleErrors = (args: {
   errors: ValidationError[];
+  extraErrors: ValidationError[];
   properties: Record<string, unknown>;
   basePath: string;
 }): ValidationError[] => {
   const unresolved = Object.keys(args.properties).filter((field) => {
     return holdsFormationExpression(args.properties[field]);
   });
-  return args.errors.filter((error) => {
+  const reported = new Set(
+    args.errors.map((error) => {
+      return error.path;
+    })
+  );
+  return args.extraErrors.filter((error) => {
+    if (reported.has(error.path)) return false;
     return !unresolved.some((field) => {
       const fieldPath = `${args.basePath}.${field}`;
       return (
