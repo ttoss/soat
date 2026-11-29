@@ -85,6 +85,7 @@ import { taskTransitionLink } from './2026-11-26-taskTransitionLink';
 import { projectGroupControlPolicyIds } from './2026-11-28-projectGroupControlPolicyIds';
 import { projectGroupFixedPolicyIdsDropped } from './2026-11-28-projectGroupFixedPolicyIdsDropped';
 import { actorSessionsAreActorTokens } from './2026-11-29-actorSessionsAreActorTokens';
+import { actorSessionViewsDropped } from './2026-11-30-actorSessionViewsDropped';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -191,4 +192,5 @@ export const MIGRATIONS: Migration[] = [
   projectGroupControlPolicyIds,
   projectGroupFixedPolicyIdsDropped,
   actorSessionsAreActorTokens,
+  actorSessionViewsDropped,
 ];
