@@ -71,11 +71,21 @@ const startFor = async (principalId: string) => {
   return startOn(await mintFor(principalId));
 };
 
+/**
+ * Revokes `principalId`, then lets the clock leave the revocation's
+ * millisecond: a credential issued in it counts as issued before it.
+ */
 const revokeFor = async (principalId: string) => {
   const res = await revoke(projectKey, {
     principal: { type: 'api_key', id: principalId },
   });
   expect(res.status).toBe(204);
+  const revokedBy = Date.now();
+  while (Date.now() <= revokedBy) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1);
+    });
+  }
 };
 
 const driveAndRead = async (runId: string) => {
