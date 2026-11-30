@@ -16,7 +16,11 @@ const NOTHING: PolicySets = [[]];
 
 export type SenderCredential = Pick<
   AuthUser,
-  'getLabeledPolicies' | 'iamToken' | 'onBehalfOfPrincipal' | 'toolContextLayer'
+  | 'getLabeledPolicies'
+  | 'iamToken'
+  | 'onBehalfOfPrincipal'
+  | 'actsForIssuedAt'
+  | 'toolContextLayer'
 >;
 
 const ASSERTION = { type: 'on_behalf_of', id: null } as const;
@@ -82,11 +86,18 @@ const credentialOf = async (
 /** The principal and `tool_context` layer a callback carries on. */
 const chainOf = (
   credential: SenderCredential | undefined
-): Pick<AssertionAuthority, 'principal' | 'toolContext'> => {
+): Pick<
+  AssertionAuthority,
+  'principal' | 'principalIssuedAt' | 'toolContext'
+> => {
   const principal = credential ? actsForOf(credential) : null;
+  const issuedAt = credential?.actsForIssuedAt;
   const toolContext = credential?.toolContextLayer;
   return {
     ...(principal ? { principal } : {}),
+    ...(principal && issuedAt !== undefined
+      ? { principalIssuedAt: issuedAt }
+      : {}),
     ...(toolContext ? { toolContext } : {}),
   };
 };

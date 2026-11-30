@@ -72,11 +72,12 @@ paths:
         - IAM
       summary: Issue an IAM token
       description: >-
-        Issues a short-lived token that acts as the calling API key held to a
-        bound: `policy`, an inline policy document, or `policy_ids`, policies of
-        the key's project or global ones. Every request on the token is
-        authorized against the key's grant as it stands at that request ∩ the
-        bound, so an `Allow` beyond the key grants nothing and a permission
+        Issues a short-lived token that acts as the calling API key, held to
+        an optional bound: `policy`, an inline policy document, or
+        `policy_ids`, policies of the key's project or global ones. A token
+        with no bound names a `principal` and holds the key's grant uncapped.
+        Every request on the token is authorized against the key's grant as it
+        stands at that request ∩ the bound, so an `Allow` beyond the key grants nothing and a permission
         removed from the key leaves the token too. Work the token starts (a
         generation, a session turn, a task dispatch, an orchestration run, a
         playbook version) keeps the bound after the token expires. Only an
@@ -134,12 +135,14 @@ paths:
         - IAM
       summary: Revoke a principal
       description: >-
-        Revokes, for good, a `principal` the caller's IAM tokens or
+        Revokes, as of now, a `principal` the caller's IAM tokens or
         `On-Behalf-Of` assertions act for in the project. Work started for it
         (a generation, a session turn, a task dispatch, an orchestration run,
-        a trigger firing) resolves no caller from then on: its next step,
-        a resume included, fails `WORK_AUTHORITY_MISSING`. Revoking a principal
-        already revoked is `204` too.
+        a trigger firing) on a credential issued at or before the revocation
+        resolves no caller: its next step, a resume included, fails
+        `WORK_AUTHORITY_MISSING`. Work started on a credential issued after it
+        runs. Revoking a principal already revoked moves the date forward and
+        is `204` too; nothing un-revokes.
       operationId: revokeIamPrincipal
       x-raises:
         - API_KEY_PROJECT_SCOPE
@@ -235,9 +238,11 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Exactly one of `policy` and `policy_ids`; neither or both is `400
-        VALIDATION_FAILED`. `principal` is who the caller issues the token for,
-        recorded in the audit log; it grants nothing.
+        At most one of `policy` and `policy_ids`; both is `400
+        VALIDATION_FAILED`. With neither, `principal` is required (`400
+        VALIDATION_FAILED` otherwise) and the token holds the key's grant
+        uncapped. `principal` is who the caller issues the token for, recorded
+        in the audit log and as `acts_for`; it grants nothing.
       properties:
         project_id:
           type: string

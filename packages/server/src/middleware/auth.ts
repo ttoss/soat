@@ -305,10 +305,23 @@ const workUser = async (args: {
   return key?.user ?? undefined;
 };
 
+/** Whom stored work acts for, and when the credential naming it was issued. */
+const actsForFields = (
+  authority: WorkAuthority
+): Pick<AuthUser, 'onBehalfOfPrincipal' | 'actsForIssuedAt'> => {
+  const { actsFor, actsForIssuedAt } = authority;
+  if (!actsFor) return {};
+  return {
+    onBehalfOfPrincipal: actsFor,
+    ...(actsForIssuedAt === undefined ? {} : { actsForIssuedAt }),
+  };
+};
+
 /**
  * Stored work's authority as the caller it acts as. Undefined when it no
  * longer resolves: the user or key its principal names is gone, or the
- * principal it acts for is revoked in its project.
+ * principal it acts for was revoked in its project after the credential
+ * naming it was issued.
  */
 const resolveWork = async (args: {
   db: Context['db'];
@@ -321,6 +334,7 @@ const resolveWork = async (args: {
     (await isPrincipalRevoked({
       projectPublicId: authority.project,
       principal: authority.actsFor,
+      issuedAt: authority.actsForIssuedAt,
     }))
   ) {
     return;
@@ -343,7 +357,7 @@ const resolveWork = async (args: {
         : {}),
       ...(principal.type === 'api_key' ? { apiKeyPublicId: principal.id } : {}),
       ...(authority.project ? { oauthProjectPublicId: authority.project } : {}),
-      ...(authority.actsFor ? { onBehalfOfPrincipal: authority.actsFor } : {}),
+      ...actsForFields(authority),
       ...(authority.toolContext
         ? { toolContextLayer: authority.toolContext }
         : {}),

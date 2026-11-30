@@ -87,6 +87,7 @@ import { projectGroupFixedPolicyIdsDropped } from './2026-11-28-projectGroupFixe
 import { actorSessionsAreActorTokens } from './2026-11-29-actorSessionsAreActorTokens';
 import { actorSessionViewsDropped } from './2026-11-30-actorSessionViewsDropped';
 import { playbookCaseReusableSubject } from './2026-11-30-playbookCaseReusableSubject';
+import { principalRevocationRevokedAt } from './2026-11-30-principalRevocationRevokedAt';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -195,4 +196,5 @@ export const MIGRATIONS: Migration[] = [
   actorSessionsAreActorTokens,
   actorSessionViewsDropped,
   playbookCaseReusableSubject,
+  principalRevocationRevokedAt,
 ];

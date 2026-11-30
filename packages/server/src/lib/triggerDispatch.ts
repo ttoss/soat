@@ -154,6 +154,9 @@ const firingAuthority = (args: {
     ...narrowAuthority({ authority: own, by: callerAuthority }),
     principal: callerAuthority.principal,
     actsFor: callerAuthority.actsFor,
+    ...(callerAuthority.actsForIssuedAt === undefined
+      ? {}
+      : { actsForIssuedAt: callerAuthority.actsForIssuedAt }),
     toolContext: callerAuthority.toolContext,
     work: callerAuthority.work,
   };
