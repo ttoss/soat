@@ -134,6 +134,8 @@ export type AuthUser = {
    * `On-Behalf-Of` assertion that names one; never caller-written.
    */
   actor?: string | null;
+  /** Set when stored work makes the request: the session that began its chain. */
+  originSession?: string | null;
   /** Set for an IAM token (`POST /iam/tokens`): what the audit log records. */
   iamToken?: { jti: string; principal?: { type: string; id: string } };
   /**

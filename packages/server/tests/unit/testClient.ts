@@ -170,6 +170,7 @@ export const workAuthorityOf = (args: {
     actsFor: null,
     toolContext: null,
     actor: null,
+    originSession: null,
   };
 };
 

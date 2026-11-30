@@ -3,7 +3,13 @@ import {
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
 
-type ListedGeneration = { id: string; initiator_generation_id: string | null };
+type ListedGeneration = {
+  id: string;
+  agent_id: string;
+  initiator_generation_id: string | null;
+  session_id: string | null;
+  origin_session_id: string | null;
+};
 
 describe('a generation started by a tool of another generation', () => {
   let turn: AgentToolTurn;
@@ -71,6 +77,56 @@ describe('a generation started by a tool of another generation', () => {
 
     expect(children).toHaveLength(1);
     expect(children[0].initiator_generation_id).toBe(parentGeneration.id);
+  });
+
+  test("a session turn's tool starts a generation from the turn's session", async () => {
+    const parentAgentId = await turn.createAgent({
+      tool_bindings: [{ tool_id: askTool.id }],
+    });
+    const session = await turn
+      .api()
+      .post('/api/v1/sessions')
+      .send({ agent_id: parentAgentId });
+    const sessionId = session.body.id as string;
+    await turn
+      .api()
+      .post(`/api/v1/sessions/${sessionId}/messages`)
+      .send({
+        message: JSON.stringify({
+          calls: [
+            {
+              name: `${askTool.name}_create-agent-generation`,
+              args: { messages: [{ role: 'user', content: 'hello' }] },
+            },
+          ],
+        }),
+      });
+    const parent = await turn
+      .api()
+      .post(`/api/v1/sessions/${sessionId}/generate?wait=true`)
+      .send({});
+    expect(parent.status).toBe(200);
+
+    const res = await turn
+      .api()
+      .get(`/api/v1/generations?origin_session_id=${sessionId}`);
+
+    expect(res.status).toBe(200);
+    const listed = res.body.data as ListedGeneration[];
+    const byAgent = (agentId: string) => {
+      return listed.find((generation) => {
+        return generation.agent_id === agentId;
+      });
+    };
+    expect(listed).toHaveLength(2);
+    expect(byAgent(parentAgentId)).toMatchObject({
+      session_id: sessionId,
+      origin_session_id: sessionId,
+    });
+    expect(byAgent(childAgentId)).toMatchObject({
+      session_id: null,
+      origin_session_id: sessionId,
+    });
   });
 
   test("a pipeline step's call names the generation calling the pipeline", async () => {

@@ -36,6 +36,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `initiator_generation_id`            | string \| null | Generation that started this one (see [Initiated generations](#initiated-generations)); `null` for top-level generations                                                        |
 | `chain_id`                           | string \| null | [Continuation chain](./chains.md) this generation belongs to — set on every member including the root; `null` when it is not part of one                                        |
 | `session_id`                         | string \| null | [Session](./sessions.md) this generation was dispatched through; `null` when it was started outside one                                                                         |
+| `origin_session_id`                  | string \| null | [Session](./sessions.md) whose turn began this generation's chain: the session itself for a session turn, and that session for every generation its tools start, however deep (see [Generations a session started](#generations-a-session-started)); `null` when no session began it |
 | `actor_id`                           | string \| null | End-user [actor](./actors.md) the generation is attributed to: the session's, or the one its starting work or On-Behalf-Of assertion serves; `null` when there is none          |
 | `started_by_principal_type`          | string \| null | [Principal](./audit-log.md#principals) that started the generation — `user` or `api_key` (see [Starting principal](#starting-principal))                                        |
 | `started_by_principal_id`            | string \| null | Public id of that principal — the key's own `key_…` when a key was used, else `user_…`                                                                                          |
@@ -591,6 +592,38 @@ curl "https://api.example.com/api/v1/generations?actor_id=actor_abc123" \
 
 An id naming nothing in scope yields an empty page, never an unfiltered one.
 
+### Generations a session started
+
+`session_id` names the session a turn runs in, so a generation a session turn's tool starts (a sub-agent, directly or in a [pipeline](./tools.md#pipeline) step) has `session_id: null`. `origin_session_id` names the session that began the chain instead: the session's own turns carry their `session_id` there, and every generation their tools start carries it on, however deep. Filter by it to list everything one session set off:
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+soat list-generations --origin-session-id sess_abc123
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+const started = await soat.generations.listGenerations({
+  query: { origin_session_id: 'sess_abc123' },
+});
+if (started.error) throw new Error(JSON.stringify(started.error));
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl "https://api.example.com/api/v1/generations?origin_session_id=sess_abc123" \
+  -H "Authorization: Bearer <token>"
+```
+
+</TabItem>
+</Tabs>
+
 ### Tool context
 
 The generation-creation endpoints ([`POST /agents/{agent_id}/generate`](/docs/api/agents/create-agent-generation), and the session and conversation generate endpoints) accept an optional `tool_context` object. Its entries are forwarded as `X-Soat-Context-*` request headers on every `http`, `mcp` and `builtin` tool call the generation makes; an invalid key is rejected with `400 INVALID_TOOL_CONTEXT_KEY` before the provider is called. It is not persisted on the Generation record. See the [Tool Context reference](../advanced/tool-context.md).
@@ -624,7 +657,7 @@ Listing generations stays project-scoped: [`GET /api/v1/generations`](/docs/api/
 
 ### List generations
 
-Filter by `agent_id`, `trace_id`, `initiator_generation_id`, `chain_id`, `orchestration_run_id`, `node_id`, or `status`.
+Filter by `agent_id`, `trace_id`, `initiator_generation_id`, `origin_session_id`, `chain_id`, `orchestration_run_id`, `node_id`, or `status`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>

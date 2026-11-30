@@ -71,7 +71,7 @@ export const authorizeGenerationResume = async (args: {
  * GET /api/v1/generations
  * operationId: listGenerations
  * Lists generations the caller can access, optionally filtered by agent_id,
- * trace_id, session_id, actor_id, chain_id, orchestration_run_id, node_id, and
+ * trace_id, session_id, origin_session_id, actor_id, chain_id, orchestration_run_id, node_id, and
  * status. An id naming nothing in scope yields an empty page.
  */
 generationsRouter.get('/generations', async (ctx: Context) => {
@@ -88,6 +88,7 @@ generationsRouter.get('/generations', async (ctx: Context) => {
     agent_id: agentId,
     trace_id: traceId,
     session_id: sessionId,
+    origin_session_id: originSessionId,
     actor_id: actorId,
     initiator_generation_id: initiatorGenerationId,
     chain_id: chainId,
@@ -100,6 +101,7 @@ generationsRouter.get('/generations', async (ctx: Context) => {
     agentId,
     traceId,
     sessionId,
+    originSessionId,
     actorId,
     initiatorGenerationId,
     chainId,

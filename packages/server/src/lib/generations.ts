@@ -10,6 +10,7 @@ import {
   findRecordedInitiator,
   type GenerationAttribution,
   type GenerationConversation,
+  originSessionColumn,
   resolveEndUserAttribution,
 } from './generationAttribution';
 import { findChainIdByRoot, recordChainGrowth } from './generationChains';
@@ -67,6 +68,7 @@ const generationIncludes = () => {
     { model: db.Trace, as: 'trace' },
     { model: db.Generation, as: 'initiatorGeneration' },
     { model: db.Session, as: 'session' },
+    { model: db.Session, as: 'originSession' },
     { model: db.Actor, as: 'startedByActor' },
     { model: db.Conversation, as: 'conversation' },
   ];
@@ -150,6 +152,7 @@ const commitGenerationWithTrace = async (helperArgs: {
         })),
         startedByActorId: endUser.actorId,
         sessionId: endUser.sessionId,
+        originSessionId: await originSessionColumn(args),
         // Created running is a claim: the creating process holds the lease.
         status: 'running',
         ...lease,
@@ -423,6 +426,7 @@ export const listGenerations = async (args: {
   agentId?: string;
   traceId?: string;
   sessionId?: string;
+  originSessionId?: string;
   actorId?: string;
   initiatorGenerationId?: string;
   chainId?: string;
@@ -438,14 +442,7 @@ export const listGenerations = async (args: {
   if (args.projectIds?.length === 0) return emptyPage(args);
   Object.assign(where, projectScopeWhere({ projectIds: args.projectIds }));
 
-  const resolved = await applyGenerationScopeFilters(where, {
-    agentId: args.agentId,
-    traceId: args.traceId,
-    sessionId: args.sessionId,
-    actorId: args.actorId,
-    initiatorGenerationId: args.initiatorGenerationId,
-    projectIds: args.projectIds,
-  });
+  const resolved = await applyGenerationScopeFilters(where, args);
   if (!resolved) return emptyPage(args);
 
   // Plain equality: these columns store public ids verbatim, not an internal
