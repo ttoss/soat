@@ -671,11 +671,12 @@ describe('Playbooks', () => {
       const laterGrant = await createProjectPolicy({
         adminToken,
         projectId,
-        actions: ['playbooks:GetPlaybook'],
+        actions: PLAYBOOK_ACTIONS,
       });
-      await authenticatedTestClient(adminToken)
+      const regranted = await authenticatedTestClient(adminToken)
         .patch(`/api/v1/playbooks/${playbook.id}`)
         .send({ policy_ids: [laterGrant] });
+      expect(regranted.status).toBe(200);
       const owner = await db.Playbook.findOne({
         where: { publicId: playbook.id },
       });
