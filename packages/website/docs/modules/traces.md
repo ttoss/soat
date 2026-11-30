@@ -104,6 +104,10 @@ generation's segment. See [Generations → Transcript](./generations.md#transcri
 
 Read one grouped turn via its [transcript](#reading-a-turn-back).
 
+### Traces of One Actor
+
+[`GET /api/v1/traces?actor_id=`](/docs/api/traces/list-traces) lists the traces with a generation that [actor](./actors.md) started. A sub-agent's generation runs for its parent's actor, so its own trace is listed too. An actor that does not exist in scope yields an empty page.
+
 ### Debugging Joins (Trace, Generation, Session)
 
 Generation responses carry `generation_id` + `trace_id`; [`GET /generations?trace_id=`](/docs/api/generations/list-generations) lists a trace's generations. Traces do **not** include `session_id`; capture (`session_id`, `generation_id`, `trace_id`) from generation responses to correlate both ways. See [Debug Session, Generation, and Trace History - Step 5](/docs/tutorials/debug-session-generation-trace-history#step-5---inspect-traces-for-each-generation).

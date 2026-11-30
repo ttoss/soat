@@ -10,6 +10,7 @@
  * `exceptions.ts` carries the CRUD/query half of the module; this half shares
  * only its `fileException` writer.
  */
+import { db } from '../db';
 import { onEvent, retryOrRecordDrop, type SoatEvent } from './eventBus';
 import { fileException } from './exceptions';
 import { generations, getGeneration } from './generations';
@@ -29,6 +30,22 @@ const asStringOrNull = (value: unknown): string | null => {
 
 const asNumberOrNull = (value: unknown): number | null => {
   return typeof value === 'number' ? value : null;
+};
+
+// The end user the generation behind an exception ran for; null when none
+// did, or when no generation is behind it.
+const generationActorId = async (
+  generationId: unknown
+): Promise<string | null> => {
+  if (typeof generationId !== 'string') return null;
+  const generation = await db.Generation.findOne({
+    where: { publicId: generationId },
+    attributes: ['id'],
+    include: [
+      { model: db.Actor, as: 'startedByActor', attributes: ['publicId'] },
+    ],
+  });
+  return generation?.startedByActor?.publicId ?? null;
 };
 
 const fileRunFailedException = async (event: SoatEvent): Promise<void> => {
@@ -64,6 +81,7 @@ const fileApprovalExpiredException = async (
     },
     orchestrationRunId: asStringOrNull(approval.orchestration_run_id),
     agentId: asStringOrNull(approval.agent_id),
+    actorId: await generationActorId(approval.generation_id),
     dedupKey: `approval_expired:${approvalId}`,
   });
 };
@@ -95,6 +113,7 @@ const fileGuardrailTripwireException = async (
     orchestrationRunId,
     nodeId,
     agentId,
+    actorId: await generationActorId(data.generation_id),
     guardrailVersion,
     dedupKey: `guardrail_tripwire:${scope}:${guardrailVersion}`,
   });
@@ -121,6 +140,7 @@ const fileChainLimitException = async (event: SoatEvent): Promise<void> => {
       limitSource: asStringOrNull(data.limit_source),
     },
     agentId,
+    actorId: asStringOrNull(data.actor_id),
     // The chain's root, which is the one id every refusal in it shares — an
     // over-budget chain refuses once per resumption, so keying on the refused
     // hop would file an item per occurrence of exactly the runaway this

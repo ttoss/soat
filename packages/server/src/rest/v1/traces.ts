@@ -40,6 +40,7 @@ tracesRouter.get('/traces', async (ctx: Context) => {
   ctx.body = await listTraces({
     projectIds,
     parentTraceId: ctx.query.parent_trace_id as string | undefined,
+    actorId: ctx.query.actor_id as string | undefined,
     ...parsePagination(ctx),
   });
 });

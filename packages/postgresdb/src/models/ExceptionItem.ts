@@ -135,6 +135,11 @@ export class ExceptionItem extends Model {
   @Column({ type: DataType.STRING(32), allowNull: true })
   declare agentId: string | null;
 
+  // The end user whose generation raised it; part of the dedup key, so two
+  // actors' occurrences are two items.
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare actorId: string | null;
+
   // `${guardrailId}@${version}` when the item came from a guardrail tripwire.
   @Column({ type: DataType.STRING(64), allowNull: true })
   declare guardrailVersion: string | null;

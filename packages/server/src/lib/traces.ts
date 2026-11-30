@@ -7,7 +7,7 @@ import type { ActsFor } from './actsFor';
 import { emptyPage, type Page, paginatedList } from './pagination';
 import { servedPrincipal } from './principals';
 import { projectScopeWhere } from './projectScope';
-import { makeResourceAccessor } from './resourceAccessor';
+import { makeResourceAccessor, scopedWhere } from './resourceAccessor';
 
 // The write path lives in its own module; re-exported here so `saveTrace` and
 // friends keep their long-standing import site.
@@ -83,9 +83,29 @@ export const mapTrace = (row: TraceRow): Trace => {
   };
 };
 
+// A trace runs for an actor when one of its generations does; a nested
+// generation carries its parent's actor, so its own trace matches too.
+const actorTraceWhere = async (args: {
+  actorId: string;
+  projectIds?: number[];
+}): Promise<object | null> => {
+  const actor = await db.Actor.findOne({
+    where: scopedWhere({ id: args.actorId, projectIds: args.projectIds }),
+    attributes: ['id'],
+  });
+  if (!actor) return null;
+  return {
+    // Integer from the actor row, never caller text.
+    [Op.in]: db.sequelize.literal(
+      `(SELECT trace_id FROM generations WHERE started_by_actor_id = ${Number(actor.id)})`
+    ),
+  };
+};
+
 export const listTraces = async (args: {
   projectIds?: number[];
   parentTraceId?: string;
+  actorId?: string;
   limit?: number;
   cursor?: string;
 }): Promise<Page<Trace>> => {
@@ -102,11 +122,23 @@ export const listTraces = async (args: {
     if (!parent) return emptyPage(args);
     where.parentTraceId = parent.id;
   }
+  if (args.actorId !== undefined) {
+    const ofActor = await actorTraceWhere({
+      actorId: args.actorId,
+      projectIds: args.projectIds,
+    });
+    if (!ofActor) return emptyPage(args);
+    where.id = ofActor;
+  }
 
   return paginatedList({
     limit: args.limit,
     cursor: args.cursor,
-    filters: { projectIds: args.projectIds, parentTraceId: args.parentTraceId },
+    filters: {
+      projectIds: args.projectIds,
+      parentTraceId: args.parentTraceId,
+      actorId: args.actorId,
+    },
     where: Object.keys(where).length > 0 ? where : undefined,
     order: [['createdAt', 'DESC']],
     query: ({ where: pageWhere, limit, order }) => {
