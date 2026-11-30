@@ -135,12 +135,14 @@ paths:
         - IAM
       summary: Revoke a principal
       description: >-
-        Revokes, for good, a `principal` the caller's IAM tokens or
+        Revokes, as of now, a `principal` the caller's IAM tokens or
         `On-Behalf-Of` assertions act for in the project. Work started for it
         (a generation, a session turn, a task dispatch, an orchestration run,
-        a trigger firing) resolves no caller from then on: its next step,
-        a resume included, fails `WORK_AUTHORITY_MISSING`. Revoking a principal
-        already revoked is `204` too.
+        a trigger firing) on a credential issued at or before the revocation
+        resolves no caller: its next step, a resume included, fails
+        `WORK_AUTHORITY_MISSING`. Work started on a credential issued after it
+        runs. Revoking a principal already revoked moves the date forward and
+        is `204` too; nothing un-revokes.
       operationId: revokeIamPrincipal
       x-raises:
         - API_KEY_PROJECT_SCOPE

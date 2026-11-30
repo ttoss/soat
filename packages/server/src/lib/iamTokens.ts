@@ -294,7 +294,8 @@ export const signIamToken = (args: {
 }): { token: string; jti: string; expiresAt: number } => {
   const { issuer, principal, toolContext } = args;
   const jti = randomUUID();
-  const issuedAt = Math.floor(Date.now() / 1000);
+  const issuedAtMs = Date.now();
+  const issuedAt = Math.floor(issuedAtMs / 1000);
   const token = signToken({
     typ: 'iam',
     claims: {
@@ -307,6 +308,8 @@ export const signIamToken = (args: {
       ...(toolContext ? { tcx: toolContext } : {}),
       jti,
       iat: issuedAt,
+      // `iat` is whole seconds; a revocation compares to the millisecond.
+      iat_ms: issuedAtMs,
     },
     expiresIn: args.ttlSeconds,
   });

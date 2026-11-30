@@ -44,8 +44,8 @@ const revoke = (credential: string, body: Record<string, unknown>) => {
     .send(body);
 };
 
-/** Starts a queued run on an IAM token acting for `principalId`. */
-const startFor = async (principalId: string) => {
+/** An IAM token acting for `principalId`. */
+const mintFor = async (principalId: string) => {
   const minted = await authenticatedTestClient(projectKey)
     .post('/api/v1/iam/tokens')
     .send({
@@ -53,12 +53,29 @@ const startFor = async (principalId: string) => {
       principal: { type: 'api_key', id: principalId },
     });
   expect(minted.status).toBe(201);
-  const res = await authenticatedTestClient(minted.body.token as string)
+  return minted.body.token as string;
+};
+
+/** Starts a queued run on `token`. */
+const startOn = async (token: string) => {
+  const res = await authenticatedTestClient(token)
     .post('/api/v1/orchestration-runs')
     .send({ orchestration_id: orchestrationId, input: {} });
   expect(res.status).toBe(201);
   expect(res.body.status).toBe('queued');
   return res.body.id as string;
+};
+
+/** Starts a queued run on an IAM token acting for `principalId`. */
+const startFor = async (principalId: string) => {
+  return startOn(await mintFor(principalId));
+};
+
+const revokeFor = async (principalId: string) => {
+  const res = await revoke(projectKey, {
+    principal: { type: 'api_key', id: principalId },
+  });
+  expect(res.status).toBe(204);
 };
 
 const driveAndRead = async (runId: string) => {
@@ -201,5 +218,30 @@ describe('work acting for a revoked principal', () => {
     const runId = await startFor('nk_live');
     const settled = await driveAndRead(runId);
     expect(settled.status).toBe('completed');
+  });
+
+  test('a token minted before the revocation starts no work that runs', async () => {
+    const token = await mintFor('nk_minted_before');
+    await revokeFor('nk_minted_before');
+
+    const settled = await driveAndRead(await startOn(token));
+    expect(settled.status).toBe('failed');
+    expect(settled.error?.code).toBe('WORK_AUTHORITY_MISSING');
+  });
+
+  test('a token minted after the revocation starts work that runs', async () => {
+    await revokeFor('nk_returned');
+    const settled = await driveAndRead(await startFor('nk_returned'));
+    expect(settled.status).toBe('completed');
+  });
+
+  test('revoking again stops work started since the first revocation', async () => {
+    await revokeFor('nk_revoked_twice');
+    const runId = await startFor('nk_revoked_twice');
+    await revokeFor('nk_revoked_twice');
+
+    const settled = await driveAndRead(runId);
+    expect(settled.status).toBe('failed');
+    expect(settled.error?.code).toBe('WORK_AUTHORITY_MISSING');
   });
 });

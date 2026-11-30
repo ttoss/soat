@@ -15,14 +15,16 @@ export type AssertionCap = { by: DeniedPrincipal; sets: PolicySets };
 
 /**
  * The authority of the work a tool assertion was sent for: the caps a
- * callback presenting it is held to, the opaque principal it acts for, and
- * the `tool_context` layer it pins. Sealed with a key only this deployment
+ * callback presenting it is held to, the opaque principal it acts for and
+ * when the credential naming it was issued (epoch ms), and the
+ * `tool_context` layer it pins. Sealed with a key only this deployment
  * derives; of it, only a tool server that opts in reads `principal`, as
  * `acts_for` (`toolAssertion.ts`).
  */
 export type AssertionAuthority = {
   caps: AssertionCap[];
   principal?: { type: string; id: string };
+  principalIssuedAt?: number;
   toolContext?: Record<string, string>;
 };
 
@@ -96,9 +98,13 @@ const readOpened = (opened: unknown): AssertionAuthority | null => {
   }
   const layer = readToolContextLayer(opened.toolContext);
   if (layer === null) return null;
+  const { principalIssuedAt } = opened;
   return {
     caps: opened.caps,
     ...(opened.principal ? { principal: opened.principal } : {}),
+    ...(opened.principal && typeof principalIssuedAt === 'number'
+      ? { principalIssuedAt }
+      : {}),
     ...(layer ? { toolContext: layer } : {}),
   };
 };
