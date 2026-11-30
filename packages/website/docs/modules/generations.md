@@ -624,7 +624,7 @@ Listing generations stays project-scoped: [`GET /api/v1/generations`](/docs/api/
 
 ### List generations
 
-Filter by `agent_id`, `trace_id`, `initiator_generation_id`, `chain_id`, `orchestration_run_id`, `node_id`, or `status`.
+Filter by `agent_id`, `trace_id`, `initiator_generation_id`, `playbook_case_id` (the generations whose tool calls wrote a [playbook case](./playbooks.md#entries)), `chain_id`, `orchestration_run_id`, `node_id`, or `status`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>

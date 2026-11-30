@@ -33,6 +33,7 @@ export type ScopedIdResource =
   | 'generation'
   | 'orchestration'
   | 'orchestrationRun'
+  | 'playbookCase'
   | 'publisherProject'
   | 'session'
   | 'tool'
@@ -57,6 +58,9 @@ const SCOPED_ID_MODELS: Record<ScopedIdResource, Finder> = {
   },
   orchestrationRun: (where) => {
     return db.OrchestrationRun.findOne({ where });
+  },
+  playbookCase: (where) => {
+    return db.PlaybookCase.findOne({ where });
   },
   publisherProject: (where) => {
     return db.Project.findOne({ where: { publicId: where.publicId } });

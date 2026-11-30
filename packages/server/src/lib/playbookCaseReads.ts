@@ -140,6 +140,8 @@ const mapEntry = (row: InstanceType<(typeof db)['PlaybookEntry']>) => {
       wire: 'created_by_',
     }),
     on_behalf_of: row.onBehalfOf ?? null,
+    generation_id: row.generation?.publicId ?? null,
+    session_id: row.session?.publicId ?? null,
     created_at: row.createdAt,
   };
 };
@@ -168,6 +170,10 @@ export const listPlaybookCaseEntries = async (args: {
     query: ({ where: pageWhere, limit, order }) => {
       return db.PlaybookEntry.findAll({
         where: pageWhere,
+        include: [
+          { model: db.Generation, attributes: ['publicId'] },
+          { model: db.Session, attributes: ['publicId'] },
+        ],
         order,
         limit,
       });

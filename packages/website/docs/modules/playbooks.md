@@ -99,6 +99,8 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `created_by_principal_type` / `created_by_principal_id` | string \| null | Who wrote it: `user` or `api_key` and its id; null for an output the case wrote                |
 | `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
 | `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
+| `generation_id`                                         | string \| null | The [generation](./generations.md) whose tool call wrote it; null outside a generation         |
+| `session_id`                                            | string \| null | That generation's [session](./sessions.md); null when it ran in none                           |
 
 ### Execution
 
@@ -422,6 +424,8 @@ The write itself succeeds. [Upgrading the case](#upgrading-a-case) by hand moves
 ### Entries
 
 [`GET /api/v1/playbook-cases/{case_id}/entries`](/docs/api/playbooks/list-playbook-case-entries) lists every value written to a case, newest first, optionally for one `node_id`. Entries are never rewritten; deleting the case deletes them.
+
+An entry an agent writes through a tool call names its `generation_id` and, for a [session](./sessions.md) turn, its `session_id`; an entry written outside a generation (a direct API call, an executor's output) leaves both null. [`GET /api/v1/generations`](/docs/api/generations/list-generations) with `playbook_case_id` lists the generations that wrote a case.
 
 ## Examples
 
