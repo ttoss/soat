@@ -7,6 +7,7 @@ import {
   createWorkflow,
   deleteWorkflow,
   findWorkflow,
+  findWorkflowDeletionBlocker,
   updateWorkflow,
   type WorkflowState,
   type WorkflowTransition,
@@ -64,6 +65,10 @@ export const workflowsFormationModule = defineFormationModule({
 
   remove: ({ physicalResourceId }) => {
     return deleteWorkflow({ id: physicalResourceId });
+  },
+
+  deletionBlocker: ({ physicalResourceId }) => {
+    return findWorkflowDeletionBlocker({ id: physicalResourceId });
   },
 
   fetch: ({ physicalResourceId }) => {

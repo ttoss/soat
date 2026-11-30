@@ -92,6 +92,7 @@ describe('Formation with workflow resources', () => {
         'workflows:GetWorkflow',
         'workflows:UpdateWorkflow',
         'workflows:DeleteWorkflow',
+        'tasks:CreateTask',
       ],
     });
     userToken = setup.userToken;
@@ -292,6 +293,55 @@ describe('Formation with workflow resources', () => {
 
       const workflow = await getWorkflow(workflowId);
       expect(workflow.status).toBe(404);
+    });
+
+    test('a workflow already deleted out of band does not block the teardown', async () => {
+      const { formationId, workflowId } = await deploy(
+        workflowProperties('Flow deleted first')
+      );
+      const removed = await authenticatedTestClient(userToken).delete(
+        `/api/v1/workflows/${workflowId}`
+      );
+      expect(removed.status).toBe(204);
+
+      const res = await authenticatedTestClient(userToken).delete(
+        `/api/v1/formations/${formationId}`
+      );
+
+      expect(res.status).toBe(200);
+    });
+
+    test('a workflow with an open task blocks the teardown before anything is deleted', async () => {
+      const { formationId, workflowId } = await deploy(
+        workflowProperties('Flow with open work')
+      );
+      const task = await authenticatedTestClient(userToken)
+        .post('/api/v1/tasks')
+        .send({
+          project_id: projectId,
+          workflow_id: workflowId,
+          title: 'open',
+        });
+      expect(task.status).toBe(201);
+
+      const res = await authenticatedTestClient(userToken).delete(
+        `/api/v1/formations/${formationId}`
+      );
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('FORMATION_DELETE_FAILED');
+      expect(res.body.error.meta.failures).toEqual([
+        expect.objectContaining({
+          logical_id: 'Flow',
+          resource_type: 'workflow',
+          error: expect.objectContaining({ code: 'WORKFLOW_HAS_OPEN_TASKS' }),
+        }),
+      ]);
+      const formation = await authenticatedTestClient(userToken).get(
+        `/api/v1/formations/${formationId}`
+      );
+      expect(formation.body.status).toBe('active');
+      expect((await getWorkflow(workflowId)).status).toBe(200);
     });
   });
 });

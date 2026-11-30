@@ -6,6 +6,7 @@ import type { VersionedWrite } from 'src/lib/writePrecondition';
 
 import { DomainError, notFound } from '../errors';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
+import type { StoredError } from './storedError';
 import {
   assertDispatchTargetsValid,
   assertWorkflowValid,
@@ -266,6 +267,30 @@ export const updateWorkflow = async (args: UpdateWorkflowArgs) => {
   return mapWorkflow(updated!);
 };
 
+/** Why deleting the workflow would refuse, or `null` when it would not. */
+const deletionBlocker = async (workflow: {
+  id?: number;
+  publicId: string;
+}): Promise<StoredError | null> => {
+  const openTasks = await db.Task.count({
+    where: { workflowId: workflow.id as number, status: 'open' },
+  });
+  if (openTasks === 0) return null;
+  return {
+    code: 'WORKFLOW_HAS_OPEN_TASKS',
+    message: `Workflow '${workflow.publicId}' has ${openTasks} open task(s) and cannot be deleted.`,
+    meta: { open_tasks: openTasks },
+  };
+};
+
+/** `deletionBlocker` for a formation's teardown pre-flight. */
+export const findWorkflowDeletionBlocker = async (args: {
+  id: string;
+}): Promise<StoredError | null> => {
+  const workflow = await db.Workflow.findOne({ where: { publicId: args.id } });
+  return workflow ? deletionBlocker(workflow) : null;
+};
+
 export const deleteWorkflow = async (args: { id: string }) => {
   log('deleteWorkflow: id=%s', args.id);
   const workflow = await db.Workflow.findOne({ where: { publicId: args.id } });
@@ -277,14 +302,12 @@ export const deleteWorkflow = async (args: { id: string }) => {
     });
   }
 
-  const openTasks = await db.Task.count({
-    where: { workflowId: workflow.id as number, status: 'open' },
-  });
-  if (openTasks > 0) {
+  const blocker = await deletionBlocker(workflow);
+  if (blocker) {
     throw new DomainError(
       'WORKFLOW_HAS_OPEN_TASKS',
-      `Workflow '${args.id}' has ${openTasks} open task(s) and cannot be deleted.`,
-      { open_tasks: openTasks }
+      blocker.message,
+      blocker.meta
     );
   }
 

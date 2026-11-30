@@ -48,11 +48,16 @@ export const isOrphanedResource = (args: {
 
 /**
  * A resource the platform was asked to remove but that is already gone counts
- * as removed — both teardown and the apply unwind treat it as an idempotent
- * success rather than a blocker.
+ * as removed — teardown, rollback and the apply unwind treat it as an
+ * idempotent success. Any module's own `404`, whatever its `*_NOT_FOUND` code.
  */
 export const isResourceAlreadyGone = (error: unknown): boolean => {
-  return error instanceof DomainError && error.code === 'RESOURCE_NOT_FOUND';
+  return (
+    error instanceof DomainError &&
+    !error.relayed &&
+    error.httpStatus === 404 &&
+    error.code.endsWith('_NOT_FOUND')
+  );
 };
 
 /**
