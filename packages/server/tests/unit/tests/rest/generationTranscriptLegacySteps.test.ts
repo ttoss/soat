@@ -36,6 +36,7 @@ describe('a trace stored as one steps object', () => {
         authority: null,
         actsAsAgent: null,
         clock: null,
+        systemAdditions: null,
         publicId: generationId,
         projectId: projectDbId,
         agentId,

@@ -1615,9 +1615,11 @@ components:
           type: array
           nullable: true
           description: >
-            The messages the turn was asked, as recorded. Message content is
-            caller-owned and passed through verbatim. Null when the content was
-            never stored or has been purged.
+            What the model was asked: the system prompt exactly as it received
+            it (the agent's rendered instructions and what the turn adds to
+            them), as `system` messages, then the caller's messages. Message
+            content is passed through verbatim. Null when the content was never
+            stored or has been purged.
           items:
             type: object
         steps:

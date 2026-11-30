@@ -46,6 +46,7 @@ import { type StartedWork, startedWorkColumns } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { agentReferences } from './resourceReferences';
+import { recordTurnSystem, type TurnSystemAdditions } from './turnSystemPrompt';
 import { rollUpUsageTotals } from './usageAggregate';
 import { withGenerationEmbeddingUsage } from './usageEmbeddingRecording';
 
@@ -209,6 +210,9 @@ type NewGenerationRecord = GenerationAttribution &
     // be promoted into an eval dataset item. Content, so zero-retention refuses
     // it exactly as it refuses `metadata`.
     inputMessages?: unknown[] | null;
+    // What the turn added to its agent's instructions, stored as its
+    // `system.json`; null for a turn that sent no prompt.
+    systemAdditions: TurnSystemAdditions | null;
     // Measured, never caller-supplied. Not content — see the column.
     toolSurface?: Record<string, unknown> | null;
     retrieval?: KnowledgeRetrieval;
@@ -284,6 +288,8 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
     contentColumns,
   });
   startGenerationSegment({ generationId: args.publicId, lease });
+  // After the row commits: the content write checks the row's markers.
+  await recordTurnSystem(args);
 
   // After the row commits, so the re-derived count includes this hop. Awaited
   // (it never throws) so a caller reading the chain right after creating a

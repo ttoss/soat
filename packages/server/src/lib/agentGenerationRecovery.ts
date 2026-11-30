@@ -124,6 +124,7 @@ const buildGuardResult = async (args: {
     authority: args.authority,
     actsAsAgent: null,
     clock: null,
+    systemAdditions: null,
   }).then(
     () => {
       return true;

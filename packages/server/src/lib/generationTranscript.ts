@@ -8,12 +8,14 @@
  * would create a second unpoliced copy of the content `traceContentPolicy` and
  * `contentRetention` erase.
  *
- * The three halves live in three places, which is why this module exists: the
- * input is a generation column, the steps a File on the trace, the outcome the
+ * The halves live in several places, which is why this module exists: the
+ * input is a generation column, the system prompt the agent's archived version
+ * plus the turn's `system.json`, the steps Files on the trace, the outcome the
  * generation row.
  */
 import createDebug from 'debug';
 
+import { db } from '../db';
 import type { ActsFor } from './actsFor';
 import {
   findInFlightToolCalls,
@@ -25,9 +27,15 @@ import {
   loadGenerationWithTrace,
   readGenerationSteps,
 } from './generationTurn';
+import {
+  DEFAULT_TIMEZONE,
+  resolveInstructionTokens,
+} from './instructionTemplates';
+import { withoutSystemMessages } from './modelMessages';
 import { isPlainObject } from './plainObject';
 import { servedPrincipal } from './principals';
 import { isErrorCode, type StoredError } from './storedError';
+import { composeSystemPrompt, loadTurnSystem } from './turnSystemPrompt';
 import type { UsageTotals } from './usageTotals';
 import { readReportedUsage, usageTotalsFromReported } from './usageTotals';
 
@@ -282,6 +290,58 @@ const deriveOutput = (
 };
 
 /**
+ * The agent's instructions as the turn rendered them: its archived version's,
+ * at the turn's clock. Null for a turn with no recorded version.
+ */
+const renderedInstructions = async (
+  generation: GenerationWithTrace
+): Promise<string | null> => {
+  if (generation.agentVersion === null) return null;
+  const archived = await db.AgentVersion.findOne({
+    where: { agentId: generation.agentId, version: generation.agentVersion },
+    attributes: ['config'],
+  });
+  const config = archived?.config;
+  const instructions = isPlainObject(config) ? config.instructions : null;
+  if (typeof instructions !== 'string') return null;
+  return resolveInstructionTokens({
+    instructions,
+    clock: {
+      now: generation.startedAt,
+      timezone: generation.timezone ?? DEFAULT_TIMEZONE,
+    },
+  });
+};
+
+/**
+ * The system prompt the model received, then the caller's messages. A caller
+ * message with role `system` (a conversation's persona) is part of that
+ * prompt, so it is not repeated.
+ */
+const transcriptInput = async (
+  generation: GenerationWithTrace
+): Promise<unknown[] | null> => {
+  const inputMessages = Array.isArray(generation.inputMessages)
+    ? generation.inputMessages
+    : [];
+  const [instructions, additions] = await Promise.all([
+    renderedInstructions(generation),
+    generation.trace
+      ? loadTurnSystem({
+          projectId: generation.trace.projectId,
+          traceId: generation.trace.publicId,
+          generationId: generation.publicId,
+        })
+      : null,
+  ]);
+  const input = [
+    ...composeSystemPrompt({ instructions, additions, input: inputMessages }),
+    ...withoutSystemMessages(inputMessages),
+  ];
+  return input.length > 0 ? input : null;
+};
+
+/**
  * The two content halves of a transcript, or their absence.
  *
  * The generation's redaction marker governs **both**, and its steps are
@@ -300,13 +360,8 @@ const resolveTranscriptContent = async (
     return { input: null, steps: [] };
   }
 
-  const inputMessages = generation.inputMessages;
-
   return {
-    input:
-      Array.isArray(inputMessages) && inputMessages.length > 0
-        ? inputMessages
-        : null,
+    input: await transcriptInput(generation),
     steps: projectTranscriptSteps(await readGenerationSteps(generation)),
   };
 };

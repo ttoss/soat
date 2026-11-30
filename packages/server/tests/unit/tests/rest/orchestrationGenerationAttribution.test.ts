@@ -204,6 +204,7 @@ describe('Orchestration → generation attribution', () => {
           authority: null,
           actsAsAgent: null,
           clock: null,
+          systemAdditions: null,
           publicId: `gen_attrfilter_${args.suffix}`,
           projectId: projectPk,
           agentId,

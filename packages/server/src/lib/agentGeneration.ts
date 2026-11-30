@@ -192,6 +192,7 @@ const resolveContextAndRecord = async (
     // The turn's own input, so a completed generation stays promotable into an
     // eval dataset item long after the request that produced it is gone.
     inputMessages: ctx.inputMessages,
+    systemAdditions: ctx.systemAdditions,
     toolSurface: ctx.toolSurface,
     retrieval: ctx.retrieval,
     citesSources: ctx.citesSources,

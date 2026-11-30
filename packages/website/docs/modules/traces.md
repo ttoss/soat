@@ -53,6 +53,7 @@ Each step is written as it ends, as its own file at `/.system/traces/{trace_id}/
 - A write never reads or rewrites another file, so generations sharing a `trace_id` cannot lose each other's steps, on one server or several.
 - A provider call retried without tools replaces the abandoned attempt's steps.
 - Every write checks the [content mode](#zero-retention-mode) and both redaction markers first; a step ending after a [purge](#content-purge) writes nothing.
+- Beside the steps, `system.json` holds what the turn added to its agent's instructions (how to cite, which tools are unavailable), for the generation's [transcript](./generations.md); a turn that added nothing has none. It is content, written, purged and deleted with the steps.
 
 `Error` instances are serialized to plain objects (`message`, `name`, enumerable properties). Each step's `model` and `response.modelId` are dropped: they carry the provider's own model id, not the generation's `model`.
 

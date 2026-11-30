@@ -30,6 +30,7 @@ describe('an embedding whose generation record is never written', () => {
       authority: null,
       actsAsAgent: null,
       clock: null,
+      systemAdditions: null,
       publicId: generationId,
       projectId,
       agentId: MISSING_AGENT,

@@ -53,6 +53,7 @@ describe('recoverPendingFromDb', () => {
       authority: null,
       actsAsAgent: null,
       clock: null,
+      systemAdditions: null,
       publicId: 'gen_scope_miss',
       projectId: projectDbId,
       agentId,

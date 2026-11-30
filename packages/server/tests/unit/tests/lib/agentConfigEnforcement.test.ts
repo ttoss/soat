@@ -117,7 +117,7 @@ const ENFORCEMENT: Record<(typeof AGENT_SCALAR_FIELDS)[number], Declaration> = {
       'Identity, shown on read surfaces; nothing dispatches on it.',
   },
   instructions: {
-    modules: ['agentGenerationContext.ts'],
+    modules: ['turnSystemPrompt.ts'],
     enforces: 'Becomes the system prompt on the outgoing request.',
   },
   model: {
@@ -177,7 +177,7 @@ const ENFORCEMENT: Record<(typeof AGENT_SCALAR_FIELDS)[number], Declaration> = {
     enforces: 'Constrains the response to a structured output shape.',
   },
   promptCaching: {
-    modules: ['agentGenerationContext.ts'],
+    modules: ['turnSystemPrompt.ts'],
     enforces:
       'Marks the cache breakpoint on the assembled history, at the end of the static prefix.',
   },

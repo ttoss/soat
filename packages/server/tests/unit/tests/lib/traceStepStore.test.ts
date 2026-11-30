@@ -26,6 +26,7 @@ describe('traceStepStore', () => {
       authority: null,
       actsAsAgent: null,
       clock: null,
+      systemAdditions: null,
       publicId: generationId,
       projectId,
       agentId: agentPublicId,

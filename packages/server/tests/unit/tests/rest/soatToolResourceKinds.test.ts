@@ -214,6 +214,7 @@ describe('POST /api/v1/agents/:agent_id/generate — builtin resource kinds', ()
       traceId: 'trc_kinds',
       actsAsAgent: null,
       clock: null,
+      systemAdditions: null,
     });
     const chain = await db.GenerationChain.create({
       projectId: internalProjectId,

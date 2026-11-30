@@ -1,8 +1,9 @@
 /**
  * A trace's step content: one object per step, at
- * `/.system/traces/{trace}/{generation}/{index}.json`. A write never reads
- * another object, so generations sharing a `trace_id` cannot lose each other's
- * steps on any process; a trace read concatenates them.
+ * `/.system/traces/{trace}/{generation}/{index}.json`, and what the turn added
+ * to its agent's instructions, at `.../{generation}/system.json`. A write
+ * never reads another object, so generations sharing a `trace_id` cannot lose
+ * each other's steps on any process; a trace read concatenates them.
  *
  * Every content write checks the content mode and both redaction markers, then
  * checks the markers again once the object landed: a purge that committed in
@@ -12,7 +13,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { pathPrefixPattern, systemPath } from './filePaths';
+import { pathPrefixPattern, type SystemPath, systemPath } from './filePaths';
 import { upsertFileByPath } from './files';
 import { deleteStorageObjects, readFileBuffer } from './fileStorage';
 import { loggableError } from './loggableError';
@@ -21,6 +22,7 @@ import {
   resolveTraceContentModeForAgent,
   ZERO_RETENTION_PRINCIPAL,
 } from './traceContentPolicy';
+import type { TurnSystemAdditions } from './turnSystemPrompt';
 import { splitVendorOptions } from './vendorOptions';
 
 const log = createDebug('soat:traces');
@@ -130,6 +132,13 @@ const stepPath = (args: { target: TraceStepTarget; index: number }) => {
   return systemPath({
     module: 'traces',
     leaf: `${args.target.traceId}/${args.target.generationId}/${name}.json`,
+  });
+};
+
+const systemFilePath = (target: { traceId: string; generationId: string }) => {
+  return systemPath({
+    module: 'traces',
+    leaf: `${target.traceId}/${target.generationId}/system.json`,
   });
 };
 
@@ -270,32 +279,74 @@ const contentWritable = async (target: TraceStepTarget): Promise<boolean> => {
   return false;
 };
 
-const writeStepObjects = async (args: {
+/** Writes objects under the generation's directory, as content. */
+const writeContentObjects = async (args: {
   target: TraceStepTarget;
-  firstIndex: number;
-  steps: unknown[];
+  objects: Array<{ path: SystemPath; value: unknown }>;
 }): Promise<void> => {
-  if (args.steps.length === 0) return;
+  if (args.objects.length === 0) return;
   if (!(await contentWritable(args.target))) return;
 
-  const serialized = serializeSteps(args.steps);
-  for (const [offset, step] of serialized.entries()) {
+  for (const object of args.objects) {
     await upsertFileByPath({
       projectId: args.target.projectId,
       projectPublicId: args.target.projectPublicId,
-      path: stepPath({ target: args.target, index: args.firstIndex + offset }),
-      fileBuffer: Buffer.from(JSON.stringify(step), 'utf8'),
+      path: object.path,
+      fileBuffer: Buffer.from(JSON.stringify(object.value), 'utf8'),
       contentType: 'application/json',
     });
   }
 
   if (await contentRedacted(args.target)) {
-    log('writeStepObjects: purged mid-write %s', args.target.generationId);
+    log('writeContentObjects: purged mid-write %s', args.target.generationId);
     await destroyStepFiles(
       await findStepFiles({
         projectId: args.target.projectId,
         directory: generationDirectory(args.target),
       })
+    );
+  }
+};
+
+const writeStepObjects = (args: {
+  target: TraceStepTarget;
+  firstIndex: number;
+  steps: unknown[];
+}): Promise<void> => {
+  return writeContentObjects({
+    target: args.target,
+    objects: serializeSteps(args.steps).map((value, offset) => {
+      return {
+        path: stepPath({
+          target: args.target,
+          index: args.firstIndex + offset,
+        }),
+        value,
+      };
+    }),
+  });
+};
+
+/**
+ * Records what a turn added to its agent's instructions
+ * (`turnSystemPrompt.ts`) beside its steps, so a purge and zero retention
+ * treat it as they treat them. Never throws: a lost write is logged.
+ */
+export const writeTurnSystem = async (args: {
+  target: TraceStepTarget;
+  additions: TurnSystemAdditions;
+}): Promise<void> => {
+  log('writeTurnSystem: %s', args.target.generationId);
+  try {
+    await writeContentObjects({
+      target: args.target,
+      objects: [{ path: systemFilePath(args.target), value: args.additions }],
+    });
+  } catch (error) {
+    log(
+      'writeTurnSystem: failed %s %o',
+      args.target.generationId,
+      loggableError(error)
     );
   }
 };
@@ -375,7 +426,9 @@ export const replaceTraceSteps = async (args: {
 /** Steps by index. */
 export type StoredSteps = Map<number, unknown>;
 
-const readStep = async (file: StepFile): Promise<unknown> => {
+const readStep = async (
+  file: Pick<StepFile, 'path' | 'storagePath' | 'storageType'>
+): Promise<unknown> => {
   const buffer = await readFileBuffer({
     storagePath: file.storagePath,
     storageType: file.storageType,
@@ -385,7 +438,7 @@ const readStep = async (file: StepFile): Promise<unknown> => {
     const parsed: unknown = JSON.parse(buffer.toString('utf8'));
     return parsed;
   } catch {
-    log('readStep: unparseable step object %s', file.path);
+    log('readStep: unparseable object %s', file.path);
     return undefined;
   }
 };
@@ -428,4 +481,17 @@ export const mergeSteps = (args: {
     .map(([, step]) => {
       return step;
     });
+};
+
+/** The turn's stored `system.json`, unparsed; undefined when there is none. */
+export const readTurnSystem = async (args: {
+  projectId: number;
+  traceId: string;
+  generationId: string;
+}): Promise<unknown> => {
+  const file = await db.File.findOne({
+    where: { projectId: args.projectId, path: systemFilePath(args) },
+    attributes: ['path', 'storagePath', 'storageType'],
+  });
+  return file ? readStep(file) : undefined;
 };
