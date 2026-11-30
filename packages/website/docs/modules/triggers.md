@@ -39,28 +39,29 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Trigger
 
-| Field             | Type                                           | Description                                                                                                                                                                   |
-| ----------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`              | string                                         | Public identifier (`trg_…`)                                                                                                                                                   |
-| `project_id`      | string                                         | ID of the owning project (hard security boundary)                                                                                                                             |
-| `name`            | string                                         | Human-readable name, unique per project                                                                                                                                       |
-| `description`     | string \| null                                 | Optional description                                                                                                                                                          |
-| `type`            | `manual` \| `webhook` \| `schedule` \| `event` | Starter type. **Immutable after creation**                                                                                                                                    |
-| `target_type`     | `orchestration` \| `agent` \| `tool` \| `eval` | Kind of resource activated                                                                                                                                                    |
-| `target_id`       | string                                         | Public ID of the target; must exist in the same project at create/update time                                                                                                 |
-| `action`          | string \| null                                 | Tool targets only: the action for `builtin`/`mcp` tools (required for `mcp`; for `builtin`, the firing's input may name it instead; rejected otherwise)                       |
-| `input`           | object \| null                                 | Static input, shallow-merged under fire-time input (fire-time keys win)                                                                                                       |
-| `tool_context`    | object \| null                                 | Write-only. Caller context every firing forwards to the run it starts, so a context-dependent agent can be scheduled — see [Carrying tool context](#carrying-tool-context)    |
-| `cron`            | string \| null                                 | 5-field cron expression (UTC). Required iff `type=schedule`, rejected otherwise                                                                                               |
-| `events`          | string[] \| null                               | Event type patterns. Required iff `type=event`, rejected otherwise (see [Event Triggers](#event-triggers)). On write, `event_pattern` is the one-pattern spelling of `events` |
-| `event_resources` | string[] \| null                               | Event type only. SRN patterns the event's resource must match; `null` matches any resource in the project                                                                     |
-| `event_data`      | object \| null                                 | Event type only. A [structured filter](./documents.md#metadata-filters) the event's `data` must match                                                                         |
-| `active`          | boolean                                        | Inactive triggers never fire                                                                                                                                                  |
-| `policy_ids`      | string[]                                       | Required. The policies every firing acts under (see [Execution Identity](#execution-identity))                                                                                |
-| `secret`          | string                                         | Webhook type only. Returned **only** on create, rotate, and `GET …/secret`                                                                                                    |
-| `next_fire_at`    | string \| null                                 | Read-only. Schedule type only. Server-computed next fire time; `null` while inactive, recomputed from now on re-activation                                                    |
-| `created_at`      | string                                         | ISO 8601 creation timestamp                                                                                                                                                   |
-| `updated_at`      | string                                         | ISO 8601 last-updated timestamp                                                                                                                                               |
+| Field             | Type                                           | Description                                                                                                                                                                                              |
+| ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | string                                         | Public identifier (`trg_…`)                                                                                                                                                                              |
+| `project_id`      | string                                         | ID of the owning project (hard security boundary)                                                                                                                                                        |
+| `name`            | string                                         | Human-readable name, unique per project                                                                                                                                                                  |
+| `description`     | string \| null                                 | Optional description                                                                                                                                                                                     |
+| `type`            | `manual` \| `webhook` \| `schedule` \| `event` | Starter type. **Immutable after creation**                                                                                                                                                               |
+| `target_type`     | `orchestration` \| `agent` \| `tool` \| `eval` | Kind of resource activated                                                                                                                                                                               |
+| `target_id`       | string                                         | Public ID of the target; must exist in the same project at create/update time                                                                                                                            |
+| `action`          | string \| null                                 | Tool targets only: the action for `builtin`/`mcp` tools (required for `mcp`; for `builtin`, the firing's input may name it instead; rejected otherwise)                                                  |
+| `input`           | object \| null                                 | Static input, shallow-merged under fire-time input (fire-time keys win)                                                                                                                                  |
+| `tool_context`    | object \| null                                 | Write-only. Caller context every firing forwards to the run it starts, so a context-dependent agent can be scheduled — see [Carrying tool context](#carrying-tool-context)                               |
+| `cron`            | string \| null                                 | 5-field cron expression (UTC). Required iff `type=schedule`, rejected otherwise                                                                                                                          |
+| `events`          | string[] \| null                               | Event type patterns. Required iff `type=event`, rejected otherwise (see [Event Triggers](#event-triggers)). On write, `event_pattern` is the one-pattern spelling of `events`                            |
+| `event_resources` | string[] \| null                               | Event type only. SRN patterns the event's resource must match; `null` matches any resource in the project                                                                                                |
+| `event_data`      | object \| null                                 | Event type only. A [structured filter](./documents.md#metadata-filters) the event's `data` must match                                                                                                    |
+| `active`          | boolean                                        | Inactive triggers never fire                                                                                                                                                                             |
+| `policy_ids`      | string[]                                       | Required. The policies every firing acts under (see [Execution Identity](#execution-identity))                                                                                                           |
+| `secret`          | string                                         | Webhook type only. Returned **only** on create, rotate, and `GET …/secret`                                                                                                                               |
+| `next_fire_at`    | string \| null                                 | Read-only. Schedule type only. Server-computed next fire time; `null` while inactive, recomputed from now on re-activation                                                                               |
+| `acts_for`        | object \| null                                 | Read-only. Whom the last create or update acted for (its IAM token's `principal`); a firing nobody called acts for it. `null` when that write named none (see [Execution Identity](#execution-identity)) |
+| `created_at`      | string                                         | ISO 8601 creation timestamp                                                                                                                                                                              |
+| `updated_at`      | string                                         | ISO 8601 last-updated timestamp                                                                                                                                                                          |
 
 ### Trigger Firing
 
@@ -188,10 +189,18 @@ Security invariants:
   as the trigger's project; one naming another project is ignored.
 - **A firing stores its authority.** The firing row, and every run or
   generation it starts, stores the authority it acts under: the trigger's
-  `policy_ids` alone for a firing nobody called (it acts as the trigger, not as
-  whoever created it, so a firing survives its creator), or those ∩ the
-  caller's whole authority for a manual fire. Every later drive of that work
+  `policy_ids` alone for a firing nobody called, or those ∩ the caller's whole
+  authority for a manual fire. Every later drive of that work
   runs under it. A firing the sweep redelivers runs under the stored one.
+- **A firing nobody called acts for the trigger's author.** Every create and
+  update records whom the write acted for (`acts_for`, the IAM token's
+  `principal`) and when that token was issued; a firing nobody called acts for
+  it, so its records carry that `acts_for`. Once that principal is
+  [revoked](./iam.md) after the write, the trigger is refused with
+  `WORK_AUTHORITY_MISSING` (a webhook delivery answers `409`; a schedule or
+  event firing records it as `failed`) until someone writes the trigger again,
+  which makes that writer the author. A write that names no principal leaves `acts_for`
+  `null`, and the firing acts for nobody.
 - **No recursion.** Work a firing began cannot call the fire endpoint (`403`).
 - **Deleting the trigger stops its firings.** Work under a trigger that no
   longer exists authorizes nothing: every call is `403 FORBIDDEN`.

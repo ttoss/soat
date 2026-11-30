@@ -122,6 +122,18 @@ export class Trigger extends Model {
   @Column({ type: DataType.DATE, allowNull: true })
   declare nextFireAt: Date | null;
 
+  // Whom the last write acted for (its IAM token's principal), and when that
+  // token was issued: an unprompted firing acts for it, so revoking it stops
+  // the trigger. Null when the writer named no principal.
+  @Column({ type: DataType.STRING(255), allowNull: true })
+  declare actsForType: string | null;
+
+  @Column({ type: DataType.STRING(255), allowNull: true })
+  declare actsForId: string | null;
+
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare actsForIssuedAt: Date | null;
+
   @Column({ type: DataType.DATE })
   declare createdAt: Date;
 

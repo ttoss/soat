@@ -96,7 +96,7 @@ Work stores the `principal` it acts for. When the caller's own principal goes aw
 { "principal": { "type": "service", "id": "billing-sync" } }
 ```
 
-It answers `204`, also for a principal already revoked. `project_id` defaults to the credential's project. Every work acting for that principal in the project (a generation and its `tool-outputs` resumes, a session turn, a task dispatch, an orchestration run, a trigger firing) that was started on a credential issued at or before the revocation resolves no caller: its next step fails `WORK_AUTHORITY_MISSING`, whoever resumes it. Work for another principal on the same key runs.
+It answers `204`, also for a principal already revoked. `project_id` defaults to the credential's project. Every work acting for that principal in the project (a generation and its `tool-outputs` resumes, a session turn, a task dispatch, an orchestration run, a trigger firing, and every firing of a [trigger](./triggers.md#execution-identity) it last wrote) that was started on a credential issued at or before the revocation resolves no caller: its next step fails `WORK_AUTHORITY_MISSING`, whoever resumes it. Work for another principal on the same key runs.
 
 - The credential's issue time decides, not when the work was stored: a token minted before the revocation and still live starts no work that runs. Work whose issue time is unknown stays revoked.
 - Work started on a credential issued after the revocation runs, so a principal that comes back acts again.

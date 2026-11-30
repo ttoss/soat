@@ -94,6 +94,7 @@ describe('stored work whose boundary source is gone', () => {
         authority: triggerAuthority({
           triggerPublicId: triggerRes.body.id,
           projectPublicId: projectId,
+          author: { actsFor: null },
         }),
         method: 'get',
         path: `/api/v1/triggers?project_id=${projectId}`,

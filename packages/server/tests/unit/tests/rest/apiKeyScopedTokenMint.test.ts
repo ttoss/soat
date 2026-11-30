@@ -59,6 +59,7 @@ describe('API key writes from a project-scoped token', () => {
           return triggerAuthority({
             triggerPublicId: 'trg_scopedmint',
             projectPublicId: projectId,
+            author: { actsFor: null },
           });
         },
       ],

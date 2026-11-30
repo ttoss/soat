@@ -924,6 +924,15 @@ components:
           format: date-time
           nullable: true
           description: Read-only, schedule triggers only. Server-computed next fire time; null while the trigger is inactive, recomputed from now when it is re-activated
+        acts_for:
+          nullable: true
+          description: >-
+            Read-only. Whom the trigger's last create or update acted for. A
+            firing nobody called acts for it, so revoking it
+            (`POST /iam/principal-revocations`) stops the trigger until someone
+            writes it again. Null when that write named no principal.
+          allOf:
+            - $ref: './principals.yaml#/components/schemas/ActsFor'
         created_at:
           type: string
           format: date-time

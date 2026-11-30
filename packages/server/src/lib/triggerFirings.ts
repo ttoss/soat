@@ -8,6 +8,7 @@ import {
   type StoredError,
   toStoredError,
 } from './storedError';
+import { triggerAuthorOf } from './triggerAuthor';
 import {
   parseWorkAuthority,
   storedAuthority,
@@ -201,13 +202,16 @@ export const triggerAuthorityIn = async (args: {
   triggerPublicId: string;
   projectId: number;
 }): Promise<WorkAuthority | null> => {
-  const project = await db.Project.findByPk(args.projectId, {
-    attributes: ['publicId'],
+  const trigger = await db.Trigger.findOne({
+    attributes: ['publicId', 'actsForType', 'actsForId', 'actsForIssuedAt'],
+    where: { publicId: args.triggerPublicId, projectId: args.projectId },
+    include: [{ model: db.Project, as: 'project', attributes: ['publicId'] }],
   });
-  return project
+  return trigger?.project
     ? triggerAuthority({
         triggerPublicId: args.triggerPublicId,
-        projectPublicId: project.publicId as string,
+        projectPublicId: trigger.project.publicId as string,
+        author: triggerAuthorOf(trigger),
       })
     : null;
 };

@@ -255,6 +255,7 @@ describe('IAM tokens', () => {
             return triggerAuthority({
               triggerPublicId: 'trg_iamtok',
               projectPublicId: turn.projectId,
+              author: { actsFor: null },
             });
           },
         ],
@@ -654,6 +655,7 @@ describe('IAM tokens', () => {
           ...triggerAuthority({
             triggerPublicId: trigger.body.id,
             projectPublicId: turn.projectId,
+            author: { actsFor: null },
           }),
           caps: [
             {
