@@ -1,6 +1,7 @@
 import { drainQueueOnce } from 'src/lib/orchestrationWorker';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
 /**
@@ -81,11 +82,14 @@ const revokeFor = async (principalId: string) => {
   });
   expect(res.status).toBe(204);
   const revokedBy = Date.now();
-  while (Date.now() <= revokedBy) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1);
-    });
-  }
+  await pollUntil({
+    read: () => {
+      return Date.now();
+    },
+    done: (now) => {
+      return now > revokedBy;
+    },
+  });
 };
 
 const driveAndRead = async (runId: string) => {
