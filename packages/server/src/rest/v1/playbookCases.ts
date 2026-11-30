@@ -1,5 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
+import { writingGenerationOf } from 'src/lib/onBehalfOf';
 import { AUTOMATION_STATUSES } from 'src/lib/playbookCaseAutomation';
 import {
   confirmPlaybookCaseNode,
@@ -163,6 +164,7 @@ playbookCasesRouter.post(
       writes: parseInputWrites(body.inputs),
       createdBy: requestPrincipalFromCtx(ctx),
       onBehalfOf: ctx.authUser.onBehalfOf ?? null,
+      generationId: writingGenerationOf(ctx.authUser),
       runWorkPublicId: ctx.authUser.work?.work ?? undefined,
       wait: body.wait === true,
     });
@@ -340,6 +342,7 @@ playbookCasesRouter.post(
       confirmation: parseConfirmation(body),
       createdBy: requestPrincipalFromCtx(ctx),
       onBehalfOf: ctx.authUser.onBehalfOf ?? null,
+      generationId: writingGenerationOf(ctx.authUser),
       runWorkPublicId: ctx.authUser.work?.work ?? undefined,
       wait: body.wait === true,
     });

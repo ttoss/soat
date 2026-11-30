@@ -59,6 +59,7 @@ exceptionsRouter.get('/exceptions', async (ctx: Context) => {
       allowed: EXCEPTION_SEVERITIES,
     }),
     kind: parseEnumQuery({ ctx, name: 'kind', allowed: EXCEPTION_KINDS }),
+    actorId: ctx.query.actor_id as string | undefined,
     ...parsePagination(ctx),
   });
 });

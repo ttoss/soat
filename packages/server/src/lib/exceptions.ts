@@ -126,6 +126,7 @@ export const mapException = (instance: ExceptionInstance) => {
     orchestration_run_id: instance.orchestrationRunId,
     node_id: instance.nodeId,
     agent_id: instance.agentId,
+    actor_id: instance.actorId,
     guardrail_version: instance.guardrailVersion,
     ...servedPrincipal({
       row: instance,
@@ -207,7 +208,14 @@ export type FileExceptionArgs = {
   orchestrationRunId?: string | null;
   nodeId?: string | null;
   agentId?: string | null;
+  actorId?: string | null;
   guardrailVersion?: string | null;
+};
+
+// Every producer's key is per actor: the actor joins it here, never at a site.
+const actorDedupKey = (args: FileExceptionArgs): string | null | undefined => {
+  if (!args.dedupKey || !args.actorId) return args.dedupKey;
+  return `${args.dedupKey}:actor:${args.actorId}`;
 };
 
 // The item as this file's own write left it, never re-read: a concurrent file
@@ -258,6 +266,7 @@ const insertException = async (
       orchestrationRunId: args.orchestrationRunId,
       nodeId: args.nodeId,
       agentId: args.agentId,
+      actorId: args.actorId,
       guardrailVersion: args.guardrailVersion,
     });
     return { instance };
@@ -282,8 +291,9 @@ const insertException = async (
  * emits `exceptions.created`.
  */
 export const fileException = async (
-  args: FileExceptionArgs
+  filed: FileExceptionArgs
 ): Promise<MappedException> => {
+  const args = { ...filed, dedupKey: actorDedupKey(filed) };
   log(
     'fileException: projectId=%d kind=%s dedupKey=%s',
     args.projectId,
@@ -320,6 +330,7 @@ export const listExceptions = async (args: {
   statuses?: readonly ExceptionStatus[];
   severity?: ExceptionSeverity;
   kind?: ExceptionKind;
+  actorId?: string;
   limit?: number;
   cursor?: string;
 }): Promise<Page<MappedException>> => {
@@ -329,6 +340,8 @@ export const listExceptions = async (args: {
   if (args.statuses?.length) where.status = args.statuses;
   if (args.severity) where.severity = args.severity;
   if (args.kind) where.kind = args.kind;
+  // The column holds the public id verbatim: an unknown actor matches nothing.
+  if (args.actorId !== undefined) where.actorId = args.actorId;
 
   return paginatedList({
     limit: args.limit,
@@ -338,6 +351,7 @@ export const listExceptions = async (args: {
       statuses: args.statuses,
       severity: args.severity,
       kind: args.kind,
+      actorId: args.actorId,
     },
     where,
     order: [['createdAt', 'DESC']],

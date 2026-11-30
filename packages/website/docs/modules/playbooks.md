@@ -99,6 +99,8 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `created_by_principal_type` / `created_by_principal_id` | string \| null | Who wrote it: `user` or `api_key` and its id; null for an output the case wrote                |
 | `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
 | `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
+| `generation_id`                                         | string \| null | The [generation](./generations.md) whose tool call wrote it; null outside a generation         |
+| `session_id`                                            | string \| null | That generation's [session](./sessions.md); null when it ran in none                           |
 
 ### Execution
 
@@ -217,6 +219,8 @@ A `waiting` node names what it waits on in `run`, read live on every case read a
 ### What a node still needs
 
 [`GET /api/v1/playbook-cases/{case_id}/missing`](/docs/api/playbooks/get-playbook-case-missing) takes a `node_id` and returns the manual inputs still unset or refused upstream of it, grouped in waves: nothing in a later wave can be reached before an earlier one's required inputs are filled. Each carries its `schema` and `description`, which is what an agent asks for, and `required`, a boolean resolved for the case when the input is [conditional](#conditional-inputs): an optional input is listed so the agent asks for it too, but it never blocks a node. Every item names the `case_id` to write it to: an `upstream` node before `node_id` adds the missing inputs of its bound case, so one read lists everything to ask.
+
+Without `node_id`, the answer is `nodes`: one entry per final node of the case's version, each with its `node_id` and `waves`, since final nodes can need different inputs. One read then says what is left to finish the case.
 
 ### The cascade
 
@@ -420,6 +424,8 @@ The write itself succeeds. [Upgrading the case](#upgrading-a-case) by hand moves
 ### Entries
 
 [`GET /api/v1/playbook-cases/{case_id}/entries`](/docs/api/playbooks/list-playbook-case-entries) lists every value written to a case, newest first, optionally for one `node_id`. Entries are never rewritten; deleting the case deletes them.
+
+An entry an agent writes through a tool call names its `generation_id` and, for a [session](./sessions.md) turn, its `session_id`; an entry written outside a generation (a direct API call, an executor's output) leaves both null. [`GET /api/v1/generations`](/docs/api/generations/list-generations) with `playbook_case_id` lists the generations that wrote a case.
 
 ## Examples
 

@@ -40,6 +40,7 @@ Exceptions are **auto-filed** (or filed as `manual`); there is no public create 
 | `orchestration_run_id` | string \| null | Originating orchestration run |
 | `node_id` | string \| null | Originating node id within the run's graph |
 | `agent_id` | string \| null | Associated agent |
+| `actor_id` | string \| null | The [actor](./actors.md) whose generation raised it; `null` on kinds no generation raises |
 | `guardrail_version` | string \| null | `<guardrailId>@<version>` for a `guardrail_tripwire` item |
 | `acknowledged_by_principal_type` / `acknowledged_by_principal_id` | string \| null | Who acknowledged it: `user` (`user_…`) or `api_key` (the key's own `key_…`) |
 | `acknowledged_by_acts_for` | object \| null | `{ type, id }` the acknowledger [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
@@ -69,13 +70,15 @@ Severity is keyed to actionability. Each `kind` has a default a producer may ove
 
 Identical failures fold into one **open** item: a partial unique index keys at most one open exception per dedup key; recurrences bump `occurrence_count` and `last_seen_at` in one statement, so concurrent recurrences each count (only the first emits `exceptions.created`). Resolving frees the key, so a later recurrence opens a fresh item. `manual` items are never deduped.
 
+The kinds a generation raises (`guardrail_tripwire`, `chain_limit`, and `approval_expired` through the generation that proposed the call) carry that generation's `actor_id`, and the actor is part of their dedup key: the same guardrail tripped on the same agent and tool by two actors is two items, each counting its own occurrences. Every other kind has `actor_id: null`.
+
 ### Triage lifecycle
 
 Filed as `open`. **Acknowledge** (`acknowledged`) signals someone is on it; **resolve** (`resolved`) records the resolver and optional note and is terminal: acknowledging or resolving again returns `409 EXCEPTION_ALREADY_RESOLVED`.
 
 ### List filters
 
-[`GET /api/v1/exceptions`](/docs/api/exceptions/list-exceptions) filters by `status` (repeatable, ORed), `severity` and `kind`. `severity` and `kind` take one value each; a value outside the enum above, an empty one or a repeated parameter is `400 VALIDATION_FAILED`, with the accepted values in `meta.allowed`.
+[`GET /api/v1/exceptions`](/docs/api/exceptions/list-exceptions) filters by `status` (repeatable, ORed), `severity`, `kind` and `actor_id`, composed with AND. `actor_id` matches only the items one actor's generations raised; an unknown actor matches nothing. `severity` and `kind` take one value each; a value outside the enum above, an empty one or a repeated parameter is `400 VALIDATION_FAILED`, with the accepted values in `meta.allowed`.
 
 ### Producers
 

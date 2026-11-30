@@ -209,16 +209,37 @@ export type PlaybookEntryWrite = {
   onBehalfOf: OnBehalfOf | null;
 };
 
+/** The generation and session columns of an entry `generationId` wrote. */
+const writtenInColumns = async (args: {
+  generationId: string | null;
+  transaction: Transaction;
+}): Promise<{ generationId: number | null; sessionId: number | null }> => {
+  const generation = args.generationId
+    ? await db.Generation.findOne({
+        where: { publicId: args.generationId },
+        attributes: ['id', 'sessionId'],
+        transaction: args.transaction,
+      })
+    : null;
+  return {
+    generationId: (generation?.id as number | undefined) ?? null,
+    sessionId: generation?.sessionId ?? null,
+  };
+};
+
 /**
  * Appends entries to a locked case, each at the next revision of the case's
- * one counter; answers the revisions written.
+ * one counter; answers the revisions written. `generationId` is the generation
+ * whose tool call made the write (`writingGenerationOf`), null outside one.
  */
 export const appendEntries = async (args: {
   locked: CaseRow;
   entries: PlaybookEntryWrite[];
+  generationId: string | null;
   transaction: Transaction;
 }): Promise<number[]> => {
   const { locked, transaction } = args;
+  const writtenIn = await writtenInColumns(args);
   const revisions: number[] = [];
   for (const { createdBy, ...entry } of args.entries) {
     const revision = locked.revision + revisions.length + 1;
@@ -226,6 +247,7 @@ export const appendEntries = async (args: {
       {
         ...entry,
         ...createdByColumns(createdBy),
+        ...writtenIn,
         caseId: locked.id as number,
         revision,
       },

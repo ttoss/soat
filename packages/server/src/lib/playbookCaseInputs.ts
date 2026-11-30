@@ -178,6 +178,7 @@ export const writePlaybookCaseInputs = async (args: {
   writes: PlaybookInputWrite[];
   createdBy: RequestPrincipal | null;
   onBehalfOf: OnBehalfOf | null;
+  generationId: string | null;
   runWorkPublicId?: string;
   wait?: boolean;
 }): Promise<MappedPlaybookCase> => {
@@ -211,6 +212,7 @@ export const writePlaybookCaseInputs = async (args: {
       await appendEntries({
         locked,
         transaction,
+        generationId: args.generationId,
         entries: args.writes
           .filter((write) => {
             const current = snapshot[write.node]?.inputs?.[write.name];

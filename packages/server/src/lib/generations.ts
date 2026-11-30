@@ -429,6 +429,7 @@ export const listGenerations = async (args: {
   originSessionId?: string;
   actorId?: string;
   initiatorGenerationId?: string;
+  playbookCaseId?: string;
   chainId?: string;
   orchestrationRunId?: string;
   nodeId?: string;

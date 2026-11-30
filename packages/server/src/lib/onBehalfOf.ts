@@ -123,3 +123,17 @@ export const requestOnBehalfOf = (args: {
     keyProjectPublicId: args.keyProjectPublicId,
   });
 };
+
+/**
+ * The generation whose tool call makes the request: an in-process builtin
+ * call, or an outside tool's callback asserting the call. Null outside one.
+ */
+export const writingGenerationOf = (
+  authUser: Pick<AuthUser, 'toolCall' | 'onBehalfOf'>
+): string | null => {
+  return (
+    authUser.toolCall?.generationId ??
+    authUser.onBehalfOf?.generation_id ??
+    null
+  );
+};

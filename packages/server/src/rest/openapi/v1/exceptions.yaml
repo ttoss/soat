@@ -31,7 +31,7 @@ paths:
       tags:
         - Exceptions
       summary: List exception items
-      description: Returns exception items for a project, filterable by status, severity, and kind.
+      description: Returns exception items for a project, filterable by status, severity, kind, and actor.
       operationId: listExceptions
       x-raises:
         - API_KEY_PROJECT_SCOPE
@@ -83,6 +83,15 @@ paths:
                 mcp_definition_drift,
                 manual,
               ]
+        - name: actor_id
+          in: query
+          required: false
+          description: >-
+            Only the exceptions raised by one end user's generations. An actor
+            that does not exist matches nothing.
+          schema:
+            type: string
+            example: actor_V1StGXR8Z5jdHi6B
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
@@ -370,6 +379,15 @@ components:
           type: string
           nullable: true
           description: Associated agent
+        actor_id:
+          x-soat-ref: actors
+          type: string
+          nullable: true
+          description: >-
+            The end user whose generation raised it: set on `guardrail_tripwire`,
+            `chain_limit` and `approval_expired`, null on every other kind. Part
+            of the dedup key, so each actor's occurrences fold into their own
+            item.
         guardrail_version:
           type: string
           nullable: true
