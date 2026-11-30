@@ -58,6 +58,16 @@ paths:
           description: >-
             Only the direct children of this trace. A trace naming nothing the
             caller can read matches nothing rather than widening the listing.
+        - name: actor_id
+          in: query
+          required: false
+          schema:
+            type: string
+            example: actor_V1StGXR8Z5jdHi6B
+          description: >-
+            Only the traces with a generation one end user started, nested
+            generations included. An actor that does not exist in scope yields
+            an empty page.
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:

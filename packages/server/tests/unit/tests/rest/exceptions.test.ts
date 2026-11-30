@@ -659,6 +659,23 @@ describe('Exceptions', () => {
       expect(match!.agent_id).toBe('agent_exp_1');
     });
 
+    test("generations.chain_limit files on the root generation's actor, one item per actor", async () => {
+      for (const actorId of ['actor_chain_a', 'actor_chain_b']) {
+        emit('generations.chain_limit', 'generation', 'gen_chain_root_1', {
+          id: 'gen_chain_root_1',
+          actor_id: actorId,
+          refused_agent_id: 'agent_chain_1',
+        });
+        const match = await waitForException((e) => {
+          return e.kind === 'chain_limit' && e.actor_id === actorId;
+        });
+        expect(match).toMatchObject({
+          agent_id: 'agent_chain_1',
+          occurrence_count: 1,
+        });
+      }
+    });
+
     test('orchestration_runs.failed with no error detail files a run_failed exception', async () => {
       emit('orchestration_runs.failed', 'orchestration_run', 'run_noerr_1', {
         id: 'run_noerr_1',
