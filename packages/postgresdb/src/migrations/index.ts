@@ -86,6 +86,7 @@ import { projectGroupControlPolicyIds } from './2026-11-28-projectGroupControlPo
 import { projectGroupFixedPolicyIdsDropped } from './2026-11-28-projectGroupFixedPolicyIdsDropped';
 import { actorSessionsAreActorTokens } from './2026-11-29-actorSessionsAreActorTokens';
 import { actorSessionViewsDropped } from './2026-11-30-actorSessionViewsDropped';
+import { generationConversationWindow } from './2026-11-30-generationConversationWindow';
 import { playbookCaseReusableSubject } from './2026-11-30-playbookCaseReusableSubject';
 import { principalRevocationRevokedAt } from './2026-11-30-principalRevocationRevokedAt';
 
@@ -197,4 +198,5 @@ export const MIGRATIONS: Migration[] = [
   actorSessionViewsDropped,
   playbookCaseReusableSubject,
   principalRevocationRevokedAt,
+  generationConversationWindow,
 ];

@@ -500,6 +500,10 @@ is deleted.
   `trace_content_mode: none` never stored the input, and a purged or expired generation no
   longer has it. Both answer `409 GENERATION_CONTENT_UNAVAILABLE`, as do generations
   produced before input recording existed. See [content retention](#retention-and-erasure).
+- **Only while a conversation turn's messages are intact.** A conversation turn's input is
+  rebuilt from the messages it read ([recorded input](./generations.md#recorded-input)); once
+  one is deleted, or a message is inserted among them, it answers
+  `409 GENERATION_INPUT_NOT_REPRODUCIBLE`.
 
 The call requires `generations:GetGeneration` in addition to `evaluations:CreateDataset`.
 The generation must belong to the same project as the dataset.

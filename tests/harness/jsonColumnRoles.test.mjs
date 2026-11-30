@@ -93,6 +93,7 @@ const ROLES = {
     'Generation.attachedSources',
     'Generation.authority',
     'Generation.citations',
+    'Generation.conversationWindow',
     'Generation.error',
     'Generation.extraction',
     'Generation.inputMessages',

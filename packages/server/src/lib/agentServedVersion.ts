@@ -55,6 +55,7 @@ const buildTypedAgentFromConfig = (args: {
   const { live, config } = args;
 
   return {
+    name: configString(config.name),
     instructions: configString(config.instructions),
     model: configString(config.model),
     // A version archived before the `tool_ids`/`tools` shorthands were removed
@@ -103,6 +104,7 @@ export const withOutputSchema = (args: {
   const { typedAgent, outputSchema } = args;
   if (outputSchema === undefined) return typedAgent;
   return {
+    name: typedAgent.name,
     instructions: typedAgent.instructions,
     model: typedAgent.model,
     toolBindings: typedAgent.toolBindings,

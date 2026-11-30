@@ -4,7 +4,7 @@
  * `generations.ts` maps.
  *
  * The two halves live in different places, which is the whole reason this module
- * exists. The input is a generation column (`inputMessages`); the answer is in
+ * exists. The input is `generationInput.ts`'s; the answer is in
  * the trace's step objects (`traceStepStore.ts`). Callers that want to replay a
  * turn (curating a dataset item, forking a session, reading a transcript)
  * should not each have to know that, and the evaluations module in particular
@@ -15,6 +15,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { readFileBuffer } from './fileStorage';
+import { readGenerationInput } from './generationInput';
 import { isPlainObject } from './plainObject';
 import { makeResourceAccessor } from './resourceAccessor';
 import {
@@ -233,8 +234,8 @@ export const generationStepCount = (
  *   item built from it would score whatever the agent does next.
  * - **Content unavailable** — zero-retention never wrote the input, or a purge
  *   cleared it; replay needs exactly the content those policies withhold.
- *   Checked on `inputMessages`, not `contentRedactedAt`, so a generation
- *   carrying no value in that column reads the same way.
+ * - **Input not reproducible** — a conversation turn whose messages the
+ *   conversation no longer holds as the turn read them.
  */
 export const getGenerationTurn = async (args: {
   generationId: string;
@@ -254,11 +255,17 @@ export const getGenerationTurn = async (args: {
     );
   }
 
-  const inputMessages = generation.inputMessages;
-  if (!Array.isArray(inputMessages) || inputMessages.length === 0) {
+  const input = await readGenerationInput(generation);
+  if (input.status === 'not_retained') {
     throw new DomainError(
       'GENERATION_CONTENT_UNAVAILABLE',
       `Generation '${args.generationId}' has no stored input: its content was never retained, or has been purged.`
+    );
+  }
+  if (input.status === 'conversation_changed') {
+    throw new DomainError(
+      'GENERATION_INPUT_NOT_REPRODUCIBLE',
+      `Generation '${args.generationId}' read conversation messages that have since been deleted or moved, so its input cannot be rebuilt.`
     );
   }
 
@@ -277,7 +284,7 @@ export const getGenerationTurn = async (args: {
     projectPublicId: generation.project.publicId,
     agentPublicId: generation.agent.publicId,
     agentVersion: generation.agentVersion,
-    inputMessages,
+    inputMessages: input.messages,
     outputText: await completedTurnOutputText(generation),
   };
 };

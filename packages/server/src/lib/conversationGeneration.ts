@@ -5,29 +5,26 @@ import { db } from '../db';
 import { notFound } from '../errors';
 import { createGeneration, type CreateGenerationArgs } from './agentGeneration';
 import type { GenerationResult } from './agentGenerationTypes';
+import {
+  buildConversationHistory,
+  type ConversationMessage,
+  findConversationMessages,
+} from './conversationHistory';
 import { addConversationMessage } from './conversationMessages';
+import { windowOf } from './conversationWindow';
 import { generationPrincipal } from './embeddingAdmission';
 import { emitResourceEvent } from './eventBus';
-import { readFileBuffer } from './fileStorage';
 import {
   readGenerationProvenance,
   storedProvenance,
   sumProvenance,
 } from './generationProvenance';
 import { agentReferences } from './resourceReferences';
-import { readVendorOptions, replayStoredTurn } from './vendorOptions';
 import type { WorkAuthority } from './workAuthority';
 
 const log = createDebug('soat:generation');
 
 type GenerationRecorded = CreateGenerationArgs['onRecorded'];
-
-type ConversationMessage = InstanceType<(typeof db)['ConversationMessage']> & {
-  document?: InstanceType<(typeof db)['Document']> & {
-    file?: InstanceType<(typeof db)['File']>;
-  };
-  actor?: InstanceType<(typeof db)['Actor']> | null;
-};
 
 type ConversationAndAgent = {
   conversation: InstanceType<(typeof db)['Conversation']>;
@@ -37,68 +34,6 @@ type ConversationAndAgent = {
 type GenerationContext = ConversationAndAgent & {
   messages: Array<ConversationMessage>;
   snapshotPosition: number;
-};
-
-const readMessageContent = async (
-  msg: ConversationMessage
-): Promise<string> => {
-  const file = msg.document?.file;
-  if (!file?.storagePath) {
-    return '';
-  }
-  const buffer = await readFileBuffer({
-    storageType: file.storageType,
-    storagePath: file.storagePath,
-  });
-  return buffer ? buffer.toString('utf-8') : '';
-};
-
-const buildMessageEntry = async (args: {
-  msg: ConversationMessage;
-}): Promise<{ role: string; content: unknown }> => {
-  const content = await readMessageContent(args.msg);
-  if (args.msg.role === 'assistant') {
-    return { role: 'assistant', content };
-  }
-  // The speaker's name is the only thing prefixed onto a turn. A message's
-  // `metadata` is a caller-owned bag the platform stores and does not read, so
-  // it does not reach the model: a caller who wants the model to see a field
-  // writes it into the message.
-  const speakerName = args.msg.actor?.name ?? 'participant';
-  const text = `[${speakerName}]: ${content}`;
-  const fileIds = args.msg.fileIds ?? [];
-  if (fileIds.length === 0) return { role: 'user', content: text };
-  // Each file goes to the model natively; the generation resolves and gates
-  // the parts as it does a caller's own (`generationInputMessages.ts`).
-  return {
-    role: 'user',
-    content: [
-      { type: 'text', text },
-      ...fileIds.map((fileId) => {
-        return { type: 'file', file_id: fileId };
-      }),
-    ],
-  };
-};
-
-const buildConversationHistory = async (args: {
-  messages: Array<ConversationMessage>;
-}): Promise<Array<{ role: string; content: unknown }>> => {
-  const entries = await Promise.all(
-    args.messages.map(async (msg) => {
-      const responseMessages = msg.responseMessages;
-      // Expand stored AI SDK response messages (tool calls, tool results, final
-      // text) so the LLM sees the full tool-use chain on subsequent turns.
-      if (Array.isArray(responseMessages) && responseMessages.length > 0) {
-        return replayStoredTurn({
-          messages: responseMessages,
-          vendorOptions: readVendorOptions(msg.vendorOptions),
-        }) as Array<{ role: string; content: unknown }>;
-      }
-      return [await buildMessageEntry({ msg })];
-    })
-  );
-  return entries.flat();
 };
 
 type InternalGenerationResult =
@@ -146,6 +81,7 @@ const runAgentGeneration = async (args: {
       id: args.conversationId,
       firstPosition: args.replayed[0]?.position ?? args.snapshotPosition,
       snapshotPosition: args.snapshotPosition,
+      window: windowOf(args.replayed),
       replayed: sumProvenance(...args.replayed.map(storedProvenance)),
     },
     authority: args.authority,
@@ -223,17 +159,8 @@ const loadGenerationContext = async (args: {
     (generatingAgent as unknown as { maxContextMessages: number | null })
       .maxContextMessages;
 
-  const allMessages = await db.ConversationMessage.findAll({
-    where: { conversationId: conversation.id },
-    include: [
-      {
-        model: db.Document,
-        as: 'document',
-        include: [{ model: db.File, as: 'file' }],
-      },
-      { model: db.Actor, as: 'actor' },
-    ],
-    order: [['position', 'ASC']],
+  const allMessages = await findConversationMessages({
+    conversationId: conversation.id as number,
   });
 
   const messages =
@@ -247,19 +174,9 @@ const loadGenerationContext = async (args: {
   return {
     conversation,
     generatingAgent,
-    messages: messages as ConversationMessage[],
+    messages,
     snapshotPosition,
   };
-};
-
-// The agent's own instructions are the system prompt every generation builds
-// (`agentGenerationContext.ts`); this adds only the participant framing.
-// Other turns arrive labelled `[<speaker>]: …` (`buildMessageEntry`), and a
-// model left alone answers in the same shape.
-const buildPersonaSystem = (agent: { name?: string | null }) => {
-  return `You are ${
-    agent.name ?? 'Assistant'
-  }. Reply as this participant only — do not speak for any other actor. Do not prefix your reply with a \`[name]:\` speaker label.`;
 };
 
 export type GenerateConversationMessageResult =
@@ -458,12 +375,7 @@ export const generateConversationMessage = async (args: {
 
   const { conversation, generatingAgent, messages, snapshotPosition } = ctx;
 
-  const history = await buildConversationHistory({ messages });
-  const personaSystem = buildPersonaSystem(generatingAgent);
-  const messagesForModel: Array<{ role: string; content: unknown }> = [
-    { role: 'system', content: personaSystem },
-    ...history,
-  ];
+  const messagesForModel = await buildConversationHistory({ messages });
 
   const genResult = await runAgentGeneration({
     agent: generatingAgent,

@@ -42,6 +42,8 @@ export type ClientToolResult = {
 };
 
 export type TypedAgent = {
+  /** Names the participant a conversation turn speaks as. */
+  name: string | null;
   instructions: string | null;
   model: string | null;
   toolBindings?: unknown;
@@ -165,6 +167,8 @@ export const toAgentConfig = (typedAgent: TypedAgent): PendingAgentConfig => {
  */
 export const fromAgentConfig = (pending: PendingGeneration): TypedAgent => {
   return {
+    // A paused conversation turn's persona is in the history it persisted.
+    name: null,
     instructions: pending.agentConfig.instructions,
     model: null,
     maxSteps: pending.agentConfig.maxSteps,

@@ -383,6 +383,7 @@ describe('Generations', () => {
           id: conversation.body.id,
           firstPosition: -1,
           snapshotPosition: -1,
+          window: { firstMessageId: null, lastMessageId: null, count: 0 },
           replayed: NO_PROVENANCE,
         },
       });

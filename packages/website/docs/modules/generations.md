@@ -221,6 +221,13 @@ A generation also stores the messages it was asked to answer, resolved (file and
 references inlined) but without the agent's own instructions or knowledge injections,
 which are config recoverable from `agent_version`.
 
+A [conversation](./conversations.md) turn stores no copy of the conversation: it records
+the messages it read, and its input is rebuilt from them — the agent's participant framing,
+named from `agent_version`, then those messages as the conversation holds them. Once one of
+them is deleted, or a message is inserted among them, the turn's input can no longer be
+rebuilt: [the transcript](#transcript) answers `input: null` and curation answers
+`409 GENERATION_INPUT_NOT_REPRODUCIBLE`.
+
 The record is served by [the transcript](#transcript), not the generation response, and
 exists so a real turn can be promoted into an evaluation fixture with
 [`create-dataset-item-from-generation`](./evaluations.md#curating-items-from-production).
@@ -336,6 +343,8 @@ with the trace's steps, so zero retention never writes it and
 [`DELETE /traces/{trace_id}/content`](/docs/api/traces/purge-trace-content) erases it.
 Knowledge a turn injects is not part of `input`; the generation's `retrieval` records what
 it read.
+A conversation turn's messages are rebuilt from the conversation
+([recorded input](#recorded-input)); `input` is `null` once they can no longer be.
 
 Each entry in `steps` carries `index`, `text`, `finish_reason`, `tool_calls`,
 `tool_results` and `usage`. `args` on a call and `result` on a result are tool-owned
