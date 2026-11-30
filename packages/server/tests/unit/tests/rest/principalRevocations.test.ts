@@ -220,13 +220,15 @@ describe('work acting for a revoked principal', () => {
     expect(settled.status).toBe('completed');
   });
 
-  test('a token minted before the revocation starts no work that runs', async () => {
+  test('a token minted before the revocation starts no work', async () => {
     const token = await mintFor('nk_minted_before');
     await revokeFor('nk_minted_before');
 
-    const settled = await driveAndRead(await startOn(token));
-    expect(settled.status).toBe('failed');
-    expect(settled.error?.code).toBe('WORK_AUTHORITY_MISSING');
+    const res = await authenticatedTestClient(token)
+      .post('/api/v1/orchestration-runs')
+      .send({ orchestration_id: orchestrationId, input: {} });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('WORK_AUTHORITY_MISSING');
   });
 
   test('a token minted after the revocation starts work that runs', async () => {
