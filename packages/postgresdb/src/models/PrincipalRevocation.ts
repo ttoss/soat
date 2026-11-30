@@ -11,8 +11,9 @@ import { Project } from './Project';
 
 /**
  * An opaque principal (an IAM token's `principal`, an `On-Behalf-Of`
- * assertion's) revoked in one project: work acting for it resolves no caller.
- * Internal: never exposed, no `publicId`.
+ * assertion's) revoked in one project at `revokedAt`: work acting for it on a
+ * credential issued then or before resolves no caller. Internal: never
+ * exposed, no `publicId`.
  */
 @Table({
   tableName: 'principal_revocations',
@@ -38,6 +39,13 @@ export class PrincipalRevocation extends Model {
 
   @Column({ type: DataType.STRING(255), allowNull: false, primaryKey: true })
   declare principalId: string;
+
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+    defaultValue: DataType.NOW,
+  })
+  declare revokedAt: Date;
 
   declare createdAt: Date;
 }

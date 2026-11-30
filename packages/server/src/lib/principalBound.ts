@@ -5,14 +5,16 @@ import { isPlainObject } from './plainObject';
 /**
  * What a credential holds its key to, beyond the key's grant: stored policies
  * by id, read as they stand at each check; an inline document (an IAM token);
- * or policy sets each check must satisfy (the authority an `On-Behalf-Of`
- * assertion carried). The key's grant ∩ the bound is the most the credential,
- * and any work it starts, may do.
+ * policy sets each check must satisfy (the authority an `On-Behalf-Of`
+ * assertion carried); or `unbounded`, an IAM token that names its caller
+ * without narrowing it, stated so an absent claim stays refused. The key's
+ * grant ∩ the bound is the most the credential, and any work it starts, may do.
  */
 export type PrincipalBound =
   | { policyIds: string[] }
   | { policy: PolicyDocument }
-  | { policySets: PolicySets };
+  | { policySets: PolicySets }
+  | { unbounded: true };
 
 /** At least one set, each of valid documents; `[[]]` allows nothing. */
 export const isPolicySets = (value: unknown): value is PolicySets => {
@@ -34,6 +36,7 @@ export const isPolicySets = (value: unknown): value is PolicySets => {
 export const serializeBound = (bound: PrincipalBound): object => {
   if ('policyIds' in bound) return { policy_ids: bound.policyIds };
   if ('policySets' in bound) return { policy_sets: bound.policySets };
+  if ('unbounded' in bound) return { unbounded: true };
   return { policy: bound.policy };
 };
 
@@ -48,6 +51,7 @@ const parseTerm = (value: Record<string, unknown>): PrincipalBound | null => {
   ) {
     return { policyIds };
   }
+  if (value.unbounded === true) return { unbounded: true };
   if (isPolicySets(value.policy_sets)) {
     return { policySets: value.policy_sets };
   }

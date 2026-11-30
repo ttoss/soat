@@ -204,20 +204,33 @@ const parsePolicy = (args: { policy: unknown }): PrincipalBound => {
   return { policy: document };
 };
 
+/**
+ * At most one of `policy` and `policy_ids`. With neither the token is
+ * unbounded and must name a `principal`: one with neither would be the key.
+ */
 const parseBoundBody = async (args: {
   body: Record<string, unknown>;
   issuer: Issuer;
+  principal: { type: string; id: string } | undefined;
 }): Promise<PrincipalBound> => {
   const { policy_ids: policyIds, policy } = args.body;
-  if ((policy === undefined) === (policyIds === undefined)) {
+  if (policy !== undefined && policyIds !== undefined) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      'policy and policy_ids are mutually exclusive, and one is required.'
+      'policy and policy_ids are mutually exclusive.'
     );
   }
-  return policy === undefined
-    ? parsePolicyIds({ policyIds, issuer: args.issuer })
-    : parsePolicy({ policy });
+  if (policy !== undefined) return parsePolicy({ policy });
+  if (policyIds !== undefined) {
+    return parsePolicyIds({ policyIds, issuer: args.issuer });
+  }
+  if (!args.principal) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      'A token with neither policy nor policy_ids requires a principal.'
+    );
+  }
+  return { unbounded: true };
 };
 
 /** An opaque `{ type, id }` principal from a request body; absent is invalid. */
@@ -265,8 +278,9 @@ const parseTtl = (value: unknown): number => {
 
 /**
  * The issuing key held to `bound`, as an IAM token: every request on it is
- * checked against the key's grant as it stands then ∩ the bound, and work it
- * starts stores the bound and its `tool_context` layer.
+ * checked against the key's grant as it stands then ∩ the bound (`unbounded`:
+ * the grant alone), and work it starts stores the bound and its
+ * `tool_context` layer.
  */
 export const signIamToken = (args: {
   issuer: Pick<
@@ -280,7 +294,8 @@ export const signIamToken = (args: {
 }): { token: string; jti: string; expiresAt: number } => {
   const { issuer, principal, toolContext } = args;
   const jti = randomUUID();
-  const issuedAt = Math.floor(Date.now() / 1000);
+  const issuedAtMs = Date.now();
+  const issuedAt = Math.floor(issuedAtMs / 1000);
   const token = signToken({
     typ: 'iam',
     claims: {
@@ -293,6 +308,8 @@ export const signIamToken = (args: {
       ...(toolContext ? { tcx: toolContext } : {}),
       jti,
       iat: issuedAt,
+      // `iat` is whole seconds; a revocation compares to the millisecond.
+      iat_ms: issuedAtMs,
     },
     expiresIn: args.ttlSeconds,
   });
@@ -310,10 +327,11 @@ export const createIamToken = async (args: {
 }): Promise<{ token: string; jti: string; expires_at: string }> => {
   const { issuer, body } = args;
   const ttlSeconds = parseTtl(body.ttl_seconds);
+  const principal = parsePrincipal(body.principal);
   const { token, jti, expiresAt } = signIamToken({
     issuer,
-    bound: await parseBoundBody({ body, issuer }),
-    principal: parsePrincipal(body.principal),
+    bound: await parseBoundBody({ body, issuer, principal }),
+    principal,
     toolContext: parseToolContextLayer({
       toolContext: args.toolContext,
       mayPinReserved: args.mayPinReserved,

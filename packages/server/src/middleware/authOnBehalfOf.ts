@@ -26,7 +26,10 @@ export const withOnBehalfOf = (args: {
     keyProjectPublicId: projectPublicId,
   });
   if (!asserted || !projectPublicId) return args.resolved;
-  const { principal, caps, toolContext } = asserted.authority;
+  const { principal, principalIssuedAt, caps, toolContext } =
+    asserted.authority;
+  // `actsForOf` prefers the token's principal: its issue time goes with it.
+  const assertsActsFor = principal && !authUser.iamToken?.principal;
   const layer = callbackToolContextLayer({
     credential: authUser.toolContextLayer,
     asserted: toolContext,
@@ -38,6 +41,7 @@ export const withOnBehalfOf = (args: {
       onBehalfOf: asserted.onBehalfOf,
       actor: asserted.onBehalfOf.actor_id,
       ...(principal ? { onBehalfOfPrincipal: principal } : {}),
+      ...(assertsActsFor ? { actsForIssuedAt: principalIssuedAt } : {}),
       terms: {
         ...authUser.terms,
         pinned: projectPublicId,

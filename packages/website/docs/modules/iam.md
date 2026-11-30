@@ -41,7 +41,7 @@ Keys are prefixed `sk_` with a `key_` public ID, always scoped to a single proje
 
 ### IAM Tokens
 
-An API key scoped to a project issues a short-lived token that acts as the key held to a narrower policy, for a caller the key serves on behalf of someone with less reach. [`POST /api/v1/iam/tokens`](/docs/api/iam/create-iam-token) needs `iam:CreateToken`:
+An API key scoped to a project issues a short-lived token that acts as the key, for a caller the key serves: held to a narrower policy, naming whom it acts for, or both. [`POST /api/v1/iam/tokens`](/docs/api/iam/create-iam-token) needs `iam:CreateToken`:
 
 ```json
 {
@@ -57,7 +57,8 @@ An API key scoped to a project issues a short-lived token that acts as the key h
 
 It answers `201 { "token", "jti", "expires_at" }`; `jti` is the id the audit log records. A denial by the bound names `principal` in `meta.denied_by` and the message (`denied_by: { "type": "service", "id": "billing-sync" }`), or the token, `iam_token` with its `jti`, when it was minted with none.
 
-- The bound is `policy`, an inline document, or `policy_ids`, policies of the key's project or global ones; exactly one. An invalid document or an unknown id is `400 IAM_TOKEN_POLICY_INVALID`.
+- The bound is `policy`, an inline document, or `policy_ids`, policies of the key's project or global ones; at most one. An invalid document or an unknown id is `400 IAM_TOKEN_POLICY_INVALID`.
+- A bound is optional when the token names a `principal`: such a token holds the key's grant uncapped and only names its caller. A token with neither a bound nor a `principal` is `400 VALIDATION_FAILED`.
 - `ttl_seconds` runs from 30 to 900 (default 300). An expired token is `401`.
 - Every request is checked against the key's grant **as it stands at that request** ∩ the bound: an `Allow` beyond the key grants nothing, and a permission removed from the key, or the key deleted, leaves every live token too.
 - Work the token starts keeps the bound after the token expires: a generation (its tool calls, approvals and `tool-outputs` continuations), a session turn, a task dispatch, an orchestration run, a playbook version and a manual trigger fire. `policy_ids` are re-read by id; an inline `policy` is kept as a snapshot.
@@ -89,13 +90,17 @@ A token may carry `tool_context`, a layer of keys its issuer pins for everything
 
 ### Revoking a principal
 
-Work stores the `principal` it acts for. When the caller's own principal goes away (its user deleted, its key revoked), [`POST /api/v1/iam/principal-revocations`](/docs/api/iam/revoke-iam-principal) revokes it in the project, for good; it needs `iam:RevokePrincipal` on `srn:<project_id>:iam_principal:*`:
+Work stores the `principal` it acts for. When the caller's own principal goes away (its user deleted, its key revoked), [`POST /api/v1/iam/principal-revocations`](/docs/api/iam/revoke-iam-principal) revokes it in the project as of that moment; it needs `iam:RevokePrincipal` on `srn:<project_id>:iam_principal:*`:
 
 ```json
 { "principal": { "type": "service", "id": "billing-sync" } }
 ```
 
-It answers `204`, also for a principal already revoked. `project_id` defaults to the credential's project. From then on every work acting for that principal in the project (a generation and its `tool-outputs` resumes, a session turn, a task dispatch, an orchestration run, a trigger firing) resolves no caller: its next step fails `WORK_AUTHORITY_MISSING`, whoever resumes it. Work for another principal on the same key runs.
+It answers `204`, also for a principal already revoked. `project_id` defaults to the credential's project. Every work acting for that principal in the project (a generation and its `tool-outputs` resumes, a session turn, a task dispatch, an orchestration run, a trigger firing) that was started on a credential issued at or before the revocation resolves no caller: its next step fails `WORK_AUTHORITY_MISSING`, whoever resumes it. Work for another principal on the same key runs.
+
+- The credential's issue time decides, not when the work was stored: a token minted before the revocation and still live starts no work that runs. Work whose issue time is unknown stays revoked.
+- Work started on a credential issued after the revocation runs, so a principal that comes back acts again.
+- Revoking again moves the date forward. Nothing un-revokes: work stopped stays stopped.
 
 ## Policy Documents
 
@@ -421,7 +426,7 @@ A request's authority is its **grant** ∩ every **cap**, inside the project its
 
 An **unrestricted** credential holds the unrestricted grant with no cap and no pin: a login token, or an `admin`'s key with no `project_id` and no `policy_ids`. Only it lists every project unfiltered, passes the instance-wide admin gates and manages other users' keys.
 
-A request narrowed beyond its key's own `policy_ids` (any token, or `On-Behalf-Of`) creates no API key, and only a credential no cap narrows consents to an OAuth client: `403 CREDENTIAL_NARROWED`. A credential never outlives the narrowing it was made under.
+A request narrowed beyond its key's own `policy_ids` (any token, a token with no bound included, or `On-Behalf-Of`) creates no API key, and only a credential no cap narrows consents to an OAuth client: `403 CREDENTIAL_NARROWED`. A credential never outlives the narrowing it was made under.
 
 ### Policy Resolution by Caller Type
 
@@ -432,7 +437,7 @@ A request narrowed beyond its key's own `policy_ids` (any token, or `On-Behalf-O
 | **API key (no policies)**   | Inherits the owning user's policies, hard-locked to the key's project                     |
 | **API key (with policies)** | Intersection of user policies and key policies — both must allow the action               |
 | **OAuth token**             | Intersection of user policies and the consented scope, hard-locked to the token's project |
-| **IAM token**               | Its issuing key's policies ∩ the token's bound, hard-locked to the key's project          |
+| **IAM token**               | Its issuing key's policies ∩ the token's bound, if any, hard-locked to the key's project  |
 
 Every API key is hard-locked to its `project_id`, every OAuth token to its `prj`; any other project is denied regardless of policy or role. An `admin` owner cannot cross a scoped credential's project boundary: admin is the grant, which a credential's pin and caps narrow, and passes the instance-wide admin gates (users, policies, project creation, the price book) only through a credential with no project and no policies, so a resource write naming another project returns `403 API_KEY_PROJECT_SCOPE`, and a resource there addressed by id is `404`. See [Project scope is a hard boundary, even for admins](./api-keys.md#project-scope-is-a-hard-boundary-even-for-admins).
 

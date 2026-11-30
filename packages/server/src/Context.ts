@@ -149,6 +149,12 @@ export type AuthUser = {
    * the audit log records and a tool call this request makes carries on.
    */
   onBehalfOfPrincipal?: { type: string; id: string };
+  /**
+   * When the credential that named whom the request acts for (`actsForOf`)
+   * was issued, in epoch ms; absent when unknown, which a revocation of that
+   * principal reads as issued before it (`principalRevocations.ts`).
+   */
+  actsForIssuedAt?: number;
 };
 
 export type Context = {

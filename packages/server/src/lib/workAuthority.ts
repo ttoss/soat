@@ -84,6 +84,11 @@ export type WorkAuthority = Omit<CredentialTerms, 'pinned'> & {
   work: string | null;
   /** The opaque principal the starter acted for, carried into tool calls. */
   actsFor: { type: string; id: string } | null;
+  /**
+   * When the credential naming `actsFor` was issued, in epoch ms. Absent when
+   * unknown: a revocation of `actsFor` then stops the work whenever it was made.
+   */
+  actsForIssuedAt?: number;
   /** The IAM token's `tool_context` layer, stamped over every tool call. */
   toolContext: Record<string, string> | null;
   /**
@@ -109,6 +114,9 @@ export const serializeWorkAuthority = (authority: WorkAuthority): object => {
     trigger: authority.trigger,
     work: authority.work,
     acts_for: authority.actsFor,
+    ...(authority.actsFor && authority.actsForIssuedAt !== undefined
+      ? { acts_for_issued_at: authority.actsForIssuedAt }
+      : {}),
     ...(authority.toolContext ? { tool_context: authority.toolContext } : {}),
     ...(authority.actor ? { actor: authority.actor } : {}),
   };
@@ -239,10 +247,8 @@ const nullableStr = (value: unknown): string | null | undefined => {
   return str(value) ? value : undefined;
 };
 
-type Chain = Pick<
-  WorkAuthority,
-  'project' | 'trigger' | 'work' | 'actsFor' | 'toolContext' | 'actor'
->;
+type ChainField = 'project' | 'trigger' | 'work' | 'actsFor' | 'toolContext';
+type Chain = Pick<WorkAuthority, ChainField | 'actsForIssuedAt' | 'actor'>;
 
 /** A stored layer: absent is none, a malformed one does not read. */
 const parseLayer = (value: unknown): Chain['toolContext'] | undefined => {
@@ -261,6 +267,7 @@ const parseChain = (value: Record<string, unknown>): Chain | null => {
     actor: nullableStr(value.actor ?? null),
   };
   const { project, trigger, work, actsFor, toolContext, actor } = chain;
+  const issuedAt = value.acts_for_issued_at;
   if (
     project === undefined ||
     trigger === undefined ||
@@ -271,7 +278,9 @@ const parseChain = (value: Record<string, unknown>): Chain | null => {
   ) {
     return null;
   }
-  return { project, trigger, work, actsFor, toolContext, actor };
+  const known = actsFor && typeof issuedAt === 'number';
+  const since = known ? { actsForIssuedAt: issuedAt } : {};
+  return { project, trigger, work, actsFor, ...since, toolContext, actor };
 };
 
 /**
@@ -353,6 +362,9 @@ const requestChain = (authUser: AuthUser): Omit<Chain, 'project'> => {
     trigger: authUser.work?.trigger ?? null,
     work: authUser.work?.work ?? null,
     actsFor: actsForOf(authUser),
+    ...(authUser.actsForIssuedAt === undefined
+      ? {}
+      : { actsForIssuedAt: authUser.actsForIssuedAt }),
     toolContext: authUser.toolContextLayer ?? null,
     actor: authUser.actor ?? null,
   };

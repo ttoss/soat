@@ -133,15 +133,19 @@ export const principalBoundCap = (args: {
   principal: DeniedPrincipal;
   bound: PrincipalBound;
 }): Cap => {
+  const { bound } = args;
   return {
     principal: args.principal,
     kind: 'other',
-    bound: {
-      allows: 'policies',
-      load: () => {
-        return resolveBoundSets(args.bound);
-      },
-    },
+    bound:
+      'unbounded' in bound
+        ? EVERYTHING
+        : {
+            allows: 'policies',
+            load: () => {
+              return resolveBoundSets(bound);
+            },
+          },
   };
 };
 
