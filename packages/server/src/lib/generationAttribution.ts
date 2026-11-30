@@ -1,6 +1,7 @@
 import type { AuthUser } from '../Context';
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import type { ConversationWindow } from './conversationWindow';
 import {
   NO_PROVENANCE,
   type ProvenanceCounts,
@@ -274,6 +275,8 @@ export type GenerationConversation = {
   id: string;
   firstPosition: number;
   snapshotPosition: number;
+  /** The messages the turn read, stored instead of a copy of them. */
+  window: ConversationWindow;
   replayed: ProvenanceCounts;
 };
 
@@ -289,6 +292,7 @@ export const conversationColumns = async (
   {
     conversationId: number | null;
     conversationSnapshotPosition: number | null;
+    conversationWindow: ConversationWindow | null;
   } & ReturnType<typeof replayedProvenanceColumns>
 > => {
   const row = conversation
@@ -300,6 +304,7 @@ export const conversationColumns = async (
   return {
     conversationId: (row?.id as number | undefined) ?? null,
     conversationSnapshotPosition: conversation?.snapshotPosition ?? null,
+    conversationWindow: conversation?.window ?? null,
     ...replayedProvenanceColumns(conversation?.replayed ?? NO_PROVENANCE),
   };
 };

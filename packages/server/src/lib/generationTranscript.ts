@@ -9,14 +9,15 @@
  * `contentRetention` erase.
  *
  * The halves live in several places, which is why this module exists: the
- * input is a generation column, the system prompt the agent's archived version
- * plus the turn's `system.json`, the steps Files on the trace, the outcome the
- * generation row.
+ * input is `generationInput.ts`'s, the system prompt the agent's archived
+ * version plus the turn's `system.json`, the steps Files on the trace, the
+ * outcome the generation row.
  */
 import createDebug from 'debug';
 
 import { db } from '../db';
 import type { ActsFor } from './actsFor';
+import { readGenerationInput } from './generationInput';
 import {
   findInFlightToolCalls,
   type InFlightToolCall,
@@ -316,14 +317,15 @@ const renderedInstructions = async (
 /**
  * The system prompt the model received, then the caller's messages. A caller
  * message with role `system` (a conversation's persona) is part of that
- * prompt, so it is not repeated.
+ * prompt, so it is not repeated. Null when a conversation turn's messages can
+ * no longer be rebuilt (`generationInput.ts`).
  */
 const transcriptInput = async (
   generation: GenerationWithTrace
 ): Promise<unknown[] | null> => {
-  const inputMessages = Array.isArray(generation.inputMessages)
-    ? generation.inputMessages
-    : [];
+  const read = await readGenerationInput(generation);
+  if (read.status === 'conversation_changed') return null;
+  const inputMessages = read.status === 'available' ? read.messages : [];
   const [instructions, additions] = await Promise.all([
     renderedInstructions(generation),
     generation.trace

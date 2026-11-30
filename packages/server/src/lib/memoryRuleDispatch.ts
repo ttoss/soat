@@ -9,6 +9,7 @@ import { conversationProvenanceTags } from './conversationSystemTags';
 import { generationPrincipal } from './embeddingAdmission';
 import type { SoatEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
+import { readGenerationInputMessages } from './generationInput';
 import { updateGenerationRecord } from './generations';
 import { loggableError } from './loggableError';
 import { assertMemoryStorageQuota, writeMemory } from './memories';
@@ -76,9 +77,11 @@ const resolveAssistantContent = async (event: SoatEvent): Promise<string> => {
   return content ?? '';
 };
 
-const readInputMessages = (generation: GenerationRow): ExtractionMessage[] => {
-  const messages = generation.inputMessages;
-  if (!Array.isArray(messages)) return [];
+const readInputMessages = async (
+  generation: GenerationRow
+): Promise<ExtractionMessage[]> => {
+  const messages = await readGenerationInputMessages(generation);
+  if (messages === null) return [];
   return messages.filter(isPlainObject) as ExtractionMessage[];
 };
 
@@ -275,7 +278,7 @@ const dispatchMemoryRules = async (event: SoatEvent): Promise<void> => {
   }
 
   const transcript = buildTranscript({
-    messages: readInputMessages(generation),
+    messages: await readInputMessages(generation),
     assistantContent: await resolveAssistantContent(event),
   });
 

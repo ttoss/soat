@@ -230,6 +230,12 @@ export class Generation extends Model {
   @Column({ type: DataType.INTEGER, allowNull: true })
   declare conversationSnapshotPosition: number | null;
 
+  // The conversation messages the turn read, as `{ firstMessageId,
+  // lastMessageId, count }`: ids, never content, so a purge keeps them. Its
+  // input is rebuilt from them; `inputMessages` holds no copy.
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare conversationWindow: Record<string, unknown> | null;
+
   // Denormalized principal info (set from JWT/API key context)
   @Column({ type: DataType.STRING, allowNull: true })
   declare startedByPrincipalType: string | null;
@@ -380,7 +386,8 @@ export class Generation extends Model {
   // or knowledge injections — those are config recoverable from `agentVersion`,
   // and replaying them as messages would double them up. Recorded so a real
   // turn can be promoted into an eval dataset item. Counts as content, so
-  // zero-retention never writes it and a purge clears it.
+  // zero-retention never writes it and a purge clears it. Null on a
+  // conversation turn, whose input is its `conversationWindow`.
   @Column({ type: DataType.JSON, allowNull: true })
   declare inputMessages: unknown[] | null;
 

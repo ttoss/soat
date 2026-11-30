@@ -24,6 +24,7 @@ import {
   labelAttachedFiles,
 } from './attachedFileCitations';
 import { resolveCitationsEnabled } from './citations';
+import { conversationPersona } from './conversationHistory';
 import {
   type GenerationConversation,
   resolveServerToolContextIdentity,
@@ -387,7 +388,7 @@ const resolveTurnInput = async (
     ownerProjectId: ownerProjectId(typedAgent),
   });
 
-  const resolvedMessages = await resolveGenerationInputMessages({
+  const callerMessages = await resolveGenerationInputMessages({
     turnProjectId: typedAgent.project.id,
     projectIds: args.projectIds,
     messages: args.messages,
@@ -398,6 +399,10 @@ const resolveTurnInput = async (
     toolContext, // identity-pinned, not the raw caller bag
     provenance: args.provenance,
   });
+  // Named from the served version, as `generationInput.ts` rebuilds it.
+  const resolvedMessages = args.conversation
+    ? [conversationPersona(typedAgent.name), ...callerMessages]
+    : callerMessages;
   return { agentAuthority, resolvedMessages };
 };
 

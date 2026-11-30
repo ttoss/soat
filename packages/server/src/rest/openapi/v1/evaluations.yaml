@@ -573,7 +573,10 @@ paths:
         available: an agent or project running with `trace_content_mode: none`
         never stored the input, and a purged or expired generation no longer has
         it (`409 GENERATION_CONTENT_UNAVAILABLE`). Generations that predate input
-        recording answer the same way.
+        recording answer the same way. A conversation turn's input is rebuilt
+        from the conversation messages it read; once one of them is deleted, or
+        a message is inserted among them, it answers `409
+        GENERATION_INPUT_NOT_REPRODUCIBLE`.
       operationId: createDatasetItemFromGeneration
       x-raises:
         - AGENT_NOT_FOUND
@@ -582,6 +585,7 @@ paths:
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
         - GENERATION_CONTENT_UNAVAILABLE
+        - GENERATION_INPUT_NOT_REPRODUCIBLE
         - GENERATION_NOT_COMPLETED
         - GENERATION_NOT_FOUND
         - QUOTA_EXCEEDED

@@ -116,6 +116,7 @@ describe('the metadata boundary', () => {
   test('the modules that build the prompt never name the bag', () => {
     const naming = [
       'conversationGeneration.ts',
+      'conversationHistory.ts',
       'generationInputMessages.ts',
       'agentGenerationContext.ts',
     ].filter((module) => {

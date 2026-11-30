@@ -51,7 +51,7 @@ describe('vendor options', () => {
 
   test('stored vendor options rejoin a message only in a conversation replay', () => {
     assert.deepEqual(filesMatching(/\breplayStoredTurn\(/), [
-      'lib/conversationGeneration.ts',
+      'lib/conversationHistory.ts',
     ]);
   });
 });

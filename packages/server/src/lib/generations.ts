@@ -265,7 +265,9 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
     agentDbId: agent.id as number,
     projectDbId: args.projectId,
     metadata: args.metadata,
-    inputMessages: args.inputMessages,
+    // A conversation turn's input is its `conversationWindow`
+    // (`generationInput.ts`), never a copy of the conversation.
+    inputMessages: args.conversation ? null : args.inputMessages,
   });
 
   // Denormalized so a generation names its chain without a join. The chain row

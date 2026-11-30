@@ -400,6 +400,11 @@
       "hint": "Retry with backoff. If it persists, the server log carries the detail the response deliberately omits.",
       "routes": []
     },
+    "GENERATION_INPUT_NOT_REPRODUCIBLE": {
+      "http_status": 409,
+      "hint": "The request is well-formed but the resource is not in a state that allows it. Resolve the conflicting state named in the message, then retry.",
+      "routes": []
+    },
     "GENERATION_INTERRUPTED": {
       "http_status": 500,
       "hint": "Start a new generation; the interrupted one cannot be resumed. Its trace keeps the steps that were recorded before the process stopped.",
