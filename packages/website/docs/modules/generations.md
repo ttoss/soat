@@ -492,7 +492,7 @@ Two project settings turn the manual purge into a policy:
 
 `initiator_generation_id` names the generation that started this one; top-level generations leave it `null`. It is set on:
 
-- a **sub-agent invocation** — an agent calling another agent via a builtin tool;
+- a **sub-agent invocation** — an agent calling another agent through a builtin tool, directly or in a [pipeline](./tools.md#pipeline) step, in the same project. It opens no [continuation chain](./chains.md): `max_call_depth` bounds it;
 - an **approval continuation** — the turn that resumes after an [approval](./approvals.md) settles, in a session or standalone;
 - a **client-tool re-handoff** — the generation an approved [client tool](./tools.md#client) call is handed back to the caller on;
 - a **memory-rule handler turn** — the agent a [memory rule](./memories.md#memory-rules) runs on a finished turn.

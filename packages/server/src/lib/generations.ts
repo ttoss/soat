@@ -7,7 +7,7 @@ import { claimTurnFiles } from './fileLifetime';
 import {
   attributionColumns,
   conversationColumns,
-  findInitiatorGeneration,
+  findRecordedInitiator,
   type GenerationAttribution,
   type GenerationConversation,
   resolveEndUserAttribution,
@@ -197,6 +197,9 @@ type NewGenerationRecord = GenerationAttribution &
     // which is the only writer of the column.
     rootGenerationId?: string | null;
     initiatorGenerationId?: string | null;
+    // The generation whose turn started this one through a tool, recorded as
+    // its initiator when it declares none; it opens no chain.
+    callingGenerationId?: string | null;
     // The conversation this generation serves, when it serves one: the edge
     // the memory assertions walk up from a generation.
     conversation?: GenerationConversation;
@@ -239,10 +242,7 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
       projectId: args.projectId,
       reach: 'shares',
     }),
-    findInitiatorGeneration({
-      initiatorGenerationId: args.initiatorGenerationId,
-      projectId: args.projectId,
-    }),
+    findRecordedInitiator(args),
   ]);
 
   if (!agent) {

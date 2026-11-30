@@ -127,6 +127,7 @@ export const executeSoatTool = async (args: SoatToolCall) => {
             as: {
               authority: turnAuthority(args),
               actor: args.toolContext?.actor_id ?? null,
+              generation: args.meter.attribution.generationId ?? null,
               call: args.call,
             },
             headers: handoff.headers,

@@ -437,6 +437,7 @@ export const authMiddleware = async (ctx: Context, next: Next) => {
       ...authUser,
       work: { trigger: work.authority.trigger, work: work.authority.work },
       actor: work.actor,
+      fromGeneration: work.generation,
       toolCall: work.call ?? null,
     };
     await next();

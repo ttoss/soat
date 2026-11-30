@@ -294,7 +294,7 @@ describe('stored work authority', () => {
         dispatchApiRequest({
           method: 'GET',
           path: '/api/v1/tools',
-          as: { authority: null, actor: null },
+          as: { authority: null, actor: null, generation: null },
         })
       ).rejects.toMatchObject({ code: 'WORK_AUTHORITY_MISSING' });
     });

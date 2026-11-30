@@ -175,6 +175,8 @@ export type DispatchAs =
   | {
       authority: WorkAuthority | null;
       actor: string | null;
+      /** The generation whose turn makes the request, directly or in a pipeline step. */
+      generation: string | null;
       call?: ParentToolCall | null;
     }
   | { authorization: string };
@@ -210,7 +212,12 @@ export const dispatchApiRequest = async (args: {
     }
     attachWork({
       req,
-      work: { authority: as.authority, actor: as.actor, call: as.call },
+      work: {
+        authority: as.authority,
+        actor: as.actor,
+        generation: as.generation,
+        call: as.call,
+      },
     });
   }
   const ctx: Context = app.createContext(req, new ServerResponse(req));

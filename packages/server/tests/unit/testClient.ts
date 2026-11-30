@@ -146,7 +146,7 @@ export const workRequest = (args: {
     method: args.method,
     path: args.path,
     body: args.body,
-    as: { authority: args.authority, actor: null },
+    as: { authority: args.authority, actor: null, generation: null },
   });
 };
 

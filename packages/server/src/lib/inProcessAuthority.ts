@@ -6,11 +6,12 @@ import type { WorkAuthority } from './workAuthority';
 /**
  * What an in-process request carries from the work making it: the authority
  * it runs under, the end user (actor) that work serves and, from a
- * generation's tool call, that call.
+ * generation's turn, that generation and the tool call making the request.
  */
 export type AttachedWork = {
   authority: WorkAuthority;
   actor: string | null;
+  generation: string | null;
   call?: ParentToolCall | null;
 };
 
