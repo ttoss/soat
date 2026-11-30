@@ -19,7 +19,7 @@ export const policiesAllow = (args: {
       grant: ownPoliciesGrant({
         principal: { type: 'caller', id: null },
         policyIds: async () => {
-          return args.policyIds === null ? null : [...args.policyIds];
+          return args.policyIds;
         },
       }),
       caps: [],
