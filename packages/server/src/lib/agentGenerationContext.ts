@@ -50,6 +50,7 @@ import {
   resolveInstructionTokens,
 } from './instructionTemplates';
 import type { KnowledgeRetrieval } from './knowledgeRetrievalRecord';
+import { type SentSystemMessage, sentSystemMessages } from './modelMessages';
 import { withPromptCacheBreakpoint } from './promptCaching';
 import { type ReplayedWindow, replayedWindowOf } from './replayRefusal';
 import { pinServerIdentityToolContext } from './toolContext';
@@ -98,6 +99,8 @@ export type GenerationContext = {
    * of the original's.
    */
   inputMessages: Array<{ role: string; content: unknown }>;
+  /** The system prompt {@link GenerationContext.allMessages} sends. */
+  systemMessages: SentSystemMessage[] | null;
   generationId: string;
   toolContext?: Record<string, string> | null;
   remainingDepth?: number | null;
@@ -500,6 +503,7 @@ export const buildGenerationContext = async (
     citesSources,
     attachedSources,
     inputMessages: resolvedMessages,
+    systemMessages: sentSystemMessages(allMessages),
     generationId,
     toolContext: toolContext ?? null,
     remainingDepth: args.remainingDepth ?? null,

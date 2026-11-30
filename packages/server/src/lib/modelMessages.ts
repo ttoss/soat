@@ -85,6 +85,26 @@ export const hasSystemMessage = (messages: readonly unknown[]): boolean => {
   return messages.some(isSystem);
 };
 
+export type SentSystemMessage = { role: 'system'; content: string };
+
+/**
+ * The system messages {@link collectSystemInstructions} sends, in order, as
+ * a generation records them: without `providerOptions`, which is wire detail
+ * rather than prompt. Null for none.
+ */
+export const sentSystemMessages = (
+  messages: readonly unknown[]
+): SentSystemMessage[] | null => {
+  const instructions = collectSystemInstructions(messages);
+  if (instructions === undefined) return null;
+  if (typeof instructions === 'string') {
+    return [{ role: 'system', content: instructions }];
+  }
+  return instructions.map((message) => {
+    return { role: 'system', content: message.content };
+  });
+};
+
 /** The history minus its system messages, i.e. what goes in `messages`. */
 export const withoutSystemMessages = <T>(messages: readonly T[]): T[] => {
   return messages.filter((message) => {

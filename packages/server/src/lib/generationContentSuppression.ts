@@ -1,5 +1,6 @@
 import createDebug from 'debug';
 
+import type { SentSystemMessage } from './modelMessages';
 import { principalColumns } from './principals';
 import {
   GENERATION_CONTENT_FIELDS,
@@ -65,10 +66,12 @@ export const buildCreateContentColumns = async (args: {
   projectDbId: number;
   metadata?: Record<string, unknown> | null;
   inputMessages?: unknown[] | null;
+  systemMessages?: SentSystemMessage[] | null;
 }): Promise<Record<string, unknown>> => {
   const columns: Record<string, unknown> = {
     metadata: args.metadata ?? null,
     inputMessages: args.inputMessages ?? null,
+    systemMessages: args.systemMessages ?? null,
   };
   await suppressContentWrites({
     agentDbId: args.agentDbId,

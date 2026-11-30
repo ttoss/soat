@@ -27,6 +27,7 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
   let noTraceToken: string;
   let projectId: string;
   let agentId: string;
+  let instructedAgentId: string;
   let toolAgentId: string;
   let zeroRetentionAgentId: string;
   let structuredToolAgentId: string;
@@ -36,8 +37,25 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
   /** Queued completions; the last one repeats once the queue drains. */
   let stubResponses: Record<string, unknown>[];
 
+  /** Every chat completion request the provider received, in order. */
+  const receivedBodies: Array<{
+    messages: Array<{ role: string; content?: unknown }>;
+  }> = [];
+
+  const systemMessagesReceived = () => {
+    const last = receivedBodies[receivedBodies.length - 1];
+    return last.messages.filter((message) => {
+      return message.role === 'system';
+    });
+  };
+
   const ASSISTANT_TEXT = "It's 18°C in Paris right now.";
   const USER_QUESTION = "What's the weather in Paris?";
+  const INSTRUCTIONS = [
+    'You are a weather assistant for travellers.',
+    'Answer in one sentence. Give temperatures in Celsius.',
+    'Never guess: when a city is ambiguous, ask which one is meant.',
+  ].join('\n\n');
 
   const textCompletion = (content: string) => {
     return {
@@ -99,13 +117,17 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
    */
   const startStubServer = async (): Promise<string> => {
     stubServer = createServer((req, res) => {
-      req.resume();
+      const chunks: Buffer[] = [];
+      req.on('data', (chunk: Buffer) => {
+        chunks.push(chunk);
+      });
       req.on('end', () => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         if (req.url?.includes('/weather')) {
           res.end(JSON.stringify({ tempC: 18 }));
           return;
         }
+        receivedBodies.push(JSON.parse(Buffer.concat(chunks).toString()));
         const next =
           stubResponses.length > 1
             ? (stubResponses.shift() as Record<string, unknown>)
@@ -188,10 +210,23 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
     expect(agentRes.status).toBe(201);
     agentId = agentRes.body.id;
 
+    const instructedRes = await asUser()
+      .post('/api/v1/agents')
+      .send({
+        project_id: projectId,
+        ai_provider_id: providerRes.body.id,
+        name: 'Transcript Instructed Agent',
+        instructions: INSTRUCTIONS,
+        citation_config: { enabled: true },
+      });
+    expect(instructedRes.status).toBe(201);
+    instructedAgentId = instructedRes.body.id;
+
     const zeroRes = await asUser().post('/api/v1/agents').send({
       project_id: projectId,
       ai_provider_id: providerRes.body.id,
       name: 'Transcript Zero Retention Agent',
+      instructions: INSTRUCTIONS,
       trace_content_mode: 'none',
     });
     expect(zeroRes.status).toBe(201);
@@ -311,8 +346,11 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
     expect(res.body.agent_id).toBe(agentId);
     expect(res.body.status).toBe('completed');
 
-    // The caller's messages, exactly as the turn received them.
-    expect(res.body.input).toEqual([{ role: 'user', content: USER_QUESTION }]);
+    // The system prompt the model received, then the caller's messages.
+    expect(res.body.input).toEqual([
+      { role: 'system', content: 'Answer weather questions.' },
+      { role: 'user', content: USER_QUESTION },
+    ]);
 
     expect(res.body.steps).toHaveLength(1);
     expect(res.body.steps[0]).toMatchObject({
@@ -340,6 +378,59 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
     });
     expect(res.body.error).toBeNull();
     expect(res.body.content_redacted_at).toBeNull();
+  });
+
+  test('input carries the system prompt exactly as the model received it', async () => {
+    const generation = await runGeneration({ agentId: instructedAgentId });
+    const received = systemMessagesReceived();
+
+    const res = await transcript(generation.id);
+
+    expect(res.status).toBe(200);
+    // The agent's instructions plus what the turn adds (here, how to cite).
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({ role: 'system' });
+    expect(String(received[0].content)).toContain(INSTRUCTIONS);
+    expect(String(received[0].content).length).toBeGreaterThan(
+      INSTRUCTIONS.length
+    );
+    expect(res.body.input).toEqual([
+      ...received,
+      { role: 'user', content: USER_QUESTION },
+    ]);
+  });
+
+  test('an agent with no instructions sends, and shows, no system message', async () => {
+    const generation = await runGeneration({ agentId: toolAgentId });
+
+    const res = await transcript(generation.id);
+
+    expect(res.status).toBe(200);
+    expect(systemMessagesReceived()).toEqual([]);
+    expect(res.body.input).toEqual([{ role: 'user', content: USER_QUESTION }]);
+  });
+
+  test('a purge clears the stored system prompt', async () => {
+    const generation = await runGeneration({ agentId: instructedAgentId });
+
+    const purge = await asUser().delete(
+      `/api/v1/generations/${generation.id}/content`
+    );
+    expect(purge.status).toBe(200);
+
+    const row = await db.Generation.findOne({
+      where: { publicId: generation.id },
+    });
+    expect(row?.systemMessages).toBeNull();
+  });
+
+  test('zero retention never stores the system prompt', async () => {
+    const generation = await runGeneration({ agentId: zeroRetentionAgentId });
+
+    const row = await db.Generation.findOne({
+      where: { publicId: generation.id },
+    });
+    expect(row?.systemMessages).toBeNull();
   });
 
   test("records what the turn's tool definitions cost to send", async () => {

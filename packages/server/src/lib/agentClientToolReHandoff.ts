@@ -176,6 +176,7 @@ export const emitClientToolReHandoff = async (args: {
     sessionId: args.item.session_id,
     clock: ctx.clock,
     inputMessages: ctx.inputMessages,
+    systemMessages: ctx.systemMessages,
     retrieval: ctx.retrieval,
     provenance: provenanceForNewRow(ctx.provenance),
   });

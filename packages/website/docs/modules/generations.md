@@ -327,6 +327,13 @@ running turn's `steps` are the steps ended so far.
 Requires `traces:GetTrace` in addition to `generations:GetGeneration`, since the response
 merges content from both resources.
 
+`input` is what the model was asked: the system prompt exactly as the model received it, as
+`system` messages, then the caller's messages. The prompt is the agent's `instructions` with
+their tokens rendered, plus what the turn adds to them (how to cite, which tools are
+unavailable, a conversation participant's framing). It is content, so zero retention never
+stores it and a purge erases it. Knowledge a turn injects is not part of `input`; the
+generation's `retrieval` records what it read.
+
 Each entry in `steps` carries `index`, `text`, `finish_reason`, `tool_calls`,
 `tool_results` and `usage`. `args` on a call and `result` on a result are tool-owned
 payloads, passed through exactly as recorded.
@@ -452,7 +459,7 @@ Being three integers and no text, `tool_surface` is not content: it survives a [
 
 ### Content Purge
 
-[`DELETE /generations/{generation_id}/content`](/docs/api/generations/purge-generation-content) clears the generation's content — `metadata`, `error`, `extraction`, the recorded input messages, and the internal recovery state of a paused run — and stamps `content_redacted_at`. It requires the `generations:PurgeGenerationContent` action.
+[`DELETE /generations/{generation_id}/content`](/docs/api/generations/purge-generation-content) clears the generation's content — `metadata`, `error`, `extraction`, the recorded input messages and system prompt, and the internal recovery state of a paused run — and stamps `content_redacted_at`. It requires the `generations:PurgeGenerationContent` action.
 
 The usage and audit skeleton is preserved (the billing ledger outlives the erasure): ids, timestamps, status, stop reason, and every attribution field (`action_id`, `trigger_id`, `orchestration_run_id`, `node_id`, `node_attempt`, `agent_version`, `routing`, `retrieval`, `citations`). A purged generation reads back as that skeleton, not a 404.
 

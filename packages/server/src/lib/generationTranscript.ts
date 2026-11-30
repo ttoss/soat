@@ -25,6 +25,7 @@ import {
   loadGenerationWithTrace,
   readGenerationSteps,
 } from './generationTurn';
+import { withoutSystemMessages } from './modelMessages';
 import { isPlainObject } from './plainObject';
 import { servedPrincipal } from './principals';
 import { isErrorCode, type StoredError } from './storedError';
@@ -282,6 +283,23 @@ const deriveOutput = (
 };
 
 /**
+ * The system prompt the model received, then the caller's messages. A caller
+ * message with role `system` (a conversation's persona) is already part of
+ * that prompt, so it is not repeated. A row with no recorded prompt reads its
+ * input alone.
+ */
+const transcriptInput = (generation: GenerationWithTrace): unknown[] | null => {
+  const inputMessages = Array.isArray(generation.inputMessages)
+    ? generation.inputMessages
+    : [];
+  const systemMessages = generation.systemMessages;
+  const input = systemMessages
+    ? [...systemMessages, ...withoutSystemMessages(inputMessages)]
+    : inputMessages;
+  return input.length > 0 ? input : null;
+};
+
+/**
  * The two content halves of a transcript, or their absence.
  *
  * The generation's redaction marker governs **both**, and its steps are
@@ -300,13 +318,8 @@ const resolveTranscriptContent = async (
     return { input: null, steps: [] };
   }
 
-  const inputMessages = generation.inputMessages;
-
   return {
-    input:
-      Array.isArray(inputMessages) && inputMessages.length > 0
-        ? inputMessages
-        : null,
+    input: transcriptInput(generation),
     steps: projectTranscriptSteps(await readGenerationSteps(generation)),
   };
 };

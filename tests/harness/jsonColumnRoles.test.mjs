@@ -101,6 +101,7 @@ const ROLES = {
     'Generation.pendingState',
     'Generation.retrieval',
     'Generation.routing',
+    'Generation.systemMessages',
     'Generation.toolSurface',
     'Guardrail.document',
     'GuardrailEvaluation.contextSnapshot',
