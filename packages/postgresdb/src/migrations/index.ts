@@ -89,6 +89,7 @@ import { actorSessionViewsDropped } from './2026-11-30-actorSessionViewsDropped'
 import { generationConversationWindow } from './2026-11-30-generationConversationWindow';
 import { playbookCaseReusableSubject } from './2026-11-30-playbookCaseReusableSubject';
 import { principalRevocationRevokedAt } from './2026-11-30-principalRevocationRevokedAt';
+import { triggerActsFor } from './2026-11-30-triggerActsFor';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -198,5 +199,6 @@ export const MIGRATIONS: Migration[] = [
   actorSessionViewsDropped,
   playbookCaseReusableSubject,
   principalRevocationRevokedAt,
+  triggerActsFor,
   generationConversationWindow,
 ];

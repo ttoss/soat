@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
+
 import { drainQueueOnce } from 'src/lib/orchestrationWorker';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
-import { pollUntil } from '../../fixtures/poll';
+import { pollFor, pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
 /**
@@ -17,6 +19,9 @@ const RUN_ACTIONS = [
   'tools:GetTool',
   'tools:CallTool',
   'tools:ListTools',
+  'triggers:CreateTrigger',
+  'triggers:UpdateTrigger',
+  'triggers:GetTrigger',
 ];
 
 let adminToken: string;
@@ -259,5 +264,113 @@ describe('work acting for a revoked principal', () => {
     const settled = await driveAndRead(runId);
     expect(settled.status).toBe('failed');
     expect(settled.error?.code).toBe('WORK_AUTHORITY_MISSING');
+  });
+});
+
+describe('a trigger revoked through its author', () => {
+  let named = 0;
+
+  /** A webhook trigger at the run, written on `token`. */
+  const writeTrigger = async (token: string) => {
+    named += 1;
+    const res = await authenticatedTestClient(token)
+      .post('/api/v1/triggers')
+      .send({
+        policy_ids: [policyId],
+        project_id: projectId,
+        name: `prnrevoke-hook-${named}`,
+        type: 'webhook',
+        target_type: 'orchestration',
+        target_id: orchestrationId,
+      });
+    expect(res.status).toBe(201);
+    return res.body as {
+      id: string;
+      secret: string;
+      acts_for: { type: string; id: string } | null;
+    };
+  };
+
+  /** Delivers one signed webhook and reads its settled firing. */
+  const fire = async (trigger: { id: string; secret: string }) => {
+    const body = JSON.stringify({});
+    const t = Math.floor(Date.now() / 1000);
+    const v1 = crypto
+      .createHmac('sha256', trigger.secret)
+      .update(`${t}.${body}`)
+      .digest('hex');
+    const delivered = await testClient
+      .post(`/hooks/triggers/${trigger.id}`)
+      .set('Content-Type', 'application/json')
+      .set('X-Soat-Signature', `t=${t},v1=${v1}`)
+      .send(body);
+    expect(delivered.status).toBe(202);
+    return pollFor({
+      read: async () => {
+        const res = await authenticatedTestClient(adminToken).get(
+          `/api/v1/trigger-firings/${delivered.body.firing_id}`
+        );
+        return res.body as {
+          status: string;
+          error: { code: string } | null;
+          acted_as: { acts_for: { type: string; id: string } | null } | null;
+        };
+      },
+      pick: (firing) => {
+        return ['completed', 'failed'].includes(firing.status)
+          ? firing
+          : undefined;
+      },
+    });
+  };
+
+  test('a trigger fires acting for whom its write acted for', async () => {
+    const trigger = await writeTrigger(await mintFor('nk_trigger_author'));
+    expect(trigger.acts_for).toEqual({
+      type: 'api_key',
+      id: 'nk_trigger_author',
+    });
+
+    const firing = await fire(trigger);
+    expect(firing.status).toBe('completed');
+    expect(firing.acted_as?.acts_for).toEqual(trigger.acts_for);
+  });
+
+  test('revoking its author stops its firings', async () => {
+    const trigger = await writeTrigger(await mintFor('nk_trigger_revoked'));
+    await revokeFor('nk_trigger_revoked');
+
+    const firing = await fire(trigger);
+    expect(firing.status).toBe('failed');
+    expect(firing.error?.code).toBe('WORK_AUTHORITY_MISSING');
+  });
+
+  test('a write after the revocation makes its writer the author, and it fires again', async () => {
+    const trigger = await writeTrigger(await mintFor('nk_trigger_departed'));
+    await revokeFor('nk_trigger_departed');
+
+    const adopted = await authenticatedTestClient(
+      await mintFor('nk_trigger_adopter')
+    )
+      .patch(`/api/v1/triggers/${trigger.id}`)
+      .send({ description: 'adopted' });
+    expect(adopted.status).toBe(200);
+    expect(adopted.body.acts_for).toEqual({
+      type: 'api_key',
+      id: 'nk_trigger_adopter',
+    });
+
+    const firing = await fire(trigger);
+    expect(firing.status).toBe('completed');
+    expect(firing.acted_as?.acts_for).toEqual(adopted.body.acts_for);
+  });
+
+  test('a trigger written on a credential naming nobody fires acting for nobody', async () => {
+    const trigger = await writeTrigger(projectKey);
+    expect(trigger.acts_for).toBeNull();
+
+    const firing = await fire(trigger);
+    expect(firing.status).toBe('completed');
+    expect(firing.acted_as?.acts_for).toBeNull();
   });
 });

@@ -123,6 +123,9 @@ const formationActorOf = (
     getLabeledPolicies: ctx.authUser.getLabeledPolicies,
     iamToken: ctx.authUser.iamToken,
     onBehalfOfPrincipal: ctx.authUser.onBehalfOfPrincipal,
+    ...(ctx.authUser.actsForIssuedAt === undefined
+      ? {}
+      : { actsForIssuedAt: ctx.authUser.actsForIssuedAt }),
     keyPolicyBoundary: ctx.authUser.apiKeyPolicyIds,
     narrowed: ctx.authUser.narrowing === 'beyond_key',
     unrestricted: ctx.authUser.unrestricted,

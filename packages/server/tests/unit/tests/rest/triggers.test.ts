@@ -2220,6 +2220,7 @@ describe('Triggers', () => {
         authority: triggerAuthority({
           triggerPublicId: orchTriggerId,
           projectPublicId: projectId,
+          author: { actsFor: null },
         }),
         method: 'post',
         path: `/api/v1/triggers/${orchTriggerId}/fire`,
@@ -2259,6 +2260,7 @@ describe('Triggers', () => {
           authority: triggerAuthority({
             triggerPublicId: boundTrigger.body.id,
             projectPublicId: projectId,
+            author: { actsFor: null },
           }),
           ...request,
         });

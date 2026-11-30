@@ -10,6 +10,7 @@ import { principalOfAuthority } from './principals';
 import { assertProjectAcceptsWork } from './projectPause';
 import { INTERNAL_FAILURE, toStoredError } from './storedError';
 import { resolveStoredToolContext } from './toolContextCarrier';
+import { triggerAuthorOf } from './triggerAuthor';
 import {
   createFiringRecord,
   finalizeFiringCompleted,
@@ -136,6 +137,7 @@ const firingAuthority = (args: {
   const own = triggerAuthority({
     triggerPublicId: args.trigger.publicId as string,
     projectPublicId: args.projectPublicId,
+    author: triggerAuthorOf(args.trigger),
   });
   const { caller } = args;
   if (!caller) return own;

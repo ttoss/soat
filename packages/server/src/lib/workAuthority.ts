@@ -451,14 +451,20 @@ export const resumedAuthority = (args: {
   return narrowAuthority({ authority: stored, by: resumer });
 };
 
+/** Whom a trigger's last write acted for, and when its credential was issued. */
+export type TriggerAuthor = Pick<WorkAuthority, 'actsFor' | 'actsForIssuedAt'>;
+
 /**
  * The authority a firing nobody called runs under: the trigger's own grant,
- * pinned to its project, beginning a chain no firing's work may fire from.
+ * pinned to its project, beginning a chain no firing's work may fire from,
+ * acting for its author so revoking the author stops it.
  */
 export const triggerAuthority = (args: {
   triggerPublicId: string;
   projectPublicId: string;
+  author: TriggerAuthor;
 }): WorkAuthority => {
+  const { actsFor, actsForIssuedAt } = args.author;
   return {
     project: args.projectPublicId,
     grant: { holder: 'trigger', trigger: args.triggerPublicId },
@@ -466,7 +472,8 @@ export const triggerAuthority = (args: {
     principal: { type: 'trigger', id: args.triggerPublicId },
     trigger: args.triggerPublicId,
     work: null,
-    actsFor: null,
+    actsFor,
+    ...(actsFor && actsForIssuedAt !== undefined ? { actsForIssuedAt } : {}),
     toolContext: null,
     actor: null,
   };

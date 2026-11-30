@@ -4,6 +4,7 @@ import { paginatedList } from 'src/lib/pagination';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 
 import { DomainError } from '../errors';
+import { servedActsFor } from './actsFor';
 import {
   effectiveEventFilter,
   type EventFilterArgs,
@@ -19,6 +20,10 @@ import {
   acceptStoredToolContext,
   acceptStoredToolContextUpdate,
 } from './toolContextCarrier';
+import {
+  triggerAuthorColumns,
+  type TriggerWriterCredential,
+} from './triggerAuthor';
 import {
   assertTriggerConfigValid,
   assertTriggerUpdateWriterHolds,
@@ -72,6 +77,10 @@ const mapTrigger = (
     active: instance.active,
     policy_ids: instance.policyIds ?? [],
     next_fire_at: instance.nextFireAt,
+    acts_for: servedActsFor({
+      type: instance.actsForType,
+      id: instance.actsForId,
+    }),
     ...(args?.includeSecret
       ? { secret: decryptTriggerSecret(instance.secret as string) }
       : {}),
@@ -229,7 +238,7 @@ type CreateTriggerArgs = EventFilterArgs & {
   toolContext?: Record<string, string> | null;
   cron?: string | null;
   active?: boolean;
-  writer: Writer;
+  writer: Writer & TriggerWriterCredential;
 };
 
 /**
@@ -324,9 +333,10 @@ export const createTrigger = async (args: CreateTriggerArgs) => {
   });
   await assertNameAvailable({ projectId: args.projectId, name: args.name });
 
-  const trigger = await db.Trigger.create(
-    buildCreateAttributes({ ...args, toolContext })
-  );
+  const trigger = await db.Trigger.create({
+    ...buildCreateAttributes({ ...args, toolContext }),
+    ...triggerAuthorColumns(args.writer),
+  });
   log('createTrigger: created id=%s', trigger.publicId);
 
   return mapTrigger(await triggers.reload(trigger), {
@@ -346,7 +356,7 @@ type UpdateTriggerArgs = EventFilterArgs & {
   toolContext?: Record<string, string> | null;
   cron?: string | null;
   active?: boolean;
-  writer: Writer;
+  writer: Writer & TriggerWriterCredential;
 };
 
 /**
@@ -434,6 +444,8 @@ export const updateTrigger = async (args: UpdateTriggerArgs) => {
   }
 
   applyUpdateFields(trigger, { ...args, toolContext });
+  // Whoever writes the trigger last is whom its firings act for.
+  trigger.set(triggerAuthorColumns(args.writer));
   await trigger.save();
 
   return mapTrigger(await triggers.reload(trigger));
