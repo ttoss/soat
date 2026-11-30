@@ -291,19 +291,24 @@ describe('a trigger revoked through its author', () => {
     };
   };
 
-  /** Delivers one signed webhook and reads its settled firing. */
-  const fire = async (trigger: { id: string; secret: string }) => {
+  /** Delivers one signed webhook. */
+  const deliver = (trigger: { id: string; secret: string }) => {
     const body = JSON.stringify({});
     const t = Math.floor(Date.now() / 1000);
     const v1 = crypto
       .createHmac('sha256', trigger.secret)
       .update(`${t}.${body}`)
       .digest('hex');
-    const delivered = await testClient
+    return testClient
       .post(`/hooks/triggers/${trigger.id}`)
       .set('Content-Type', 'application/json')
       .set('X-Soat-Signature', `t=${t},v1=${v1}`)
       .send(body);
+  };
+
+  /** Delivers one signed webhook and reads its settled firing. */
+  const fire = async (trigger: { id: string; secret: string }) => {
+    const delivered = await deliver(trigger);
     expect(delivered.status).toBe(202);
     return pollFor({
       read: async () => {
@@ -340,9 +345,9 @@ describe('a trigger revoked through its author', () => {
     const trigger = await writeTrigger(await mintFor('nk_trigger_revoked'));
     await revokeFor('nk_trigger_revoked');
 
-    const firing = await fire(trigger);
-    expect(firing.status).toBe('failed');
-    expect(firing.error?.code).toBe('WORK_AUTHORITY_MISSING');
+    const delivered = await deliver(trigger);
+    expect(delivered.status).toBe(409);
+    expect(delivered.body.error.code).toBe('WORK_AUTHORITY_MISSING');
   });
 
   test('a write after the revocation makes its writer the author, and it fires again', async () => {
