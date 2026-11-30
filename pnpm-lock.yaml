@@ -476,11 +476,11 @@ importers:
         specifier: ^0.16.1
         version: 0.16.1
       '@ttoss/http-server':
-        specifier: ^0.11.1
-        version: 0.11.1(supports-color@8.1.1)
+        specifier: ^0.15.4
+        version: 0.15.4(supports-color@8.1.1)
       '@ttoss/http-server-auth':
         specifier: ^0.8.1
-        version: 0.8.1(@ttoss/http-server@0.11.1(supports-color@8.1.1))
+        version: 0.8.1(@ttoss/http-server@0.15.4(supports-color@8.1.1))
       '@ttoss/http-server-mcp':
         specifier: ^0.46.0
         version: 0.46.0(supports-color@8.1.1)
@@ -2840,9 +2840,6 @@ packages:
   '@formatjs/icu-skeleton-parser@2.1.13':
     resolution: {integrity: sha512-IdAJ9NrHn7AF0zqncD9UpxQozTYyJtbwwrZnJMEKVxTcOOXtVkUb2XYTpNOGTAv58NCsk0rjRB9G+i2SvBmGAQ==}
 
-  '@formatjs/intl@4.2.1':
-    resolution: {integrity: sha512-GiL0cReencWQkhfJedNLMe0Aorb/wyTRJdi+hLgG9gsDPy4yw2N+EkMcijf5+oGKd5jde75tr5nujsPg78bUTw==}
-
   '@formatjs/intl@6.1.5':
     resolution: {integrity: sha512-WicSXzsz4wO1ksJb6Pp9a+vdOpIkidcEm8ldVtXkqFoMB/o/ETEikyPeCFgTVuSTLBb7ZNJ3ZLKXSQ/X/0+BAg==}
 
@@ -4894,17 +4891,11 @@ packages:
   '@ttoss/http-server-mcp@0.46.0':
     resolution: {integrity: sha512-parjCf4hnTU5hg6wRLvXLxECH8cJ4rj2NwsQE7o1lbYjantwwatVHD5SzTNjg9594RnbyfUbGWUo0I7h7TY8yA==}
 
-  '@ttoss/http-server@0.11.1':
-    resolution: {integrity: sha512-QY/ukryzYlscCt0Of28hOF6H0124oMbMXt/ZylIW+hS6VqcZj21AVXhNIALEzhxE/FnbXVYwry3JEh/d+72baQ==}
-
-  '@ttoss/http-server@0.15.1':
-    resolution: {integrity: sha512-+tayceeGd9jqXb5pX7ZDZVTO3TZDylB7ac2RrvJI8pHf7mo/97OG8JOEeOZWYJpylKDlPEE11KlFr6FA9wVjrQ==}
+  '@ttoss/http-server@0.15.4':
+    resolution: {integrity: sha512-ylpUILQuLVjOpbKtyFTmFhzwnlG1kYsvYSumrtl6VZuMNGLnZoNqxGANK4hcJQ00Ep4p4AMCwuweNPAyeON1Lw==}
 
   '@ttoss/i18n-core@0.10.1':
     resolution: {integrity: sha512-rcmuzRs1O5gWnhJrE08Efej60RVwBiqpVggZXS4L/doaRDsohCqXzJydkxeTG/T9uZH96lxjOKJYkHQ08GKrqg==}
-
-  '@ttoss/i18n-core@0.7.0':
-    resolution: {integrity: sha512-TG5zt8f7QGe4Sj3rYMpUBSOPCSlku27NdsWJsfBVkhpTxdu5F9z4I9+0/w0Uah+bUTBbG5DrtetgV+3NyUFlXA==}
 
   '@ttoss/logger@0.10.0':
     resolution: {integrity: sha512-1a/Zo7VZ1srwFgzVflM56MyFL3SRerk5gBf+LjgYV0mT6524z0DJHPUesRi48NSxVhtBz8cR1lXMlJnZpfFLRQ==}
@@ -6642,10 +6633,6 @@ packages:
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
-
-  concat-stream@2.0.0:
-    resolution: {integrity: sha512-MWufYdFw53ccGjCA+Ol7XJYpAlW6/prSMzuPOTRnJGcGzuhLn4Scrz7qf6o8bROZ514ltazcIFJZevcfbo0x7A==}
-    engines: {'0': node >= 6.0}
 
   confbox@0.2.4:
     resolution: {integrity: sha512-ysOGlgTFbN2/Y6Cg3Iye8YKulHw+R2fNXHrgSmXISQdMnomY6eNDprVdW9R5xBguEqI954+S6709UyiO7B+6OQ==}
@@ -8797,9 +8784,6 @@ packages:
     resolution: {integrity: sha512-agE4QfB2Lkp9uICn7BAqoscw4SZP9kTE2hxiFI3jBPmXJfdqiahTbUuKGsMoN2GtqL9AxhYioAcVvgsb1HvRbA==}
     engines: {node: '>= 0.10'}
 
-  intl-messageformat@11.2.15:
-    resolution: {integrity: sha512-W4VNytsXyWgW5lvVchmsb9xgA5rSKqoflu3/IQ9UCtB0z4R+Bx9MoEkwFT/+30RCl/KzUoH0QGGe9lppF5SuvQ==}
-
   intl-messageformat@12.1.5:
     resolution: {integrity: sha512-quhcDFAxy4wr/GrgWgmMjuegoedNUIxGNLORfXgDgdjuv8cBM88ClLTLXmfYC1roMSR1PPc55yUEkpJ5m67W2g==}
 
@@ -10243,12 +10227,8 @@ packages:
       vite:
         optional: true
 
-  multer@2.1.1:
-    resolution: {integrity: sha512-mo+QTzKlx8R7E5ylSXxWzGoXoZbOsRMpyitcht8By2KHvMbf3tjwosZ/Mu/XYU6UuJ3VZnODIrak5ZrPiPyB6A==}
-    engines: {node: '>= 10.16.0'}
-
-  multer@2.4.0:
-    resolution: {integrity: sha512-7dqa0ZcFfzbefdTuIkzOSMvZWC0J7FLqBOjJUZvDCXShIURWKxAyTT1wHhnE5q19c7jOJf43IYYKjBmZVZmvhg==}
+  multer@2.5.0:
+    resolution: {integrity: sha512-BsqOzYGVq49JcW2IzoSAxeKYRevb+dGGPPWleOR8Lrlk4igwxu1/9pwSXlByhCb7MVZDrNJFC0IBP5/O5nLYRw==}
     engines: {node: '>= 10.16.0'}
 
   multicast-dns@7.2.5:
@@ -12817,9 +12797,6 @@ packages:
 
   typedarray-to-buffer@3.1.5:
     resolution: {integrity: sha512-zdu8XMNEDepKKR+XYOXAVPtWui0ly0NtohUscw+UmaHiAWT8hrV1rr//H6V+0DvJ3OQ19S979M0laLfX8rm82Q==}
-
-  typedarray@0.0.6:
-    resolution: {integrity: sha512-/aCDEGatGvZ2BIk+HmLf4ifCJFwvKFNb9/JeZPMulfgFracn9QFcAf5GO8B/mweUjSoblS5In0cWhqpfs/5PQA==}
 
   typescript-eslint@8.71.2:
     resolution: {integrity: sha512-Rz4effbMy2g9wnvOJZG6SbVavX313Lap1vNEbk1RUochzickvzP8P4HB+bkNg5e50eVz1hQGjh9K1omI1xB4Bw==}
@@ -17191,12 +17168,6 @@ snapshots:
 
   '@formatjs/icu-skeleton-parser@2.1.13': {}
 
-  '@formatjs/intl@4.2.1':
-    dependencies:
-      '@formatjs/fast-memoize': 3.1.7
-      '@formatjs/icu-messageformat-parser': 3.5.18
-      intl-messageformat: 11.2.15
-
   '@formatjs/intl@6.1.5':
     dependencies:
       '@formatjs/fast-memoize': 3.1.7
@@ -17855,15 +17826,10 @@ snapshots:
     dependencies:
       vary: 1.1.2
 
-  '@koa/multer@4.0.0(koa@3.2.1)(multer@2.1.1)':
+  '@koa/multer@4.0.0(koa@3.2.1)(multer@2.5.0)':
     dependencies:
       koa: 3.2.1
-      multer: 2.1.1
-
-  '@koa/multer@4.0.0(koa@3.2.1)(multer@2.4.0)':
-    dependencies:
-      koa: 3.2.1
-      multer: 2.4.0
+      multer: 2.5.0
 
   '@koa/router@15.7.0(koa@3.2.1)(supports-color@8.1.1)':
     dependencies:
@@ -19578,19 +19544,19 @@ snapshots:
       - supports-color
       - ts-jest
 
-  '@ttoss/http-server-auth@0.13.1(@ttoss/http-server@0.15.1(supports-color@8.1.1))':
+  '@ttoss/http-server-auth@0.13.1(@ttoss/http-server@0.15.4(supports-color@8.1.1))':
     dependencies:
       '@ttoss/auth-core': 0.28.1
-      '@ttoss/http-server': 0.15.1(supports-color@8.1.1)
+      '@ttoss/http-server': 0.15.4(supports-color@8.1.1)
 
-  '@ttoss/http-server-auth@0.8.1(@ttoss/http-server@0.11.1(supports-color@8.1.1))':
+  '@ttoss/http-server-auth@0.8.1(@ttoss/http-server@0.15.4(supports-color@8.1.1))':
     dependencies:
       '@ttoss/auth-core': 0.16.1
-      '@ttoss/http-server': 0.11.1(supports-color@8.1.1)
+      '@ttoss/http-server': 0.15.4(supports-color@8.1.1)
 
   '@ttoss/http-server-mcp-openapi@0.13.1(supports-color@8.1.1)':
     dependencies:
-      '@ttoss/http-server': 0.15.1(supports-color@8.1.1)
+      '@ttoss/http-server': 0.15.4(supports-color@8.1.1)
       '@ttoss/http-server-mcp': 0.46.0(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
@@ -19600,47 +19566,30 @@ snapshots:
       '@modelcontextprotocol/node': 2.1.2(@modelcontextprotocol/server@2.4.0)
       '@modelcontextprotocol/server': 2.4.0
       '@ttoss/auth-core': 0.28.1
-      '@ttoss/http-server': 0.15.1(supports-color@8.1.1)
-      '@ttoss/http-server-auth': 0.13.1(@ttoss/http-server@0.15.1(supports-color@8.1.1))
+      '@ttoss/http-server': 0.15.4(supports-color@8.1.1)
+      '@ttoss/http-server-auth': 0.13.1(@ttoss/http-server@0.15.4(supports-color@8.1.1))
       '@ttoss/i18n-core': 0.10.1
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  '@ttoss/http-server@0.11.1(supports-color@8.1.1)':
+  '@ttoss/http-server@0.15.4(supports-color@8.1.1)':
     dependencies:
       '@koa/bodyparser': 6.1.0(koa@3.2.1)
       '@koa/cors': 5.0.0
-      '@koa/multer': 4.0.0(koa@3.2.1)(multer@2.1.1)
-      '@koa/router': 15.7.0(koa@3.2.1)(supports-color@8.1.1)
-      '@ttoss/i18n-core': 0.7.0
-      koa: 3.2.1
-      koa-static: 5.0.0(supports-color@8.1.1)
-      multer: 2.1.1
-    transitivePeerDependencies:
-      - supports-color
-
-  '@ttoss/http-server@0.15.1(supports-color@8.1.1)':
-    dependencies:
-      '@koa/bodyparser': 6.1.0(koa@3.2.1)
-      '@koa/cors': 5.0.0
-      '@koa/multer': 4.0.0(koa@3.2.1)(multer@2.4.0)
+      '@koa/multer': 4.0.0(koa@3.2.1)(multer@2.5.0)
       '@koa/router': 15.7.0(koa@3.2.1)(supports-color@8.1.1)
       '@ttoss/errors': 0.5.1
       '@ttoss/i18n-core': 0.10.1
       koa: 3.2.1
       koa-static: 5.0.0(supports-color@8.1.1)
-      multer: 2.4.0
+      multer: 2.5.0
     transitivePeerDependencies:
       - supports-color
 
   '@ttoss/i18n-core@0.10.1':
     dependencies:
       '@formatjs/intl': 6.1.5
-
-  '@ttoss/i18n-core@0.7.0':
-    dependencies:
-      '@formatjs/intl': 4.2.1
 
   '@ttoss/logger@0.10.0': {}
 
@@ -21552,13 +21501,6 @@ snapshots:
       validate.io-integer-array: 1.0.0
 
   concat-map@0.0.1: {}
-
-  concat-stream@2.0.0:
-    dependencies:
-      buffer-from: 1.1.2
-      inherits: 2.0.4
-      readable-stream: 3.6.2
-      typedarray: 0.0.6
 
   confbox@0.2.4: {}
 
@@ -24200,11 +24142,6 @@ snapshots:
 
   interpret@1.4.0: {}
 
-  intl-messageformat@11.2.15:
-    dependencies:
-      '@formatjs/fast-memoize': 3.1.7
-      '@formatjs/icu-messageformat-parser': 3.5.18
-
   intl-messageformat@12.1.5:
     dependencies:
       '@formatjs/fast-memoize': 3.1.7
@@ -26086,14 +26023,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  multer@2.1.1:
-    dependencies:
-      append-field: 1.0.0
-      busboy: 1.6.0
-      concat-stream: 2.0.0
-      type-is: 1.6.18
-
-  multer@2.4.0:
+  multer@2.5.0:
     dependencies:
       append-field: 1.0.0
       busboy: 1.6.0
@@ -28985,8 +28915,6 @@ snapshots:
   typedarray-to-buffer@3.1.5:
     dependencies:
       is-typedarray: 1.0.0
-
-  typedarray@0.0.6: {}
 
   typescript-eslint@8.71.2(eslint@10.12.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3):
     dependencies:
