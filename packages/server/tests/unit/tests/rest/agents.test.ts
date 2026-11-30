@@ -1275,6 +1275,7 @@ describe('Agents', () => {
         authority: null,
         actsAsAgent: null,
         clock: null,
+        systemAdditions: null,
         publicId: generationId,
         projectId: project!.id as number,
         agentId: forceAgentId,

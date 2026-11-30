@@ -204,6 +204,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
       authority: workAuthorityOf({ project: projectId, user: me.body.id }),
       actsAsAgent: null,
       clock: null,
+      systemAdditions: null,
       publicId: proposingGenerationId,
       projectId: projectInternalId,
       agentId,

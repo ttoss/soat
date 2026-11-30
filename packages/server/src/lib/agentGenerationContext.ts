@@ -5,7 +5,6 @@ import type { AuthUser } from 'src/Context';
 
 import { DomainError, notFound } from '../errors';
 import { type AgentAuthority, resolveAgentAuthority } from './agentAuthority';
-import { buildAllMessages } from './agentGenerationHelpers';
 import { resolveAgentForGeneration } from './agentGenerationRecovery';
 import { ownerProjectId, type TypedAgent } from './agentGenerationTypes';
 import { buildKnowledgeMessages } from './agentKnowledge';
@@ -20,12 +19,11 @@ import {
 import { normalizeToolChoice, type TurnToolChoice } from './agentStepRules';
 import { readAgentToolBindings, splitToolBindings } from './agentToolBindings';
 import { resolveAgentToolSurface } from './agentToolSurface';
-import { withUnavailableToolsNote } from './agentToolUnavailable';
 import {
   type AttachedSource,
   labelAttachedFiles,
 } from './attachedFileCitations';
-import { resolveCitationsEnabled, withCitationInstruction } from './citations';
+import { resolveCitationsEnabled } from './citations';
 import {
   type GenerationConversation,
   resolveServerToolContextIdentity,
@@ -47,16 +45,17 @@ import { assertModelAcceptsInput } from './inputModalityGate';
 import {
   type GenerationClock,
   resolveGenerationClock,
-  resolveInstructionTokens,
 } from './instructionTemplates';
 import type { KnowledgeRetrieval } from './knowledgeRetrievalRecord';
-import { type SentSystemMessage, sentSystemMessages } from './modelMessages';
-import { withPromptCacheBreakpoint } from './promptCaching';
 import { type ReplayedWindow, replayedWindowOf } from './replayRefusal';
 import { pinServerIdentityToolContext } from './toolContext';
 import type { ToolSurface } from './toolSurfaceMeasure';
 import { measureToolSurface } from './toolSurfaceMeasure';
 import { callerNamedAuthority, turnAuthority } from './turnAuthority';
+import {
+  composeTurnMessages,
+  type TurnSystemAdditions,
+} from './turnSystemPrompt';
 import type { WorkAuthority } from './workAuthority';
 
 const log = createDebug('soat:generation');
@@ -99,8 +98,11 @@ export type GenerationContext = {
    * of the original's.
    */
   inputMessages: Array<{ role: string; content: unknown }>;
-  /** The system prompt {@link GenerationContext.allMessages} sends. */
-  systemMessages: SentSystemMessage[] | null;
+  /**
+   * What {@link GenerationContext.allMessages}' system prompt adds to the
+   * agent's rendered instructions and the input's own system messages.
+   */
+  systemAdditions: TurnSystemAdditions;
   generationId: string;
   toolContext?: Record<string, string> | null;
   remainingDepth?: number | null;
@@ -169,21 +171,6 @@ const turnCites = (args: {
   });
 };
 
-/** The agent's instructions with their tokens resolved, then how to cite. */
-const turnSystemInstructions = (args: {
-  typedAgent: TypedAgent;
-  clock: GenerationClock;
-  citesSources: boolean;
-}): string | null => {
-  return withCitationInstruction({
-    instructions: resolveInstructionTokens({
-      instructions: args.typedAgent.instructions,
-      clock: args.clock,
-    }),
-    citesSources: args.citesSources,
-  });
-};
-
 const assembleContextMessages = async (args: {
   agentId: string;
   generationId: string;
@@ -201,6 +188,7 @@ const assembleContextMessages = async (args: {
   allMessages: Array<{ role: string; content: unknown }>;
   retrieval: KnowledgeRetrieval;
   attachedSources: AttachedSource[];
+  systemAdditions: TurnSystemAdditions;
 }> => {
   const { typedAgent } = args;
   // The agent's own project (its owner's when shared), never the caller's
@@ -252,23 +240,15 @@ const assembleContextMessages = async (args: {
   // either provider call: this array is what a paused turn persists, so a
   // generation that resumes after an approval replays the same marked prefix
   // instead of re-deriving one from an agent that may since have been edited.
-  const allMessages = withPromptCacheBreakpoint({
-    promptCaching: args.typedAgent.promptCaching,
-    // The note goes in before the breakpoint is placed: the mark belongs at the
-    // end of the system block, and the note is part of it.
-    messages: withUnavailableToolsNote({
-      messages: buildAllMessages(turnSystemInstructions(args), [
-        ...knowledge.messages,
-        ...attached.messages,
-      ]),
-      unavailableToolNames: args.unavailableToolNames,
-    }),
+  const composed = composeTurnMessages({
+    ...args,
+    messages: [...knowledge.messages, ...attached.messages],
   });
 
-  log('assembleContextMessages: allMessages=%o', allMessages);
+  log('assembleContextMessages: allMessages=%o', composed.allMessages);
 
   return {
-    allMessages,
+    ...composed,
     retrieval: knowledge.retrieval,
     attachedSources: attached.sources,
   };
@@ -474,21 +454,22 @@ export const buildGenerationContext = async (
   assertSurfaceOffersNamedTools({ typedAgent, toolSurface });
 
   const citesSources = turnCites({ typedAgent, args });
-  const { allMessages, retrieval, attachedSources } =
-    await assembleContextMessages({
-      agentId: args.agentId,
-      generationId,
-      typedAgent,
-      resolvedMessages,
-      knowledgeConfig: args.knowledgeConfig,
-      citesSources,
-      authority: args.authority,
-      agentAuthority,
-      unavailableToolNames: toolSurface.unavailableToolNames,
-      actorId: toolContext?.actor_id,
-      clock,
-    });
-  provenance.record(countOf('knowledge_results', retrieval?.length ?? 0));
+  const assembled = await assembleContextMessages({
+    agentId: args.agentId,
+    generationId,
+    typedAgent,
+    resolvedMessages,
+    knowledgeConfig: args.knowledgeConfig,
+    citesSources,
+    authority: args.authority,
+    agentAuthority,
+    unavailableToolNames: toolSurface.unavailableToolNames,
+    actorId: toolContext?.actor_id,
+    clock,
+  });
+  provenance.record(
+    countOf('knowledge_results', assembled.retrieval?.length ?? 0)
+  );
   trackGenerationProvenance({ generationId, provenance });
 
   return {
@@ -498,12 +479,9 @@ export const buildGenerationContext = async (
     agentAuthority,
     toolsAuthority: args.authority,
     toolSurface: await measureToolSurface({ tools: resolvedTools }),
-    allMessages,
-    retrieval,
+    ...assembled,
     citesSources,
-    attachedSources,
     inputMessages: resolvedMessages,
-    systemMessages: sentSystemMessages(allMessages),
     generationId,
     toolContext: toolContext ?? null,
     remainingDepth: args.remainingDepth ?? null,

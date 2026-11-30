@@ -384,12 +384,6 @@ export class Generation extends Model {
   @Column({ type: DataType.JSON, allowNull: true })
   declare inputMessages: unknown[] | null;
 
-  // The system messages the model received, in order: the agent's rendered
-  // instructions and whatever the turn added to them. Content, like
-  // `inputMessages`. Null when the turn sent none.
-  @Column({ type: DataType.JSON, allowNull: true })
-  declare systemMessages: Array<{ role: 'system'; content: string }> | null;
-
   // The part types the turn's input carried (`text`, `image`, `file`,
   // `audio`), never their content, so zero retention still writes it: a price
   // row reads it after the content is gone.

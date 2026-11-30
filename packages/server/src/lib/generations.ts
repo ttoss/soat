@@ -41,12 +41,12 @@ import { findOrCreateTrace, findTraceDbId } from './generationTrace';
 import { readInputModalities } from './inputModalities';
 import type { GenerationClock } from './instructionTemplates';
 import type { KnowledgeRetrieval } from './knowledgeRetrievalRecord';
-import type { SentSystemMessage } from './modelMessages';
 import { emptyPage, paginatedList } from './pagination';
 import { type StartedWork, startedWorkColumns } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { agentReferences } from './resourceReferences';
+import { recordTurnSystem, type TurnSystemAdditions } from './turnSystemPrompt';
 import { rollUpUsageTotals } from './usageAggregate';
 import { withGenerationEmbeddingUsage } from './usageEmbeddingRecording';
 
@@ -210,8 +210,9 @@ type NewGenerationRecord = GenerationAttribution &
     // be promoted into an eval dataset item. Content, so zero-retention refuses
     // it exactly as it refuses `metadata`.
     inputMessages?: unknown[] | null;
-    // The system prompt the model received (`sentSystemMessages`). Content.
-    systemMessages?: SentSystemMessage[] | null;
+    // What the turn added to its agent's instructions, stored as its
+    // `system.json`; null for a turn that sent no prompt.
+    systemAdditions: TurnSystemAdditions | null;
     // Measured, never caller-supplied. Not content — see the column.
     toolSurface?: Record<string, unknown> | null;
     retrieval?: KnowledgeRetrieval;
@@ -257,7 +258,7 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
     actorId: args.actorId,
   });
 
-  // Zero-retention: `metadata` and both message columns are content, so they
+  // Zero-retention: `metadata` and `inputMessages` are content, so they
   // are refused at creation rather than written and purged later. The row itself
   // is still created — the skeleton is what metering and audit read.
   const contentColumns = await buildCreateContentColumns({
@@ -265,7 +266,6 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
     projectDbId: args.projectId,
     metadata: args.metadata,
     inputMessages: args.inputMessages,
-    systemMessages: args.systemMessages,
   });
 
   // Denormalized so a generation names its chain without a join. The chain row
@@ -288,6 +288,8 @@ const insertGenerationRecord = async (args: NewGenerationRecord) => {
     contentColumns,
   });
   startGenerationSegment({ generationId: args.publicId, lease });
+  // After the row commits: the content write checks the row's markers.
+  await recordTurnSystem(args);
 
   // After the row commits, so the re-derived count includes this hop. Awaited
   // (it never throws) so a caller reading the chain right after creating a

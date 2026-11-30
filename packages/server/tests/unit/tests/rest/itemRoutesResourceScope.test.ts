@@ -321,6 +321,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
         authority: null,
         actsAsAgent: null,
         clock: null,
+        systemAdditions: null,
         publicId: generationId,
         projectId: internalProjectId,
         agentId: agentPublicId,

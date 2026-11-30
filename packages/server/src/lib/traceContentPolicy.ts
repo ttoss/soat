@@ -103,8 +103,8 @@ export const validateTraceContentRetentionDays = (
  *
  * `metadata` and `error` are caller/provider content, `extraction` is a summary
  * derived from that content, `pendingState` holds the full message history of a
- * paused run, `inputMessages` holds the messages the turn was asked to
- * answer, and `systemMessages` the system prompt its model received. Everything the billing and audit ledger reads — ids, timestamps,
+ * paused run, and `inputMessages` holds the messages the turn was asked to
+ * answer. Everything the billing and audit ledger reads — ids, timestamps,
  * status, stop reason, usage attribution — is deliberately absent.
  *
  * Defined here, once, because two features must agree on it exactly: the purge
@@ -119,7 +119,6 @@ export const GENERATION_CONTENT_FIELDS = [
   'extraction',
   'pendingState',
   'inputMessages',
-  'systemMessages',
 ] as const;
 
 /**
@@ -148,7 +147,6 @@ export const PURGED_GENERATION_CONTENT = {
   extraction: null,
   pendingState: null,
   inputMessages: null,
-  systemMessages: null,
 } as const;
 
 /** Trace columns that hold content. `fileId` drops the pointer to the steps

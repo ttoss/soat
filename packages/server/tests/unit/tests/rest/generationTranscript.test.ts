@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { Op } from '@ttoss/postgresdb';
 import { db } from 'src/db';
 import { createGenerationRecord } from 'src/lib/generations';
 
@@ -28,6 +29,8 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
   let projectId: string;
   let agentId: string;
   let instructedAgentId: string;
+  let tokenAgentId: string;
+  let citingAgentId: string;
   let toolAgentId: string;
   let zeroRetentionAgentId: string;
   let structuredToolAgentId: string;
@@ -46,6 +49,12 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
     const last = receivedBodies[receivedBodies.length - 1];
     return last.messages.filter((message) => {
       return message.role === 'system';
+    });
+  };
+
+  const turnSystemFiles = (generationId: string) => {
+    return db.File.findAll({
+      where: { path: { [Op.like]: `%/${generationId}/system.json` } },
     });
   };
 
@@ -181,6 +190,7 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
         'generations:GetGeneration',
         'generations:PurgeGenerationContent',
         'traces:GetTrace',
+        'traces:PurgeTraceContent',
         'tools:CreateTool',
         'tools:CallTool',
       ],
@@ -221,6 +231,27 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
       });
     expect(instructedRes.status).toBe(201);
     instructedAgentId = instructedRes.body.id;
+
+    const tokenRes = await asUser().post('/api/v1/agents').send({
+      project_id: projectId,
+      ai_provider_id: providerRes.body.id,
+      name: 'Transcript Token Agent',
+      instructions: 'You answer for travellers in {{generation:timezone}}.',
+      timezone: 'Asia/Tokyo',
+    });
+    expect(tokenRes.status).toBe(201);
+    tokenAgentId = tokenRes.body.id;
+
+    const citingRes = await asUser()
+      .post('/api/v1/agents')
+      .send({
+        project_id: projectId,
+        ai_provider_id: providerRes.body.id,
+        name: 'Transcript Citing Agent',
+        citation_config: { enabled: true },
+      });
+    expect(citingRes.status).toBe(201);
+    citingAgentId = citingRes.body.id;
 
     const zeroRes = await asUser().post('/api/v1/agents').send({
       project_id: projectId,
@@ -410,27 +441,58 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
     expect(res.body.input).toEqual([{ role: 'user', content: USER_QUESTION }]);
   });
 
-  test('a purge clears the stored system prompt', async () => {
+  test('a turn adding the only system message shows it', async () => {
+    const generation = await runGeneration({ agentId: citingAgentId });
+    const received = systemMessagesReceived();
+
+    const res = await transcript(generation.id);
+
+    expect(res.status).toBe(200);
+    expect(received).toHaveLength(1);
+    expect(res.body.input).toEqual([
+      ...received,
+      { role: 'user', content: USER_QUESTION },
+    ]);
+  });
+
+  test("the agent's instruction tokens render at the turn's clock", async () => {
+    const generation = await runGeneration({ agentId: tokenAgentId });
+    const received = systemMessagesReceived();
+
+    const res = await transcript(generation.id);
+
+    expect(res.status).toBe(200);
+    expect(received).toEqual([
+      { role: 'system', content: 'You answer for travellers in Asia/Tokyo.' },
+    ]);
+    expect(res.body.input).toEqual([
+      ...received,
+      { role: 'user', content: USER_QUESTION },
+    ]);
+  });
+
+  test('a generation purge hides the system prompt; a trace purge deletes what the turn added', async () => {
     const generation = await runGeneration({ agentId: instructedAgentId });
+    expect(await turnSystemFiles(generation.id)).toHaveLength(1);
 
     const purge = await asUser().delete(
       `/api/v1/generations/${generation.id}/content`
     );
     expect(purge.status).toBe(200);
+    expect((await transcript(generation.id)).body.input).toBeNull();
 
-    const row = await db.Generation.findOne({
-      where: { publicId: generation.id },
-    });
-    expect(row?.systemMessages).toBeNull();
+    const tracePurge = await asUser().delete(
+      `/api/v1/traces/${generation.trace_id}/content`
+    );
+    expect(tracePurge.status).toBe(200);
+    expect(await turnSystemFiles(generation.id)).toHaveLength(0);
   });
 
-  test('zero retention never stores the system prompt', async () => {
+  test('zero retention never stores what the turn added', async () => {
     const generation = await runGeneration({ agentId: zeroRetentionAgentId });
 
-    const row = await db.Generation.findOne({
-      where: { publicId: generation.id },
-    });
-    expect(row?.systemMessages).toBeNull();
+    expect(await turnSystemFiles(generation.id)).toHaveLength(0);
+    expect((await transcript(generation.id)).body.input).toBeNull();
   });
 
   test("records what the turn's tool definitions cost to send", async () => {
@@ -553,6 +615,7 @@ describe('GET /api/v1/generations/:generation_id/transcript', () => {
       authority: null,
       actsAsAgent: null,
       clock: null,
+      systemAdditions: null,
       publicId: inProgressId,
       projectId: project?.id as number,
       agentId,

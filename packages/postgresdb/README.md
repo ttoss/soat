@@ -135,7 +135,6 @@ contract one release apart: `.claude/rules/postgresdb.md`, first section.
 | `2026-11-26-lexical-gin-indexes` | a partial GIN index over `to_tsvector('simple', content)` on `document_chunks` and `memory_contents` (`lexicalContentIndex`), for the lexical half of knowledge search; a text past 512 KB is left out |
 | `2026-11-26-task-transition-link` | `task_transitions.link`, the task link a history row records as added or removed; nothing filled |
 | `2026-11-30-playbook-case-reusable-subject` | `playbook_cases.reusable_subject`, the subject of a case created with `reuse_existing`, unique per playbook and actor; nothing filled |
-| `2026-11-30-generation-system-messages` | `generations.system_messages` (`json`), the system messages a turn's model received; nothing filled |
 
 Run them from the server package, which owns the entrypoint:
 
