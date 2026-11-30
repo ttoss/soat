@@ -115,8 +115,12 @@ type ResolveContextArgs = {
   timezone?: unknown;
 };
 
-const parentCallOf = (authUser: AuthUser | undefined) => {
-  return authUser?.toolCall;
+/** The generation, and its tool call, whose turn made the request. */
+const callerGenerationOf = (authUser: AuthUser | undefined) => {
+  return {
+    parentCall: authUser?.toolCall,
+    callingGenerationId: authUser?.fromGeneration,
+  };
 };
 
 const resolveContextAndRecord = async (
@@ -199,7 +203,7 @@ const resolveContextAndRecord = async (
     attachedSources: ctx.attachedSources,
     provenance: provenanceForNewRow(ctx.provenance),
     idempotency: args.idempotency,
-    parentCall: parentCallOf(args.authUser),
+    ...callerGenerationOf(args.authUser),
   }).catch((error) => {
     // Write failures that must not be swallowed: a claimed key or a claimed
     // single-use file means another generation already owns it.

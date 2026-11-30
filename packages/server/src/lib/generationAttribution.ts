@@ -309,7 +309,7 @@ export const conversationColumns = async (
   };
 };
 
-export const findInitiatorGeneration = async (args: {
+const findInitiatorGeneration = async (args: {
   initiatorGenerationId?: string | null;
   projectId: number;
 }): Promise<InstanceType<(typeof db)['Generation']> | null> => {
@@ -329,4 +329,22 @@ export const findInitiatorGeneration = async (args: {
   }
 
   return initiatorGeneration;
+};
+
+/**
+ * The generation a new one names as its initiator: the declared one, which
+ * must exist in `projectId`, else the generation whose tool started it, when
+ * that one is in `projectId` too.
+ */
+export const findRecordedInitiator = async (args: {
+  initiatorGenerationId?: string | null;
+  callingGenerationId?: string | null;
+  projectId: number;
+}): Promise<InstanceType<(typeof db)['Generation']> | null> => {
+  if (args.initiatorGenerationId || !args.callingGenerationId) {
+    return findInitiatorGeneration(args);
+  }
+  return db.Generation.findOne({
+    where: { publicId: args.callingGenerationId, projectId: args.projectId },
+  });
 };

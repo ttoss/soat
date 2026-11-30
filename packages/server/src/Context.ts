@@ -120,6 +120,11 @@ export type AuthUser = {
    */
   work?: { trigger: string | null; work: string | null };
   /**
+   * Set when a generation's turn makes the request in-process, by a tool call
+   * or a pipeline step: a generation the request starts names it its initiator.
+   */
+  fromGeneration?: string | null;
+  /**
    * Set when a generation's tool call makes the request in-process: the
    * generation the request starts points that call at itself.
    */

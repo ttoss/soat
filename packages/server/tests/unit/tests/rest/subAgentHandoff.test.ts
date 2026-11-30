@@ -39,6 +39,7 @@ describe('a sub-agent generation that outlives its builtin call', () => {
   let stub: ChatCompletionsStub;
   let adminToken: string;
   let parentAgentId: string;
+  let childAgentId: string;
   let dispatchToolName: string;
   let savedTimeout: string | undefined;
   let release: (reply: StubReply) => void = () => {};
@@ -158,6 +159,7 @@ describe('a sub-agent generation that outlives its builtin call', () => {
       instructions: 'CHILD-AGENT',
     });
     expect(child.status).toBe(201);
+    childAgentId = child.body.id;
 
     const dispatch = await asAdmin()
       .post('/api/v1/tools')
@@ -227,12 +229,22 @@ describe('a sub-agent generation that outlives its builtin call', () => {
       texts.indexOf('The sub-agent finished.')
     );
 
-    const continuations = await asAdmin()
+    const initiated = await asAdmin()
       .get('/api/v1/generations')
       .query({ initiator_generation_id: turn.body.generation_id });
-    expect(continuations.status).toBe(200);
-    expect(continuations.body.data).toHaveLength(1);
-    expect(continuations.body.data[0].session_id).toBe(sessionId);
+    expect(initiated.status).toBe(200);
+    const byAgent = Object.fromEntries(
+      initiated.body.data.map(
+        (generation: { agent_id: string; id: string; session_id: string }) => {
+          return [generation.agent_id, generation];
+        }
+      )
+    );
+    expect(Object.keys(byAgent).sort()).toEqual(
+      [parentAgentId, childAgentId].sort()
+    );
+    expect(byAgent[parentAgentId].session_id).toBe(sessionId);
+    expect(byAgent[childAgentId].id).toBe(generationId);
   });
 
   test('a call whose bound passes before the generation is recorded still hands it off', async () => {
