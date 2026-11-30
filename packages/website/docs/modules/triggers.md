@@ -196,9 +196,10 @@ Security invariants:
   update records whom the write acted for (`acts_for`, the IAM token's
   `principal`) and when that token was issued; a firing nobody called acts for
   it, so its records carry that `acts_for`. Once that principal is
-  [revoked](./iam.md) after the write, the trigger's firings fail
-  `WORK_AUTHORITY_MISSING` until someone writes the trigger again, which makes
-  that writer the author. A write that names no principal leaves `acts_for`
+  [revoked](./iam.md) after the write, the trigger is refused with
+  `WORK_AUTHORITY_MISSING` (a webhook delivery answers `409`; a schedule or
+  event firing records it as `failed`) until someone writes the trigger again,
+  which makes that writer the author. A write that names no principal leaves `acts_for`
   `null`, and the firing acts for nobody.
 - **No recursion.** Work a firing began cannot call the fire endpoint (`403`).
 - **Deleting the trigger stops its firings.** Work under a trigger that no
