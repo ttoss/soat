@@ -10,7 +10,8 @@ import {
   type ToolStart,
 } from './playbookExecutorReferences';
 import { throwPlaybookDefinitionProblems } from './playbookWire';
-import { mayStart } from './startActions';
+import { policiesAllow } from './policiesAllow';
+import { mayStart, startCheck } from './startActions';
 import type { ValidationProblem } from './validationProblems';
 import { assertWriterHolds, startOf, type Writer } from './writerRule';
 
@@ -48,13 +49,49 @@ export const executorsOf = (node: PlaybookNode): PlaybookExecutor[] => {
 };
 
 /**
+ * A start the version's grant refuses fails every run of its node, so the
+ * write is refused instead. `undefined` states no grant, and checks none.
+ */
+const ungrantedProblem = async (args: {
+  executor: PlaybookExecutor;
+  policyIds: string[] | null | undefined;
+  projectPublicId: string;
+  node: PlaybookNode;
+  path: string;
+}): Promise<ValidationProblem | null> => {
+  const { executor, policyIds, node } = args;
+  if (policyIds === undefined) return null;
+  const check = startCheck({
+    projectPublicId: args.projectPublicId,
+    type: executor.type,
+    id: executor.id,
+  });
+  if (
+    await policiesAllow({
+      policyIds,
+      projectPublicId: args.projectPublicId,
+      ...check,
+    })
+  ) {
+    return null;
+  }
+  return {
+    code: 'EXECUTOR_NOT_GRANTED',
+    path: args.path,
+    message: `Node '${node.id}' starts ${executor.type} '${executor.id}', but the playbook's policy_ids do not allow ${check.action} on ${check.resource}.`,
+  };
+};
+
+/**
  * Every executor `isAllowed` may start that names nothing a run in the project
- * could start, or a tool or tool action a run could not call. One it may not
- * start is left to the permission check, so the answer never tells a caller
- * whether a resource it cannot start exists.
+ * could start, a tool or tool action a run could not call, or a start
+ * `policyIds` do not grant. One it may not start is left to the permission
+ * check, so the answer never tells a caller whether a resource it cannot
+ * start exists.
  */
 export const executorReferenceProblems = async (args: {
   definition: PlaybookDefinition;
+  policyIds: string[] | null | undefined;
   projectId: number;
   projectPublicId: string;
   isAllowed: IsAllowedFn;
@@ -77,6 +114,14 @@ export const executorReferenceProblems = async (args: {
         });
         continue;
       }
+      const ungranted = await ungrantedProblem({
+        executor,
+        policyIds: args.policyIds,
+        projectPublicId: args.projectPublicId,
+        node,
+        path: `definition.nodes[${index}].${field}`,
+      });
+      if (ungranted) problems.push(ungranted);
       const callProblem = await toolCallProblem({
         executor,
         start,
@@ -98,7 +143,8 @@ export const executorReferenceProblems = async (args: {
 
 /**
  * Refuses a definition whose writer does not hold what it starts or the
- * `policy_ids` it runs under, or one naming an executor that does not exist.
+ * `policy_ids` it runs under, one naming an executor that does not exist, or
+ * one whose `policy_ids` do not grant a start.
  */
 export const assertWriterCanRun = async (args: {
   definition: PlaybookDefinition;
@@ -122,6 +168,7 @@ export const assertWriterCanRun = async (args: {
   throwPlaybookDefinitionProblems(
     await executorReferenceProblems({
       definition,
+      policyIds: args.policyIds ?? null,
       projectId: args.projectId,
       projectPublicId: args.projectPublicId,
       isAllowed: writer.isAllowed,

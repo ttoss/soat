@@ -152,7 +152,7 @@ export const principalBoundCap = (args: {
  */
 export const ownPoliciesGrant = (args: {
   principal: DeniedPrincipal;
-  policyIds: () => Promise<string[] | null>;
+  policyIds: () => Promise<readonly string[] | null>;
 }): Grant => {
   return {
     principal: args.principal,

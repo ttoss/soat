@@ -62,11 +62,16 @@ playbooksRouter.post('/playbooks/validate', async (ctx: Context) => {
   const projectPublicId =
     parseString(body.project_id) ?? credentialProjectPublicId(ctx.authUser);
   const playbookId = parseString(body.playbook_id);
-  if (playbookId !== undefined && projectPublicId === undefined) {
-    throw new DomainError(
-      'VALIDATION_FAILED',
-      'playbook_id requires project_id.'
-    );
+  for (const [field, value] of [
+    ['playbook_id', playbookId],
+    ['policy_ids', body.policy_ids],
+  ] as const) {
+    if (value !== undefined && projectPublicId === undefined) {
+      throw new DomainError(
+        'VALIDATION_FAILED',
+        `${field} requires project_id.`
+      );
+    }
   }
 
   // Reading the project's playbooks reveals their ids, nodes and fields, so
@@ -99,6 +104,7 @@ playbooksRouter.post('/playbooks/validate', async (ctx: Context) => {
             isAllowed: ctx.authUser.isAllowed,
           },
     playbookId,
+    policyIds: body.policy_ids as string[] | undefined,
   });
 });
 

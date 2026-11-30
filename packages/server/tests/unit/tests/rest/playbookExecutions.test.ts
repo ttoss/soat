@@ -588,16 +588,24 @@ describe('Playbook executions', () => {
       expect((await executionsOf(caseId))[0].status).toBe('completed');
     });
 
-    test('cannot start an executor its version grant does not allow', async () => {
+    test('cannot start an executor its version grant stops allowing', async () => {
       const grantId = await createProjectPolicy({
         adminToken,
         projectId,
-        actions: ['playbooks:GetPlaybook'],
+        actions: ['tools:CallTool'],
       });
       const caseId = await newCase({
         definition: runsOnAmount({ type: 'tool', id: constantToolId }),
         policyIds: [grantId],
       });
+      const narrowed = await asAdmin()
+        .put(`/api/v1/policies/${grantId}`)
+        .send({
+          document: {
+            statement: [{ effect: 'Allow', action: ['playbooks:GetPlaybook'] }],
+          },
+        });
+      expect(narrowed.status).toBe(200);
 
       await write(caseId, [{ node_id: 'pricing', name: 'amount', value: 1 }]);
 

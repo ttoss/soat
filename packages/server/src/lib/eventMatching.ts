@@ -1,10 +1,9 @@
 import { db } from '../db';
 import { DomainError } from '../errors';
-import { buildAuthority } from '../middleware/authority';
-import { ownPoliciesGrant } from '../middleware/authScopedBoundary';
 import { recordDroppedEvent, type SoatEvent } from './eventBus';
 import { EVENT_READ_ACTIONS } from './eventReadActions';
 import { matchesPattern } from './iam';
+import { policiesAllow } from './policiesAllow';
 import { globCovers, globOverlaps } from './policyGrantCoverage';
 import {
   SOAT_EVENT_TYPES,
@@ -209,37 +208,6 @@ export const matchesEventFilter = (args: {
       value: filter.eventData,
     }),
     data: event.data,
-  });
-};
-
-/**
- * Whether `policyIds` allow `action` on `resource` inside one project: the one
- * reading of a subscriber's grant, at delivery and when it is written.
- */
-const policiesAllow = (args: {
-  policyIds: readonly string[] | null;
-  projectPublicId: string;
-  action: string;
-  resource: string;
-}): Promise<boolean> => {
-  const { isAllowed } = buildAuthority({
-    terms: {
-      pinned: args.projectPublicId,
-      grant: ownPoliciesGrant({
-        principal: { type: 'caller', id: null },
-        policyIds: async () => {
-          return args.policyIds === null ? null : [...args.policyIds];
-        },
-      }),
-      caps: [],
-      replayed: false,
-    },
-    db,
-  });
-  return isAllowed({
-    projectPublicId: args.projectPublicId,
-    action: args.action,
-    resource: args.resource,
   });
 };
 

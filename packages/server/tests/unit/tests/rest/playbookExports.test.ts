@@ -498,15 +498,23 @@ describe('Playbook exports', () => {
       expect(res.body.error.code).toBe('PLAYBOOK_CASE_PAUSED');
     });
 
-    test("fails an export whose tool the version's grant does not allow", async () => {
+    test("fails an export whose tool the version's grant stops allowing", async () => {
       const grant = await asAdmin()
         .post('/api/v1/policies')
+        .send({
+          document: {
+            statement: [{ effect: 'Allow', action: ['tools:CallTool'] }],
+          },
+        });
+      const caseId = await newCase({ policyIds: [grant.body.id] });
+      const narrowed = await asAdmin()
+        .put(`/api/v1/policies/${grant.body.id}`)
         .send({
           document: {
             statement: [{ effect: 'Allow', action: ['playbooks:GetPlaybook'] }],
           },
         });
-      const caseId = await newCase({ policyIds: [grant.body.id] });
+      expect(narrowed.status).toBe(200);
       await writeAmount(caseId, 1);
 
       const res = await exportNode(caseId);
