@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.142.0](https://github.com/ttoss/soat/compare/v0.141.0...v0.142.0) (2026-11-30)
+
+### Bug Fixes
+
+* **server:** a formation teardown treats any resource already gone as deleted ([#2259](https://github.com/ttoss/soat/issues/2259)) ([37e29d1](https://github.com/ttoss/soat/commit/37e29d16e290d492b40e9ee2efa35889a5f40269))
+* **server:** check the path on document formation writes ([#2257](https://github.com/ttoss/soat/issues/2257)) ([ca4aa99](https://github.com/ttoss/soat/commit/ca4aa9971c5f7ec677da2e37954951c023ecad26))
+
+### Features
+
+* **generations:** a transcript's input renders the system prompt the model received ([#2260](https://github.com/ttoss/soat/issues/2260)) ([eda243c](https://github.com/ttoss/soat/commit/eda243c507f20a6765ea582a6d0e6c5d01cea3a5))
+* **iam:** name a principal without a bound, and date principal revocations ([#2261](https://github.com/ttoss/soat/issues/2261)) ([5558018](https://github.com/ttoss/soat/commit/5558018d94db222269422553e02e692c038561c9))
+* **playbooks:** return an actor's existing case on create with reuse_existing ([#2256](https://github.com/ttoss/soat/issues/2256)) ([03ee338](https://github.com/ttoss/soat/commit/03ee338f9fea26e172df6725c98575ee28a6ee98))
+
 # [0.141.0](https://github.com/ttoss/soat/compare/v0.140.0...v0.141.0) (2026-11-29)
 
 ### Bug Fixes
