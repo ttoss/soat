@@ -157,6 +157,43 @@ export const withServedActor = <
   return { ...args, actorId: args.authority.actor };
 };
 
+/** The session that began a generation's chain: its own, else its chain's. */
+const originSessionOf = (args: {
+  sessionId?: string | null;
+  authority: WorkAuthority | null;
+}): string | null => {
+  return args.sessionId || args.authority?.originSession || null;
+};
+
+/**
+ * A session turn begins its chain at its session; its authority carries that
+ * origin into every generation its tools start, however deep.
+ */
+export const withOriginSession = <
+  T extends { sessionId?: string; authority: WorkAuthority | null },
+>(
+  args: T
+): T => {
+  if (!args.authority) return args;
+  const originSession = originSessionOf(args);
+  return { ...args, authority: { ...args.authority, originSession } };
+};
+
+/** The `originSessionId` column: the chain's session when it is in `projectId`. */
+export const originSessionColumn = async (args: {
+  sessionId?: string | null;
+  authority: WorkAuthority | null;
+  projectId: number;
+}): Promise<number | null> => {
+  const publicId = originSessionOf(args);
+  if (!publicId) return null;
+  const session = await db.Session.findOne({
+    where: { publicId, projectId: args.projectId },
+    attributes: ['id'],
+  });
+  return (session?.id as number | undefined) ?? null;
+};
+
 /**
  * Resolves the trusted identity `pinServerIdentityToolContext` stamps into a
  * generation's `tool_context`. `sessionId` is a typed argument set only

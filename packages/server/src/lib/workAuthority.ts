@@ -96,6 +96,11 @@ export type WorkAuthority = Omit<CredentialTerms, 'pinned'> & {
    * actor of its own runs for it (`createGeneration`). Server-set only.
    */
   actor: string | null;
+  /**
+   * The session whose turn began the chain: a generation records it as its
+   * `origin_session_id` (`withOriginSession`). Server-set only.
+   */
+  originSession: string | null;
 };
 
 const serializeCap = (cap: AuthorityCap): object => {
@@ -119,6 +124,9 @@ export const serializeWorkAuthority = (authority: WorkAuthority): object => {
       : {}),
     ...(authority.toolContext ? { tool_context: authority.toolContext } : {}),
     ...(authority.actor ? { actor: authority.actor } : {}),
+    ...(authority.originSession
+      ? { origin_session: authority.originSession }
+      : {}),
   };
 };
 
@@ -248,12 +256,22 @@ const nullableStr = (value: unknown): string | null | undefined => {
 };
 
 type ChainField = 'project' | 'trigger' | 'work' | 'actsFor' | 'toolContext';
-type Chain = Pick<WorkAuthority, ChainField | 'actsForIssuedAt' | 'actor'>;
+type Chain = Pick<
+  WorkAuthority,
+  ChainField | 'actsForIssuedAt' | 'actor' | 'originSession'
+>;
 
 /** A stored layer: absent is none, a malformed one does not read. */
 const parseLayer = (value: unknown): Chain['toolContext'] | undefined => {
   const layer = readToolContextLayer(value);
   return layer === null ? undefined : (layer ?? null);
+};
+
+type Read<T> = { [K in keyof T]: Exclude<T[K], undefined> };
+
+/** Whether every field read: a field that does not read is `undefined`. */
+const everyFieldRead = <T extends object>(fields: T): fields is Read<T> => {
+  return !Object.values(fields).includes(undefined);
 };
 
 /** The chain fields of a stored authority, or null when one does not read. */
@@ -265,22 +283,12 @@ const parseChain = (value: Record<string, unknown>): Chain | null => {
     actsFor: parseActsFor(value.acts_for),
     toolContext: parseLayer(value.tool_context),
     actor: nullableStr(value.actor ?? null),
+    originSession: nullableStr(value.origin_session ?? null),
   };
-  const { project, trigger, work, actsFor, toolContext, actor } = chain;
+  if (!everyFieldRead(chain)) return null;
   const issuedAt = value.acts_for_issued_at;
-  if (
-    project === undefined ||
-    trigger === undefined ||
-    work === undefined ||
-    actsFor === undefined ||
-    toolContext === undefined ||
-    actor === undefined
-  ) {
-    return null;
-  }
-  const known = actsFor && typeof issuedAt === 'number';
-  const since = known ? { actsForIssuedAt: issuedAt } : {};
-  return { project, trigger, work, actsFor, ...since, toolContext, actor };
+  const known = chain.actsFor && typeof issuedAt === 'number';
+  return { ...chain, ...(known ? { actsForIssuedAt: issuedAt } : {}) };
 };
 
 /**
@@ -367,6 +375,7 @@ const requestChain = (authUser: AuthUser): Omit<Chain, 'project'> => {
       : { actsForIssuedAt: authUser.actsForIssuedAt }),
     toolContext: authUser.toolContextLayer ?? null,
     actor: authUser.actor ?? null,
+    originSession: authUser.originSession ?? null,
   };
 };
 
@@ -476,6 +485,7 @@ export const triggerAuthority = (args: {
     ...(actsFor && actsForIssuedAt !== undefined ? { actsForIssuedAt } : {}),
     toolContext: null,
     actor: null,
+    originSession: null,
   };
 };
 
@@ -496,10 +506,11 @@ const chainOf = (chain?: WorkAuthority | null): Omit<Chain, 'project'> => {
       actsFor: null,
       toolContext: null,
       actor: null,
+      originSession: null,
     };
   }
-  const { trigger, work, actsFor, toolContext, actor } = chain;
-  return { trigger, work, actsFor, toolContext, actor };
+  const { trigger, work, actsFor, toolContext, actor, originSession } = chain;
+  return { trigger, work, actsFor, toolContext, actor, originSession };
 };
 
 /**

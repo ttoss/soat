@@ -66,6 +66,11 @@ import { Trace } from './Trace';
       name: 'generations_conversation_id_idx',
       fields: ['conversation_id'],
     },
+    // Backs `list-generations` filtered by `origin_session_id`.
+    {
+      name: 'generations_origin_session_id_idx',
+      fields: ['origin_session_id'],
+    },
     // Backs `list-generations` filtered by `orchestration_run_id`/`node_id`.
     {
       name: 'generations_orchestration_run_id_node_id_idx',
@@ -199,9 +204,25 @@ export class Generation extends Model {
     () => {
       return Session;
     },
-    { onDelete: 'SET NULL' }
+    { foreignKey: 'sessionId', as: 'session', onDelete: 'SET NULL' }
   )
   declare session: Session | null;
+
+  // The session whose turn began this generation's chain: its own session for
+  // a session turn, inherited by every generation the chain's tools start.
+  @ForeignKey(() => {
+    return Session;
+  })
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare originSessionId: number | null;
+
+  @BelongsTo(
+    () => {
+      return Session;
+    },
+    { foreignKey: 'originSessionId', as: 'originSession', onDelete: 'SET NULL' }
+  )
+  declare originSession: Session | null;
 
   /**
    * The conversation this generation served, when it served one. Neither model

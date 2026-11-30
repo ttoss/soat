@@ -362,6 +362,7 @@ const resolveWork = async (args: {
         ? { toolContextLayer: authority.toolContext }
         : {}),
       work: { trigger: authority.trigger, work: authority.work },
+      originSession: authority.originSession,
       terms: workTerms(authority),
     },
   };

@@ -15,6 +15,7 @@ export type PersistedGeneration = {
   chain_id: string | null;
   conversation_id: string | null;
   session_id: string | null;
+  origin_session_id: string | null;
   actor_id: string | null;
   started_by_principal_type: string | null;
   started_by_principal_id: string | null;
@@ -108,6 +109,7 @@ export const mapGeneration = (
     trace?: InstanceType<(typeof db)['Trace']>;
     initiatorGeneration?: InstanceType<(typeof db)['Generation']> | null;
     session?: InstanceType<(typeof db)['Session']> | null;
+    originSession?: InstanceType<(typeof db)['Session']> | null;
     startedByActor?: InstanceType<(typeof db)['Actor']> | null;
     conversation?: InstanceType<(typeof db)['Conversation']> | null;
   }
@@ -133,6 +135,8 @@ export const mapGeneration = (
     // here too, because a session's spend is otherwise reconstructable only by
     // recording the session -> generation link outside the platform.
     session_id: linkedPublicId(gen.session),
+    // The session whose turn began this generation's chain.
+    origin_session_id: linkedPublicId(gen.originSession),
     actor_id: linkedPublicId(gen.startedByActor),
     started_by_principal_type: gen.startedByPrincipalType,
     started_by_principal_id: gen.startedByPrincipalId,

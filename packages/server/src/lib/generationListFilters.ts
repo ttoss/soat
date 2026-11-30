@@ -15,6 +15,7 @@ type GenerationScopeFilters = {
   traceId?: string;
   initiatorGenerationId?: string;
   sessionId?: string;
+  originSessionId?: string;
   actorId?: string;
   playbookCaseId?: string;
 };
@@ -34,6 +35,7 @@ const SCOPED_FILTERS: ReadonlyArray<{
     resource: 'generation',
   },
   { key: 'sessionId', column: 'sessionId', resource: 'session' },
+  { key: 'originSessionId', column: 'originSessionId', resource: 'session' },
   { key: 'actorId', column: 'startedByActorId', resource: 'actor' },
 ];
 

@@ -76,6 +76,16 @@ paths:
             exist in scope yields an empty page.
           schema:
             type: string
+        - name: origin_session_id
+          in: query
+          required: false
+          description: >
+            Return only the generations whose chain began in one session: the
+            session's own turns and every generation their tools started,
+            however deep. A session that does not exist in scope yields an
+            empty page.
+          schema:
+            type: string
         - name: actor_id
           in: query
           required: false
@@ -748,6 +758,15 @@ components:
             null for a generation started outside one. This is the link a
             per-session cost reading follows; the session's own `usage` field
             reports the roll-up directly.
+        origin_session_id:
+          x-soat-ref: sessions
+          type: string
+          nullable: true
+          description: >
+            Public ID of the session whose turn began this generation's chain:
+            the session itself for a session turn, and that session for every
+            generation its tools start, however deep, while their own
+            `session_id` stays null. Null for a chain no session began.
         actor_id:
           x-soat-ref: actors
           type: string
