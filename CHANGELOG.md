@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.143.0](https://github.com/ttoss/soat/compare/v0.142.0...v0.143.0) (2026-11-30)
+
+### Features
+
+* **generations:** a generation a tool starts names its calling generation as initiator ([#2267](https://github.com/ttoss/soat/issues/2267)) ([fc48430](https://github.com/ttoss/soat/commit/fc48430d7579998af8804def181301067a92dca9))
+* **generations:** a generation records the session that began its chain ([#2269](https://github.com/ttoss/soat/issues/2269)) ([7c612f4](https://github.com/ttoss/soat/commit/7c612f4bdd5615f4338563c34b7b4b7e8c94c4f0))
+* **playbooks:** a case entry records the generation and session that wrote it ([#2266](https://github.com/ttoss/soat/issues/2266)) ([49ba8d9](https://github.com/ttoss/soat/commit/49ba8d9e7ad34bfdd7f3e89a28a5e99881ece573))
+* **playbooks:** get-playbook-case-missing without node_id answers every final node ([#2265](https://github.com/ttoss/soat/issues/2265)) ([4d2bb65](https://github.com/ttoss/soat/commit/4d2bb6578dc46f8839fe42e93513ed2e3c9bc19a))
+* **traces:** list-traces and list-exceptions filter by actor_id ([#2264](https://github.com/ttoss/soat/issues/2264)) ([dc309bb](https://github.com/ttoss/soat/commit/dc309bbe8a40cf7b7697e4feb2f049a5be11d3fc))
+* **triggers:** a trigger acts for whoever last wrote it ([#2268](https://github.com/ttoss/soat/issues/2268)) ([1fcb0c2](https://github.com/ttoss/soat/commit/1fcb0c25b1f471b2611daeb94d6808e1228b3488))
+
+### Performance Improvements
+
+* **generations:** a conversation turn stores its window, not a copy of its history ([#2263](https://github.com/ttoss/soat/issues/2263)) ([3a7d4e1](https://github.com/ttoss/soat/commit/3a7d4e1e41310986e5e0028e452d9d4cfe0f2622))
+
 # [0.142.0](https://github.com/ttoss/soat/compare/v0.141.0...v0.142.0) (2026-11-30)
 
 ### Bug Fixes
