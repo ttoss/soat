@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.142.0](https://github.com/ttoss/soat/compare/v0.141.0...v0.142.0) (2026-11-30)
+
+### Features
+
+* **iam:** name a principal without a bound, and date principal revocations ([#2261](https://github.com/ttoss/soat/issues/2261)) ([5558018](https://github.com/ttoss/soat/commit/5558018d94db222269422553e02e692c038561c9))
+* **playbooks:** return an actor's existing case on create with reuse_existing ([#2256](https://github.com/ttoss/soat/issues/2256)) ([03ee338](https://github.com/ttoss/soat/commit/03ee338f9fea26e172df6725c98575ee28a6ee98))
+
 # [0.141.0](https://github.com/ttoss/soat/compare/v0.140.0...v0.141.0) (2026-11-29)
 
 ### Bug Fixes
