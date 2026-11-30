@@ -1578,7 +1578,9 @@ paths:
         listed with `required: false`; they never block a node. An `upstream`
         node before `node_id` adds the missing inputs of the case it is bound
         to, each with that case's `case_id`, so one read lists everything to
-        ask and each answer is written to its own case.
+        ask and each answer is written to its own case. Without `node_id`,
+        `nodes` holds one entry per final node of the case's version, since
+        final nodes can need different inputs.
       operationId: getPlaybookCaseMissing
       x-raises:
         - AGENT_NOT_FOUND
@@ -1598,8 +1600,10 @@ paths:
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - name: node_id
           in: query
-          required: true
-          description: The ID of the node to reach, usually a final node
+          required: false
+          description: >-
+            The ID of the node to reach. Omitted, the answer covers every final
+            node.
           schema:
             type: string
             example: pricing
@@ -3798,14 +3802,32 @@ components:
           example: pbk_case_V1StGXR8Z5jdHi6B
         node_id:
           type: string
+          description: The node asked for; present only with `node_id`
           example: pricing
         waves:
+          description: Present only with `node_id`
+          allOf:
+            - $ref: '#/components/schemas/PlaybookMissingWaves'
+        nodes:
           type: array
-          description: Missing inputs grouped by the wave of the node that holds them
+          description: >-
+            Present only without `node_id`: one entry per final node, in
+            definition order
           items:
-            type: array
-            items:
-              $ref: '#/components/schemas/PlaybookMissingInput'
+            type: object
+            properties:
+              node_id:
+                type: string
+                example: pricing
+              waves:
+                $ref: '#/components/schemas/PlaybookMissingWaves'
+    PlaybookMissingWaves:
+      type: array
+      description: Missing inputs grouped by the wave of the node that holds them
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/PlaybookMissingInput'
     PlaybookEntry:
       type: object
       properties:
