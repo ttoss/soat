@@ -218,6 +218,8 @@ A `waiting` node names what it waits on in `run`, read live on every case read a
 
 [`GET /api/v1/playbook-cases/{case_id}/missing`](/docs/api/playbooks/get-playbook-case-missing) takes a `node_id` and returns the manual inputs still unset or refused upstream of it, grouped in waves: nothing in a later wave can be reached before an earlier one's required inputs are filled. Each carries its `schema` and `description`, which is what an agent asks for, and `required`, a boolean resolved for the case when the input is [conditional](#conditional-inputs): an optional input is listed so the agent asks for it too, but it never blocks a node. Every item names the `case_id` to write it to: an `upstream` node before `node_id` adds the missing inputs of its bound case, so one read lists everything to ask.
 
+Without `node_id`, the answer is `nodes`: one entry per final node of the case's version, each with its `node_id` and `waves`, since final nodes can need different inputs. One read then says what is left to finish the case.
+
 ### The cascade
 
 Every write that can make a node runnable — a case created, inputs written, an execution settled, a pause lifted — queues an [execution](#execution) for each node that is now `ready` or `stale` with every required input set. A `confirm` node never runs. Queued executions are run by the server's worker; a node reading another runs once that one is `done`, so a node reading two changed nodes runs once.

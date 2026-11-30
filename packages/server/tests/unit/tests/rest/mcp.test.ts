@@ -4206,6 +4206,25 @@ describe('MCP tools - happy path', () => {
       ]);
     });
 
+    test('get-playbook-case-missing without node_id answers for each final node', async () => {
+      const res = await mcpCall('get-playbook-case-missing', {
+        case_id: caseId,
+      });
+
+      expect(res.status).toBe(200);
+      const body = parseResult(res);
+      expect(body.node_id).toBeUndefined();
+      expect(body.nodes).toEqual([
+        {
+          node_id: 'pricing',
+          waves: [
+            [expect.objectContaining({ node_id: 'revenue', input: 'amount' })],
+            [expect.objectContaining({ node_id: 'pricing', input: 'margin' })],
+          ],
+        },
+      ]);
+    });
+
     test('write-playbook-case-inputs writes a batch and the history reads it back', async () => {
       const res = await mcpCall('write-playbook-case-inputs', {
         case_id: caseId,

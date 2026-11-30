@@ -80,20 +80,22 @@ const missingAcrossCases = async (args: {
 /**
  * The manual inputs still to fill before `node` can be reached, in waves: an
  * agent asks for the first wave first, since nothing later can run before it.
- * Each names its case: a bound upstream case's inputs are listed too.
+ * Each names its case: a bound upstream case's inputs are listed too. Without
+ * `node`, one entry per final node: final nodes can need different inputs.
  */
 export const getPlaybookCaseMissing = async (args: {
   projectIds?: number[];
   id: string;
   node: unknown;
 }) => {
-  log('getPlaybookCaseMissing: id=%s', args.id);
+  log('getPlaybookCaseMissing: id=%s node=%s', args.id, args.node);
   const row = await playbookCases.getByPublicId(args);
   const definition = await caseDefinition({ row });
+  const byKey = nodesByKey({ definition });
 
   if (
-    typeof args.node !== 'string' ||
-    !nodesByKey({ definition }).has(args.node)
+    args.node !== undefined &&
+    (typeof args.node !== 'string' || !byKey.has(args.node))
   ) {
     throw new DomainError(
       'VALIDATION_FAILED',
@@ -102,12 +104,24 @@ export const getPlaybookCaseMissing = async (args: {
     );
   }
 
-  const waves = await missingAcrossCases({
-    states: await caseStates({ caseDbId: row.id as number }),
-    node: args.node,
-  });
+  const states = await caseStates({ caseDbId: row.id as number });
+  if (typeof args.node === 'string') {
+    const waves = await missingAcrossCases({ states, node: args.node });
+    return { case_id: row.publicId, node_id: args.node, waves };
+  }
 
-  return { case_id: row.publicId, node_id: args.node, waves };
+  const finals = [...byKey.values()].filter((node) => {
+    return node.final;
+  });
+  const nodes = await Promise.all(
+    finals.map(async (node) => {
+      return {
+        node_id: node.id,
+        waves: await missingAcrossCases({ states, node: node.id }),
+      };
+    })
+  );
+  return { case_id: row.publicId, nodes };
 };
 
 const mapEntry = (row: InstanceType<(typeof db)['PlaybookEntry']>) => {

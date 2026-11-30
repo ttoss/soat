@@ -86,6 +86,7 @@ describe('Playbook cases', () => {
   let projectId: string;
   let noPermToken: string;
   let playbookId: string;
+  let toolId: string;
   let seq = 0;
 
   const newCase = async (token = adminToken) => {
@@ -134,13 +135,12 @@ describe('Playbook cases', () => {
     userToken = setup.userToken;
     projectId = setup.projectId;
     noPermToken = setup.noPermToken!;
-    DEFINITION = definitionOf(
-      await createPlaybookTool({
-        token: adminToken,
-        projectId,
-        name: 'pricing-tool',
-      })
-    );
+    toolId = await createPlaybookTool({
+      token: adminToken,
+      projectId,
+      name: 'pricing-tool',
+    });
+    DEFINITION = definitionOf(toolId);
 
     const playbook = await authenticatedTestClient(adminToken)
       .post('/api/v1/playbooks')
@@ -500,6 +500,76 @@ describe('Playbook cases', () => {
       expect(res.body.waves).toEqual([
         [expect.objectContaining({ input: 'annual_revenue', required: true })],
         [expect.objectContaining({ input: 'margin', required: true })],
+      ]);
+    });
+
+    test('without node_id, lists what every final node still needs', async () => {
+      const definition = definitionOf(toolId);
+      const twoFinals = {
+        nodes: [
+          ...definition.nodes,
+          {
+            id: 'registration',
+            title: 'Registration',
+            kind: 'execute',
+            final: true,
+            inputs: [
+              {
+                name: 'cnae',
+                schema: { type: 'string' },
+                required: true,
+                source: { node_id: 'activity', field: 'input.cnae' },
+              },
+            ],
+            executor: { type: 'tool', id: toolId },
+          },
+        ],
+      };
+      const playbook = await authenticatedTestClient(adminToken)
+        .post('/api/v1/playbooks')
+        .send({
+          policy_ids: await testGrant({ token: adminToken }),
+          project_id: projectId,
+          name: 'two-finals',
+          definition: twoFinals,
+        });
+      expect(playbook.status).toBe(201);
+      const created = await createPlaybookCase({
+        client: authenticatedTestClient(adminToken),
+        playbookId: playbook.body.id,
+        body: { subject: 'two-finals' },
+      });
+      expect(created.status).toBe(201);
+
+      const res = await authenticatedTestClient(userToken).get(
+        `/api/v1/playbook-cases/${created.body.id}/missing`
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.case_id).toBe(created.body.id);
+      expect(res.body.nodes).toEqual([
+        {
+          node_id: 'pricing',
+          waves: [
+            [expect.objectContaining({ input: 'annual_revenue' })],
+            [
+              expect.objectContaining({ input: 'margin' }),
+              expect.objectContaining({ input: 'competitor_price' }),
+            ],
+          ],
+        },
+        {
+          node_id: 'registration',
+          waves: [
+            [
+              expect.objectContaining({
+                case_id: created.body.id,
+                node_id: 'activity',
+                input: 'cnae',
+              }),
+            ],
+          ],
+        },
       ]);
     });
 
