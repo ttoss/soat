@@ -77,7 +77,7 @@ Every record that names who acted uses one shape: a `<verb>_by_principal_type` /
 
 ### Acting for a principal
 
-Beside every principal it names, a record serves whom that principal acted for: `<verb>_by_acts_for` beside a `<verb>_by_principal_*` pair, a bare `acts_for` beside a bare one (inside `acted_as` too). It is the opaque `{ type, id }` `principal` of the [IAM token](./iam.md#iam-tokens) that made the request, or the one an [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call) assertion carried, while the principal pair names the key that minted the token. It is `null` when the request named none, and on work no request started. A [generation](./generations.md#starting-principal) serves its starter's as `acts_for`.
+Beside every principal it names, a record serves whom that principal acted for: `<verb>_by_acts_for` beside a `<verb>_by_principal_*` pair, a bare `acts_for` beside a bare one (inside `acted_as` too). It is the opaque `{ type, id }` `principal` of the [IAM token](./iam.md#iam-tokens) that made the request (with or without a bound: a token minted with a `principal` and no bound names its caller with the key's full authority), or the one an [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call) assertion carried, while the principal pair names the key that minted the token. It is `null` when the request named none, and on work no request started. A [generation](./generations.md#starting-principal) serves its starter's as `acts_for`.
 | `system` | The mechanism: `retention_sweep`, `zero_retention` |
 
 ### System-originated entries

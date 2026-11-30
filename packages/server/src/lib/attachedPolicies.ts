@@ -65,7 +65,7 @@ export const resolveAttachedPolicySet = async (args: {
 
 /** The policy sets a bound adds, each of which every request must satisfy. */
 export const resolveBoundSets = async (
-  bound: PrincipalBound
+  bound: Exclude<PrincipalBound, { unbounded: true }>
 ): Promise<PolicySets> => {
   if ('policySets' in bound) return bound.policySets;
   if ('policy' in bound) return [[bound.policy]];
