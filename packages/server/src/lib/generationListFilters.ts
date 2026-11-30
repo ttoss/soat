@@ -2,13 +2,13 @@
  * Resolving the public-id filters `list-generations` accepts into the internal
  * ids a `where` clause needs.
  *
- * Its own module because it only serves the list query: `generations.ts` writes
- * and updates generation records, and holding both jobs is what pushed that file
- * past its size ceiling. The resolution itself is shared
+ * Its own module because it only serves the list query, while `generations.ts`
+ * writes and updates generation records. The resolution itself is shared
  * (`scopedIdFilters.ts`); what lives here is which column each filter fills.
  */
+import { db } from '../db';
 import type { ScopedIdResource } from './scopedIdFilters';
-import { applyScopedIdFilters } from './scopedIdFilters';
+import { applyScopedIdFilters, resolveScopedIds } from './scopedIdFilters';
 
 type GenerationScopeFilters = {
   agentId?: string;
@@ -16,12 +16,13 @@ type GenerationScopeFilters = {
   initiatorGenerationId?: string;
   sessionId?: string;
   actorId?: string;
+  playbookCaseId?: string;
 };
 
 // `actorId` fills `startedByActorId`: the generation names who started it,
 // while the usage event copies the same actor under its own column.
 const SCOPED_FILTERS: ReadonlyArray<{
-  key: keyof GenerationScopeFilters;
+  key: Exclude<keyof GenerationScopeFilters, 'playbookCaseId'>;
   column: string;
   resource: ScopedIdResource;
 }> = [
@@ -36,6 +37,32 @@ const SCOPED_FILTERS: ReadonlyArray<{
   { key: 'actorId', column: 'startedByActorId', resource: 'actor' },
 ];
 
+/** The generations whose tool calls wrote an entry of the case. */
+const writersOfCase = async (args: {
+  playbookCaseId: string;
+  projectIds?: number[];
+}): Promise<number[] | null> => {
+  const ids = await resolveScopedIds({
+    filters: [
+      {
+        key: 'caseId',
+        resource: 'playbookCase',
+        publicId: args.playbookCaseId,
+      },
+    ],
+    ...(args.projectIds !== undefined ? { projectIds: args.projectIds } : {}),
+  });
+  if (!ids?.caseId) return null;
+  const entries = await db.PlaybookEntry.findAll({
+    where: { caseId: ids.caseId },
+    attributes: ['generationId'],
+    group: ['generationId'],
+  });
+  return entries.flatMap((entry) => {
+    return entry.generationId === null ? [] : [entry.generationId];
+  });
+};
+
 // Resolves the publicId filters into `where` (mutating it). Returns false when
 // a referenced resource does not exist in scope.
 export const applyGenerationScopeFilters = async (
@@ -43,6 +70,14 @@ export const applyGenerationScopeFilters = async (
   where: Record<string, any>,
   args: GenerationScopeFilters & { projectIds?: number[] }
 ): Promise<boolean> => {
+  if (args.playbookCaseId !== undefined) {
+    const writers = await writersOfCase({
+      playbookCaseId: args.playbookCaseId,
+      ...(args.projectIds !== undefined ? { projectIds: args.projectIds } : {}),
+    });
+    if (!writers?.length) return false;
+    where.id = writers;
+  }
   return applyScopedIdFilters({
     where,
     filters: SCOPED_FILTERS.map((filter) => {

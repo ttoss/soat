@@ -109,6 +109,7 @@ export const confirmPlaybookCaseNode = async (args: {
   confirmation: Confirmation;
   createdBy: RequestPrincipal | null;
   onBehalfOf: OnBehalfOf | null;
+  generationId: string | null;
   runWorkPublicId?: string;
   wait?: boolean;
 }) => {
@@ -151,6 +152,7 @@ export const confirmPlaybookCaseNode = async (args: {
       await appendEntries({
         locked,
         transaction,
+        generationId: args.generationId,
         entries: [
           {
             node: node.id,

@@ -95,6 +95,15 @@ paths:
             handler turns. Top-level generations are not returned.
           schema:
             type: string
+        - name: playbook_case_id
+          in: query
+          required: false
+          description: >
+            Return only the generations whose tool calls wrote an entry of one
+            playbook case. A case that does not exist in scope, or that no
+            generation wrote, yields an empty page.
+          schema:
+            type: string
         - name: chain_id
           in: query
           required: false

@@ -98,6 +98,7 @@ const writeOutput = async (args: {
   const [revision] = await appendEntries({
     locked: args.locked,
     transaction: args.transaction,
+    generationId: null,
     entries: [
       {
         node: execution.node,

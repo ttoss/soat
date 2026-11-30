@@ -3856,6 +3856,20 @@ components:
             - $ref: './principals.yaml#/components/schemas/ActsFor'
         on_behalf_of:
           $ref: './on-behalf-of.yaml#/components/schemas/OnBehalfOf'
+        generation_id:
+          type: string
+          nullable: true
+          description: >-
+            The generation whose tool call wrote this entry; null for one
+            written outside a generation. `GET /api/v1/generations` with
+            `playbook_case_id` lists every such generation of a case.
+          example: gen_V1StGXR8Z5jdHi6B
+        session_id:
+          type: string
+          nullable: true
+          description: >-
+            The session that generation ran in; null when it ran in none.
+          example: sess_V1StGXR8Z5jdHi6B
         created_at:
           type: string
           format: date-time

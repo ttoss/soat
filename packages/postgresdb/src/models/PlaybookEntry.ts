@@ -8,7 +8,9 @@ import {
 } from '@ttoss/postgresdb';
 
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
+import { Generation } from './Generation';
 import { PlaybookCase } from './PlaybookCase';
+import { Session } from './Session';
 
 /**
  * One write to one field of a case: a manual input, a node's output, a
@@ -31,6 +33,10 @@ import { PlaybookCase } from './PlaybookCase';
     {
       name: 'playbook_entries_case_id_node_revision_idx',
       fields: ['case_id', 'node', 'revision'],
+    },
+    {
+      name: 'playbook_entries_case_id_generation_id_idx',
+      fields: ['case_id', 'generation_id'],
     },
   ],
   updatedAt: false,
@@ -109,6 +115,36 @@ export class PlaybookEntry extends Model {
    */
   @Column({ type: DataType.JSON, allowNull: true })
   declare onBehalfOf: Record<string, string | null> | null;
+
+  /** The generation whose tool call made the write; null outside one. */
+  @ForeignKey(() => {
+    return Generation;
+  })
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare generationId: number | null;
+
+  @BelongsTo(
+    () => {
+      return Generation;
+    },
+    { onDelete: 'SET NULL' }
+  )
+  declare generation: Generation | null;
+
+  /** That generation's session, when it ran in one. */
+  @ForeignKey(() => {
+    return Session;
+  })
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare sessionId: number | null;
+
+  @BelongsTo(
+    () => {
+      return Session;
+    },
+    { onDelete: 'SET NULL' }
+  )
+  declare session: Session | null;
 
   @Column({ type: DataType.DATE })
   declare createdAt: Date;

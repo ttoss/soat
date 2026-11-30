@@ -425,6 +425,7 @@ export const listGenerations = async (args: {
   sessionId?: string;
   actorId?: string;
   initiatorGenerationId?: string;
+  playbookCaseId?: string;
   chainId?: string;
   orchestrationRunId?: string;
   nodeId?: string;
@@ -438,14 +439,7 @@ export const listGenerations = async (args: {
   if (args.projectIds?.length === 0) return emptyPage(args);
   Object.assign(where, projectScopeWhere({ projectIds: args.projectIds }));
 
-  const resolved = await applyGenerationScopeFilters(where, {
-    agentId: args.agentId,
-    traceId: args.traceId,
-    sessionId: args.sessionId,
-    actorId: args.actorId,
-    initiatorGenerationId: args.initiatorGenerationId,
-    projectIds: args.projectIds,
-  });
+  const resolved = await applyGenerationScopeFilters(where, args);
   if (!resolved) return emptyPage(args);
 
   // Plain equality: these columns store public ids verbatim, not an internal
