@@ -121,10 +121,8 @@ export const composeSystemPrompt = (args: {
   if (args.instructions) {
     contents.unshift(args.instructions + (args.additions?.appended ?? ''));
   }
-  const inserted = [...(args.additions?.inserted ?? [])].sort((a, b) => {
-    return a.index - b.index;
-  });
-  for (const { index, content } of inserted) {
+  // `turnSystemAdditions` records `inserted` in ascending index order.
+  for (const { index, content } of args.additions?.inserted ?? []) {
     contents.splice(index, 0, content);
   }
   return contents.map((content) => {
