@@ -68,6 +68,8 @@ const rootedFieldMap = (
     publicIdColumn: prefixColumn(map.publicIdColumn, root),
     pathColumn: map.pathColumn && prefixColumn(map.pathColumn, root),
     tagsColumn: map.tagsColumn && prefixColumn(map.tagsColumn, root),
+    parentTagsColumn:
+      map.parentTagsColumn && prefixColumn(map.parentTagsColumn, root),
   };
 };
 
@@ -363,19 +365,23 @@ const andWheres = (compiled: CompiledPolicy[]): Record<string, any> => {
 };
 
 /**
- * Evaluation decides each tagged node of a row's chain with its own bag: a
- * tagged parent's bag is the same for every row under it, so it is decided
- * once, before each row's own.
+ * Evaluation decides each tagged node of a row's chain with its own bag: one
+ * listed parent's bag is decided once, before each row's own; across parents,
+ * each row's parent bag is read from the parent's tags column.
  */
 const tagPassesOf = (args: {
   registered: ResourceFieldMap;
   parent?: ListParent;
 }): TagPass[] => {
-  const { parentType } = args.registered;
-  if (!args.parent || !parentType || !findSrnType(parentType)?.tagged) {
-    return ['row'];
+  const { parentType, resourceType, parentTagsColumn } = args.registered;
+  if (!parentType || !findSrnType(parentType)?.tagged) return ['row'];
+  if (args.parent) return [args.parent.tags ?? {}, 'row'];
+  if (!parentTagsColumn) {
+    throw new Error(
+      `ResourceFieldMap '${resourceType}' lists across tagged '${parentType}' parents with no parentTagsColumn`
+    );
   }
-  return [args.parent.tags ?? {}, 'row'];
+  return ['parent', 'row'];
 };
 
 /**

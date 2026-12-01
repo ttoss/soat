@@ -1,7 +1,8 @@
 /**
  * The `iam:ResourceTag/<key>` conditions of a compiled list: matched against
- * each row's own tags column, or decided once against a bag every listed row
- * shares (its tagged parent's), as `evaluateCondition` decides it.
+ * each row's own tags column or its parent's, or decided once against a bag
+ * every listed row shares (its tagged parent's), as `evaluateCondition`
+ * decides it.
  */
 import { Op, Sequelize } from '@ttoss/postgresdb';
 
@@ -82,13 +83,12 @@ const buildTagNotEqualsFragment = (
  * Build a WHERE fragment for a single tag key-value pair with StringLike.
  */
 const buildTagLikeFragment = (
-  fieldMap: ResourceFieldMap,
+  tagsColumn: ColumnSpec,
   tagKey: string,
   expected: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Record<string, any> | null => {
   if (!/^[\w.-]+$/.test(tagKey)) return null; // skip unsafe keys
-  const tagsColumn = fieldMap.tagsColumn!;
   const colPath = tagsColumn.alias
     ? `${tagsColumn.alias}.${tagsColumn.column}`
     : tagsColumn.column;
@@ -112,7 +112,6 @@ const buildTagFragmentForKey = (args: {
   tagsColumn: ColumnSpec;
   tagKey: string;
   expected: string;
-  fieldMap: ResourceFieldMap;
 }): Array<Record<string, unknown>> => {
   if (args.op === 'StringEquals') {
     return [
@@ -126,7 +125,7 @@ const buildTagFragmentForKey = (args: {
   }
   if (args.op === 'StringLike') {
     const frag = buildTagLikeFragment(
-      args.fieldMap,
+      args.tagsColumn,
       args.tagKey,
       args.expected
     );
@@ -137,11 +136,9 @@ const buildTagFragmentForKey = (args: {
 
 const buildTagFragments = (
   condition: Condition,
-  fieldMap: ResourceFieldMap
+  tagsColumn: ColumnSpec | undefined
 ): Array<Record<string, unknown>> => {
-  if (!condition || !fieldMap.tagsColumn) return [];
-
-  const tagsColumn = fieldMap.tagsColumn;
+  if (!condition || !tagsColumn) return [];
 
   const frags: Array<Record<string, unknown>> = [];
 
@@ -158,7 +155,6 @@ const buildTagFragments = (
         tagsColumn,
         tagKey,
         expected,
-        fieldMap,
       });
       frags.push(...tagFrags);
     }
@@ -194,10 +190,10 @@ const resourceTagsHold = (args: {
 };
 
 /**
- * Whose tags one pass of a compiled list reads: each row's own column, or one
- * bag every listed row shares.
+ * Whose tags one pass of a compiled list reads: each row's own column, each
+ * row's parent's column, or one bag every listed row shares.
  */
-export type TagPass = 'row' | Record<string, string>;
+export type TagPass = 'row' | 'parent' | Record<string, string>;
 
 /**
  * The tag fragments a statement adds in `pass`; `null` when a shared bag
@@ -209,7 +205,10 @@ export const passTagFragments = (args: {
   pass: TagPass;
 }): Array<Record<string, unknown>> | null => {
   if (args.pass === 'row') {
-    return buildTagFragments(args.condition, args.fieldMap);
+    return buildTagFragments(args.condition, args.fieldMap.tagsColumn);
+  }
+  if (args.pass === 'parent') {
+    return buildTagFragments(args.condition, args.fieldMap.parentTagsColumn);
   }
   return resourceTagsHold({ condition: args.condition, bag: args.pass })
     ? []
