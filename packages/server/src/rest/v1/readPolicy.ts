@@ -1,4 +1,4 @@
-import type { CompiledPolicy } from 'src/lib/policyCompiler';
+import type { CompiledPolicy, ListParent } from 'src/lib/policyCompiler';
 import {
   compileAcrossPolicySets,
   readScopePolicySets,
@@ -18,7 +18,7 @@ export const compileReadPolicy = async (args: {
   action: string;
   resourceType: string;
   /** The parent every listed row sits under, for a nested type. */
-  parentId?: string;
+  parent?: ListParent;
   columnRoot?: string;
 }): Promise<CompiledPolicy> => {
   return compileAcrossPolicySets({
@@ -30,7 +30,7 @@ export const compileReadPolicy = async (args: {
     }),
     action: args.action,
     resourceType: args.resourceType,
-    parentId: args.parentId,
+    parent: args.parent,
     columnRoot: args.columnRoot,
   });
 };

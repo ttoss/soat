@@ -1,7 +1,11 @@
 import { Op } from '@ttoss/postgresdb';
 
 import type { PolicySets } from './iam';
-import { type CompiledPolicy, compilePolicy } from './policyCompiler';
+import {
+  type CompiledPolicy,
+  compilePolicy,
+  type ListParent,
+} from './policyCompiler';
 import { findProjectPublicIds } from './projects';
 import type { SrnLink } from './srnEvaluation';
 import { projectSrn } from './srnNames';
@@ -53,7 +57,7 @@ export const compileAcrossPolicySets = (args: {
   policySets: ScopePolicySet[];
   action: string;
   resourceType: string;
-  parentId?: string;
+  parent?: ListParent;
   columnRoot?: string;
 }): CompiledPolicy => {
   const compiled = args.policySets.map((set) => {
@@ -63,7 +67,7 @@ export const compileAcrossPolicySets = (args: {
       resourceType: args.resourceType,
       projectPublicId: set.projectPublicId,
       links: set.links,
-      parentId: args.parentId,
+      parent: args.parent,
       columnRoot: args.columnRoot,
     });
   });

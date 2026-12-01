@@ -275,4 +275,93 @@ describe('Tag conditions on memoryStores and memories', () => {
       expect(response.body.results.length).toBe(3);
     });
   });
+
+  /**
+   * Each memory's chain decides its store's bag under the memory's own type,
+   * so an `Allow` reaching every store by type opens the listing route while
+   * a tag `Allow` still has to hold for the store each memory sits in.
+   */
+  describe('GET /api/v1/memories with an Allow conditioned on a store tag', () => {
+    let storeTagToken: string;
+    let taggedStoreId: string;
+    let otherStoreId: string;
+    let inTaggedStoreId: string;
+    let inOtherStoreId: string;
+
+    beforeAll(async () => {
+      const project = await authenticatedTestClient(adminToken)
+        .post('/api/v1/projects')
+        .send({ name: 'Store Tag Allow' });
+      const storeProjectId = project.body.id as string;
+      const store = async (tags: Record<string, string>) => {
+        const res = await authenticatedTestClient(adminToken)
+          .post('/api/v1/memory-stores')
+          .send({ project_id: storeProjectId, name: tags.team, tags });
+        expect(res.status).toBe(201);
+        return res.body.id as string;
+      };
+      taggedStoreId = await store({ team: 'ops' });
+      otherStoreId = await store({ team: 'sales' });
+      inTaggedStoreId = await createEntry({
+        memoryStoreId: taggedStoreId,
+        content: 'Deploys freeze on Fridays.',
+        tags: { team: 'ops' },
+      });
+      inOtherStoreId = await createEntry({
+        memoryStoreId: otherStoreId,
+        content: 'Quotes expire after thirty days.',
+        tags: { team: 'ops' },
+      });
+
+      const user = await authenticatedTestClient(adminToken)
+        .post('/api/v1/users')
+        .send({ username: 'memstoretag', password: 'memstoretagpass' });
+      const resource = [`srn:project/${storeProjectId}`];
+      const policy = await authenticatedTestClient(adminToken)
+        .post('/api/v1/policies')
+        .send({
+          document: {
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['memories:ListMemories'],
+                resource,
+                condition: {
+                  StringEquals: { 'iam:ResourceType': 'memory_store' },
+                },
+              },
+              {
+                effect: 'Allow',
+                action: ['memories:ListMemories'],
+                resource,
+                condition: { StringEquals: { 'iam:ResourceTag/team': 'ops' } },
+              },
+            ],
+          },
+        });
+      expect(policy.status).toBe(201);
+      await authenticatedTestClient(adminToken)
+        .put(`/api/v1/users/${user.body.id}/policies`)
+        .send({ policy_ids: [policy.body.id] });
+      storeTagToken = await loginAs('memstoretag', 'memstoretagpass');
+    });
+
+    const listIds = async (memoryStoreId: string) => {
+      const response = await authenticatedTestClient(storeTagToken)
+        .get('/api/v1/memories')
+        .query({ memory_store_id: memoryStoreId });
+      expect(response.status).toBe(200);
+      return response.body.data.map((e: { id: string }) => {
+        return e.id;
+      });
+    };
+
+    test('lists the memories of a store carrying the tag', async () => {
+      expect(await listIds(taggedStoreId)).toEqual([inTaggedStoreId]);
+    });
+
+    test('lists none of a store without it, whatever its memories carry', async () => {
+      expect(await listIds(otherStoreId)).not.toContain(inOtherStoreId);
+    });
+  });
 });
