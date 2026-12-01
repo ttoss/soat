@@ -44,6 +44,7 @@ import {
 import { callerDenied, requestRefusal } from 'src/lib/authorizationDenial';
 import { buildSrn, policySetsConcernProject } from 'src/lib/iam';
 import { policyGroupsAllow } from 'src/lib/permissions';
+import { projectSrn } from 'src/lib/policyProjectIds';
 import type { ResourceScope } from 'src/lib/resourceAccessor';
 import { findSharedUse } from 'src/lib/resourceReferences';
 import { findGranteeScope } from 'src/lib/shares';
@@ -101,9 +102,15 @@ const beyondReach = async (args: {
   ctx: AuthenticatedContext;
   projectPublicId: string;
 }): Promise<boolean> => {
+  const { authUser } = args.ctx;
+  const [sets, links] = await Promise.all([
+    authUser.getPolicies(args.projectPublicId),
+    authUser.getSrnLinks(projectSrn(args.projectPublicId)),
+  ]);
   return !policySetsConcernProject({
-    sets: await args.ctx.authUser.getPolicies(args.projectPublicId),
+    sets,
     projectPublicId: args.projectPublicId,
+    links,
   });
 };
 
@@ -219,13 +226,18 @@ const shownToCaller = async (args: {
   shownBy: readonly string[];
 }): Promise<boolean> => {
   if (args.shownBy.length === 0) return false;
-  const groups = await args.ctx.authUser.getLabeledPolicies(
-    args.projectPublicId
-  );
+  const { authUser } = args.ctx;
+  const [groups, links] = await Promise.all([
+    authUser.getLabeledPolicies(args.projectPublicId),
+    authUser.getSrnLinks(args.resource),
+  ]);
+  const chain = { name: args.resource, links, tagBags: [] };
   return args.shownBy.some((action) => {
     return policyGroupsAllow({
       groups,
-      check: { action, resource: args.resource, context: args.context },
+      chain,
+      action,
+      context: args.context,
     });
   });
 };

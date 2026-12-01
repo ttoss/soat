@@ -2,14 +2,13 @@ import { db } from '../db';
 import { DomainError } from '../errors';
 import { recordDroppedEvent, type SoatEvent } from './eventBus';
 import { EVENT_READ_ACTIONS } from './eventReadActions';
-import { matchesPattern } from './iam';
 import { policiesAllow } from './policiesAllow';
-import { globCovers, globOverlaps } from './policyGrantCoverage';
 import {
   SOAT_EVENT_TYPES,
   SOAT_EVENTS,
   type SoatResourceType,
 } from './soatEvents';
+import { globCovers, globOverlaps, matchGlob } from './srn';
 import {
   matchesStructuredFilter,
   readStructuredFilter,
@@ -197,7 +196,7 @@ export const matchesEventFilter = (args: {
   if (
     filter.eventResources !== null &&
     !filter.eventResources.some((pattern) => {
-      return matchesPattern({ pattern, value: srn });
+      return matchGlob({ pattern, value: srn });
     })
   ) {
     return false;

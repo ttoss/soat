@@ -1,11 +1,6 @@
-import type { PolicyDocument } from 'src/lib/iam';
+import type { OwnedPolicy, PolicyDocument, PolicyOwner } from 'src/lib/iam';
 import { parseSrn } from 'src/lib/srn';
-import {
-  decideOnChain,
-  type OwnedPolicy,
-  type PolicyOwner,
-  type SrnChain,
-} from 'src/lib/srnEvaluation';
+import { decideOnChain, type SrnChain } from 'src/lib/srnEvaluation';
 import {
   BUILT_IN_SRN_TYPES,
   findSrnType,

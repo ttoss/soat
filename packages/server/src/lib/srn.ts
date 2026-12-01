@@ -258,6 +258,20 @@ const unitsOverlap = (a: Unit[], b: Unit[]): boolean => {
   });
 };
 
+const chars = (text: string, glob: boolean): Unit[] => {
+  return units({ text, glob, percent: false });
+};
+
+/** True when every value `inner` matches, `outer` matches. Sound, like `unitsCover`. */
+export const globCovers = (args: { outer: string; inner: string }): boolean => {
+  return unitsCover(chars(args.outer, true), chars(args.inner, true));
+};
+
+/** True when some value matches both globs. */
+export const globOverlaps = (args: { a: string; b: string }): boolean => {
+  return unitsOverlap(chars(args.a, true), chars(args.b, true));
+};
+
 /** An action or condition-value glob: `*` any run, `?` one character. */
 export const matchGlob = (args: {
   pattern: string;

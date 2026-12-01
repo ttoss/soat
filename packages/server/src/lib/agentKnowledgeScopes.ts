@@ -155,6 +155,7 @@ export const resolveKnowledgePolicy = async (args: {
   if (!authUser) return { forbidden: true };
   const policySets = await readScopePolicySets({
     getPolicies: authUser.getPolicies,
+    getSrnLinks: authUser.getSrnLinks,
     projectPublicId:
       args.projectIds === undefined ? args.knowledgeProjectPublicId : undefined,
     projectIds: args.projectIds,

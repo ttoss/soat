@@ -4,14 +4,17 @@ import zlib from 'node:zlib';
 import createDebug from 'debug';
 
 import { type DeniedPrincipal, isDeniedPrincipal } from './authorizationDenial';
-import type { PolicySets } from './iam';
+import type { PolicyDocumentSets } from './iam';
 import { isPlainObject } from './plainObject';
 import { isPolicySets } from './principalBound';
 import { deriveSecretKey } from './signedTokens';
 import { readToolContextLayer } from './toolContextLayer';
 
-/** One cap a callback is held to: its policy sets and whom a refusal by them names. */
-export type AssertionCap = { by: DeniedPrincipal; sets: PolicySets };
+/**
+ * One cap a callback is held to: its policy sets, which the callback's pinned
+ * project owns, and whom a refusal by them names.
+ */
+export type AssertionCap = { by: DeniedPrincipal; sets: PolicyDocumentSets };
 
 /**
  * The authority of the work a tool assertion was sent for: the caps a

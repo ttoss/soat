@@ -224,6 +224,7 @@ memoriesRouter.get('/memories', async (ctx: Context) => {
     projectIds: undefined,
     action: 'memories:ListMemories',
     resourceType: 'memory',
+    parentId: memoryStore.id,
   });
 
   ctx.body = await listMemories({
@@ -257,6 +258,7 @@ memoriesRouter.get(
       projectIds: undefined,
       action: 'memories:ExportMemories',
       resourceType: 'memory',
+      parentId: memoryStore.id,
     });
 
     sendNdjson({

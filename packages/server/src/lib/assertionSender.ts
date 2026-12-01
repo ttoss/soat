@@ -5,14 +5,14 @@ import { actsForOf } from './actsFor';
 import type { AgentAuthority } from './agentAuthority';
 import type { AssertionAuthority, AssertionCap } from './assertionAuthority';
 import type { DeniedPrincipal } from './authorizationDenial';
-import type { PolicySets } from './iam';
+import type { PolicyDocumentSets, PolicySets } from './iam';
 import { authUserUnder, turnAuthority } from './turnAuthority';
 import type { WorkAuthority } from './workAuthority';
 
 const log = createDebug('soat:assertionSender');
 
 /** A set with no document: it allows nothing. */
-const NOTHING: PolicySets = [[]];
+const NOTHING: PolicyDocumentSets = [[]];
 
 export type SenderCredential = Pick<
   AuthUser,
@@ -50,7 +50,7 @@ const NAMED_THROUGH_ASSERTION: Record<DeniedPrincipal['type'], boolean> = {
 
 const capOf = (args: {
   principal: DeniedPrincipal;
-  sets: PolicySets;
+  sets: PolicyDocumentSets;
 }): AssertionCap => {
   return {
     by: NAMED_THROUGH_ASSERTION[args.principal.type]
@@ -58,6 +58,15 @@ const capOf = (args: {
       : ASSERTION,
     sets: args.sets,
   };
+};
+
+/** The documents of owned sets; the callback's pinned project owns them again. */
+const documentSets = (sets: PolicySets): PolicyDocumentSets => {
+  return sets.map((set) => {
+    return set.map(({ document }) => {
+      return document;
+    });
+  });
 };
 
 /**
@@ -131,7 +140,9 @@ export const resolveSenderAuthority = async (args: {
   return {
     caps: [
       ...(credentialCaps.length > 0
-        ? credentialCaps
+        ? credentialCaps.map(({ principal, sets }) => {
+            return { principal, sets: documentSets(sets) };
+          })
         : [{ principal: ASSERTION, sets: NOTHING }]),
       ...agentCaps,
     ].map(capOf),

@@ -41,8 +41,8 @@ export const namesRequestTag = (args: {
   const named = new Set(args.keys.map(requestTagKey));
   return args.sets
     .flat()
-    .flatMap((doc) => {
-      return doc.statement;
+    .flatMap(({ document }) => {
+      return document.statement;
     })
     .flatMap((statement) => {
       return Object.values(statement.condition ?? {});

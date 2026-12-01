@@ -39,7 +39,7 @@ const countIn = (file, pattern) => {
  */
 describe('agent turn gate', () => {
   test('policy documents are evaluated only by the request evaluator', () => {
-    assert.deepEqual(filesMatching(/\bevaluatePolicies(MultiResource)?\(/), [
+    assert.deepEqual(filesMatching(/\bdecideOnChain\(/), [
       'lib/permissions.ts',
     ]);
   });

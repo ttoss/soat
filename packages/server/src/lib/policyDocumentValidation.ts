@@ -7,6 +7,7 @@ import {
 } from './iamConditionKeys';
 import { validateDenialField } from './policyDenial';
 import { unknownPolicyVariables } from './policyVariables';
+import { srnPatternError } from './srn';
 
 const VALID_EFFECTS: Effect[] = ['Allow', 'Deny'];
 const VALID_OPERATORS: ConditionOperator[] = [
@@ -40,12 +41,6 @@ const isValidAction = (action: string): boolean => {
   if (/^[a-zA-Z0-9_-]+:\*$/.test(action)) return true;
   if (/^[a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+$/.test(action)) return true;
   return false;
-};
-
-const isValidSrnPattern = (srn: string): boolean => {
-  if (srn === '*') return true;
-  // srn:<projectPublicId>:<resourceType>:<resourceId|*>
-  return /^srn:[^:]+:[^:]+:[^:]+$/.test(srn);
 };
 
 const validateEffectField = (
@@ -87,7 +82,7 @@ const validateResourceField = (args: {
   const form =
     args.effect === 'Allow' && args.allowResourceForm !== undefined
       ? args.allowResourceForm
-      : '* or srn:<project>:<type>:<id>';
+      : '* or srn:<type>/<id>[/<type>/<id>...]';
   if (resource === undefined) {
     return;
   }
@@ -96,7 +91,7 @@ const validateResourceField = (args: {
     errors.push(`${prefix}.resource: must be a non-empty array when present`);
   } else {
     for (const res of resource) {
-      if (typeof res !== 'string' || !isValidSrnPattern(res)) {
+      if (typeof res !== 'string' || srnPatternError(res) !== null) {
         errors.push(
           `${prefix}.resource: "${res}" is invalid — must be ${form}`
         );

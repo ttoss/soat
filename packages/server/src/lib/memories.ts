@@ -29,6 +29,7 @@ import {
 // independently.
 registerResourceFieldMap({
   resourceType: 'memory',
+  parentType: 'memory_store',
   publicIdColumn: { column: 'publicId' },
   tagsColumn: { column: 'tags' },
 });
