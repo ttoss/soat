@@ -1,0 +1,441 @@
+import type { PolicyDocument } from 'src/lib/iam';
+import { parseSrn } from 'src/lib/srn';
+import {
+  decideOnChain,
+  type OwnedPolicy,
+  type PolicyOwner,
+  type SrnChain,
+} from 'src/lib/srnEvaluation';
+import {
+  BUILT_IN_SRN_TYPES,
+  findSrnType,
+  registerSrnTypes,
+  srnPlacementError,
+  unregisterSrnTypes,
+} from 'src/lib/srnRegistry';
+
+import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
+
+// A `lib/` test per the keep-list rule: ancestry, reach and per-node tags are
+// a pure algorithm whose cases cost a project, a group and a share each
+// through HTTP.
+
+const TOP: PolicyOwner = { kind: 'top' };
+const PROJECT_A: PolicyOwner = { kind: 'project', id: 'prj_a' };
+const GROUP_G: PolicyOwner = { kind: 'project_group', id: 'grp_g' };
+
+const allow = (action: string[], resource?: string[]): PolicyDocument => {
+  return { statement: [{ effect: 'Allow', action, resource }] };
+};
+
+const deny = (action: string[], resource?: string[]): PolicyDocument => {
+  return { statement: [{ effect: 'Deny', action, resource }] };
+};
+
+const chain = (name: string, extra: Partial<SrnChain> = {}): SrnChain => {
+  return { name, links: [], tagBags: [], ...extra };
+};
+
+const allowed = (args: {
+  policies: OwnedPolicy[];
+  chain: SrnChain;
+  action: string;
+  context?: Record<string, string>;
+}): boolean => {
+  return decideOnChain(args).allowed;
+};
+
+const GROUP_LINK = { ancestor: 'srn:project_group/grp_g' };
+const SHARE_LINK = {
+  ancestor: 'srn:project/prj_a',
+  actions: BUILT_IN_SRN_TYPES.tool.shareActions,
+};
+const SHARED_TOOL = 'srn:project/prj_b/tool/tol_1';
+
+describe('decideOnChain', () => {
+  test.each(SRN_PATTERN_CASES)(
+    'agrees with the pattern table: $pattern on $name',
+    ({ pattern, name, matches }) => {
+      if (!parseSrn(name).ok) return;
+      const policies = [{ owner: TOP, document: allow(['*'], [pattern]) }];
+      expect(allowed({ policies, chain: chain(name), action: 'x:Y' })).toBe(
+        matches
+      );
+    }
+  );
+
+  test('a project key on its project reads every resource of it', () => {
+    const policies = [
+      { owner: PROJECT_A, document: allow(['*'], ['srn:project/prj_a']) },
+    ];
+    for (const name of [
+      'srn:project/prj_a/agent/agt_1',
+      'srn:project/prj_a/memory_store/mst_1/memory/mem_1',
+      'srn:project/prj_a/workflow/wfl_1/task/tsk_1',
+    ]) {
+      expect(allowed({ policies, chain: chain(name), action: 'm:Get' })).toBe(
+        true
+      );
+    }
+  });
+
+  test("an omitted resource in an Allow means the owner's reach", () => {
+    const policies = [{ owner: PROJECT_A, document: allow(['*']) }];
+    expect(
+      allowed({
+        policies,
+        chain: chain('srn:project/prj_a/agent/a'),
+        action: 'a:B',
+      })
+    ).toBe(true);
+    expect(
+      allowed({
+        policies,
+        chain: chain('srn:project/prj_b/agent/a'),
+        action: 'a:B',
+      })
+    ).toBe(false);
+  });
+
+  describe('a group policy', () => {
+    const policies = [
+      {
+        owner: GROUP_G,
+        document: allow(['agents:*'], ['srn:project/*/agent/*']),
+      },
+    ];
+
+    test("reaches the agents of the group's current projects", () => {
+      const name = 'srn:project/prj_a/agent/agt_1';
+      expect(
+        allowed({
+          policies,
+          chain: chain(name, { links: [GROUP_LINK] }),
+          action: 'agents:GetAgent',
+        })
+      ).toBe(true);
+    });
+
+    test('stops when the project leaves the group', () => {
+      const name = 'srn:project/prj_a/agent/agt_1';
+      expect(
+        allowed({ policies, chain: chain(name), action: 'agents:GetAgent' })
+      ).toBe(false);
+    });
+
+    test('reaches what sits under the group itself', () => {
+      const own = [{ owner: GROUP_G, document: allow(['*']) }];
+      expect(
+        allowed({
+          policies: own,
+          chain: chain('srn:project_group/grp_g/billing'),
+          action: 'b:Get',
+        })
+      ).toBe(true);
+      expect(
+        allowed({
+          policies: own,
+          chain: chain('srn:project_group/grp_h/billing'),
+          action: 'b:Get',
+        })
+      ).toBe(false);
+    });
+  });
+
+  describe('a shared resource', () => {
+    test("a project Allow on another project's tool is refused without a share", () => {
+      const policies = [
+        { owner: PROJECT_A, document: allow(['tools:*'], [SHARED_TOOL]) },
+      ];
+      expect(
+        allowed({
+          policies,
+          chain: chain(SHARED_TOOL),
+          action: 'tools:CallTool',
+        })
+      ).toBe(false);
+    });
+
+    test("an accepted share grants only its type's link actions", () => {
+      const policies = [{ owner: PROJECT_A, document: allow(['tools:*']) }];
+      const shared = chain(SHARED_TOOL, { links: [SHARE_LINK] });
+      expect(
+        allowed({ policies, chain: shared, action: 'tools:CallTool' })
+      ).toBe(true);
+      expect(
+        allowed({ policies, chain: shared, action: 'tools:GetTool' })
+      ).toBe(true);
+      expect(
+        allowed({ policies, chain: shared, action: 'tools:UpdateTool' })
+      ).toBe(false);
+    });
+
+    test("an Allow naming the publisher's name acts through the share", () => {
+      const policies = [
+        {
+          owner: PROJECT_A,
+          document: allow(['tools:CallTool'], [SHARED_TOOL]),
+        },
+      ];
+      const shared = chain(SHARED_TOOL, { links: [SHARE_LINK] });
+      expect(
+        allowed({ policies, chain: shared, action: 'tools:CallTool' })
+      ).toBe(true);
+    });
+
+    test("a project Deny naming the publisher's name denies its use", () => {
+      const policies = [
+        { owner: PROJECT_A, document: allow(['tools:*']) },
+        { owner: PROJECT_A, document: deny(['tools:CallTool'], [SHARED_TOOL]) },
+      ];
+      const shared = chain(SHARED_TOOL, { links: [SHARE_LINK] });
+      expect(
+        allowed({ policies, chain: shared, action: 'tools:CallTool' })
+      ).toBe(false);
+    });
+
+    test("the publisher's own policies still reach it", () => {
+      const policies = [
+        {
+          owner: { kind: 'project' as const, id: 'prj_b' },
+          document: allow(['*']),
+        },
+      ];
+      const shared = chain(SHARED_TOOL, { links: [SHARE_LINK] });
+      expect(
+        allowed({ policies, chain: shared, action: 'tools:UpdateTool' })
+      ).toBe(true);
+    });
+  });
+
+  test('a Deny applies wherever it matches, its denial deciding', () => {
+    const denial = { code: 'HELD', message: 'held' };
+    const decision = decideOnChain({
+      policies: [
+        { owner: TOP, document: allow(['*']) },
+        {
+          owner: PROJECT_A,
+          document: {
+            statement: [
+              {
+                effect: 'Deny',
+                action: ['*'],
+                resource: ['srn:project/prj_z'],
+                denial,
+              },
+            ],
+          },
+        },
+      ],
+      chain: chain('srn:project/prj_z/agent/agt_1'),
+      action: 'agents:GetAgent',
+    });
+    expect(decision).toEqual({ allowed: false, denial });
+  });
+
+  test('a resource-less Deny denies everything', () => {
+    const policies = [
+      { owner: TOP, document: allow(['*']) },
+      { owner: PROJECT_A, document: deny(['agents:DeleteAgent']) },
+    ];
+    expect(
+      allowed({
+        policies,
+        chain: chain('srn:project/prj_z/agent/a'),
+        action: 'agents:DeleteAgent',
+      })
+    ).toBe(false);
+  });
+
+  describe('tags', () => {
+    const tagDeny: PolicyDocument = {
+      statement: [
+        { effect: 'Allow', action: ['*'] },
+        {
+          effect: 'Deny',
+          action: ['*'],
+          condition: { StringEquals: { 'iam:ResourceTag/secret': 'yes' } },
+        },
+      ],
+    };
+    const policies = [{ owner: PROJECT_A, document: tagDeny }];
+    const memory = 'srn:project/prj_a/memory_store/mst_1/memory/mem_1';
+
+    test('a tag Deny on a memory store hides its memories', () => {
+      const tagged = chain(memory, { tagBags: [{ secret: 'yes' }, {}] });
+      expect(
+        allowed({ policies, chain: tagged, action: 'memories:GetMemory' })
+      ).toBe(false);
+    });
+
+    test('every tagged node evaluates with its own bag', () => {
+      const tagged = chain(memory, { tagBags: [{ secret: 'no' }, {}] });
+      expect(
+        allowed({ policies, chain: tagged, action: 'memories:GetMemory' })
+      ).toBe(true);
+    });
+
+    test("iam:ResourceType is the leaf's type", () => {
+      const typed = [
+        {
+          owner: PROJECT_A,
+          document: {
+            statement: [
+              {
+                effect: 'Allow' as const,
+                action: ['*'],
+                condition: { StringEquals: { 'iam:ResourceType': 'memory' } },
+              },
+            ],
+          },
+        },
+      ];
+      const tagged = chain(memory, { tagBags: [{}, {}] });
+      expect(allowed({ policies: typed, chain: tagged, action: 'm:G' })).toBe(
+        true
+      );
+      expect(
+        allowed({
+          policies: typed,
+          chain: chain('srn:project/prj_a/memory_store/mst_1'),
+          action: 'm:G',
+        })
+      ).toBe(false);
+    });
+  });
+
+  test('a name that does not parse is refused', () => {
+    const policies = [{ owner: TOP, document: allow(['*']) }];
+    expect(allowed({ policies, chain: chain('srn:a b'), action: 'x:Y' })).toBe(
+      false
+    );
+  });
+});
+
+describe('the registry', () => {
+  afterEach(() => {
+    unregisterSrnTypes({ types: ['billing', 'webhook', 'devanity.report'] });
+  });
+
+  test.each([
+    ['srn:project/prj_a/agent/agt_1', null],
+    ['srn:project/prj_a/agent', null],
+    ['srn:project/prj_a/usage', null],
+    ['srn:project_group/grp_g/usage', null],
+    ['srn:project/prj_a/workflow/wfl_1/task/tsk_1', null],
+    ['srn:project/prj_a/path/docs', null],
+    ['srn:project', null],
+    ['srn:project/prj_a/task/tsk_1', 'does not sit under project'],
+    ['srn:project/prj_a/usage/u1', 'is a singleton'],
+    ['srn:project/prj_a/activity/a1', 'is a collection_only'],
+    ['srn:project/prj_a/balance', "'balance' is not registered"],
+    ['srn:project/prj_a/expert/e1', "'expert' is not registered"],
+    ['srn:agent/agt_1', 'does not sit under the top level'],
+  ])('%s', (name, message) => {
+    const parsed = parseSrn(name);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const error = srnPlacementError(parsed.value);
+    if (message === null) expect(error).toBeNull();
+    else expect(error).toContain(message);
+  });
+
+  test('a deployment registers its own types, placed where it says', () => {
+    registerSrnTypes({
+      registrant: 'naturali',
+      types: [
+        {
+          type: 'billing',
+          parents: ['project_group'],
+          cardinality: 'singleton',
+        },
+      ],
+    });
+    const parsed = parseSrn('srn:project_group/grp_g/billing');
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(srnPlacementError(parsed.value)).toBeNull();
+    expect(findSrnType('billing')?.owner).toBe('platform');
+  });
+
+  test('a collision with a built-in type is refused unless it overrides', () => {
+    expect(() => {
+      return registerSrnTypes({
+        registrant: 'naturali',
+        types: [{ type: 'webhook', parents: ['project'] }],
+      });
+    }).toThrow('override it explicitly');
+    registerSrnTypes({
+      registrant: 'naturali',
+      types: [
+        { type: 'webhook', parents: ['project'], overridesBuiltin: true },
+      ],
+    });
+    expect(findSrnType('webhook')?.parents).toEqual(['project']);
+  });
+
+  test('a registered type collides with another registration', () => {
+    registerSrnTypes({
+      registrant: 'naturali',
+      types: [{ type: 'billing', parents: ['project_group'] }],
+    });
+    expect(() => {
+      return registerSrnTypes({
+        registrant: 'other',
+        types: [{ type: 'billing', parents: ['project'] }],
+      });
+    }).toThrow('already registered');
+  });
+
+  test('overriding nothing is refused', () => {
+    expect(() => {
+      return registerSrnTypes({
+        registrant: 'naturali',
+        types: [
+          {
+            type: 'billing',
+            parents: ['project_group'],
+            overridesBuiltin: true,
+          },
+        ],
+      });
+    }).toThrow('overrides no built-in type');
+  });
+
+  test('only a product qualifies a type it owns', () => {
+    registerSrnTypes({
+      registrant: 'devanity',
+      types: [{ type: 'devanity.report', parents: ['project'], tagged: true }],
+    });
+    expect(findSrnType('devanity.report')).toMatchObject({
+      owner: 'devanity',
+      tagged: true,
+    });
+    expect(() => {
+      return registerSrnTypes({
+        registrant: 'naturali',
+        types: [{ type: 'devanity.x', parents: ['project'] }],
+      });
+    }).toThrow("only 'devanity' qualifies");
+  });
+
+  test('path is reserved', () => {
+    expect(() => {
+      return registerSrnTypes({
+        registrant: 'naturali',
+        types: [{ type: 'path', parents: ['project'] }],
+      });
+    }).toThrow('reserved');
+  });
+
+  test('a refused registration registers none of its types', () => {
+    expect(() => {
+      return registerSrnTypes({
+        registrant: 'naturali',
+        types: [
+          { type: 'billing', parents: ['project_group'] },
+          { type: 'billing', parents: ['project'] },
+        ],
+      });
+    }).toThrow('already registered');
+    expect(findSrnType('billing')).toBeUndefined();
+  });
+});
