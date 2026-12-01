@@ -42,26 +42,3 @@ export const buildProjectGroupSrn = (args: {
   if (args.resourceType === undefined) return `${root}${WHOLE_PROJECT_GROUP}`;
   return `${root}${args.resourceType}/${args.resourceId ?? '*'}`;
 };
-
-/** Every SRN of the project group: its own resources, whatever their type. */
-export const projectGroupSrnPattern = (
-  projectGroupPublicId: string
-): string => {
-  return `${PROJECT_GROUP_SRN_PREFIX}${projectGroupPublicId}:*`;
-};
-
-export const isProjectGroupSrn = (resource: string): boolean => {
-  return resource.startsWith(PROJECT_GROUP_SRN_PREFIX);
-};
-
-const PROJECT_GROUP_SRN =
-  /^srn:project-group:([^:*?/]+):(?:([a-z][a-z0-9_]*)\/([^:*?/]+|\*)|(\*))$/;
-
-/** The project group and type a concrete group SRN names, or null when it is none. */
-export const parseProjectGroupSrn = (
-  resource: string
-): { projectGroupPublicId: string; resourceType: string } | null => {
-  const match = PROJECT_GROUP_SRN.exec(resource);
-  if (!match) return null;
-  return { projectGroupPublicId: match[1], resourceType: match[2] ?? match[4] };
-};

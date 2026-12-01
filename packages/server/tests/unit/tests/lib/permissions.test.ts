@@ -1,4 +1,4 @@
-import type { PolicyDocument } from 'src/lib/iam';
+import type { OwnedPolicy } from 'src/lib/iam';
 import { createPolicySetsIsAllowed } from 'src/lib/permissions';
 
 /**
@@ -22,8 +22,11 @@ describe('project authorizer rejects a check that names no project', () => {
 
   // An admin's set — the most permissive there is, so a denial here can only
   // come from the missing project.
-  const ADMIN: PolicyDocument[] = [
-    { statement: [{ effect: 'Allow', action: ['*'], resource: ['*'] }] },
+  const ADMIN: OwnedPolicy[] = [
+    {
+      owner: { kind: 'top' },
+      document: { statement: [{ effect: 'Allow', action: ['*'] }] },
+    },
   ];
 
   describe.each([
@@ -34,6 +37,9 @@ describe('project authorizer rejects a check that names no project', () => {
       projectPublicId: pinned,
       getSets: async () => {
         return [{ principal: { type: 'user', id: 'usr_any' }, sets: [ADMIN] }];
+      },
+      loadLinks: async () => {
+        return [];
       },
     });
 
@@ -55,8 +61,13 @@ describe('project authorizer rejects a check that names no project', () => {
 });
 
 describe('project authorizer names the set that refused', () => {
-  const allow = (action: string): PolicyDocument[] => {
-    return [{ statement: [{ effect: 'Allow', action: [action] }] }];
+  const allow = (action: string): OwnedPolicy[] => {
+    return [
+      {
+        owner: { kind: 'project', id: 'prj_any' },
+        document: { statement: [{ effect: 'Allow', action: [action] }] },
+      },
+    ];
   };
   const key = { type: 'api_key', id: 'key_any' } as const;
   const bound = { type: 'iam_token', id: 'jti_any' } as const;
@@ -68,8 +79,11 @@ describe('project authorizer names the set that refused', () => {
         { principal: bound, sets: [allow('documents:GetDocument')] },
       ];
     },
+    loadLinks: async () => {
+      return [];
+    },
   });
-  const resource = 'srn:prj_any:document:doc_any';
+  const resource = 'srn:project/prj_any/document/doc_any';
 
   test('names the bound where only the bound refuses', async () => {
     await isAllowed({
@@ -100,5 +114,120 @@ describe('project authorizer names the set that refused', () => {
     expect(
       isAllowed.refusedBy({ action: 'agents:GetAgent', resource: null })
     ).toBeUndefined();
+  });
+});
+
+describe('project authorizer decides on the chain', () => {
+  const groupPolicy: OwnedPolicy[] = [
+    {
+      owner: { kind: 'project_group', id: 'grp_g' },
+      document: {
+        statement: [
+          {
+            effect: 'Allow',
+            action: ['agents:*'],
+            resource: ['srn:project/*/agent/*'],
+          },
+        ],
+      },
+    },
+  ];
+  const authorizer = (links: { ancestor: string }[]) => {
+    return createPolicySetsIsAllowed({
+      getSets: async () => {
+        return [
+          { principal: { type: 'user', id: 'usr_any' }, sets: [groupPolicy] },
+        ];
+      },
+      loadLinks: async () => {
+        return links;
+      },
+    });
+  };
+
+  test("a group policy reaches an agent of the group's current project", async () => {
+    await expect(
+      authorizer([{ ancestor: 'srn:project_group/grp_g' }])({
+        projectPublicId: 'prj_a',
+        action: 'agents:GetAgent',
+        resource: 'srn:project/prj_a/agent/agt_1',
+      })
+    ).resolves.toBe(true);
+  });
+
+  test('stops once the project leaves the group', async () => {
+    await expect(
+      authorizer([])({
+        projectPublicId: 'prj_a',
+        action: 'agents:GetAgent',
+        resource: 'srn:project/prj_a/agent/agt_1',
+      })
+    ).resolves.toBe(false);
+  });
+
+  test('a check naming no resource is decided on the project', async () => {
+    const own: OwnedPolicy[] = [
+      {
+        owner: { kind: 'project', id: 'prj_a' },
+        document: {
+          statement: [
+            { effect: 'Allow', action: ['*'], resource: ['srn:project/prj_a'] },
+          ],
+        },
+      },
+    ];
+    const isAllowed = createPolicySetsIsAllowed({
+      getSets: async () => {
+        return [{ principal: { type: 'user', id: 'usr_any' }, sets: [own] }];
+      },
+      loadLinks: async () => {
+        return [];
+      },
+    });
+    await expect(
+      isAllowed({ projectPublicId: 'prj_a', action: 'projects:GetProject' })
+    ).resolves.toBe(true);
+    await expect(
+      isAllowed({ projectPublicId: 'prj_b', action: 'projects:GetProject' })
+    ).resolves.toBe(false);
+  });
+
+  test('one tag bag per tagged node must each allow', async () => {
+    const tagDeny: OwnedPolicy[] = [
+      {
+        owner: { kind: 'project', id: 'prj_a' },
+        document: {
+          statement: [
+            { effect: 'Allow', action: ['*'] },
+            {
+              effect: 'Deny',
+              action: ['*'],
+              condition: { StringEquals: { 'iam:ResourceTag/secret': 'yes' } },
+            },
+          ],
+        },
+      },
+    ];
+    const isAllowed = createPolicySetsIsAllowed({
+      getSets: async () => {
+        return [
+          { principal: { type: 'user', id: 'usr_any' }, sets: [tagDeny] },
+        ];
+      },
+      loadLinks: async () => {
+        return [];
+      },
+    });
+    const check = {
+      projectPublicId: 'prj_a',
+      action: 'memories:GetMemory',
+      resource: 'srn:project/prj_a/memory_store/mst_1/memory/mem_1',
+    };
+    await expect(
+      isAllowed({ ...check, tagBags: [{ secret: 'yes' }, {}] })
+    ).resolves.toBe(false);
+    await expect(
+      isAllowed({ ...check, tagBags: [{ secret: 'no' }, {}] })
+    ).resolves.toBe(true);
   });
 });

@@ -12,10 +12,7 @@ import {
   assertWriterHoldsAttachedEdit,
   type GetWriterPolicies,
 } from './policyGrantCoverage';
-import {
-  loadPolicyProjectGroups,
-  validateProjectGroupPolicyDocument,
-} from './projectGroupPolicies';
+import { validateProjectGroupPolicyDocument } from './projectGroupPolicies';
 import { validateProjectPolicyDocument } from './projectPolicyValidation';
 import { projectScopeWhere } from './projectScope';
 import type { ResourceScope } from './resourceAccessor';
@@ -50,13 +47,9 @@ const validatePolicy = async (args: {
   projectGroup: PolicyGroupRef | null;
 }): Promise<{ valid: boolean; errors: string[] }> => {
   if (args.projectGroup) {
-    const groups = await loadPolicyProjectGroups([args.projectGroup.id]);
     const errors = validateProjectGroupPolicyDocument({
       document: args.document,
-      projectGroup: groups.get(args.projectGroup.id) ?? {
-        publicId: args.projectGroup.publicId,
-        projectPublicIds: [],
-      },
+      projectGroupPublicId: args.projectGroup.publicId,
     });
     return { valid: errors.length === 0, errors };
   }
@@ -338,7 +331,7 @@ export const updatePolicy = async (args: {
       id: policy.id as number,
       publicId: args.policyId,
       projectPublicId: owner.project?.publicId ?? null,
-      projectGroupId: owner.projectGroup?.id ?? null,
+      projectGroupPublicId: owner.projectGroup?.publicId ?? null,
     },
     document: args.document,
   });

@@ -1,4 +1,4 @@
-import type { PolicyDocument, PolicySets } from './iam';
+import type { PolicyDocument, PolicyDocumentSets } from './iam';
 import { validatePolicyDocument } from './iam';
 import { isPlainObject } from './plainObject';
 
@@ -13,11 +13,11 @@ import { isPlainObject } from './plainObject';
 export type PrincipalBound =
   | { policyIds: string[] }
   | { policy: PolicyDocument }
-  | { policySets: PolicySets }
+  | { policySets: PolicyDocumentSets }
   | { unbounded: true };
 
 /** At least one set, each of valid documents; `[[]]` allows nothing. */
-export const isPolicySets = (value: unknown): value is PolicySets => {
+export const isPolicySets = (value: unknown): value is PolicyDocumentSets => {
   return (
     Array.isArray(value) &&
     value.length > 0 &&

@@ -141,6 +141,7 @@ collectionsRouter.get(
       projectIds: undefined,
       action,
       resourceType: 'collection_item',
+      parentId: ctx.params.collection_id,
     });
     if (!hasAccess) {
       ctx.body = emptyPage(parsePagination(ctx));

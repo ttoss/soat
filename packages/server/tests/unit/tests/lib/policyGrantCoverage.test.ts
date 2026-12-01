@@ -1,9 +1,6 @@
-import type { PolicyDocument } from 'src/lib/iam';
-import {
-  findUncoveredGrants,
-  globCovers,
-  globOverlaps,
-} from 'src/lib/policyGrantCoverage';
+import type { OwnedPolicy, PolicyDocument, PolicyOwner } from 'src/lib/iam';
+import { findUncoveredGrants } from 'src/lib/policyGrantCoverage';
+import { globCovers, globOverlaps } from 'src/lib/srn';
 
 const allow = (
   action: string[],
@@ -22,14 +19,31 @@ const allow = (
   };
 };
 
+const PROJECT_A: PolicyOwner = { kind: 'project', id: 'proj_a' };
+
 const uncovered = (args: {
   writer: PolicyDocument[][];
   granted: PolicyDocument;
+  grantedOwner?: PolicyOwner;
+  writerOwner?: PolicyOwner;
+  projectPublicId?: string;
+  members?: Map<string, string[]>;
 }) => {
   return findUncoveredGrants({
-    writerSets: args.writer,
-    policies: [{ policyId: 'pol_x', document: args.granted }],
-    projectPublicId: 'proj_a',
+    writerSets: args.writer.map((set) => {
+      return set.map((document): OwnedPolicy => {
+        return { owner: args.writerOwner ?? PROJECT_A, document };
+      });
+    }),
+    policies: [
+      {
+        policyId: 'pol_x',
+        owner: args.grantedOwner ?? PROJECT_A,
+        document: args.granted,
+      },
+    ],
+    projectPublicId: args.projectPublicId ?? 'proj_a',
+    members: args.members ?? new Map(),
   });
 };
 
@@ -41,11 +55,9 @@ describe('policyGrantCoverage', () => {
       ['agents:*', 'agents:*', true],
       ['agents:GetAgent', 'agents:*', false],
       ['agents:*', '*', false],
-      ['srn:p:*', 'srn:p:agent:*', true],
-      ['srn:p:agent:*', 'srn:p:*', false],
-      ['srn:p:a?', 'srn:p:a*', false],
-      ['srn:p:a*', 'srn:p:a?', true],
-      ['srn:p:a?', 'srn:p:ab', true],
+      ['a?', 'a*', false],
+      ['a*', 'a?', true],
+      ['a?', 'ab', true],
     ])('%s covers %s: %s', (outer, inner, expected) => {
       expect(globCovers({ outer, inner })).toBe(expected);
     });
@@ -55,8 +67,8 @@ describe('policyGrantCoverage', () => {
     test.each([
       ['agents:DeleteAgent', 'agents:*', true],
       ['agents:DeleteAgent', 'chats:*', false],
-      ['srn:p:agent:x', 'srn:p:agent:*', true],
-      ['srn:p:agent:?', 'srn:p:chat:*', false],
+      ['agents:Get?', 'agents:*', true],
+      ['agents:Get?', 'chats:*', false],
       ['*', 'anything', true],
     ])('%s overlaps %s: %s', (a, b, expected) => {
       expect(globOverlaps({ a, b })).toBe(expected);
@@ -84,7 +96,7 @@ describe('policyGrantCoverage', () => {
           policy_id: 'pol_x',
           statement: 0,
           action: 'agents:*',
-          resource: 'srn:proj_a:*:*',
+          resource: 'srn:project/proj_a',
         },
       ]);
     });
@@ -92,7 +104,7 @@ describe('policyGrantCoverage', () => {
     test('a grant on `*` is read as the trigger project', () => {
       expect(
         uncovered({
-          writer: [[allow(['agents:GetAgent'], ['srn:proj_a:*:*'])]],
+          writer: [[allow(['agents:GetAgent'], ['srn:project/proj_a'])]],
           granted: allow(['agents:GetAgent']),
         })
       ).toEqual([]);
@@ -101,8 +113,8 @@ describe('policyGrantCoverage', () => {
     test('a grant naming another project is out of reach and ignored', () => {
       expect(
         uncovered({
-          writer: [[allow(['agents:GetAgent'], ['srn:proj_a:*:*'])]],
-          granted: allow(['agents:*'], ['srn:proj_b:*:*']),
+          writer: [[allow(['agents:GetAgent'], ['srn:project/proj_a'])]],
+          granted: allow(['agents:*'], ['srn:project/proj_b']),
         })
       ).toEqual([]);
     });
@@ -110,7 +122,9 @@ describe('policyGrantCoverage', () => {
     test('a writer resource narrower than the grant does not cover it', () => {
       expect(
         uncovered({
-          writer: [[allow(['agents:GetAgent'], ['srn:proj_a:agent:agt_1'])]],
+          writer: [
+            [allow(['agents:GetAgent'], ['srn:project/proj_a/agent/agt_1'])],
+          ],
           granted: allow(['agents:GetAgent']),
         })
       ).toHaveLength(1);
@@ -123,7 +137,7 @@ describe('policyGrantCoverage', () => {
           {
             effect: 'Deny',
             action: ['agents:DeleteAgent'],
-            resource: ['srn:proj_a:agent:agt_1'],
+            resource: ['srn:project/proj_a/agent/agt_1'],
           },
         ],
       };
@@ -171,6 +185,48 @@ describe('policyGrantCoverage', () => {
               { effect: 'Deny', action: ['*'] },
             ],
           },
+        })
+      ).toEqual([]);
+    });
+
+    test("a writer's Allow acts only within its owner's reach", () => {
+      expect(
+        uncovered({
+          writer: [[allow(['*'])]],
+          writerOwner: { kind: 'project', id: 'proj_b' },
+          granted: allow(['agents:GetAgent']),
+        })
+      ).toHaveLength(1);
+    });
+
+    test('a group grant reaches the members it has when written', () => {
+      const members = new Map([['grp_g', ['proj_a', 'proj_c']]]);
+      expect(
+        uncovered({
+          writer: [[allow(['agents:*'], ['srn:project/proj_a'])]],
+          writerOwner: { kind: 'top' },
+          granted: allow(['agents:GetAgent'], ['srn:project/*/agent/*']),
+          grantedOwner: { kind: 'project_group', id: 'grp_g' },
+          projectPublicId: '*',
+          members,
+        })
+      ).toEqual([
+        {
+          policy_id: 'pol_x',
+          statement: 0,
+          action: 'agents:GetAgent',
+          resource: 'srn:project/proj_c/agent/*',
+        },
+      ]);
+    });
+
+    test("a group writer holds its members' resources", () => {
+      expect(
+        uncovered({
+          writer: [[allow(['agents:*'])]],
+          writerOwner: { kind: 'project_group', id: 'grp_g' },
+          granted: allow(['agents:GetAgent'], ['srn:project/proj_a/agent/*']),
+          members: new Map([['grp_g', ['proj_a']]]),
         })
       ).toEqual([]);
     });

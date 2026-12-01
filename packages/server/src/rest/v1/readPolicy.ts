@@ -17,16 +17,20 @@ export const compileReadPolicy = async (args: {
   projectIds: number[] | undefined;
   action: string;
   resourceType: string;
+  /** The parent every listed row sits under, for a nested type. */
+  parentId?: string;
   columnRoot?: string;
 }): Promise<CompiledPolicy> => {
   return compileAcrossPolicySets({
     policySets: await readScopePolicySets({
       getPolicies: args.ctx.authUser.getPolicies,
+      getSrnLinks: args.ctx.authUser.getSrnLinks,
       projectPublicId: args.projectPublicId,
       projectIds: args.projectIds,
     }),
     action: args.action,
     resourceType: args.resourceType,
+    parentId: args.parentId,
     columnRoot: args.columnRoot,
   });
 };

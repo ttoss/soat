@@ -1,7 +1,7 @@
 import type { Context } from '../Context';
 import type { RefusedBy } from '../lib/authorizationDenial';
 import type { PolicySets } from '../lib/iam';
-import { extractProjectIdsFromPolicies } from '../lib/iam';
+import { extractProjectIdsFromPolicies } from '../lib/policyProjectIds';
 
 export type IsAllowedFn = ((args: {
   projectPublicId: string;

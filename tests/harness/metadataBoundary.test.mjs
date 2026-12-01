@@ -134,10 +134,10 @@ describe('the metadata boundary', () => {
    */
   test('the field-map registry declares no metadata column', () => {
     const declaration = /export type ResourceFieldMap = \{([^}]*)\}/.exec(
-      code(path.join(libDir, 'policyCompiler.ts'))
+      code(path.join(libDir, 'policyColumns.ts'))
     );
 
-    assert.ok(declaration, 'ResourceFieldMap is declared in policyCompiler.ts');
+    assert.ok(declaration, 'ResourceFieldMap is declared in policyColumns.ts');
     assert.equal(/metadata/i.test(declaration[1]), false);
   });
 

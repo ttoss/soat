@@ -26,6 +26,7 @@ const log = createDebug('soat:collections');
 // collection.
 registerResourceFieldMap({
   resourceType: 'collection_item',
+  parentType: 'collection',
   publicIdColumn: { column: 'key' },
   tagsColumn: { column: 'tags' },
 });

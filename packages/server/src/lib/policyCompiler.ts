@@ -1,38 +1,27 @@
 import { Op, Sequelize } from '@ttoss/postgresdb';
 
-import type { PolicyDocument, PolicySets } from './iam';
-import { evaluateCondition, matchesPattern } from './iam';
+import type { PolicyDocument, PolicyOwner, PolicySets } from './iam';
+import { evaluateCondition } from './iam';
 import {
   REQUEST_TAG_KEY_PREFIX,
   RESOURCE_TAG_KEY_PREFIX,
+  RESOURCE_TYPE_KEY,
 } from './iamConditionKeys';
 import { jsonbFn } from './jsonbQuery';
+import {
+  buildRowFragment,
+  colRef,
+  type ColumnSpec,
+  globToLike,
+  type ResourceFieldMap,
+} from './policyColumns';
+import { projectSrn } from './policyProjectIds';
 import { hasUnboundPolicyVariable } from './policyVariables';
+import { matchGlob } from './srn';
+import { type SrnLink, withinReach } from './srnEvaluation';
+import { matchRows, type RowScope } from './srnRowPattern';
 
 // ── Types ────────────────────────────────────────────────────────────────
-
-/**
- * Describes how a resource's fields map to Sequelize column references.
- * - `column`: the model attribute (e.g. 'publicId', 'path', 'tags')
- * - `alias`: if the column is on an associated (joined) model, the association
- *   alias used in the query (e.g. 'file'). When set, the column reference is
- *   rendered as `$alias.column$` which requires `subQuery: false` in the query.
- */
-export type ColumnSpec = {
-  column: string;
-  alias?: string;
-};
-
-/**
- * Registry entry that maps resource field roles to Sequelize column specs.
- * Register one entry per resource type via `registerResourceFieldMap`.
- */
-export type ResourceFieldMap = {
-  resourceType: string;
-  publicIdColumn: ColumnSpec;
-  pathColumn?: ColumnSpec;
-  tagsColumn?: ColumnSpec;
-};
 
 export type CompiledPolicy = {
   /**
@@ -80,61 +69,11 @@ const rootedFieldMap = (
   if (!root) return map;
   return {
     resourceType: map.resourceType,
+    parentType: map.parentType,
     publicIdColumn: prefixColumn(map.publicIdColumn, root),
     pathColumn: map.pathColumn && prefixColumn(map.pathColumn, root),
     tagsColumn: map.tagsColumn && prefixColumn(map.tagsColumn, root),
   };
-};
-
-// ── Helpers ───────────────────────────────────────────────────────────────
-
-/**
- * Sequelize maps a root attribute to its field but splices a `$alias.column$`
- * reference into SQL verbatim, so that form names the underscored field.
- */
-const colRef = (spec: ColumnSpec): string => {
-  if (!spec.alias) return spec.column;
-  const field = spec.column.replace(/[A-Z]/g, (letter) => {
-    return `_${letter.toLowerCase()}`;
-  });
-  return `$${spec.alias}.${field}$`;
-};
-
-export const globToLike = (pattern: string): string => {
-  return pattern
-    .replace(/%/g, '\\%') // escape literal %
-    .replace(/_/g, '\\_') // escape literal _
-    .replace(/\*/g, '%') // glob * → SQL LIKE %
-    .replace(/\?/g, '_'); // glob ? → SQL LIKE _
-};
-
-const isGlob = (s: string): boolean => {
-  return /[*?]/.test(s);
-};
-
-/**
- * Build a WHERE fragment for a single SRN resource segment.
- * Returns null when the segment is '*' (unrestricted — no WHERE needed).
- */
-
-const buildResourceFragment = (
-  resourceSegment: string,
-  fieldMap: ResourceFieldMap
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Record<string, any> | null => {
-  if (resourceSegment === '*') return null;
-
-  if (resourceSegment.startsWith('/') && fieldMap.pathColumn) {
-    const col = colRef(fieldMap.pathColumn);
-    return isGlob(resourceSegment)
-      ? { [col]: { [Op.like]: globToLike(resourceSegment) } }
-      : { [col]: resourceSegment };
-  }
-
-  const col = colRef(fieldMap.publicIdColumn);
-  return isGlob(resourceSegment)
-    ? { [col]: { [Op.like]: globToLike(resourceSegment) } }
-    : { [col]: resourceSegment };
 };
 
 /**
@@ -286,62 +225,36 @@ const buildTagFragments = (
   return frags;
 };
 
-/**
- * The resource segment a pattern names for this project and type: `'*'` when
- * it is unrestricted, `undefined` when it names another project or type —
- * whose rows it is not about, as `statementMatches` finds.
- */
-const resourceSegmentInScope = (args: {
-  srnPattern: string;
-  projectPublicId: string;
-  resourceType: string;
-}): string | undefined => {
-  if (args.srnPattern === '*') return '*';
-  const parts = args.srnPattern.split(':');
-  if (parts.length < 4) return '*';
-  if (
-    !matchesPattern({ pattern: parts[1], value: args.projectPublicId }) ||
-    !matchesPattern({ pattern: parts[2], value: args.resourceType })
-  ) {
-    return undefined;
-  }
-  return parts.slice(3).join(':');
-};
+/** Where a compiled list lands: its rows' scope and the project's live links. */
+type ListScope = { rows: RowScope; links: readonly SrnLink[] };
 
 /**
- * Process resources for a statement and determine if it's unrestricted. A
- * statement whose every pattern names another project or type does not apply.
+ * The rows a statement's patterns reach. A pattern no fragment states exactly
+ * reaches every row for a `Deny` and none for an `Allow`, so the list never
+ * shows a row evaluation refuses.
  */
 const processStatementResources = (args: {
   resources: string[] | undefined;
+  effect: 'Allow' | 'Deny';
   fieldMap: ResourceFieldMap;
-  projectPublicId: string;
+  scope: ListScope;
 }): {
   frags: Array<Record<string, unknown>>;
   unrestricted: boolean;
   applies: boolean;
 } => {
-  const { fieldMap } = args;
-  const resources = args.resources ?? ['*'];
   const frags: Array<Record<string, unknown>> = [];
-  let outOfScopeOnly = resources.length > 0;
-
-  for (const srnPattern of resources) {
-    const segment = resourceSegmentInScope({
-      srnPattern,
-      projectPublicId: args.projectPublicId,
-      resourceType: fieldMap.resourceType,
-    });
-    if (segment === undefined) continue;
-    outOfScopeOnly = false;
-
-    const frag = buildResourceFragment(segment, fieldMap);
-    if (frag === null) return { frags, unrestricted: true, applies: true };
-
-    frags.push(frag);
+  for (const pattern of args.resources ?? ['*']) {
+    const match = matchRows({ pattern, scope: args.scope.rows });
+    if (match === 'all' || (match === 'uncertain' && args.effect === 'Deny')) {
+      return { frags, unrestricted: true, applies: true };
+    }
+    if (match === 'uncertain') continue;
+    for (const fragment of match) {
+      frags.push(buildRowFragment(fragment, args.fieldMap));
+    }
   }
-
-  return { frags, unrestricted: false, applies: !outOfScopeOnly };
+  return { frags, unrestricted: false, applies: frags.length > 0 };
 };
 
 /**
@@ -367,26 +280,34 @@ const buildStatementFragments = (args: {
 
 /**
  * A compiled read writes no tag, so every `iam:RequestTag/<key>` the condition
- * names is absent: decided here once per statement, as `evaluateCondition`
- * would decide it, since no row can change the answer.
+ * names is absent, and `iam:ResourceType` is the listed type: decided here
+ * once per statement, as `evaluateCondition` would decide it, since no row can
+ * change the answer.
  */
-const requestTagConditionsHold = (
-  condition: PolicyDocument['statement'][0]['condition']
-): boolean => {
-  if (!condition) return true;
-  const requestTagOnly = Object.fromEntries(
-    Object.entries(condition).map(([op, block]) => {
+const staticConditionsHold = (args: {
+  condition: PolicyDocument['statement'][0]['condition'];
+  resourceType: string;
+}): boolean => {
+  if (!args.condition) return true;
+  const rowIndependent = Object.fromEntries(
+    Object.entries(args.condition).map(([op, block]) => {
       return [
         op,
         Object.fromEntries(
           Object.entries(block ?? {}).filter(([key]) => {
-            return key.startsWith(REQUEST_TAG_KEY_PREFIX);
+            return (
+              key.startsWith(REQUEST_TAG_KEY_PREFIX) ||
+              key === RESOURCE_TYPE_KEY
+            );
           })
         ),
       ];
     })
   );
-  return evaluateCondition({ condition: requestTagOnly, context: {} });
+  return evaluateCondition({
+    condition: rowIndependent,
+    context: { [RESOURCE_TYPE_KEY]: args.resourceType },
+  });
 };
 
 /**
@@ -396,17 +317,51 @@ const requestTagConditionsHold = (
 const statementCanMatch = (args: {
   statement: PolicyDocument['statement'][0];
   action: string;
+  resourceType: string;
 }): boolean => {
   const actionMatch = args.statement.action.some((a) => {
-    return matchesPattern({ pattern: a, value: args.action });
+    return matchGlob({ pattern: a, value: args.action });
   });
   return (
     actionMatch &&
     !Object.values(args.statement.condition ?? {}).some((block) => {
       return Object.values(block ?? {}).some(hasUnboundPolicyVariable);
     }) &&
-    requestTagConditionsHold(args.statement.condition)
+    staticConditionsHold({
+      condition: args.statement.condition,
+      resourceType: args.resourceType,
+    })
   );
+};
+
+/**
+ * The statement can match a listed row: its action and row-independent
+ * conditions hold, and an `Allow` acts within its owner's reach; a `Deny`
+ * applies wherever it matches.
+ */
+const statementReachesList = (args: {
+  statement: PolicyDocument['statement'][0];
+  owner: PolicyOwner;
+  effect: 'Allow' | 'Deny';
+  action: string;
+  fieldMap: ResourceFieldMap;
+  scope: ListScope;
+}): boolean => {
+  if (
+    !statementCanMatch({ ...args, resourceType: args.fieldMap.resourceType })
+  ) {
+    return false;
+  }
+  if (args.effect === 'Deny') return true;
+  return withinReach({
+    owner: args.owner,
+    chain: {
+      name: projectSrn(args.scope.rows.projectPublicId),
+      links: args.scope.links,
+      tagBags: [],
+    },
+    action: args.action,
+  });
 };
 
 /**
@@ -414,14 +369,16 @@ const statementCanMatch = (args: {
  */
 const processStatement = (args: {
   statement: PolicyDocument['statement'][0];
+  owner: PolicyOwner;
   action: string;
   fieldMap: ResourceFieldMap;
-  projectPublicId: string;
+  scope: ListScope;
   allowFragments: Array<Record<string, unknown>>;
   denyFragments: Array<Record<string, unknown>>;
   context: { hasAnyAllow: boolean; unconditionalAllow: boolean };
 }): boolean => {
-  if (!statementCanMatch(args)) return false;
+  const { effect } = args.statement;
+  if (!statementReachesList({ ...args, effect })) return false;
 
   const {
     frags: resourceFrags,
@@ -429,8 +386,9 @@ const processStatement = (args: {
     applies,
   } = processStatementResources({
     resources: args.statement.resource,
+    effect,
     fieldMap: args.fieldMap,
-    projectPublicId: args.projectPublicId,
+    scope: args.scope,
   });
   if (!applies) return false;
 
@@ -460,10 +418,10 @@ const processStatement = (args: {
 // ── Core compiler ─────────────────────────────────────────────────────────
 
 const compilePolicySet = (args: {
-  policies: PolicyDocument[];
+  policies: PolicySets[number];
   action: string;
   fieldMap: ResourceFieldMap;
-  projectPublicId: string;
+  scope: ListScope;
 }): CompiledPolicy => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allowFragments: Array<Record<string, any>> = [];
@@ -471,13 +429,14 @@ const compilePolicySet = (args: {
   const denyFragments: Array<Record<string, any>> = [];
   const context = { hasAnyAllow: false, unconditionalAllow: false };
 
-  for (const policy of args.policies) {
-    for (const statement of policy.statement) {
+  for (const { owner, document } of args.policies) {
+    for (const statement of document.statement) {
       const isDenyAll = processStatement({
         statement,
+        owner,
         action: args.action,
         fieldMap: args.fieldMap,
-        projectPublicId: args.projectPublicId,
+        scope: args.scope,
         allowFragments,
         denyFragments,
         context,
@@ -502,6 +461,24 @@ const compilePolicySet = (args: {
   const where = whereParts.length > 0 ? { [Op.and]: whereParts } : {};
 
   return { where, hasAccess: true };
+};
+
+const listScopeOf = (args: {
+  registered: ResourceFieldMap;
+  projectPublicId: string;
+  links: readonly SrnLink[];
+  parentId?: string;
+}): ListScope => {
+  const { parentType, resourceType, pathColumn } = args.registered;
+  return {
+    rows: {
+      projectPublicId: args.projectPublicId,
+      parent: parentType ? { type: parentType, id: args.parentId } : undefined,
+      resourceType,
+      hasPath: pathColumn !== undefined,
+    },
+    links: args.links,
+  };
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -540,6 +517,10 @@ export const compilePolicy = (args: {
   action: string;
   resourceType: string;
   projectPublicId: string;
+  /** The live links of the project: its current group. */
+  links: readonly SrnLink[];
+  /** The parent every listed row sits under, for a nested type; every one when absent. */
+  parentId?: string;
   /**
    * Association alias the resource is reached through, when the query this
    * clause is merged into is rooted at another model. Omit when the query is
@@ -554,6 +535,7 @@ export const compilePolicy = (args: {
     );
   }
   const fieldMap = rootedFieldMap(registered, args.columnRoot);
+  const scope = listScopeOf({ ...args, registered });
 
   if (args.policies.length === 0) return { where: {}, hasAccess: false };
 
@@ -562,7 +544,7 @@ export const compilePolicy = (args: {
       policies,
       action: args.action,
       fieldMap,
-      projectPublicId: args.projectPublicId,
+      scope,
     });
   });
   const denied = compiled.find((c) => {

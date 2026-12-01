@@ -199,6 +199,15 @@ export const findSrnType = (type: string): SrnTypeDefinition | undefined => {
   return registered.get(type) ?? BUILT_IN_SRN_TYPES[type];
 };
 
+/** Every type a share may carry to another project, built in or registered. */
+export const listShareableSrnTypes = (): string[] => {
+  return [
+    ...new Set([...Object.keys(BUILT_IN_SRN_TYPES), ...registered.keys()]),
+  ].filter((type) => {
+    return findSrnType(type)?.shareActions !== undefined;
+  });
+};
+
 const stepError = (args: {
   type: string;
   parent: string | null;

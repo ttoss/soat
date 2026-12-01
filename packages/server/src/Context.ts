@@ -4,6 +4,7 @@ import type { ParentToolCall } from './lib/generationProgress';
 import type { PolicySets } from './lib/iam';
 import type { OnBehalfOf } from './lib/onBehalfOf';
 import type { LabeledPolicySets } from './lib/permissions';
+import type { SrnLink } from './lib/srnEvaluation';
 import type { CredentialTerms } from './lib/workAuthority';
 
 export type AuthUser = {
@@ -21,8 +22,10 @@ export type AuthUser = {
     projectPublicId: string;
     action: string;
     resource?: string;
-    /** Check against multiple SRNs — any Allow wins, any Deny loses. Used for path-based SRN fallback. */
+    /** Other names of the resource (its path alias): any Allow wins, any Deny loses. */
     resources?: string[];
+    /** One tag bag per tagged node of the resource's chain. */
+    tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;
   }) => Promise<boolean>) & { refusedBy?: RefusedBy };
   /**
@@ -75,6 +78,8 @@ export type AuthUser = {
   getProjectGroupPolicies: (
     projectGroupPublicId: string
   ) => Promise<PolicySets>;
+  /** The live ancestor links of a name: its project's current group. */
+  getSrnLinks: (name: string) => Promise<SrnLink[]>;
   /**
    * States the tags this request writes, so every later `isAllowed` of the
    * request reads them as `iam:RequestTag/<key>`. Called by each route that
