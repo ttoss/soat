@@ -26,6 +26,12 @@ export type ResourceFieldMap = {
   publicIdColumn: ColumnSpec;
   pathColumn?: ColumnSpec;
   tagsColumn?: ColumnSpec;
+  /**
+   * The tagged parent's tags column, on the join a list spanning several
+   * parents carries, so it decides each row's parent bag; required for a type
+   * under a tagged parent that is listed across parents.
+   */
+  parentTagsColumn?: ColumnSpec;
 };
 
 /**

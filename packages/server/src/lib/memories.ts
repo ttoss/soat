@@ -24,14 +24,14 @@ import {
   versionConflict,
 } from 'src/lib/writePrecondition';
 
-// A memory is addressed as `srn:project/<project>/memory/<id>`; its store is a
-// separate resource type (`memory_store`), so a policy can govern the two
-// independently.
+// A read spanning stores joins each memory's store as `memoryStore` and
+// decides the store's bag from that join.
 registerResourceFieldMap({
   resourceType: 'memory',
   parentType: 'memory_store',
   publicIdColumn: { column: 'publicId' },
   tagsColumn: { column: 'tags' },
+  parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
 });
 
 export { mapMemory, memoryIncludes } from 'src/lib/memoryMapper';

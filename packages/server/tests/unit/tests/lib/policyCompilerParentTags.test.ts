@@ -9,17 +9,20 @@ import { decideOnChain } from 'src/lib/srnEvaluation';
 /**
  * A memory's chain holds two tagged nodes, its store and itself; evaluation
  * decides each with its own bag and every one must allow. A compiled list of
- * one store's memories must show exactly the rows evaluation allows.
+ * one store's memories, or of every store's, must show exactly the rows
+ * evaluation allows.
  */
-registerResourceFieldMap({
+const MEMORY_MAP = {
   resourceType: 'memory',
   parentType: 'memory_store',
   publicIdColumn: { column: 'publicId' },
   tagsColumn: { column: 'tags' },
-});
+  parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
+};
+registerResourceFieldMap(MEMORY_MAP);
 
 type Bag = Record<string, string>;
-type Row = { publicId: string; tags: Bag | null };
+type Row = { publicId: string; tags: Bag | null; storeTags?: Bag | null };
 
 const PROJECT = 'prj_1';
 const ACTION = 'memories:ListMemories';
@@ -59,6 +62,12 @@ const rowMatches = (where: Record<string | symbol, unknown>, row: Row) => {
       if (value === null) return row.tags === null;
       return contains(row.tags, (value as Record<symbol, Bag>)[Op.contains]);
     }
+    if (key === '$memoryStore.tags$') {
+      const storeTags = row.storeTags ?? null;
+      if (value === null) return storeTags === null;
+      const pair = (value as Record<symbol, string>)[Op.contains];
+      return contains(storeTags, JSON.parse(pair) as Bag);
+    }
     throw new Error(`unexpected column ${String(key)}`);
   });
 };
@@ -78,6 +87,25 @@ const listed = (args: {
     parent: { id: args.storeId, tags: args.storeTags },
   });
   return compiled.hasAccess && rowMatches(compiled.where, args.row);
+};
+
+/** Every store's memories in one list: the store's bag is read per row. */
+const listedAcrossStores = (args: {
+  statement: PolicyDocument['statement'];
+  storeTags: Bag | null;
+  row: Row;
+}): boolean => {
+  const compiled = compilePolicy({
+    policies: [owned(args.statement)],
+    action: ACTION,
+    resourceType: 'memory',
+    projectPublicId: PROJECT,
+    links: [],
+  });
+  return (
+    compiled.hasAccess &&
+    rowMatches(compiled.where, { ...args.row, storeTags: args.storeTags })
+  );
 };
 
 const evaluated = (args: {
@@ -177,5 +205,47 @@ describe('a compiled memory list decides the store bag as evaluation does', () =
     };
     expect(show({ team: 'a' })).toBe(true);
     expect(show({ team: 'b' })).toBe(false);
+  });
+});
+
+/** A pattern naming one store states no rows across stores, so its `Allow` lists none. */
+const NAMES_ONE_STORE = 'Allow one store on a tag';
+
+describe("a compiled list across stores decides each row's store bag as evaluation does", () => {
+  test.each(
+    cases.filter(({ policy }) => {
+      return policy !== NAMES_ONE_STORE;
+    })
+  )('$policy, $storeId $storeTags, memory $row.tags', ({ policy, ...rest }) => {
+    const args = { statement: STATEMENTS[policy], ...rest };
+    expect(listedAcrossStores(args)).toBe(evaluated(args));
+  });
+
+  test.each(
+    cases.filter(({ policy }) => {
+      return policy === NAMES_ONE_STORE;
+    })
+  )(
+    'never lists what evaluation refuses: $storeId $storeTags, memory $row.tags',
+    ({ policy, ...rest }) => {
+      const args = { statement: STATEMENTS[policy], ...rest };
+      expect(!listedAcrossStores(args) || evaluated(args)).toBe(true);
+    }
+  );
+
+  test('a type under a tagged parent with no parent tags column refuses to compile across parents', () => {
+    const { parentTagsColumn: _omitted, ...withoutParentTags } = MEMORY_MAP;
+    registerResourceFieldMap(withoutParentTags);
+    try {
+      expect(() => {
+        return listedAcrossStores({
+          statement: STATEMENTS['Allow on a tag'],
+          storeTags: null,
+          row: { publicId: 'mem_1', tags: null },
+        });
+      }).toThrow(/parentTagsColumn/);
+    } finally {
+      registerResourceFieldMap(MEMORY_MAP);
+    }
   });
 });

@@ -148,7 +148,7 @@ const entryAttributes = (args: {
 };
 
 /**
- * The store (scoped by the caller's policy) and the shared content row every
+ * The store (scoped by project) and the shared content row every
  * result reads its text and vector from. `required` on both: a memory always
  * has a content row, and one that somehow did not could not be ranked or
  * rendered anyway.
@@ -235,7 +235,7 @@ const findEntriesByVector = async (args: {
 
 /**
  * The same entry scope — container or per-entry tags, `invalidated_at IS NULL`,
- * and the caller's compiled policy on both the entry and its memory store — ranked by
+ * and the caller's compiled policy on the entry and its store's bag — ranked by
  * `ts_rank_cd` instead of cosine distance.
  */
 const findEntriesByLexical = async (args: {
@@ -392,21 +392,18 @@ const buildEntrySelection = async (args: {
 };
 
 /**
- * The caller's compiled policy, split by the model each clause names. The
- * container clause filters the `MemoryStore` join and the entry clause the entry
- * rows, so an entry is returned only when both its memory store and itself are
- * permitted — the same rule the entry routes enforce.
+ * The caller's compiled policy on the memories a search ranks: it decides each
+ * memory's own bag and its store's (`$memoryStore.tags$`), so an entry is
+ * returned only when both are permitted — the rule the entry routes enforce.
  */
 export type MemoryStorePolicyWhere = {
-  memoryStore?: Record<string, unknown>;
   memory?: Record<string, unknown>;
 };
 
 /**
- * The two WHERE clauses a memory store search runs with: one on the entry rows it
- * ranks, one on the `MemoryStore` join. Each policy clause goes to the model whose
- * columns it names — an entry clause on the join, or the reverse, would filter
- * the wrong table or name a column that is not there.
+ * The two WHERE clauses a memory store search runs with: one on the entry rows
+ * it ranks, carrying the policy, and the project scope on the `MemoryStore`
+ * join.
  */
 const buildSearchWheres = (args: {
   selection: Record<string, unknown>;
@@ -436,9 +433,6 @@ const buildSearchWheres = (args: {
   const memoryStoreWhere: Record<string, unknown> = projectScopeWhere({
     projectIds: args.projectIds,
   });
-  if (hasPolicyConstraints(args.policyWhere?.memoryStore)) {
-    Object.assign(memoryStoreWhere, args.policyWhere.memoryStore);
-  }
 
   return { entryWhere, memoryStoreWhere };
 };
