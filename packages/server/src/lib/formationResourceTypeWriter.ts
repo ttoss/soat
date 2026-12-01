@@ -5,8 +5,8 @@
  * deployer before calling the handler, which does no authorization of its own.
  */
 import { DomainError } from '../errors';
-import { WHOLE_PROJECT } from './iamActionResourceTypes';
 import { isObjectRecord } from './openapiSchemaFields';
+import { WHOLE_ROOT } from './srnRegistry';
 import type { CarriedAction } from './writerRule';
 
 const ACTION_PATTERN = /^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$/;
@@ -78,8 +78,8 @@ const readKeyedActions = (args: {
       // A keyed action names no resource, so it may be checked on the whole
       // project; registration still refuses one `iam/check` does not answer.
       resourceType:
-        record.resource_type === WHOLE_PROJECT
-          ? WHOLE_PROJECT
+        record.resource_type === WHOLE_ROOT
+          ? WHOLE_ROOT
           : readResourceType({
               value: record.resource_type,
               at: `${at}.resource_type`,

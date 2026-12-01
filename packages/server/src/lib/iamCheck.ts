@@ -3,58 +3,17 @@ import createDebug from 'debug';
 import type { AuthUser } from '../Context';
 import { DomainError } from '../errors';
 import {
-  BUILT_IN_ACTION_RESOURCE_TYPES,
-  UNTYPED_BUILT_IN_MODULES,
-  WHOLE_PROJECT,
-} from './iamActionResourceTypes';
-import {
-  findIamActionRegistration,
+  findActionResourceTypes,
   findProjectGroupActionResourceTypes,
 } from './iamRegistrations';
-import { listAllActions } from './permissionCatalog';
-import { WHOLE_PROJECT_GROUP } from './projectGroupActions';
 import { parseSrn, type SrnStep } from './srn';
-import { findSrnType } from './srnRegistry';
+import { findSrnType, WHOLE_ROOT } from './srnRegistry';
 import { readTagBag } from './tags';
 
 const log = createDebug('soat:iam:check');
 
 const invalid = (message: string): DomainError => {
   return new DomainError('VALIDATION_FAILED', message);
-};
-
-/** The resource types `action` is checked on, or `null` when it is not one. */
-const checkableResourceTypes = (
-  action: string
-): { owner: string; types: ReadonlySet<string> } | null => {
-  const registration = findIamActionRegistration(action);
-  if (registration) {
-    return {
-      owner: `module '${registration.module}' registered`,
-      types: registration.resourceTypes,
-    };
-  }
-  if (!listAllActions().has(action)) return null;
-  const module = action.split(':')[0];
-  const untyped = Object.hasOwn(UNTYPED_BUILT_IN_MODULES, module)
-    ? UNTYPED_BUILT_IN_MODULES[module].checkedOn
-    : null;
-  return {
-    owner: `module '${module}' checks its actions on`,
-    types: new Set(
-      BUILT_IN_ACTION_RESOURCE_TYPES[module] ?? (untyped ? [untyped] : [])
-    ),
-  };
-};
-
-/** Whether `iam/check` answers `action` on `resourceType`. */
-export const isCheckableOn = (args: {
-  action: string;
-  resourceType: string;
-}): boolean => {
-  return (
-    checkableResourceTypes(args.action)?.types.has(args.resourceType) ?? false
-  );
 };
 
 /**
@@ -66,7 +25,7 @@ export const assertDeclaredActionsCheckable = (args: {
   actions: ReadonlyArray<{ action: string; resourceType: string }>;
 }): void => {
   for (const { action, resourceType } of args.actions) {
-    if (isCheckableOn({ action, resourceType })) continue;
+    if (findActionResourceTypes(action)?.types.has(resourceType)) continue;
     throw new Error(
       `${args.owner} declares ${action} on '${resourceType}', which is neither a built-in action on that type nor one a registered IAM module declares on it`
     );
@@ -79,7 +38,7 @@ type CheckedName = { resource: string; steps: SrnStep[]; rootId: string };
 /** The type a check on `name` is answered on: the leaf's, or the whole root. */
 const checkedType = (name: CheckedName): string => {
   return name.steps.length === 1 && name.steps[0].id !== undefined
-    ? WHOLE_PROJECT
+    ? WHOLE_ROOT
     : name.steps[name.steps.length - 1].type;
 };
 
@@ -148,10 +107,7 @@ const checkProjectGroupPermission = async (args: {
   types: ReadonlySet<string>;
   name: CheckedName;
 }): Promise<{ allowed: boolean }> => {
-  const type =
-    checkedType(args.name) === WHOLE_PROJECT
-      ? WHOLE_PROJECT_GROUP
-      : checkedType(args.name);
+  const type = checkedType(args.name);
   if (!args.types.has(type)) {
     throw invalid(
       `resource type '${type}' is not one project group action '${args.action}' is checked on`
@@ -203,7 +159,7 @@ export const checkIamPermission = async (args: {
       name,
     });
   }
-  const checkable = checkableResourceTypes(args.action);
+  const checkable = findActionResourceTypes(args.action);
   if (!checkable) {
     throw invalid(
       `action '${args.action}' is neither an action this deployment registered nor a built-in one`
@@ -211,7 +167,10 @@ export const checkIamPermission = async (args: {
   }
   const type = checkedType(name);
   if (!checkable.types.has(type)) {
-    throw invalid(`resource type '${type}' is not one ${checkable.owner}`);
+    const module = args.action.split(':')[0];
+    throw invalid(
+      `resource type '${type}' is not one module '${module}' ${checkable.registered ? 'registered' : 'checks its actions on'}`
+    );
   }
   const allowed = await args.isAllowed({
     projectPublicId: name.rootId,

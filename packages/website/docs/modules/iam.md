@@ -172,40 +172,39 @@ Grant a **user** (JWT) a project with `resource: ["srn:project/proj_ABC"]`. API 
 
 ### Resource Types
 
-| Resource Type   | Public ID Prefix | Module          |
-| --------------- | ---------------- | --------------- |
-| `document`      | `doc_`           | Documents       |
-| `file`          | `file_`          | Files           |
-| `actor`         | `actor_`         | Actors          |
-| `conversation`  | `conv_`          | Conversations   |
-| `project`       | `proj_`          | Projects        |
-| `policy`        | `pol_`           | Policies        |
-| `api-key`       | `key_`           | API Keys        |
-| `agent`         | `agent_`         | Agents          |
-| `session`       | `sess_`          | Sessions        |
-| `memory_store`  | `mstore_`        | Memories        |
-| `tool`          | `tool_`          | Tools           |
-| `guardrail`     | `guard_`         | Guardrails      |
-| `orchestration` | `orch_`          | Orchestrations  |
-| `dataset`       | `dset_`          | Evaluations     |
-| `eval`          | `eval_`          | Evaluations     |
-| `decider`       | `dcd_`           | Deciders        |
-| `decision`      | `dec_`           | Deciders        |
-| `generation`    | `gen_`           | Generations     |
-| `trace`         | `trace_`         | Traces          |
-| `chain`         | `chain_`         | Chains          |
-| `quota`         | `quota_`         | Quotas          |
-| `model_route`   | `route_`         | Model Routes    |
-| `ingestion_rule` | `igr_`          | Ingestion Rules |
-| `audit`         | `audit_`         | Audit Log       |
-| `usage`         | `uthr_`          | Usage           |
-| `share`         | `shr_`           | Shares          |
+| Resource Type    | Public ID Prefix | Module          |
+| ---------------- | ---------------- | --------------- |
+| `document`       | `doc_`           | Documents       |
+| `file`           | `file_`          | Files           |
+| `actor`          | `actor_`         | Actors          |
+| `conversation`   | `conv_`          | Conversations   |
+| `project`        | `proj_`          | Projects        |
+| `policy`         | `pol_`           | Policies        |
+| `api_key`        | `key_`           | API Keys        |
+| `agent`          | `agent_`         | Agents          |
+| `session`        | `sess_`          | Sessions        |
+| `memory_store`   | `mstore_`        | Memories        |
+| `tool`           | `tool_`          | Tools           |
+| `guardrail`      | `guard_`         | Guardrails      |
+| `orchestration`  | `orch_`          | Orchestrations  |
+| `dataset`        | `dset_`          | Evaluations     |
+| `eval`           | `eval_`          | Evaluations     |
+| `decider`        | `dcd_`           | Deciders        |
+| `decision`       | `dec_`           | Deciders        |
+| `generation`     | `gen_`           | Generations     |
+| `trace`          | `trace_`         | Traces          |
+| `chain`          | `chain_`         | Chains          |
+| `quota`          | `quota_`         | Quotas          |
+| `model_route`    | `route_`         | Model Routes    |
+| `ingestion_rule` | `igr_`           | Ingestion Rules |
+| `audit`          | `audit_`         | Audit Log       |
+| `usage`          | `uthr_`          | Usage           |
+| `share`          | `shr_`           | Shares          |
 
 A child resource has no type of its own: it is named through the parent its
 routes authorize against. A **memory** and a **memory rule** are named by their
 `memory_store`; an orchestration **run** by its `orchestration`; a dataset
 **item** by its `dataset`; an eval **run** by its `eval`.
-
 
 ## Actions
 
@@ -258,7 +257,7 @@ A module may also register project group actions in `project_group_actions`, eac
 }
 ```
 
-- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a project group type a built-in project group action is checked on (`api_key`, `balance`) or that another module registered.
+- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a project group type a built-in project group action is checked on (`api_key`, `statement`) or that another module registered.
 - A policy naming an action no module registered and no built-in module serves is `400`.
 
 - The answer is `200 { "allowed": true | false }`, never `403`: the caller's own policies (owner, key or OAuth boundary, project scope), evaluated as for a built-in route.
@@ -305,7 +304,10 @@ A deployment that gates runtime writes for its own reasons (a plan limit, a cap)
   "project_id": "proj_...",
   "resource_type": "trigger",
   "resource_id": null,
-  "resource_chain": [{ "type": "project", "id": "proj_..." }, { "type": "trigger" }],
+  "resource_chain": [
+    { "type": "project", "id": "proj_..." },
+    { "type": "trigger" }
+  ],
   "body": { "name": "nightly", "type": "schedule", "cron": "0 3 * * *" },
   "principal": { "type": "user", "id": "user_..." }
 }
@@ -452,8 +454,8 @@ A key with policies, or an OAuth token with a consented scope, **never exceeds i
 | Scenario                                                            | Result  | Reason                                   |
 | ------------------------------------------------------------------- | ------- | ---------------------------------------- |
 | Admin accessing any resource                                        | Allowed | The unrestricted grant allows it         |
-| User with `resource: ["srn:project/proj_A"]` accessing proj_A           | Allowed | Policy covers the SRN                    |
-| User with `resource: ["srn:project/proj_A"]` accessing proj_B           | Denied  | Policy does not cover proj_B SRN         |
+| User with `resource: ["srn:project/proj_A"]` accessing proj_A       | Allowed | Policy covers the SRN                    |
+| User with `resource: ["srn:project/proj_A"]` accessing proj_B       | Denied  | Policy does not cover proj_B SRN         |
 | API key scoped to proj_A, accessing proj_B                          | Denied  | Key is hard-locked to proj_A             |
 | API key with key policy allowed, but user policy denied             | Denied  | Intersection semantics — both must allow |
 | API key without policies, accessing resource allowed by user policy | Allowed | Key inherits user permissions            |
