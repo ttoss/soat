@@ -1,6 +1,7 @@
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
+import { DomainError } from 'src/errors';
 import { isPlainObject } from 'src/lib/plainObject';
 import {
   camelToSnakeKey,
@@ -15,6 +16,7 @@ import { type Page, type PageBounds, paginatedList } from './pagination';
 import type { ActingPrincipalType } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { isPathAliasPattern, srnPatternError, srnPatternRegex } from './srn';
 import { timeRangeWhere } from './timeRange';
 
 const log = createDebug('soat:audit');
@@ -62,6 +64,7 @@ const mapAuditEntry = (
     on_behalf_of: instance.onBehalfOf ?? null,
     action: instance.action,
     resource_srn: instance.resourceSrn,
+    resource_path_srn: instance.resourcePathSrn,
     resource_public_id: instance.resourcePublicId,
     status: instance.status,
     request_id: instance.requestId,
@@ -162,6 +165,7 @@ const toSnakeAuditEntry = (
     on_behalf_of: entry.on_behalf_of,
     action: entry.action,
     resource_srn: entry.resource_srn,
+    resource_path_srn: entry.resource_path_srn,
     resource_public_id: entry.resource_public_id,
     status: entry.status,
     request_id: entry.request_id,
@@ -204,7 +208,10 @@ export type WriteAuditEntryArgs = {
   principalId?: string | null;
   actsFor?: ActsFor | null;
   action: string;
+  /** The identity name checked, never a path alias. */
   resourceSrn?: string | null;
+  /** The path alias checked, for a path-addressed resource. */
+  resourcePathSrn?: string | null;
   resourcePublicId?: string | null;
   status: number;
   requestId?: string | null;
@@ -217,6 +224,14 @@ export type WriteAuditEntryArgs = {
   // the project they name has opted in; a read with no project is never
   // persisted, since no project could opt it in.
   isRead?: boolean;
+};
+
+const resourceColumns = (w: WriteAuditEntryArgs) => {
+  return {
+    resourceSrn: w.resourceSrn ?? null,
+    resourcePathSrn: w.resourcePathSrn ?? null,
+    resourcePublicId: w.resourcePublicId ?? null,
+  };
 };
 
 // Normalizes the optional write args into the row's non-optional columns.
@@ -233,8 +248,7 @@ const buildAuditEntryRow = (args: {
     principalId: w.principalId ?? null,
     ...actsForColumns(w.actsFor ?? null),
     action: w.action,
-    resourceSrn: w.resourceSrn ?? null,
-    resourcePublicId: w.resourcePublicId ?? null,
+    ...resourceColumns(w),
     status: w.status,
     requestId: w.requestId ?? null,
     ip: w.ip ?? null,
@@ -276,33 +290,23 @@ export const writeAuditEntry = async (
   }
 };
 
-// Escapes the LIKE metacharacters (`%`, `_`, `\`) so an SRN prefix — which
-// contains underscores in project/resource ids — matches literally under a
-// prefix scan rather than treating `_` as a single-char wildcard.
-const escapeLikePrefix = (value: string): string => {
-  return value.replace(/[\\%_]/g, '\\$&');
-};
-
 /**
- * Prefix matchers for a `resource_srn` filter, covering the retired `soat:`
- * spelling alongside `srn:`.
- *
- * Audit entries are append-only, so rows written before the SRN prefix rename
- * keep their original `soat:` value forever — they are the one place the rename
- * could not migrate. Matching only `srn:` would silently drop every historical
- * row from an audit search, which is the opposite of what an audit log is for.
- * The stored value is never rewritten: history reads exactly as it was written,
- * it just stays reachable.
+ * The rows a `resource_srn` pattern reaches, judged by the grammar's one
+ * matcher: on the identity name, or on the path alias for an alias pattern.
  */
-const srnPrefixMatchers = (prefix: string) => {
-  const matchers = [{ [Op.like]: `${escapeLikePrefix(prefix)}%` }];
-
-  if (prefix.startsWith('srn:')) {
-    const legacy = `soat:${prefix.slice('srn:'.length)}`;
-    matchers.push({ [Op.like]: `${escapeLikePrefix(legacy)}%` });
+const resourcePatternWhere = (pattern: string) => {
+  const error = srnPatternError(pattern);
+  if (error) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      `resource_srn is not a resource pattern: ${error}.`,
+      { parameter: 'resource_srn' }
+    );
   }
-
-  return matchers;
+  const column = isPathAliasPattern({ pattern })
+    ? 'resourcePathSrn'
+    : 'resourceSrn';
+  return { [column]: { [Op.regexp]: srnPatternRegex({ pattern }) } };
 };
 
 type AuditListFilters = {
@@ -325,7 +329,7 @@ const buildListWhere = (args: AuditListFilters): Record<string, any> => {
   if (args.principalId) where.principalId = args.principalId;
   if (args.resourcePublicId) where.resourcePublicId = args.resourcePublicId;
   if (args.resourceSrn) {
-    where.resourceSrn = { [Op.or]: srnPrefixMatchers(args.resourceSrn) };
+    Object.assign(where, resourcePatternWhere(args.resourceSrn));
   }
   const createdAt = timeRangeWhere({ from: args.from, to: args.to });
   if (createdAt) where.createdAt = createdAt;
@@ -339,9 +343,9 @@ export const AUDIT_LOG_BOUNDS: PageBounds = { defaultLimit: 25, maxLimit: 200 };
 /**
  * Lists audit entries visible to the caller (scoped to `projectIds`; `undefined`
  * means no project filter — every project, admin only), newest first. Filters
- * are all optional and combine with AND. `resourceSrn` is a prefix match (e.g.
- * `srn:{project}:secret:` for every secret action); every other filter is
- * exact. Export-before-expiry is paging this endpoint into NDJSON.
+ * are all optional and combine with AND. `resourceSrn` is a resource pattern
+ * (`srn:project/<pid>/secret/*` for every secret's rows); every other filter
+ * is exact. Export-before-expiry is paging this endpoint into NDJSON.
  */
 export const listAuditEntries = async (
   args: AuditListFilters & { limit?: number; cursor?: string }

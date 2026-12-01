@@ -92,7 +92,7 @@ Every guard in `src/rest/v1/helpers.ts` throws; call one as a bare statement:
 | `resolveListScope({ ctx, action, resourceType, projectSelector })` (`listScope.ts`) | every list route; reads `?project_id` itself; empty scope → empty result (`tests/harness/listScopeChokepoint.test.mjs`) | same + `VALIDATION_FAILED` |
 | `requireProjectAccess({ … })` | loads one resource; empty scope → `403` | same + `FORBIDDEN` |
 | `resolveWriteProjectId({ … })` | create/write needing one project | same + `VALIDATION_FAILED` |
-| `requireAdmin(ctx, action)` | non-IAM role gate | `UNAUTHORIZED` · `FORBIDDEN` |
+| `requireAdmin(ctx, action, resource)` | non-IAM role gate; `resource` is the top-level name acted on (`topLevelSrn`) or `null` | `UNAUTHORIZED` · `FORBIDDEN` |
 | `requireOwnerOrAdmin(ctx, { ownerPublicId, action })` | own-resource-or-admin | `UNAUTHORIZED` · `FORBIDDEN` |
 
 Never call `ctx.authUser.resolveProjectIds` from a route. Never use the read

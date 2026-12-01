@@ -11,7 +11,7 @@ import {
   removeProjectGroupProject,
   updateProjectGroup,
 } from 'src/lib/projectGroups';
-import { projectGroupSrn } from 'src/lib/srnNames';
+import { projectGroupSrn, topLevelSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -25,7 +25,11 @@ const projectGroupsRouter = new Router<Context>();
  * Managed via packages/server/src/rest/openapi/v1/project-groups.yaml
  */
 projectGroupsRouter.post('/project-groups', async (ctx: Context) => {
-  await requireAdmin(ctx, 'project-groups:CreateProjectGroup');
+  await requireAdmin(
+    ctx,
+    'project-groups:CreateProjectGroup',
+    topLevelSrn({ type: 'project_group' })
+  );
   const body = ctx.request.body as Record<string, unknown>;
   ctx.status = 201;
   ctx.body = await createProjectGroup({
@@ -102,7 +106,14 @@ projectGroupsRouter.patch(
     const body = ctx.request.body as Record<string, unknown>;
     // The operator's policies cap the project group whatever its owner holds.
     if (body.control_policy_ids !== undefined) {
-      await requireAdmin(ctx, 'project-groups:UpdateProjectGroup');
+      await requireAdmin(
+        ctx,
+        'project-groups:UpdateProjectGroup',
+        topLevelSrn({
+          type: 'project_group',
+          id: ctx.params.project_group_id,
+        })
+      );
     }
     const group = await authorizeProjectGroup({
       ctx,
@@ -126,7 +137,14 @@ projectGroupsRouter.patch(
 projectGroupsRouter.delete(
   '/project-groups/:project_group_id',
   async (ctx: Context) => {
-    await requireAdmin(ctx, 'project-groups:DeleteProjectGroup');
+    await requireAdmin(
+      ctx,
+      'project-groups:DeleteProjectGroup',
+      topLevelSrn({
+        type: 'project_group',
+        id: ctx.params.project_group_id,
+      })
+    );
     await deleteProjectGroup({
       group: await findProjectGroup({ publicId: ctx.params.project_group_id }),
     });
@@ -161,7 +179,14 @@ projectGroupsRouter.post(
 projectGroupsRouter.put(
   '/project-groups/:project_group_id/projects/:project_id',
   async (ctx: Context) => {
-    await requireAdmin(ctx, 'project-groups:AddProjectGroupProject');
+    await requireAdmin(
+      ctx,
+      'project-groups:AddProjectGroupProject',
+      topLevelSrn({
+        type: 'project_group',
+        id: ctx.params.project_group_id,
+      })
+    );
     await addProjectGroupProject({
       group: await findProjectGroup({ publicId: ctx.params.project_group_id }),
       projectPublicId: ctx.params.project_id,
@@ -177,7 +202,14 @@ projectGroupsRouter.put(
 projectGroupsRouter.delete(
   '/project-groups/:project_group_id/projects/:project_id',
   async (ctx: Context) => {
-    await requireAdmin(ctx, 'project-groups:RemoveProjectGroupProject');
+    await requireAdmin(
+      ctx,
+      'project-groups:RemoveProjectGroupProject',
+      topLevelSrn({
+        type: 'project_group',
+        id: ctx.params.project_group_id,
+      })
+    );
     await removeProjectGroupProject({
       group: await findProjectGroup({ publicId: ctx.params.project_group_id }),
       projectPublicId: ctx.params.project_id,
