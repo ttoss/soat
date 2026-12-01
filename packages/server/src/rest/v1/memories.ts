@@ -215,8 +215,8 @@ memoriesRouter.get('/memories', async (ctx: Context) => {
     'memories:ListMemories'
   );
 
-  // The memory store itself already passed the check above; this narrows the listing
-  // by each entry's own tags, which the container check cannot see.
+  // The memory store itself already passed the check above; this narrows the
+  // listing as each entry's chain decides it: the store's tags, then its own.
   const projectPublicId = memoryStore.project_id!;
   const { where: policyWhere, hasAccess } = await compileReadPolicy({
     ctx,
@@ -224,7 +224,7 @@ memoriesRouter.get('/memories', async (ctx: Context) => {
     projectIds: undefined,
     action: 'memories:ListMemories',
     resourceType: 'memory',
-    parentId: memoryStore.id,
+    parent: { id: memoryStore.id, tags: memoryStore.tags ?? null },
   });
 
   ctx.body = await listMemories({
@@ -238,8 +238,8 @@ memoriesRouter.get('/memories', async (ctx: Context) => {
 });
 
 // A store's memories, as a file. The path names the store, and the route lives
-// beside the listing because both resolve the store the same way and narrow by
-// each memory's own tags afterwards.
+// beside the listing because both resolve the store the same way and narrow
+// each memory by the same compiled clause afterwards.
 memoriesRouter.get(
   '/memory-stores/:memory_store_id/export',
   async (ctx: Context) => {
@@ -258,7 +258,7 @@ memoriesRouter.get(
       projectIds: undefined,
       action: 'memories:ExportMemories',
       resourceType: 'memory',
-      parentId: memoryStore.id,
+      parent: { id: memoryStore.id, tags: memoryStore.tags ?? null },
     });
 
     sendNdjson({

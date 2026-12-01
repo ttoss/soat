@@ -131,12 +131,7 @@ const resolveMemorySource = async (args: {
     policySets: args.policySets,
     resourceType: 'memory',
   });
-  const memoryStoreWhere = compileWhere({
-    policySets: args.policySets,
-    resourceType: 'memory_store',
-  });
-  if (!memoryWhere || !memoryStoreWhere)
-    throw notFound({ noun: 'Memory', id: args.memoryId });
+  if (!memoryWhere) throw notFound({ noun: 'Memory', id: args.memoryId });
 
   const memory = await db.Memory.findOne({
     where: { [Op.and]: [memoryWhere, { publicId: args.memoryId }] },
@@ -144,10 +139,7 @@ const resolveMemorySource = async (args: {
       {
         model: db.MemoryStore,
         as: 'memoryStore',
-        where: {
-          ...projectScopeWhere({ projectIds: args.projectIds }),
-          ...memoryStoreWhere,
-        },
+        where: projectScopeWhere({ projectIds: args.projectIds }),
         required: true,
       },
       { model: db.MemoryContent, as: 'content', required: true },

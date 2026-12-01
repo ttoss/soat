@@ -414,3 +414,46 @@ export const srnPatternsOverlap = (args: { a: string; b: string }): boolean => {
     return unitsOverlap(x, y) && walk(i + 1, j + 1);
   });
 };
+
+// One `%XX` or one other character of a segment: the unit the matcher reads.
+const UNIT_SOURCE = '(?:%[0-9A-F]{2}|[^/%])';
+
+const escapeUnit = (unit: string): string => {
+  return unit.replace(/[\\^$.|?*+()[\]{}]/g, '\\$&');
+};
+
+const segmentSource = (segment: Unit[]): string => {
+  return segment
+    .map((unit) => {
+      if (unit === STAR) return `${UNIT_SOURCE}*`;
+      if (unit === ONE) return UNIT_SOURCE;
+      return escapeUnit(unit);
+    })
+    .join('');
+};
+
+/**
+ * The regular expression matching exactly the names {@link matchSrnPattern}
+ * says `pattern` reaches, for a store that filters rows by it; JavaScript and
+ * PostgreSQL (`~`) read it alike.
+ */
+export const srnPatternRegex = (args: { pattern: string }): string => {
+  if (args.pattern === '*') return `^${SRN_PREFIX}`;
+  let body = '';
+  let joined = false;
+  for (const segment of segmentsOf(args.pattern)) {
+    if (segment === ANY_SEGMENTS) {
+      body += joined ? '(?:/[^/]+)*' : '(?:[^/]+/)*';
+      continue;
+    }
+    body += `${joined ? '/' : ''}${segmentSource(segment)}`;
+    joined = true;
+  }
+  return `^${SRN_PREFIX}${body}(?:/.*)?$`;
+};
+
+/** Whether `pattern` names path aliases: its third segment is the `path` type. */
+export const isPathAliasPattern = (args: { pattern: string }): boolean => {
+  if (args.pattern === '*' || srnPatternError(args.pattern)) return false;
+  return args.pattern.slice(SRN_PREFIX.length).split('/')[2] === PATH_TYPE;
+};

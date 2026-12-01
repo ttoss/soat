@@ -10,7 +10,13 @@ import { loggableError } from '../lib/loggableError';
 import { wrapIsAllowed } from '../lib/permissions';
 import { principalFromAuthUser } from '../lib/principals';
 import { isSrnId } from '../lib/srn';
-import { projectSrn, srnLeaf } from '../lib/srnNames';
+import {
+  projectSrn,
+  srnIdentityAndPath,
+  srnLeaf,
+  srnWithLeafId,
+} from '../lib/srnNames';
+import { findSrnType } from '../lib/srnRegistry';
 import { scopingSrn } from './authProjectResolvers';
 
 const log = createDebug('soat:audit');
@@ -53,13 +59,19 @@ export const setAuditResourceHint = (
  */
 export const recordAuthorizationDecision = (
   ctx: Context,
-  args: { action: string; allowed: boolean }
+  args: {
+    action: string;
+    allowed: boolean;
+    /** The name the decision was about, when it names one (a top-level name). */
+    resource?: string | null;
+  }
 ): void => {
   const checks = ctx.state?.auditChecks as RecordedCheck[] | undefined;
   if (!checks) return;
   checks.push({
     action: args.action,
-    resource: null,
+    resource: args.resource ?? null,
+    path: null,
     projectPublicId: undefined,
     allowed: args.allowed,
   });
@@ -79,7 +91,10 @@ type Next = () => Promise<void>;
 /** One authorization decision captured during a request. */
 type RecordedCheck = {
   action: string;
+  /** The identity name checked, never its path alias. */
   resource: string | null;
+  /** The path alias checked, when the check named one. */
+  path: string | null;
   projectPublicId?: string;
   resourceType?: string | null;
   allowed: boolean;
@@ -115,9 +130,14 @@ const instrumentAuthUser = (
     isAllowed: originalIsAllowed,
     around: async (reqArgs) => {
       const allowed = await originalIsAllowed(reqArgs);
+      const { name, path } = srnIdentityAndPath([
+        reqArgs.resource,
+        ...(reqArgs.resources ?? []),
+      ]);
       checks.push({
         action: reqArgs.action,
-        resource: reqArgs.resource ?? null,
+        resource: name,
+        path,
         projectPublicId: reqArgs.projectPublicId,
         allowed,
       });
@@ -129,14 +149,17 @@ const instrumentAuthUser = (
   authUser.resolveProjectIds = async (reqArgs) => {
     const result = await originalResolveProjectIds(reqArgs);
     if (reqArgs.projectPublicId) {
+      const target = {
+        projectPublicId: reqArgs.projectPublicId,
+        resourceType: reqArgs.resourceType,
+        resourceId: reqArgs.resourceId,
+      };
       checks.push({
         action: reqArgs.action,
-        resource: scopingSrn({
-          projectPublicId: reqArgs.projectPublicId,
-          resourceType: reqArgs.resourceType,
-          resourceId: reqArgs.resourceId,
-          resourcePath: reqArgs.resourcePath,
-        }),
+        resource: scopingSrn(target),
+        path: reqArgs.resourcePath
+          ? scopingSrn({ ...target, resourcePath: reqArgs.resourcePath })
+          : null,
         projectPublicId: reqArgs.projectPublicId,
         resourceType: reqArgs.resourceType ?? null,
         allowed: result !== null,
@@ -145,6 +168,7 @@ const instrumentAuthUser = (
       checks.push({
         action: reqArgs.action,
         resource: null,
+        path: null,
         projectPublicId: undefined,
         resourceType: reqArgs.resourceType ?? null,
         allowed: result !== null,
@@ -174,6 +198,12 @@ const selectPrimaryIndex = (
   return 0;
 };
 
+const bodyId = (body: unknown): string | null => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const id = (body as { id?: unknown }).id;
+  return typeof id === 'string' ? id : null;
+};
+
 const deriveResourcePublicId = (args: {
   resourceSrn: string | null;
   status: number;
@@ -185,27 +215,51 @@ const deriveResourcePublicId = (args: {
   // Creates authorize before the resource exists (on the collection), so the
   // id is captured from the response body on success instead.
   const ok = args.status >= 200 && args.status < 300;
-  if (
-    ok &&
-    args.body &&
-    typeof args.body === 'object' &&
-    !Array.isArray(args.body)
-  ) {
-    const id = (args.body as { id?: unknown }).id;
-    if (typeof id === 'string') return id;
-  }
-  return null;
+  return ok ? bodyId(args.body) : null;
 };
 
-/** The name a check that named none was about, its id a hint only when it is one. */
+/**
+ * The name a check that named none was about, its id a hint only when it is
+ * one; `null` when its type is unknown, since no name stands for it.
+ */
 const hintedSrn = (args: {
   projectPublicId: string;
   type: string | undefined;
   hint: string | null;
-}): string => {
+}): string | null => {
   const { type, hint } = args;
-  const id = type && hint && isSrnId(hint) ? hint : undefined;
+  if (!type) return null;
+  const id = hint && isSrnId(hint) ? hint : undefined;
   return projectSrn({ projectId: args.projectPublicId, type, id });
+};
+
+const isCreate = (args: {
+  method: string;
+  status: number;
+  pathNamesResource: boolean;
+}): boolean => {
+  const ok = args.status >= 200 && args.status < 300;
+  return ok && args.method === 'POST' && !args.pathNamesResource;
+};
+
+/**
+ * A create checked on its collection records the item it made: a successful
+ * `POST` naming no resource in its path, whose body is that item.
+ */
+const createdItemSrn = (args: {
+  resourceSrn: string | null;
+  created: boolean;
+  body: unknown;
+}): string | null => {
+  const leaf = srnLeaf(args.resourceSrn);
+  const id = args.created ? bodyId(args.body) : null;
+  if (!args.resourceSrn || !leaf || leaf.id !== undefined || !id) {
+    return args.resourceSrn;
+  }
+  if (findSrnType(leaf.type)?.cardinality !== 'collection') {
+    return args.resourceSrn;
+  }
+  return srnWithLeafId({ name: args.resourceSrn, id }) ?? args.resourceSrn;
 };
 
 /**
@@ -359,17 +413,21 @@ const resolveEntryTarget = (
 ): {
   projectPublicId: string | null;
   resourceSrn: string | null;
+  resourcePathSrn: string | null;
   resourcePublicIdHint: string | null;
 } => {
   let projectPublicId = primary.projectPublicId ?? null;
   let resourceSrn = primary.resource;
+  let resourcePathSrn = primary.path;
   let resourcePublicIdHint: string | null = null;
 
   if (!projectPublicId) {
     const recovered = recoverMissingProject(ctx);
     if (recovered) {
+      const hinted = srnIdentityAndPath([recovered.resourceSrn]);
       projectPublicId = recovered.projectPublicId;
-      resourceSrn = resourceSrn ?? recovered.resourceSrn;
+      resourceSrn = resourceSrn ?? hinted.name;
+      resourcePathSrn = resourcePathSrn ?? hinted.path;
       resourcePublicIdHint = recovered.resourcePublicIdHint;
     }
   }
@@ -384,7 +442,12 @@ const resolveEntryTarget = (
     });
   }
 
-  return { projectPublicId, resourceSrn, resourcePublicIdHint };
+  return {
+    projectPublicId,
+    resourceSrn,
+    resourcePathSrn,
+    resourcePublicIdHint,
+  };
 };
 
 /** Builds and enqueues the audit entry for a completed request. */
@@ -402,19 +465,28 @@ const recordEntry = (
   const { principalType, principalId, actsFor } = resolvePrincipal(
     ctx.authUser!
   );
-  const { projectPublicId, resourceSrn, resourcePublicIdHint } =
-    resolveEntryTarget(ctx, primary);
+  const target = resolveEntryTarget(ctx, primary);
+  const resourceSrn = createdItemSrn({
+    resourceSrn: target.resourceSrn,
+    created: isCreate({
+      method: ctx.method,
+      status,
+      pathNamesResource: target.resourcePublicIdHint !== null,
+    }),
+    body: ctx.body,
+  });
 
   enqueueAuditWrite({
-    projectPublicId,
+    projectPublicId: target.projectPublicId,
     principalType,
     principalId,
     actsFor,
     onBehalfOf: ctx.authUser!.onBehalfOf ?? null,
     action: primary.action,
     resourceSrn,
+    resourcePathSrn: target.resourcePathSrn,
     resourcePublicId:
-      resourcePublicIdHint ??
+      target.resourcePublicIdHint ??
       deriveResourcePublicId({
         resourceSrn,
         status,

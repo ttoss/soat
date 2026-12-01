@@ -91,18 +91,21 @@ const callsReading = (call) => {
 
 describe('the metadata boundary', () => {
   /**
-   * The three modules that decide access: `iam.ts` evaluates a policy against
-   * the context and owns the condition-key vocabulary, `policyCompiler.ts`
-   * turns the same policy into the `where` a listing is fenced with, and
-   * `tags.ts` builds the context every `isAllowed` call passes. None of them
-   * knows the other bag exists.
+   * The modules that decide access: `iam.ts` evaluates a policy against the
+   * context and owns the condition-key vocabulary, `policyCompiler.ts` and
+   * `policyTagFragments.ts` turn the same policy into the `where` a listing is
+   * fenced with, and `tags.ts` builds the context every `isAllowed` call
+   * passes. None of them knows the other bag exists.
    */
   test('the modules that decide access never name the bag', () => {
-    const naming = ['iam.ts', 'policyCompiler.ts', 'tags.ts'].filter(
-      (module) => {
-        return /metadata/i.test(code(path.join(libDir, module)));
-      }
-    );
+    const naming = [
+      'iam.ts',
+      'policyCompiler.ts',
+      'policyTagFragments.ts',
+      'tags.ts',
+    ].filter((module) => {
+      return /metadata/i.test(code(path.join(libDir, module)));
+    });
 
     assert.deepEqual(naming, []);
   });

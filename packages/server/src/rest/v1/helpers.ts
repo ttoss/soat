@@ -253,12 +253,14 @@ export const scopeSrn = (
  */
 export const requireAdmin = async (
   ctx: Context,
-  action: string
+  action: string,
+  /** The top-level name acted on (`topLevelSrn`); `null` when none is one. */
+  resource: string | null
 ): Promise<void> => {
   requireAuth(ctx);
 
   const allowed = ctx.authUser.unrestricted;
-  recordAuthorizationDecision(ctx, { action, allowed });
+  recordAuthorizationDecision(ctx, { action, allowed, resource });
 
   if (!allowed) {
     throw callerDenied({ authUser: ctx.authUser, action, resource: null });
