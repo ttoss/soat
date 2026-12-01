@@ -11,7 +11,7 @@ export const PROJECT_GROUP_ACTION_RESOURCE_TYPES: Readonly<
 > = {
   'project-groups:GetProjectGroup': [WHOLE_PROJECT_GROUP],
   'project-groups:UpdateProjectGroup': [WHOLE_PROJECT_GROUP],
-  'project-groups:CreateProject': ['project'],
+  'project-groups:CreateProject': [WHOLE_PROJECT_GROUP],
   'project-groups:ArchiveProject': ['project'],
   'project-groups:CreateApiKey': ['api_key'],
   'project-groups:RotateApiKey': ['api_key'],

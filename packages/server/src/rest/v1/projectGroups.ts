@@ -146,7 +146,6 @@ projectGroupsRouter.post(
       ctx,
       projectGroupPublicId: ctx.params.project_group_id,
       action: 'project-groups:CreateProject',
-      projectGroupType: 'project',
     });
     const body = ctx.request.body as Record<string, unknown>;
     ctx.status = 201;

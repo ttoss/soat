@@ -265,7 +265,7 @@ paths:
         - Project Groups
       summary: Create a project in a project group
       description: >-
-        Needs `project-groups:CreateProject` on `srn:project-group:<project_group_id>:project/*`.
+        Needs `project-groups:CreateProject` on the project group itself, `srn:project-group:<project_group_id>:*`.
       operationId: createProjectGroupProject
       x-raises:
         - FORBIDDEN
@@ -327,8 +327,8 @@ paths:
         - Project Groups
       summary: Add a project to a project group
       description: >-
-        Moves the project into the project group, out of any other. Unrestricted admin
-        only.
+        Moves the project into the project group, out of any other, in one atomic
+        write: no read sees it in two project groups or in none. Unrestricted admin only.
       operationId: addProjectGroupProject
       x-raises:
         - FORBIDDEN
