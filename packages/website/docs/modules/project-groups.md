@@ -52,7 +52,7 @@ The runtime serves `GetProjectGroup`, `UpdateProjectGroup`, `CreateProject` ([`P
 
 ### Registered project group actions
 
-A deployment fronting the runtime registers project group actions of its own in `project_group_actions` of a module in its [IAM registrations](./iam.md#deployment-registered-actions), each with the types it is checked on (`billing:TopUp` on `srn:project_group/<project_group_id>/top_up`). They are project group actions like the built-in ones: policies name them, `iam/check` answers them on a project group's SRN alone, the owner holds them, and the project group's policies and a key's `policy_ids` narrow them.
+A deployment fronting the runtime registers project group actions of its own in `project_group_actions` of a module in its [IAM registrations](./iam.md#deployment-registered-actions), each with the types it is checked on, declared in the same file's `types` with `project_group` as parent (`billing:TopUp` on `srn:project_group/<project_group_id>/top_up`). They are project group actions like the built-in ones: policies name them, `iam/check` answers them on a project group's SRN alone, the owner holds them, and the project group's policies and a key's `policy_ids` narrow them.
 
 ### Who holds what
 

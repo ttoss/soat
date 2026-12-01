@@ -8,13 +8,18 @@ import {
   parseDenialCodes,
 } from 'src/errors';
 import {
+  findActionResourceTypes,
+  findProjectGroupActionResourceTypes,
   IAM_REGISTRATIONS_CONFIG_ENV,
   initIamRegistrations,
   isRegisteredIamModule,
   loadIamRegistrationConfig,
   parseIamRegistrationConfig,
-  unregisterIamModules,
+  registerIamRegistrations,
+  unregisterIamRegistrations,
 } from 'src/lib/iamRegistrations';
+import { parseSrn } from 'src/lib/srn';
+import { findSrnType, srnPlacementError } from 'src/lib/srnRegistry';
 
 // Parsed once at boot, where every rejection is a hard failure: a `lib/` test
 // per the keep-list rule.
@@ -25,8 +30,17 @@ const CHANNELS = {
   actions: [{ action: 'channels:CreateChannel', description: 'Create one' }],
 };
 
+const TYPES = [
+  { type: 'channel', parents: ['project'], tagged: true },
+  { type: 'top_up', parents: ['project_group'] },
+];
+
+const parseConfig = (config: Record<string, unknown>) => {
+  return parseIamRegistrationConfig({ config, source: 'cfg' });
+};
+
 const parse = (modules: unknown[]) => {
-  return parseIamRegistrationConfig({ config: { modules }, source: 'cfg' });
+  return parseConfig({ types: TYPES, modules }).modules;
 };
 
 describe('parseIamRegistrationConfig', () => {
@@ -65,7 +79,12 @@ describe('parseIamRegistrationConfig', () => {
     [
       'a bad resource type',
       [{ ...CHANNELS, resource_types: ['Channel'] }],
-      "resource type 'Channel'",
+      "resource type 'Channel' must be an SRN type name",
+    ],
+    [
+      'a resource type no registry or file type is',
+      [{ ...CHANNELS, resource_types: ['address'] }],
+      "resource type 'address' is no SRN type; declare it in `types`",
     ],
     [
       'a resource type another module registered',
@@ -204,7 +223,7 @@ describe('project_group_actions', () => {
           ],
         },
       ],
-      "resource type 'TopUp'",
+      "resource type 'TopUp' must be an SRN type name",
     ],
     [
       'a resource type a built-in project group action is checked on',
@@ -250,17 +269,190 @@ describe('project_group_actions', () => {
   });
 });
 
+describe('types', () => {
+  test('parses each type with its placement', () => {
+    const { types } = parseConfig({
+      types: [
+        { type: 'channel', parents: ['project'], tagged: true },
+        {
+          type: 'channel_route',
+          parents: ['channel'],
+          cardinality: 'collection',
+        },
+        { type: 'plan', parents: ['project_group'], cardinality: 'singleton' },
+      ],
+      modules: [],
+    });
+
+    expect(types).toEqual([
+      { type: 'channel', parents: ['project'], tagged: true },
+      {
+        type: 'channel_route',
+        parents: ['channel'],
+        cardinality: 'collection',
+      },
+      { type: 'plan', parents: ['project_group'], cardinality: 'singleton' },
+    ]);
+  });
+
+  test('absent is none', () => {
+    expect(parseConfig({ modules: [] }).types).toEqual([]);
+  });
+
+  test.each<[string, unknown, string]>([
+    ['types not an array', {}, '`types` must be an array'],
+    ['an entry not an object', ['channel'], 'types[0]: must be an object'],
+    [
+      'a camelCase type',
+      [{ type: 'channelRoute', parents: ['project'] }],
+      "`type` 'channelRoute' must be an SRN type name",
+    ],
+    [
+      'no parents',
+      [{ type: 'channel', parents: [] }],
+      '`parents` must be a non-empty array',
+    ],
+    [
+      'a parent no type is',
+      [{ type: 'channel', parents: ['workspace'] }],
+      "parent 'workspace' is no SRN type",
+    ],
+    [
+      'an unknown cardinality',
+      [{ type: 'channel', parents: ['project'], cardinality: 'many' }],
+      '`cardinality` must be one of',
+    ],
+    [
+      'a tagged that is not a boolean',
+      [{ type: 'channel', parents: ['project'], tagged: 'yes' }],
+      '`tagged` must be a boolean',
+    ],
+    [
+      'an unknown field',
+      [{ type: 'channel', parents: ['project'], overrides_builtin: true }],
+      '`overrides_builtin` is not a type field',
+    ],
+    [
+      'a type declared twice',
+      [
+        { type: 'channel', parents: ['project'] },
+        { type: 'channel', parents: ['project'] },
+      ],
+      "types[1]: type 'channel' is declared more than once",
+    ],
+  ])('rejects %s', (_label, types, message) => {
+    expect(() => {
+      return parseConfig({ types, modules: [] });
+    }).toThrow(message);
+  });
+});
+
+describe('registerIamRegistrations', () => {
+  afterEach(() => {
+    unregisterIamRegistrations({
+      modules: ['channels', 'billing', 'models'],
+      types: ['channel', 'top_up'],
+    });
+  });
+
+  test('a registered type is in the SRN registry with its placement, and a name of it evaluates', () => {
+    registerIamRegistrations({
+      registrations: parseConfig({
+        types: TYPES,
+        modules: [
+          CHANNELS,
+          {
+            module: 'billing',
+            project_group_actions: [
+              { action: 'billing:TopUp', resource_types: ['top_up'] },
+            ],
+          },
+        ],
+      }),
+    });
+
+    expect(findSrnType('channel')).toMatchObject({
+      parents: ['project'],
+      cardinality: 'collection',
+      tagged: true,
+      checkedBy: ['channels'],
+    });
+    const name = parseSrn('srn:project/proj_1/channel/ch_1');
+    if (!name.ok) throw new Error(name.error);
+    expect(srnPlacementError(name.value)).toBeNull();
+    expect(findActionResourceTypes('channels:CreateChannel')).toEqual({
+      registered: true,
+      types: new Set(['channel']),
+    });
+    expect(findProjectGroupActionResourceTypes('billing:TopUp')).toEqual(
+      new Set(['top_up'])
+    );
+  });
+
+  test('a module may act on a built-in type without registering it', () => {
+    registerIamRegistrations({
+      registrations: parseConfig({
+        modules: [
+          {
+            module: 'models',
+            resource_types: ['model'],
+            actions: [{ action: 'models:GetModel' }],
+          },
+        ],
+      }),
+    });
+
+    expect(findActionResourceTypes('models:GetModel')?.types).toEqual(
+      new Set(['model'])
+    );
+  });
+
+  test('a type colliding with a built-in one is refused by the registry', () => {
+    expect(() => {
+      return registerIamRegistrations({
+        registrations: parseConfig({
+          types: [{ type: 'agent', parents: ['project'] }],
+          modules: [],
+        }),
+      });
+    }).toThrow("type 'agent' is built in");
+  });
+
+  test('unregistering withdraws the types and the actions on them', () => {
+    registerIamRegistrations({
+      registrations: parseConfig({ types: TYPES, modules: [CHANNELS] }),
+    });
+    unregisterIamRegistrations({
+      modules: ['channels'],
+      types: TYPES.map(({ type }) => {
+        return type;
+      }),
+    });
+
+    expect(findSrnType('channel')).toBeUndefined();
+    expect(findActionResourceTypes('channels:CreateChannel')).toBeUndefined();
+  });
+});
+
 describe('loadIamRegistrationConfig', () => {
   test('returns nothing when the variable is unset', () => {
-    expect(loadIamRegistrationConfig({ env: {} })).toEqual([]);
+    expect(loadIamRegistrationConfig({ env: {} })).toEqual({
+      types: [],
+      modules: [],
+    });
   });
 
   test('reads the file the variable names', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iam-reg-'));
     const file = path.join(dir, 'iam.json');
-    fs.writeFileSync(file, JSON.stringify({ modules: [CHANNELS] }));
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ types: TYPES, modules: [CHANNELS] })
+    );
 
-    const [registration] = loadIamRegistrationConfig({
+    const {
+      modules: [registration],
+    } = loadIamRegistrationConfig({
       env: { [IAM_REGISTRATIONS_CONFIG_ENV]: file },
     });
 
@@ -333,7 +525,10 @@ describe('parseDenialCodes', () => {
 describe('initIamRegistrations', () => {
   afterEach(() => {
     delete process.env[IAM_REGISTRATIONS_CONFIG_ENV];
-    unregisterIamModules({ modules: ['channels'] });
+    unregisterIamRegistrations({
+      modules: ['channels'],
+      types: ['channel', 'top_up'],
+    });
     declareDenialCodes({ codes: new Map() });
   });
 
@@ -343,6 +538,7 @@ describe('initIamRegistrations', () => {
     fs.writeFileSync(
       file,
       JSON.stringify({
+        types: TYPES,
         modules: [CHANNELS],
         denial_codes: [{ code: 'PLAN_REQUIRED', hint: 'Upgrade the plan.' }],
       })
