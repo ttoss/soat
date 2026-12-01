@@ -1,0 +1,136 @@
+/**
+ * The one table of resource-pattern cases: evaluation, a compiled list and
+ * containment each answer every row the same way.
+ */
+export const SRN_PATTERN_CASES: readonly {
+  pattern: string;
+  name: string;
+  matches: boolean;
+}[] = [
+  { pattern: '*', name: 'srn:project/prj_a/agent/agt_1', matches: true },
+  {
+    pattern: 'srn:project/prj_a/agent/agt_1',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: true,
+  },
+  // An ancestor reaches every descendant.
+  {
+    pattern: 'srn:project/prj_a',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/agent',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/memory_store/mst_1',
+    name: 'srn:project/prj_a/memory_store/mst_1/memory/mem_1',
+    matches: true,
+  },
+  // A descendant never reaches its ancestor.
+  {
+    pattern: 'srn:project/prj_a/agent/agt_1',
+    name: 'srn:project/prj_a',
+    matches: false,
+  },
+  // Prefixes stop at a segment boundary.
+  {
+    pattern: 'srn:project/prj_a',
+    name: 'srn:project/prj_ab/agent/agt_1',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_b',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: false,
+  },
+  // `*` and `?` stay within one segment.
+  {
+    pattern: 'srn:project/*/agent/*',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/*/agent/*',
+    name: 'srn:project/prj_a/tool/tol_1',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_?',
+    name: 'srn:project/prj_a/tool/tol_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_?',
+    name: 'srn:project/prj_ab/tool/tol_1',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a*',
+    name: 'srn:project/prj_a/x/y',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/*1',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: false,
+  },
+  // `*` as a parent id names the collection across parents.
+  {
+    pattern: 'srn:project/prj_a/workflow/*/task',
+    name: 'srn:project/prj_a/workflow/wfl_1/task/tsk_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/workflow/*/task',
+    name: 'srn:project/prj_a/workflow/wfl_1',
+    matches: false,
+  },
+  // `**` crosses zero or more segments.
+  {
+    pattern: 'srn:project/**/memory/*',
+    name: 'srn:project/prj_a/memory_store/mst_1/memory/mem_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:**/agent/*',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/**/agent',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: true,
+  },
+  {
+    pattern: 'srn:**/memory/*',
+    name: 'srn:project/prj_a/agent/agt_1',
+    matches: false,
+  },
+  // Encoded path segments: `%2A` is a literal, `?` one unit.
+  {
+    pattern: 'srn:project/prj_a/path/a%2Ab',
+    name: 'srn:project/prj_a/path/a%2Ab',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/a%2Ab',
+    name: 'srn:project/prj_a/path/axb',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/a?b',
+    name: 'srn:project/prj_a/path/a%20b',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/docs',
+    name: 'srn:project/prj_a/path/docs/a.md',
+    matches: true,
+  },
+  // A malformed pattern reaches nothing.
+  { pattern: 'srn:project/**', name: 'srn:project/prj_a', matches: false },
+  { pattern: 'project/prj_a', name: 'srn:project/prj_a', matches: false },
+];
