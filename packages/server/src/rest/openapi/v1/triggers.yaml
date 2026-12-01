@@ -103,7 +103,6 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - EVENTS_UNREADABLE
         - FORBIDDEN
@@ -323,7 +322,6 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - EVENTS_UNREADABLE
         - FORBIDDEN
         - INVALID_CRON_EXPRESSION

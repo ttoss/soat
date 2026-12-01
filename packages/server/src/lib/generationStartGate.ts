@@ -39,12 +39,14 @@ const sessionStart = async (sessionId: string): Promise<GateCheck | null> => {
 const agentStart = async (args: GenerationStart): Promise<GateCheck | null> => {
   const agent = await resolveAgentForGeneration(args);
   if (!agent) return null;
+  // Acts in the project the turn runs in, on the agent's own name: a shared
+  // agent reaches the grantee through its share link.
   const projectPublicId = agent.project.publicId as string;
   return {
     projectPublicId,
     action: 'agents:CreateAgentGeneration',
     resource: projectSrn({
-      projectId: projectPublicId,
+      projectId: agent.ownerProject?.publicId ?? projectPublicId,
       type: 'agent',
       id: args.agentId,
     }),

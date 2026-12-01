@@ -12,17 +12,19 @@ import { requireAuth } from './helpers';
 export type SharedAccess = {
   projectId: number;
   ownerProjectId: number;
+  ownerProjectPublicId: string;
   resourceDbId: number;
 };
 
 /**
  * The access a credential confined to one project has to another project's
- * tool or agent through an accepted share, or `null` when no share applies and
- * the route's own authorization decides.
+ * tool, agent or AI provider through an accepted share, or `null` when no
+ * share applies and the route's own authorization decides.
  *
  * Only a confined credential names the project a call runs in; an unconfined
  * one reaches a shared resource through the rows of its own projects instead.
- * The caller's own policies must still allow `action` in that project.
+ * The check acts in that project on the resource's own name, which the share
+ * links to it for its type's share-link actions only.
  */
 export const authorizeSharedUse = async (args: {
   ctx: Context;
@@ -44,7 +46,7 @@ export const authorizeSharedUse = async (args: {
   if (!shared) return null;
 
   const resource = projectSrn({
-    projectId: projectPublicId,
+    projectId: shared.ownerProjectPublicId,
     type: args.resourceType,
     id: args.resourceId,
   });

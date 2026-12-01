@@ -833,7 +833,6 @@ paths:
       operationId: updateProjectPrices
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND

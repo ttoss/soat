@@ -231,3 +231,90 @@ describe('project authorizer decides on the chain', () => {
     ).resolves.toBe(true);
   });
 });
+
+describe('project authorizer reaches a shared resource through its share link', () => {
+  const sharedTool = 'srn:project/prj_pub/tool/tol_1';
+  const shareLink = {
+    ancestor: 'srn:project/prj_g',
+    actions: ['tools:CallTool', 'tools:GetTool'],
+  };
+  const authorizer = (args: {
+    statement: OwnedPolicy['document']['statement'];
+    links: { ancestor: string; actions?: readonly string[] }[];
+  }) => {
+    const policies: OwnedPolicy[] = [
+      {
+        owner: { kind: 'project', id: 'prj_g' },
+        document: { statement: args.statement },
+      },
+    ];
+    return createPolicySetsIsAllowed({
+      getSets: async () => {
+        return [
+          { principal: { type: 'user', id: 'usr_any' }, sets: [policies] },
+        ];
+      },
+      loadLinks: async ({ name, actingProjectPublicId }) => {
+        return name === sharedTool && actingProjectPublicId === 'prj_g'
+          ? args.links
+          : [];
+      },
+    });
+  };
+  const check = (action: string) => {
+    return { projectPublicId: 'prj_g', action, resource: sharedTool };
+  };
+
+  test("an Allow on another project's tool is refused without a share", async () => {
+    const isAllowed = authorizer({
+      statement: [
+        { effect: 'Allow', action: ['tools:*'], resource: [sharedTool] },
+      ],
+      links: [],
+    });
+    await expect(isAllowed(check('tools:CallTool'))).resolves.toBe(false);
+  });
+
+  test("with a share it grants only the type's link actions", async () => {
+    const isAllowed = authorizer({
+      statement: [
+        { effect: 'Allow', action: ['tools:*'], resource: [sharedTool] },
+      ],
+      links: [shareLink],
+    });
+    await expect(isAllowed(check('tools:CallTool'))).resolves.toBe(true);
+    await expect(isAllowed(check('tools:UpdateTool'))).resolves.toBe(false);
+  });
+
+  test("a grantee's Allow tools:* calls and reads the shared tool and cannot update it", async () => {
+    const isAllowed = authorizer({
+      statement: [{ effect: 'Allow', action: ['tools:*'] }],
+      links: [shareLink],
+    });
+    await expect(isAllowed(check('tools:CallTool'))).resolves.toBe(true);
+    await expect(isAllowed(check('tools:GetTool'))).resolves.toBe(true);
+    await expect(isAllowed(check('tools:UpdateTool'))).resolves.toBe(false);
+  });
+
+  test("a Deny naming the shared tool by the publisher's name denies its use", async () => {
+    const isAllowed = authorizer({
+      statement: [
+        { effect: 'Allow', action: ['tools:*'] },
+        { effect: 'Deny', action: ['tools:CallTool'], resource: [sharedTool] },
+      ],
+      links: [shareLink],
+    });
+    await expect(isAllowed(check('tools:CallTool'))).resolves.toBe(false);
+    await expect(isAllowed(check('tools:GetTool'))).resolves.toBe(true);
+  });
+
+  test('the link is loaded for the acting project only', async () => {
+    const isAllowed = authorizer({
+      statement: [{ effect: 'Allow', action: ['tools:*'] }],
+      links: [shareLink],
+    });
+    await expect(
+      isAllowed({ ...check('tools:CallTool'), projectPublicId: 'prj_other' })
+    ).resolves.toBe(false);
+  });
+});

@@ -160,14 +160,12 @@ paths:
         `400 VALIDATION_FAILED` unless the deployment allows it.
       operationId: createAiProvider
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - MODEL_NOT_OFFERED
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:CreateAiProvider
@@ -442,13 +440,11 @@ paths:
       description: Updates an AI provider configuration. Setting `base_url` or `secret_id` so the record holds both also needs `secrets:UseSecret` on the secret, else `403`.
       operationId: updateAiProvider
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - MODEL_NOT_OFFERED
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:UpdateAiProvider
@@ -703,7 +699,6 @@ paths:
         gets the first 50 models.
       operationId: listAiProviderModels
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
@@ -712,7 +707,6 @@ paths:
         - MODEL_LISTING_UNSUPPORTED
         - RESOURCE_NOT_FOUND
         - TOOL_EGRESS_BLOCKED
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ListAiProviderModels

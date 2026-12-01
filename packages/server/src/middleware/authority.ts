@@ -10,6 +10,7 @@ import {
 import {
   createPolicySetsIsAllowed,
   type LabeledPolicySets,
+  type LoadSrnLinks,
   policyGroupsAllow,
   unlabelPolicySets,
   wrapIsAllowed,
@@ -19,6 +20,7 @@ import {
   loadProjectGroupCap,
   loadSrnLinks,
 } from '../lib/projectGroupAuthority';
+import { loadShareLinks } from '../lib/shareLinks';
 import type { SrnLink } from '../lib/srnEvaluation';
 import { buildRequestTagContext } from '../lib/tags';
 import { resolveReachableProjectIds } from './authProjectResolvers';
@@ -196,19 +198,48 @@ const createProjectGroupCaps = (args: {
   };
 };
 
+const memoize = (
+  load: (key: string) => Promise<SrnLink[]>
+): ((key: string) => Promise<SrnLink[]>) => {
+  const loaded = new Map<string, Promise<SrnLink[]>>();
+  return (key) => {
+    let links = loaded.get(key);
+    if (!links) {
+      links = load(key);
+      loaded.set(key, links);
+    }
+    return links;
+  };
+};
+
 /**
  * The live links of the names a request checks, read once per request: a
  * project moving between groups is an operator action, not one mid-request.
+ * A check also reaches a resource through a share its acting project accepted.
  */
-const createLinkLoader = (): ((name: string) => Promise<SrnLink[]>) => {
-  const loaded = new Map<string, Promise<SrnLink[]>>();
-  return (name) => {
-    let links = loaded.get(name);
-    if (!links) {
-      links = loadSrnLinks(name);
-      loaded.set(name, links);
-    }
-    return links;
+const createLinkLoaders = (): {
+  groupLinks: (name: string) => Promise<SrnLink[]>;
+  checkLinks: LoadSrnLinks;
+} => {
+  const groupLinks = memoize(loadSrnLinks);
+  const shareLinks = new Map<string, Promise<SrnLink[]>>();
+  return {
+    groupLinks,
+    checkLinks: async ({ name, actingProjectPublicId }) => {
+      if (actingProjectPublicId === undefined) return groupLinks(name);
+      const key = `${actingProjectPublicId}\n${name}`;
+      let shared = shareLinks.get(key);
+      if (!shared) {
+        shared = loadShareLinks({
+          name,
+          actingProjectPublicId,
+          loadLinks: groupLinks,
+        });
+        shareLinks.set(key, shared);
+      }
+      const [own, links] = await Promise.all([groupLinks(name), shared]);
+      return [...own, ...links];
+    },
   };
 };
 
@@ -262,13 +293,13 @@ export const buildAuthority = (args: {
     ]);
     return [...own, ...group];
   };
-  const getSrnLinks = createLinkLoader();
+  const { groupLinks: getSrnLinks, checkLinks } = createLinkLoaders();
   const checkPolicies = createPolicySetsIsAllowed({
     projectPublicId: terms.pinned ?? undefined,
     getSets: (project) => {
       return getSets({ project });
     },
-    loadLinks: getSrnLinks,
+    loadLinks: checkLinks,
   });
   // The tags this request writes, as `iam:RequestTag/<key>`: one request per
   // authority, so every check it makes reads them, the project probe of a

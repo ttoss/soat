@@ -275,13 +275,13 @@ A module may also register project group actions in `project_group_actions`, eac
 
 A resource that acts after the write that made it does no more than whoever writes it. Every create and every edit of an agent, trigger, webhook, user, [project group](./project-groups.md), API key, orchestration, share, decider, eval, guardrail, ingestion rule, memory rule, playbook version, tool or [registered formation resource](./formations.md#what-a-write-performs) is checked against the resource as the write leaves it, whichever fields the request names:
 
-| The resource           | The writer must hold                                                                                                                                                                              | Refusal                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| carries `policy_ids`   | every grant of each policy, where the resource acts (an API key is instead capped by its owner, see [API keys](./api-keys.md))                                                                    | `403 POLICY_GRANT_NOT_HELD` |
-| starts a target        | the target's start action: `agents:CreateAgentGeneration`, `tools:CallTool`, `deciders:CreateDecision`, `tasks:CreateTask`, `orchestrations:StartRun`, `evaluations:RunEval`                      | `403 ACTION_NOT_HELD`       |
-| grants a shared action | that action on the shared resource                                                                                                                                                                | `403 ACTION_NOT_HELD`       |
-| calls actions          | each action calling it performs: a [`builtin` tool](./tools.md#who-may-write-a-tool)'s, or what a [registered MCP server](#registered-mcp-servers) declares for each of an `mcp` tool's `actions` | `403 ACTION_NOT_HELD`       |
-| sends a secret         | `secrets:UseSecret` on it                                                                                                                                                                         | `403 FORBIDDEN`             |
+| The resource         | The writer must hold                                                                                                                                                                              | Refusal                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| carries `policy_ids` | every grant of each policy, where the resource acts (an API key is instead capped by its owner, see [API keys](./api-keys.md))                                                                    | `403 POLICY_GRANT_NOT_HELD` |
+| starts a target      | the target's start action: `agents:CreateAgentGeneration`, `tools:CallTool`, `deciders:CreateDecision`, `tasks:CreateTask`, `orchestrations:StartRun`, `evaluations:RunEval`                      | `403 ACTION_NOT_HELD`       |
+| shares a resource    | each share-link action of its type on the shared resource                                                                                                                                         | `403 ACTION_NOT_HELD`       |
+| calls actions        | each action calling it performs: a [`builtin` tool](./tools.md#who-may-write-a-tool)'s, or what a [registered MCP server](#registered-mcp-servers) declares for each of an `mcp` tool's `actions` | `403 ACTION_NOT_HELD`       |
+| sends a secret       | `secrets:UseSecret` on it                                                                                                                                                                         | `403 FORBIDDEN`             |
 
 An `ACTION_NOT_HELD` refused by a `Deny` carrying a [`denial`](#denial-codes) answers that denial instead. A version restore or a release is an edit. A deployment's own resource deployed through a formation is checked by the runtime from its registration (`writer`, see [Formations](./formations.md#what-a-write-performs)); written through the deployment's own routes, the deployment asks the same of its writer with [`POST /api/v1/iam/check`](/docs/api/iam/check-iam-permission), from the same declaration.
 
@@ -552,11 +552,11 @@ A credential scoped to one project reaches nothing outside it, so every resource
 
 ## Cross-project shares
 
-A policy grants actions inside the projects it names; it never lets one project act on another's resources. A [share](./shares.md) is the resource-side counterpart: the publishing project records that another project may invoke one of its tools or agents with a fixed set of actions, and the grantee accepts it.
+A policy grants actions inside the projects it names; it never lets one project act on another's resources. A [share](./shares.md) is the resource-side counterpart: the publishing project records that another project may use one of its tools, agents or AI providers with its type's share-link actions, and the grantee accepts it. An accepted share links the grantee project to the resource's own name for those actions, so the grantee's policies reach it there ([Policies on a shared resource](./shares.md#policies-on-a-shared-resource)).
 
-The two sides authorize in their own projects. The publisher's `shares:*` actions are evaluated against `srn:project/<publisher>/share/<id>`, the grantee's `shares:AcceptShare`, `shares:GetShare` and `shares:RevokeShare` against `srn:project/<grantee>/share/<id>`. A scoped key or OAuth token acts for its own project on either side, so it creates shares only for that project and accepts them only into it.
+The two sides authorize in their own projects. The publisher's `shares:*` actions are evaluated against `srn:project/<publisher>/share/<id>`, the grantee's `shares:AcceptShare`, `shares:GetShare` and `shares:RevokeShare` against `srn:project/<grantee>/received_share/<id>`. A scoped key or OAuth token acts for its own project on either side, so it creates shares only for that project and accepts them only into it.
 
-A share grants only what its [type allows](./shares.md#shareable-types) — never a write action — and grants nothing while it is unaccepted, suspended or revoked.
+A share carries its [type's share-link actions](./shares.md#shareable-types) — never a write action — and grants nothing while it is unaccepted, suspended or revoked.
 
 ## Policy Evaluation
 
