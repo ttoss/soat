@@ -17,16 +17,16 @@ The unrestricted admin creates a project group for an owner (a [user](./users.md
 
 ## Data Model
 
-| Field              | Type     | Description                                                                                       |
-| ------------------ | -------- | ------------------------------------------------------------------------------------------------- |
-| `id`               | string   | Public identifier prefixed with `pgrp_`                                                           |
-| `name`             | string   | The project group's name                                                                          |
-| `owner_id`         | string   | The user holding the project group's own resources                                                |
-| `policy_ids`       | string[] | Policies the owner attached: global ones, the project group's own, or policies of a project in it |
+| Field                | Type     | Description                                                                                       |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `id`                 | string   | Public identifier prefixed with `pgrp_`                                                           |
+| `name`               | string   | The project group's name                                                                          |
+| `owner_id`           | string   | The user holding the project group's own resources                                                |
+| `policy_ids`         | string[] | Policies the owner attached: global ones, the project group's own, or policies of a project in it |
 | `control_policy_ids` | string[] | Global policies the unrestricted admin attached; only it writes them                              |
-| `project_ids`      | string[] | The projects in the project group                                                                 |
-| `created_at`       | string   | ISO 8601 creation timestamp                                                                       |
-| `updated_at`       | string   | ISO 8601 last-updated timestamp                                                                   |
+| `project_ids`        | string[] | The projects in the project group                                                                 |
+| `created_at`         | string   | ISO 8601 creation timestamp                                                                       |
+| `updated_at`         | string   | ISO 8601 last-updated timestamp                                                                   |
 
 ## Key Concepts
 
@@ -40,8 +40,8 @@ Each is checked on its project group's SRN alone; `iam/check` refuses one on a p
 
 | Action                                                                                                                                                 | Type                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `project-groups:GetProjectGroup`, `project-groups:UpdateProjectGroup`                                                                                  | whole project group |
-| `project-groups:CreateProject`, `project-groups:ArchiveProject`                                                                                        | `project`           |
+| `project-groups:GetProjectGroup`, `project-groups:UpdateProjectGroup`, `project-groups:CreateProject`                                                  | whole project group |
+| `project-groups:ArchiveProject`                                                                                                                        | `project`           |
 | `project-groups:CreateApiKey`, `project-groups:RotateApiKey`, `project-groups:RevokeApiKey`                                                            | `api_key`           |
 | `project-groups:ListMembers`, `project-groups:AddMember`, `project-groups:UpdateMember`, `project-groups:RemoveMember`                                 | `member`            |
 | `project-groups:GetUsage`                                                                                                                              | `usage`             |
@@ -78,7 +78,7 @@ The owner writes policies owned by the project group, which name only its own re
 
 ### Projects
 
-[`POST /api/v1/project-groups/{project_group_id}/projects`](/docs/api/project-groups/create-project-group-project) creates a project in the project group. The unrestricted admin moves an existing project in with [`PUT /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/add-project-group-project) and out with [`DELETE /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/remove-project-group-project). A project is in one project group at most. A project group holding projects is not deleted (`409 PROJECT_GROUP_HAS_PROJECTS`).
+[`POST /api/v1/project-groups/{project_group_id}/projects`](/docs/api/project-groups/create-project-group-project) creates a project in the project group, checked on the project group itself. The unrestricted admin moves an existing project in with [`PUT /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/add-project-group-project) and out with [`DELETE /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/remove-project-group-project). A project is in one project group at most, and a move is one atomic write: no read sees the project in two project groups or, mid-move, in none. A project group holding projects is not deleted (`409 PROJECT_GROUP_HAS_PROJECTS`), and a project moved into one being deleted is `404`.
 
 ## Examples
 
