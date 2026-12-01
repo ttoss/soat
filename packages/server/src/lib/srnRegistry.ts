@@ -187,51 +187,6 @@ export const MODULES_CHECKED_OFF_PROJECT: Readonly<Record<string, string>> = {
   users: 'an admin role gate, not a policy',
 };
 
-const builtInTypesWhere = (args: {
-  root: string;
-  holds: (definition: SrnTypeDefinition) => boolean;
-}): string[] => {
-  return Object.entries(BUILT_IN_SRN_TYPES)
-    .filter(([, definition]) => {
-      return args.holds(definition);
-    })
-    .map(([type]) => {
-      return type === args.root ? WHOLE_ROOT : type;
-    });
-};
-
-/** The types a project checks a built-in module's actions on; empty for none. */
-export const listModuleCheckedTypes = (module: string): string[] => {
-  return builtInTypesWhere({
-    root: 'project',
-    holds: (definition) => {
-      return definition.checkedBy?.includes(module) ?? false;
-    },
-  });
-};
-
-/** The types a built-in project group action is checked on; empty for none. */
-export const listGroupActionCheckedTypes = (action: string): string[] => {
-  return builtInTypesWhere({
-    root: 'project_group',
-    holds: (definition) => {
-      return definition.groupActions?.includes(action) ?? false;
-    },
-  });
-};
-
-/** Every type a built-in project group action is checked on below the group itself. */
-export const listBuiltInGroupTypes = (): string[] => {
-  return builtInTypesWhere({
-    root: 'project_group',
-    holds: (definition) => {
-      return (definition.groupActions?.length ?? 0) > 0;
-    },
-  }).filter((type) => {
-    return type !== WHOLE_ROOT;
-  });
-};
-
 /** A deployment's type registration, as its configuration states it. */
 export type SrnTypeRegistration = {
   type: string;
@@ -244,6 +199,12 @@ export type SrnTypeRegistration = {
 };
 
 const registered = new Map<string, SrnTypeDefinition>();
+
+/** Per type, what deployment modules declared on it: `checkedBy` and `groupActions` entries. */
+const declared = new Map<
+  string,
+  { checkedBy: string[]; groupActions: string[] }
+>();
 
 const ownerOf = (args: { type: string; registrant: string }): string => {
   const dot = args.type.indexOf('.');
@@ -298,7 +259,74 @@ export const unregisterSrnTypes = (args: { types: readonly string[] }) => {
 };
 
 export const findSrnType = (type: string): SrnTypeDefinition | undefined => {
-  return registered.get(type) ?? BUILT_IN_SRN_TYPES[type];
+  const definition = registered.get(type) ?? BUILT_IN_SRN_TYPES[type];
+  const extra = declared.get(type);
+  if (!definition || !extra) return definition;
+  return {
+    ...definition,
+    checkedBy: [...(definition.checkedBy ?? []), ...extra.checkedBy],
+    groupActions: [...(definition.groupActions ?? []), ...extra.groupActions],
+  };
+};
+
+const listSrnTypes = (): string[] => {
+  return [
+    ...new Set([...Object.keys(BUILT_IN_SRN_TYPES), ...registered.keys()]),
+  ];
+};
+
+const declaredOn = (type: string) => {
+  const entry = declared.get(type) ?? { checkedBy: [], groupActions: [] };
+  declared.set(type, entry);
+  return entry;
+};
+
+/**
+ * Declares a deployment module's actions on registry types: its project
+ * actions are checked on `checkedOn`, each project group action on its types
+ * (`*` the whole project group). A type the registry lacks is refused.
+ */
+export const declareSrnTypeActions = (args: {
+  module: string;
+  checkedOn: Iterable<string>;
+  groupActions: ReadonlyMap<string, Iterable<string>>;
+}): void => {
+  const checkedOn = [...args.checkedOn];
+  const groupChecks = [...args.groupActions].flatMap(([action, types]) => {
+    return [...types].map((type) => {
+      return { action, type: type === WHOLE_ROOT ? 'project_group' : type };
+    });
+  });
+  for (const type of [
+    ...checkedOn,
+    ...groupChecks.map((check) => {
+      return check.type;
+    }),
+  ]) {
+    if (!findSrnType(type)) throw new Error(`type '${type}' is not registered`);
+  }
+  for (const type of checkedOn) declaredOn(type).checkedBy.push(args.module);
+  for (const { action, type } of groupChecks) {
+    declaredOn(type).groupActions.push(action);
+  }
+};
+
+/** Withdraws what `declareSrnTypeActions` declared for these modules. */
+export const retractSrnTypeActions = (args: { modules: readonly string[] }) => {
+  const ofModule = (name: string) => {
+    return args.modules.includes(name.split(':')[0]);
+  };
+  for (const [type, entry] of declared) {
+    entry.checkedBy = entry.checkedBy.filter((module) => {
+      return !ofModule(module);
+    });
+    entry.groupActions = entry.groupActions.filter((action) => {
+      return !ofModule(action);
+    });
+    if (entry.checkedBy.length + entry.groupActions.length === 0) {
+      declared.delete(type);
+    }
+  }
 };
 
 /** Every type a share may carry to another project, built in or registered. */
@@ -308,6 +336,53 @@ export const listShareableSrnTypes = (): string[] => {
   ].filter((type) => {
     return findSrnType(type)?.shareActions !== undefined;
   });
+};
+
+const typesWhere = (args: {
+  root: string;
+  holds: (definition: SrnTypeDefinition) => boolean;
+}): string[] => {
+  return listSrnTypes()
+    .filter((type) => {
+      const definition = findSrnType(type);
+      return definition !== undefined && args.holds(definition);
+    })
+    .map((type) => {
+      return type === args.root ? WHOLE_ROOT : type;
+    });
+};
+
+/** The types a project checks a module's actions on, built-in or registered; empty for none. */
+export const listModuleCheckedTypes = (module: string): string[] => {
+  return typesWhere({
+    root: 'project',
+    holds: (definition) => {
+      return definition.checkedBy?.includes(module) ?? false;
+    },
+  });
+};
+
+/** The types a project group action is checked on, built-in or registered; empty for none. */
+export const listGroupActionCheckedTypes = (action: string): string[] => {
+  return typesWhere({
+    root: 'project_group',
+    holds: (definition) => {
+      return definition.groupActions?.includes(action) ?? false;
+    },
+  });
+};
+
+/** Every type a built-in project group action is checked on below the group itself. */
+export const listBuiltInGroupTypes = (): string[] => {
+  return Object.entries(BUILT_IN_SRN_TYPES)
+    .filter(([type, definition]) => {
+      return (
+        type !== 'project_group' && (definition.groupActions?.length ?? 0) > 0
+      );
+    })
+    .map(([type]) => {
+      return type;
+    });
 };
 
 const stepError = (args: {

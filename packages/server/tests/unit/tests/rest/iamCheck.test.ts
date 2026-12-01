@@ -1,12 +1,14 @@
 import { flushAuditQueue } from 'src/lib/auditQueue';
 import {
   parseIamRegistrationConfig,
-  registerIamModules,
-  unregisterIamModules,
+  registerIamRegistrations,
+  unregisterIamRegistrations,
 } from 'src/lib/iamRegistrations';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
+
+const TYPES = [{ type: 'channel', parents: ['project'], tagged: true }];
 
 const CHANNELS = {
   module: 'channels',
@@ -48,9 +50,9 @@ describe('POST /api/v1/iam/check', () => {
   };
 
   beforeAll(async () => {
-    registerIamModules({
+    registerIamRegistrations({
       registrations: parseIamRegistrationConfig({
-        config: { modules: [CHANNELS] },
+        config: { types: TYPES, modules: [CHANNELS] },
         source: 'test',
       }),
     });
@@ -66,7 +68,7 @@ describe('POST /api/v1/iam/check', () => {
   });
 
   afterAll(() => {
-    unregisterIamModules({ modules: ['channels'] });
+    unregisterIamRegistrations({ modules: ['channels'], types: ['channel'] });
   });
 
   test('a policy may name a registered action', async () => {

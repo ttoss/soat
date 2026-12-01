@@ -6,11 +6,11 @@
  */
 import { DomainError } from '../errors';
 import { isObjectRecord } from './openapiSchemaFields';
+import { isSrnTypeName } from './srn';
 import { WHOLE_ROOT } from './srnRegistry';
 import type { CarriedAction } from './writerRule';
 
 const ACTION_PATTERN = /^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$/;
-const RESOURCE_TYPE_PATTERN = /^[a-z][A-Za-z0-9_]*$/;
 /** `default.agent_id`, `tools[]`, `routes[].agent_id`. */
 const PROPERTY_PATTERN =
   /^[a-z_][a-z0-9_]*(\[\])?(\.[a-z_][a-z0-9_]*(\[\])?)*$/;
@@ -51,7 +51,7 @@ const readAction = (args: { value: unknown; at: string; fail: Fail }) => {
 const readResourceType = (args: { value: unknown; at: string; fail: Fail }) => {
   if (
     typeof args.value === 'string' &&
-    RESOURCE_TYPE_PATTERN.test(args.value)
+    isSrnTypeName({ value: args.value, qualified: true })
   ) {
     return args.value;
   }

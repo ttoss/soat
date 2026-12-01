@@ -19,6 +19,7 @@ export const SRN_PREFIX = 'srn:';
 export const PATH_TYPE = 'path';
 
 const TYPE = /^(?:[a-z][a-z0-9_]*\.)?[a-z][a-z0-9_]*$/;
+const UNQUALIFIED_TYPE = /^[a-z][a-z0-9_]*$/;
 const ID = /^[A-Za-z0-9._:@-]+$/;
 const UNRESERVED = /^[A-Za-z0-9._~-]$/;
 const ENCODED_SEGMENT = /^(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+$/;
@@ -45,6 +46,19 @@ const idError = (id: string): string | null => {
   if (!ID.test(id)) return `id '${id}' must match ${ID.source}`;
   if (isDotSegment(id)) return `'${id}' is not an id`;
   return null;
+};
+
+/**
+ * Whether `value` is spelled as an SRN type; `qualified` also accepts a
+ * product's type (`devanity.report`). Every registration validates its type
+ * names here.
+ */
+export const isSrnTypeName = (args: {
+  value: unknown;
+  qualified: boolean;
+}): boolean => {
+  if (typeof args.value !== 'string') return false;
+  return (args.qualified ? TYPE : UNQUALIFIED_TYPE).test(args.value);
 };
 
 /** Whether `value` may be a step's id. */

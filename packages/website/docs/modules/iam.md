@@ -241,10 +241,13 @@ A deployment fronting SOAT with routes of its own registers their actions and re
 }
 ```
 
+Every type a module names is an SRN type: a built-in one (`model`), or one the file declares in `types`, each with the types it sits under (`parents`, `null` for the top level), its `cardinality` (`collection`, the default, `singleton` or `collection_only`) and whether it carries tags (`tagged`, default `false`). A declared type joins the one SRN registry: names of it parse and are checked like a built-in type's.
+
 A module may also register project group actions in `project_group_actions`, each with the [project group](./project-groups.md#registered-project-group-actions) types it is checked on, `*` for the whole project group. A module declares `actions` (with `resource_types`), `project_group_actions`, or both:
 
 ```json
 {
+  "types": [{ "type": "top_up", "parents": ["project_group"] }],
   "modules": [
     {
       "module": "billing",
@@ -257,13 +260,14 @@ A module may also register project group actions in `project_group_actions`, eac
 }
 ```
 
-- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a project group type a built-in project group action is checked on (`api_key`, `statement`) or that another module registered.
+- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a type that is neither built in nor declared in `types`, a project group type a built-in project group action is checked on (`api_key`, `statement`) or that another module registered.
+- The boot fails on a `types` entry naming a built-in type (`agent`) or one declared twice, a name outside the SRN type grammar (`[a-z][a-z0-9_]*`, so never `channelRoute`), a parent that is no type, or a field other than `type`, `parents`, `cardinality` and `tagged`.
 - A policy naming an action no module registered and no built-in module serves is `400`.
 
 - The answer is `200 { "allowed": true | false }`, never `403`: the caller's own policies (owner, key or OAuth boundary, project scope), evaluated as for a built-in route.
 - `action` must be a registered `module:Operation` or a built-in action (`agents:DeleteAgent`); an unknown action or a wildcard is `400 VALIDATION_FAILED`.
 - The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:project/<project_id>`, as the project's own routes check it; `users:*` is an admin gate, not a policy, so it is always `400`. A type alone as the last step names the collection, for a create or a list. The project and resource are not looked up.
-- `context.tags` holds one bag per tagged node of the name, root first (`srn:project/<project_id>/memory_store/<id>/memory/<id>` takes two: the store's, then the memory's), and each node's evaluation must allow: a tag `Deny` on a memory store hides its memories. A type the deployment registered may carry tags. Any other count is `400 VALIDATION_FAILED`; omitted, every node is untagged. `iam:ResourceType` is the leaf's type.
+- `context.tags` holds one bag per tagged node of the name, root first (`srn:project/<project_id>/memory_store/<id>/memory/<id>` takes two: the store's, then the memory's), and each node's evaluation must allow: a tag `Deny` on a memory store hides its memories. A type the deployment declares with `tagged: true` carries tags. Any other count is `400 VALIDATION_FAILED`; omitted, every node is untagged. `iam:ResourceType` is the leaf's type.
 - A [project group action](./project-groups.md#project-group-actions), built-in or registered, is checked on a name in its project group, `srn:project_group/<project_group_id>/<type>[/<id>]` or the whole project group `srn:project_group/<project_group_id>`, and nowhere else. A credential pinned to a project is never allowed one.
 - A check is not an action, so it writes no [audit log](./audit-log.md) entry.
 
@@ -775,13 +779,14 @@ For user identity management, roles, authentication, and bootstrap, see the [Use
 
 ## Configuration
 
-| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment actions](#deployment-registered-actions) (`modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`) and [denial codes](#denial-codes) (`denial_codes`). Unset (the default) registers none and offers every native action. |
-| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                              |
+| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`) and [denial codes](#denial-codes) (`denial_codes`). Unset (the default) registers none and offers every native action. |
+| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                 |
 
 ```json
 {
+  "types": [{ "type": "channel", "parents": ["project"], "tagged": true }],
   "modules": [
     {
       "module": "channels",

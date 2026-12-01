@@ -525,6 +525,20 @@ describe('parseFormationResourceTypeConfig', () => {
       );
     });
 
+    test('rejects a camelCase type', () => {
+      rejects(
+        {
+          resource_types: [
+            {
+              ...VALID_ENTRY,
+              writer: { ...VALID_ENTRY.writer, resource_type: 'aiProvider' },
+            },
+          ],
+        },
+        /`writer.resource_type` must be an SRN resource type/
+      );
+    });
+
     test('rejects a keyed carry with no values or a malformed entry', () => {
       rejects(withKeyedCarries({}), /`writer.carries\[0\]`.by_value must map/);
       rejects(

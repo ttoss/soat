@@ -1,6 +1,6 @@
 import {
-  findIamActionRegistration,
   findProjectGroupActionResourceTypes,
+  isRegisteredIamAction,
   isRegisteredIamModule,
 } from './iamRegistrations';
 import { listAllActions, listModuleNames } from './permissionCatalog';
@@ -102,9 +102,7 @@ const isKnownAction = (action: string): boolean => {
       listModuleNames().has(wildcard[1]) || isRegisteredIamModule(wildcard[1])
     );
   }
-  return (
-    knownActions.has(action) || findIamActionRegistration(action) !== undefined
-  );
+  return knownActions.has(action) || isRegisteredIamAction(action);
 };
 
 /**
