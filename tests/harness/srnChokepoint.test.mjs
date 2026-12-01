@@ -18,9 +18,6 @@ const PARSER = ['lib/srn.ts', 'lib/srnNames.ts'];
  */
 const EVALUATOR_PENDING = ['lib/policyProjectIds.ts', 'lib/srnRowPattern.ts'];
 
-/** The retired `soat:` spelling it reads goes once stored rows are rewritten. */
-const MIGRATION_PENDING = ['lib/auditLog.ts'];
-
 const code = (file) => {
   return stripComments(fs.readFileSync(file, 'utf-8'));
 };
@@ -52,10 +49,7 @@ describe('SRN chokepoint', () => {
   });
 
   test('no module splits a name by hand', () => {
-    assert.deepEqual(
-      filesMatching(HAND_SPLIT),
-      [...MIGRATION_PENDING, ...EVALUATOR_PENDING].sort()
-    );
+    assert.deepEqual(filesMatching(HAND_SPLIT), [...EVALUATOR_PENDING].sort());
   });
 
   test('the detectors catch the shapes they name', () => {

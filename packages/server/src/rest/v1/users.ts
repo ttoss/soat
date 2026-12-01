@@ -1,6 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
+import { topLevelSrn } from 'src/lib/srnNames';
 import {
   attachUserPolicies,
   createFirstAdminUser,
@@ -26,12 +27,16 @@ usersRouter.get('/users/me', async (ctx: Context) => {
 });
 
 usersRouter.get('/users', async (ctx: Context) => {
-  await requireAdmin(ctx, 'users:ListUsers');
+  await requireAdmin(ctx, 'users:ListUsers', topLevelSrn({ type: 'user' }));
   ctx.body = await listUsers(parsePagination(ctx));
 });
 
 usersRouter.get('/users/:user_id', async (ctx: Context) => {
-  await requireAdmin(ctx, 'users:GetUser');
+  await requireAdmin(
+    ctx,
+    'users:GetUser',
+    topLevelSrn({ type: 'user', id: ctx.params.user_id })
+  );
   const user = await getUser({ id: ctx.params.user_id });
 
   if (!user) {
@@ -42,7 +47,7 @@ usersRouter.get('/users/:user_id', async (ctx: Context) => {
 });
 
 usersRouter.post('/users', async (ctx: Context) => {
-  await requireAdmin(ctx, 'users:CreateUser');
+  await requireAdmin(ctx, 'users:CreateUser', topLevelSrn({ type: 'user' }));
   const body = ctx.request.body as {
     username: string;
     password: string;
@@ -86,7 +91,11 @@ usersRouter.post('/users/login', async (ctx: Context) => {
 });
 
 usersRouter.delete('/users/:user_id', async (ctx: Context) => {
-  await requireAdmin(ctx, 'users:DeleteUser');
+  await requireAdmin(
+    ctx,
+    'users:DeleteUser',
+    topLevelSrn({ type: 'user', id: ctx.params.user_id })
+  );
   const deleted = await deleteUser({ id: ctx.params.user_id });
 
   if (!deleted) {
@@ -98,7 +107,11 @@ usersRouter.delete('/users/:user_id', async (ctx: Context) => {
 
 usersRouter.put('/users/:user_id/policies', async (ctx: Context) => {
   requireAuth(ctx);
-  await requireAdmin(ctx, 'users:AttachUserPolicies');
+  await requireAdmin(
+    ctx,
+    'users:AttachUserPolicies',
+    topLevelSrn({ type: 'user', id: ctx.params.user_id })
+  );
   const { policy_ids: policyIds } = ctx.request.body as {
     policy_ids: string[];
   };

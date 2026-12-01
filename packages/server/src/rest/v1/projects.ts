@@ -12,7 +12,7 @@ import {
   listProjects,
   updateProject,
 } from 'src/lib/projects';
-import { projectSrn } from 'src/lib/srnNames';
+import { projectSrn, topLevelSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 
 import {
@@ -68,7 +68,11 @@ const authorizeProjectAction = async (args: {
 };
 
 projectsRouter.post('/projects', async (ctx: Context) => {
-  await requireAdmin(ctx, 'projects:CreateProject');
+  await requireAdmin(
+    ctx,
+    'projects:CreateProject',
+    topLevelSrn({ type: 'project' })
+  );
   const { name } = ctx.request.body as { name?: string };
 
   if (!name || typeof name !== 'string') {

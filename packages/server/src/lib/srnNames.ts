@@ -2,7 +2,13 @@
  * The platform's names, built and read through the one grammar (`srn.ts`):
  * no other module assembles or splits an SRN (`srnChokepoint.test.mjs`).
  */
-import { buildPathAlias, buildSrn, parseSrn, type SrnStep } from './srn';
+import {
+  buildPathAlias,
+  buildSrn,
+  isSrnId,
+  parseSrn,
+  type SrnStep,
+} from './srn';
 
 type ProjectTarget = { projectId: string; type?: string; id?: string };
 
@@ -27,6 +33,31 @@ export const projectGroupSrn = (args: {
   const steps: SrnStep[] = [{ type: 'project_group', id: args.projectGroupId }];
   if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
   return buildSrn({ steps });
+};
+
+/** A top-level name (`srn:user`, `srn:user/<id>`); `null` for an id no name holds. */
+export const topLevelSrn = (args: {
+  type: string;
+  id?: string;
+}): string | null => {
+  if (args.id !== undefined && !isSrnId(args.id)) return null;
+  return buildSrn({ steps: [{ type: args.type, id: args.id }] });
+};
+
+/** Of a resource's names, its identity name and its path alias. */
+export const srnIdentityAndPath = (
+  names: readonly (string | null | undefined)[]
+): { name: string | null; path: string | null } => {
+  let name: string | null = null;
+  let path: string | null = null;
+  for (const value of names) {
+    if (!value) continue;
+    const parsed = parseSrn(value);
+    if (!parsed.ok) continue;
+    if (parsed.value.kind === 'alias') path = path ?? value;
+    else name = name ?? value;
+  }
+  return { name, path };
 };
 
 /** The path alias of a stored path (`/a/b.txt`); `null` for the root. */
@@ -69,4 +100,18 @@ export const srnChain = (
 export const srnLeaf = (value: string | null | undefined): SrnStep | null => {
   const chain = srnChain(value);
   return chain ? chain[chain.length - 1] : null;
+};
+
+/** A collection's name narrowed to its item `id`; `null` for any other name or id. */
+export const srnWithLeafId = (args: {
+  name: string;
+  id: string;
+}): string | null => {
+  const chain = srnChain(args.name);
+  if (!chain || !isSrnId(args.id)) return null;
+  const leaf = chain[chain.length - 1];
+  if (leaf.id !== undefined) return null;
+  return buildSrn({
+    steps: [...chain.slice(0, -1), { type: leaf.type, id: args.id }],
+  });
 };
