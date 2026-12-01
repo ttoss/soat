@@ -14,11 +14,13 @@ import createDebug from 'debug';
 
 import { declareDenialCodes, parseDenialCodes } from '../errors';
 import { isObjectRecord } from './openapiSchemaFields';
-import { listModuleNames } from './permissionCatalog';
+import { listAllActions, listModuleNames } from './permissionCatalog';
 import {
-  PROJECT_GROUP_ACTION_RESOURCE_TYPES,
-  WHOLE_PROJECT_GROUP,
-} from './projectGroupActions';
+  listBuiltInGroupTypes,
+  listGroupActionCheckedTypes,
+  listModuleCheckedTypes,
+  WHOLE_ROOT,
+} from './srnRegistry';
 
 const log = createDebug('soat:iam:registrations');
 
@@ -45,11 +47,7 @@ export type IamModuleRegistration = {
 };
 
 const BUILT_IN_PROJECT_GROUP_TYPES: ReadonlySet<string> = new Set(
-  Object.values(PROJECT_GROUP_ACTION_RESOURCE_TYPES)
-    .flat()
-    .filter((type) => {
-      return type !== WHOLE_PROJECT_GROUP;
-    })
+  listBuiltInGroupTypes()
 );
 
 const fail = (args: { source: string; message: string }): never => {
@@ -174,7 +172,7 @@ const projectGroupTypeRefusal = (args: {
   const { type, claimed, module } = args;
   const valid =
     typeof type === 'string' &&
-    (type === WHOLE_PROJECT_GROUP || RESOURCE_TYPE_PATTERN.test(type));
+    (type === WHOLE_ROOT || RESOURCE_TYPE_PATTERN.test(type));
   if (!valid) {
     return `resource type '${String(type)}' must be '*' or match ${RESOURCE_TYPE_PATTERN.source}`;
   }
@@ -362,6 +360,25 @@ export const findIamActionRegistration = (
 };
 
 /**
+ * The project types `action` is checked on, built-in or registered;
+ * `undefined` when it is no action. Every reader of where a project action is
+ * checked asks here.
+ */
+export const findActionResourceTypes = (
+  action: string
+): { registered: boolean; types: ReadonlySet<string> } | undefined => {
+  const registration = findIamActionRegistration(action);
+  if (registration) {
+    return { registered: true, types: registration.resourceTypes };
+  }
+  if (!listAllActions().has(action)) return undefined;
+  return {
+    registered: false,
+    types: new Set(listModuleCheckedTypes(action.split(':')[0])),
+  };
+};
+
+/**
  * The project group types `action` is checked on, built-in or registered;
  * `undefined` when it is no project group action. Every reader of which
  * actions are project group actions asks here.
@@ -369,9 +386,8 @@ export const findIamActionRegistration = (
 export const findProjectGroupActionResourceTypes = (
   action: string
 ): ReadonlySet<string> | undefined => {
-  if (Object.hasOwn(PROJECT_GROUP_ACTION_RESOURCE_TYPES, action)) {
-    return new Set(PROJECT_GROUP_ACTION_RESOURCE_TYPES[action]);
-  }
+  const builtIn = listGroupActionCheckedTypes(action);
+  if (builtIn.length > 0) return new Set(builtIn);
   return registered.get(action.split(':')[0])?.projectGroupActions.get(action)
     ?.resourceTypes;
 };

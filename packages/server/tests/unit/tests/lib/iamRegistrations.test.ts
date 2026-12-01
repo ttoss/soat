@@ -212,11 +212,11 @@ describe('project_group_actions', () => {
         {
           ...BILLING,
           project_group_actions: [
-            { action: 'billing:TopUp', resource_types: ['balance'] },
+            { action: 'billing:TopUp', resource_types: ['statement'] },
           ],
         },
       ],
-      "resource type 'balance' is a built-in project group type",
+      "resource type 'statement' is a built-in project group type",
     ],
     [
       'a project group resource type another module registered',

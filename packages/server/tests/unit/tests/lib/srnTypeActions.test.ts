@@ -2,13 +2,36 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { load } from 'js-yaml';
-import {
-  BUILT_IN_ACTION_RESOURCE_TYPES,
-  UNTYPED_BUILT_IN_MODULES,
-} from 'src/lib/iamActionResourceTypes';
+import { findProjectGroupActionResourceTypes } from 'src/lib/iamRegistrations';
 import { listAllActions } from 'src/lib/permissionCatalog';
 import { soatTools } from 'src/lib/soatTools';
+import {
+  BUILT_IN_SRN_TYPES,
+  findSrnType,
+  listModuleCheckedTypes,
+  MODULES_CHECKED_OFF_PROJECT,
+  WHOLE_ROOT,
+} from 'src/lib/srnRegistry';
 import { carriedActionsOfTool } from 'src/lib/toolCarriedActions';
+
+/** Each module some registry type's `checkedBy` names, with those types. */
+const checkedModules = (): Map<string, string[]> => {
+  const modules = new Map<string, string[]>();
+  for (const definition of Object.values(BUILT_IN_SRN_TYPES)) {
+    for (const module of definition.checkedBy ?? []) {
+      modules.set(module, listModuleCheckedTypes(module));
+    }
+  }
+  return modules;
+};
+
+/** A module checked on the whole project or on no project name names no type. */
+const namesNoType = (module: string): boolean => {
+  return (
+    module in MODULES_CHECKED_OFF_PROJECT ||
+    listModuleCheckedTypes(module).includes(WHOLE_ROOT)
+  );
+};
 
 const routesDir = path.resolve(__dirname, '../../../../src/rest/v1');
 const specDir = path.resolve(__dirname, '../../../../src/rest/openapi/v1');
@@ -135,10 +158,10 @@ const specOperations = (): SpecOperation[] => {
     });
 };
 
-describe('BUILT_IN_ACTION_RESOURCE_TYPES', () => {
+describe('the types each registry type declares its module checked on', () => {
   test('classifies every built-in module exactly once', () => {
-    const typed = Object.keys(BUILT_IN_ACTION_RESOURCE_TYPES);
-    const untyped = Object.keys(UNTYPED_BUILT_IN_MODULES);
+    const typed = [...checkedModules().keys()];
+    const untyped = Object.keys(MODULES_CHECKED_OFF_PROJECT);
 
     expect(
       [...typed, ...untyped].sort((a, b) => {
@@ -156,8 +179,7 @@ describe('BUILT_IN_ACTION_RESOURCE_TYPES', () => {
     expect(pairs.length).toBeGreaterThan(50);
 
     const missing = pairs.filter(({ action, type }) => {
-      const types: readonly string[] | undefined =
-        BUILT_IN_ACTION_RESOURCE_TYPES[action.split(':')[0]];
+      const types = checkedModules().get(action.split(':')[0]);
       return types !== undefined && !types.includes(type);
     });
 
@@ -181,9 +203,9 @@ describe('x-iam-resource-type', () => {
     expect(operations.length).toBeGreaterThan(300);
   });
 
-  test('an untyped module declares none', () => {
+  test('a module checked on the whole project or on no project name declares none', () => {
     const declared = operations.filter(({ module, resourceType }) => {
-      return module in UNTYPED_BUILT_IN_MODULES && resourceType !== undefined;
+      return namesNoType(module) && resourceType !== undefined;
     });
 
     expect(declared).toEqual([]);
@@ -191,9 +213,8 @@ describe('x-iam-resource-type', () => {
 
   test('every typed operation declares a type iam/check accepts', () => {
     const wrong = operations.filter(({ module, resourceType }) => {
-      const types: readonly string[] | undefined =
-        BUILT_IN_ACTION_RESOURCE_TYPES[module];
-      if (!types) return false;
+      const types = checkedModules().get(module);
+      if (!types || namesNoType(module)) return false;
       return typeof resourceType !== 'string' || !types.includes(resourceType);
     });
 
@@ -205,7 +226,7 @@ describe('x-iam-resource-type', () => {
   test('every collection operation of a multi-type module declares a type its route checks', () => {
     const wrong = operations.filter(
       ({ module, action, resourceType, item }) => {
-        const types = BUILT_IN_ACTION_RESOURCE_TYPES[module] ?? [];
+        const types = listModuleCheckedTypes(module);
         if (item || types.length < 2) return false;
         return !routeTypes.get(action)?.has(String(resourceType));
       }
@@ -240,7 +261,7 @@ describe('the writer rule on a native builtin action', () => {
     expect(wrong).toEqual([]);
   });
 
-  test("holds an untyped module's action on the whole project", () => {
+  test("holds a whole-project module's action on the whole project", () => {
     const def = soatTools.find((tool) => {
       return tool.name === 'get-project';
     });
@@ -255,5 +276,27 @@ describe('the writer rule on a native builtin action', () => {
     expect(() => {
       return carried('check-iam-permission');
     }).toThrow('declares no resource type');
+  });
+});
+
+describe('project group actions on registry types', () => {
+  test('each built-in one is checked on the types declaring it', () => {
+    expect(
+      findProjectGroupActionResourceTypes('project-groups:GetProjectGroup')
+    ).toEqual(new Set(['*']));
+    expect(
+      findProjectGroupActionResourceTypes('project-groups:CreateApiKey')
+    ).toEqual(new Set(['api_key']));
+    expect(
+      findProjectGroupActionResourceTypes('project-groups:ListStatements')
+    ).toEqual(new Set(['statement']));
+  });
+
+  test('GetBalance is no action and balance no type', () => {
+    expect(
+      findProjectGroupActionResourceTypes('project-groups:GetBalance')
+    ).toBeUndefined();
+    expect(listAllActions().has('project-groups:GetBalance')).toBe(false);
+    expect(findSrnType('balance')).toBeUndefined();
   });
 });

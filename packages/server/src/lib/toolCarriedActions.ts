@@ -7,9 +7,13 @@
  */
 import { DomainError } from '../errors';
 import { findBuiltinAction } from './builtinActionCatalog';
-import { UNTYPED_BUILT_IN_MODULES } from './iamActionResourceTypes';
 import { findMcpToolRegistration } from './mcpToolRegistrations';
 import { validatePipelineConfig } from './pipelineTools';
+import {
+  listModuleCheckedTypes,
+  MODULES_CHECKED_OFF_PROJECT,
+  WHOLE_ROOT,
+} from './srnRegistry';
 import { type CarriedAction, startOf } from './writerRule';
 
 export type CarriedTool = {
@@ -20,8 +24,9 @@ export type CarriedTool = {
 };
 
 /**
- * The type the action's route authorizes on; an untyped module's routes check
- * the whole project. Anything else declaring none is refused, never guessed.
+ * The type the action's route authorizes on; a module checked on the whole
+ * project or on no project name checks the whole project. Anything else
+ * declaring none is refused, never guessed.
  */
 const writerResourceType = (args: {
   name: string;
@@ -29,8 +34,12 @@ const writerResourceType = (args: {
   def: { iamResourceType?: string };
 }): string => {
   if (args.def.iamResourceType) return args.def.iamResourceType;
-  if (Object.hasOwn(UNTYPED_BUILT_IN_MODULES, args.action.split(':')[0])) {
-    return '*';
+  const module = args.action.split(':')[0];
+  if (
+    Object.hasOwn(MODULES_CHECKED_OFF_PROJECT, module) ||
+    listModuleCheckedTypes(module).includes(WHOLE_ROOT)
+  ) {
+    return WHOLE_ROOT;
   }
   throw new DomainError(
     'VALIDATION_FAILED',

@@ -17,22 +17,22 @@ The unrestricted admin creates a project group for an owner (a [user](./users.md
 
 ## Data Model
 
-| Field              | Type     | Description                                                                                       |
-| ------------------ | -------- | ------------------------------------------------------------------------------------------------- |
-| `id`               | string   | Public identifier prefixed with `pgrp_`                                                           |
-| `name`             | string   | The project group's name                                                                          |
-| `owner_id`         | string   | The user holding the project group's own resources                                                |
-| `policy_ids`       | string[] | Policies the owner attached: global ones, the project group's own, or policies of a project in it |
+| Field                | Type     | Description                                                                                       |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `id`                 | string   | Public identifier prefixed with `pgrp_`                                                           |
+| `name`               | string   | The project group's name                                                                          |
+| `owner_id`           | string   | The user holding the project group's own resources                                                |
+| `policy_ids`         | string[] | Policies the owner attached: global ones, the project group's own, or policies of a project in it |
 | `control_policy_ids` | string[] | Global policies the unrestricted admin attached; only it writes them                              |
-| `project_ids`      | string[] | The projects in the project group                                                                 |
-| `created_at`       | string   | ISO 8601 creation timestamp                                                                       |
-| `updated_at`       | string   | ISO 8601 last-updated timestamp                                                                   |
+| `project_ids`        | string[] | The projects in the project group                                                                 |
+| `created_at`         | string   | ISO 8601 creation timestamp                                                                       |
+| `updated_at`         | string   | ISO 8601 last-updated timestamp                                                                   |
 
 ## Key Concepts
 
 ### The project group's SRN
 
-A project group's own resources are `srn:project_group/<project_group_id>/<type>/<id>`, the type one of `project`, `api_key`, `member`, `usage`, `balance`, `statement`, `policy` and the types a deployment [registers](#registered-project-group-actions), the id `*` for a create or a list. The whole project group is `srn:project_group/<project_group_id>`. A project's resources keep their own SRN, `srn:project/<project_id>/<type>/<id>`.
+A project group's own resources are `srn:project_group/<project_group_id>/<type>/<id>`, the type one of `project`, `api_key`, `member`, `usage`, `statement`, `policy` and the types a deployment [registers](#registered-project-group-actions), the id `*` for a create or a list. The whole project group is `srn:project_group/<project_group_id>`. A project's resources keep their own SRN, `srn:project/<project_id>/<type>/<id>`.
 
 ### Project group actions
 
@@ -45,7 +45,6 @@ Each is checked on its project group's SRN alone; `iam/check` refuses one on a p
 | `project-groups:CreateApiKey`, `project-groups:RotateApiKey`, `project-groups:RevokeApiKey`                                                            | `api_key`           |
 | `project-groups:ListMembers`, `project-groups:AddMember`, `project-groups:UpdateMember`, `project-groups:RemoveMember`                                 | `member`            |
 | `project-groups:GetUsage`                                                                                                                              | `usage`             |
-| `project-groups:GetBalance`                                                                                                                            | `balance`           |
 | `project-groups:ListStatements`                                                                                                                        | `statement`         |
 | `project-groups:ListPolicies`, `project-groups:CreatePolicy`, `project-groups:GetPolicy`, `project-groups:UpdatePolicy`, `project-groups:DeletePolicy` | `policy`            |
 
