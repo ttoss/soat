@@ -130,18 +130,6 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   }),
 };
 
-/** Stored names' old types and the type each becomes. */
-export const SRN_TYPE_RENAMES: Readonly<Record<string, string>> = {
-  aiProvider: 'ai_provider',
-  apiKey: 'api_key',
-  ingestionRule: 'ingestion_rule',
-  triggerFiring: 'trigger_firing',
-  account_statement: 'statement',
-  project_usage: 'usage',
-  account_usage: 'usage',
-  naturali_ai_provider: 'ai_provider',
-};
-
 /** A deployment's type registration, as its configuration states it. */
 export type SrnTypeRegistration = {
   type: string;
