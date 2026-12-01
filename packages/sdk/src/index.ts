@@ -4,6 +4,8 @@ export * from './generated/index.js';
 export {
   buildPathAlias,
   buildSrn,
+  decodePathSegment,
+  encodePathSegment,
   matchGlob,
   matchSrnPattern,
   type ParsedSrn,
