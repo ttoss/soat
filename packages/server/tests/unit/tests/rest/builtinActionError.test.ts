@@ -132,7 +132,7 @@ beforeAll(async () => {
       {
         effect: 'Allow',
         action: ['tools:CallTool', 'tools:GetTool'],
-        resource: [`srn:${turn.projectId}:*:*`],
+        resource: [`srn:project/${turn.projectId}`],
       },
     ],
   });

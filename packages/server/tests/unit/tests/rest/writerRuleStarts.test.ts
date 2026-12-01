@@ -39,7 +39,7 @@ describe('Writer rule: what a resource starts', () => {
         target.type === 'agent'
           ? 'agents:CreateAgentGeneration'
           : 'tools:CallTool',
-      resource: `srn:${projectId}:${target.type}:${target.id}`,
+      resource: `srn:project/${projectId}/${target.type}/${target.id}`,
     });
   };
 
@@ -132,12 +132,12 @@ describe('Writer rule: what a resource starts', () => {
               {
                 effect: 'Allow',
                 action: ['agents:CreateAgentGeneration'],
-                resource: [`srn:${projectId}:agent:${heldAgentId}`],
+                resource: [`srn:project/${projectId}/agent/${heldAgentId}`],
               },
               {
                 effect: 'Allow',
                 action: ['tools:CallTool'],
-                resource: [`srn:${projectId}:tool:${heldToolId}`],
+                resource: [`srn:project/${projectId}/tool/${heldToolId}`],
               },
             ],
           },

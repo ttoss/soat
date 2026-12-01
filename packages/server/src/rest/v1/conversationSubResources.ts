@@ -17,8 +17,8 @@ import {
 } from 'src/lib/conversations';
 import { mapGeneratedTurn } from 'src/lib/generatedTurn';
 import { NO_PROVENANCE } from 'src/lib/generationProvenance';
-import { buildSrn } from 'src/lib/iam';
 import { readNullableMetadataBag } from 'src/lib/metadataBag';
+import { projectSrn } from 'src/lib/srnNames';
 import { assertAllowedUnder } from 'src/lib/turnAuthority';
 import { captureAuthority } from 'src/lib/workAuthority';
 
@@ -278,10 +278,10 @@ conversationSubResourcesRouter.post(
         {
           projectPublicId,
           action: 'agents:CreateAgentGeneration',
-          resource: buildSrn({
-            projectPublicId,
-            resourceType: 'agent',
-            resourceId: generatingAgent.publicId as string,
+          resource: projectSrn({
+            projectId: projectPublicId,
+            type: 'agent',
+            id: generatingAgent.publicId as string,
           }),
         },
       ],

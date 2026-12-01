@@ -29,9 +29,9 @@ import {
   updateEval,
 } from 'src/lib/evaluations';
 import { generations } from 'src/lib/generations';
-import { buildSrn } from 'src/lib/iam';
 import { parseMetadataBag } from 'src/lib/metadataBag';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
@@ -50,7 +50,7 @@ const evaluationsRouter = new Router<Context>();
  * A dataset **item** and an eval **run** carry no project of their own, so they
  * authorize through the parent the path names — the way a memory authorizes
  * through its store. That parent is also the resource a policy author names:
- * `srn:<project>:dataset:<dataset_id>` covers every item in it.
+ * `srn:project/<project>/dataset/<dataset_id>` covers every item in it.
  *
  * Which refusal each route answers is decided by what its action *does*, not by
  * which helper it happened to reach for: a read hides the resource (`404`), a
@@ -175,10 +175,10 @@ evaluationsRouter.delete('/datasets/:dataset_id', async (ctx: Context) => {
   const dataset = await getDataset({ projectIds, id: ctx.params.dataset_id });
   setAuditResourceHint(ctx, {
     projectPublicId: dataset.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: dataset.project_id,
-      resourceType: 'dataset',
-      resourceId: dataset.id,
+    resourceSrn: projectSrn({
+      projectId: dataset.project_id,
+      type: 'dataset',
+      id: dataset.id,
     }),
     resourcePublicId: dataset.id,
   });
@@ -457,10 +457,10 @@ evaluationsRouter.delete('/evals/:eval_id', async (ctx: Context) => {
   const evaluation = await getEval({ projectIds, id: ctx.params.eval_id });
   setAuditResourceHint(ctx, {
     projectPublicId: evaluation.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: evaluation.project_id,
-      resourceType: 'eval',
-      resourceId: evaluation.id,
+    resourceSrn: projectSrn({
+      projectId: evaluation.project_id,
+      type: 'eval',
+      id: evaluation.id,
     }),
     resourcePublicId: evaluation.id,
   });

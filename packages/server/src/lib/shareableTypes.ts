@@ -82,7 +82,7 @@ export const SHAREABLE_TYPES: Readonly<Record<string, ShareableType>> = {
   },
   // Never the credential, `base_url`, `config` or prices: a grantee only
   // generates through it.
-  aiProvider: {
+  ai_provider: {
     module: 'ai-providers',
     actions: ['ai-providers:UseAiProvider'],
     notFoundCode: 'AI_PROVIDER_NOT_FOUND',

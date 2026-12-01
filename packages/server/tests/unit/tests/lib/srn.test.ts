@@ -12,6 +12,13 @@ import {
   srnPatternError,
   srnPatternsOverlap,
 } from 'src/lib/srn';
+import {
+  pathResourceSrns,
+  projectGroupSrn,
+  projectSrn,
+  srnChain,
+  srnLeaf,
+} from 'src/lib/srnNames';
 
 import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 
@@ -258,5 +265,66 @@ describe('matchGlob', () => {
     ['a?', 'abc', false],
   ])('%s on %s is %s', (pattern, value, matches) => {
     expect(matchGlob({ pattern, value })).toBe(matches);
+  });
+});
+
+describe('srnNames', () => {
+  test('a project, its collection and an item', () => {
+    expect(projectSrn({ projectId: 'proj_1' })).toBe('srn:project/proj_1');
+    expect(projectSrn({ projectId: 'proj_1', type: 'agent' })).toBe(
+      'srn:project/proj_1/agent'
+    );
+    expect(
+      projectSrn({ projectId: 'proj_1', type: 'agent', id: 'agt_1' })
+    ).toBe('srn:project/proj_1/agent/agt_1');
+  });
+
+  test('a project group name', () => {
+    expect(
+      projectGroupSrn({
+        projectGroupId: 'pgrp_1',
+        type: 'api_key',
+        id: 'key_1',
+      })
+    ).toBe('srn:project_group/pgrp_1/api_key/key_1');
+  });
+
+  test('a path resource is named by its id, then its alias', () => {
+    expect(
+      pathResourceSrns({
+        projectId: 'proj_1',
+        type: 'file',
+        id: 'file_1',
+        path: '/reports/q 1.txt',
+      })
+    ).toEqual([
+      'srn:project/proj_1/file/file_1',
+      'srn:project/proj_1/path/reports/q%201.txt',
+    ]);
+    expect(
+      pathResourceSrns({
+        projectId: 'proj_1',
+        type: 'file',
+        id: 'file_1',
+        path: '/',
+      })
+    ).toEqual(['srn:project/proj_1/file/file_1']);
+  });
+
+  test('refuses an id the grammar refuses', () => {
+    expect(() => {
+      return projectSrn({ projectId: 'proj_1', type: 'agent', id: '*' });
+    }).toThrow();
+  });
+
+  test('reads a chain and its leaf; an alias or a pattern has none', () => {
+    expect(srnChain('srn:project/proj_1/agent/agt_1')).toEqual([
+      { type: 'project', id: 'proj_1' },
+      { type: 'agent', id: 'agt_1' },
+    ]);
+    expect(srnLeaf('srn:project/proj_1/agent')).toEqual({ type: 'agent' });
+    expect(srnChain('srn:project/proj_1/path/a')).toBeNull();
+    expect(srnChain('srn:project/*/agent')).toBeNull();
+    expect(srnChain(undefined)).toBeNull();
   });
 });

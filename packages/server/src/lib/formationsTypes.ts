@@ -15,6 +15,9 @@ export type RefExpression = { ref: string };
 
 export type RefAttrExpression = { ref_attr: string };
 
+/** The SRN of a resource the template declares. */
+export type SrnExpression = { srn: string };
+
 export type ParamExpression = { param: string };
 
 export type SubExpression = { sub: string };
@@ -163,7 +166,7 @@ export type FormationModuleAuthorization =
        * segment the REST routes pass as `resourceType`, verbatim, so a
        * resource-scoped policy statement grants a formation exactly what it
        * grants a direct call. Deliberately not derived from `resourceType`:
-       * the two differ (`ai_provider` → `aiProvider`, `memory` →
+       * the two differ (`memory` → `memory_store`, `memory_rule` →
        * `memory_store`) and a derivation would silently probe the wrong SRN.
        */
       srnResourceType: string;

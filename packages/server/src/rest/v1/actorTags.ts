@@ -2,7 +2,7 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
 import { getActor, getActorTags, updateActorTags } from 'src/lib/actors';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 import type { AuthenticatedContext } from './helpers';
@@ -22,10 +22,10 @@ const resolveActor = async (args: {
     check: {
       projectPublicId: actor.project_id!,
       action: args.access === 'read' ? 'actors:GetActor' : 'actors:UpdateActor',
-      resource: buildSrn({
-        projectPublicId: actor.project_id!,
-        resourceType: 'actor',
-        resourceId: actor.id,
+      resource: projectSrn({
+        projectId: actor.project_id!,
+        type: 'actor',
+        id: actor.id,
       }),
       context: buildResourceTagContext({
         resourceType: 'actor',

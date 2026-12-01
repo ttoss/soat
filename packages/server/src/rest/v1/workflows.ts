@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import {
   createWorkflow,
   deleteWorkflow,
@@ -59,10 +59,10 @@ workflowsRouter.get('/workflows/:workflow_id', async (ctx: Context) => {
     check: {
       projectPublicId: workflow.project_id!,
       action: 'workflows:GetWorkflow',
-      resource: buildSrn({
-        projectPublicId: workflow.project_id!,
-        resourceType: 'workflow',
-        resourceId: workflow.id,
+      resource: projectSrn({
+        projectId: workflow.project_id!,
+        type: 'workflow',
+        id: workflow.id,
       }),
     },
     notFound: notFound({
@@ -120,10 +120,10 @@ workflowsRouter.patch('/workflows/:workflow_id', async (ctx: Context) => {
     check: {
       projectPublicId: workflow.project_id!,
       action: 'workflows:UpdateWorkflow',
-      resource: buildSrn({
-        projectPublicId: workflow.project_id!,
-        resourceType: 'workflow',
-        resourceId: workflow.id,
+      resource: projectSrn({
+        projectId: workflow.project_id!,
+        type: 'workflow',
+        id: workflow.id,
       }),
     },
     notFound: notFound({
@@ -166,10 +166,10 @@ workflowsRouter.delete('/workflows/:workflow_id', async (ctx: Context) => {
     check: {
       projectPublicId: workflow.project_id!,
       action: 'workflows:DeleteWorkflow',
-      resource: buildSrn({
-        projectPublicId: workflow.project_id!,
-        resourceType: 'workflow',
-        resourceId: workflow.id,
+      resource: projectSrn({
+        projectId: workflow.project_id!,
+        type: 'workflow',
+        id: workflow.id,
       }),
     },
     notFound: notFound({

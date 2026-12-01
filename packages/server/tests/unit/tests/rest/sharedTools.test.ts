@@ -107,7 +107,7 @@ describe('Shared tools', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:tool:${tool.body.id}`,
+        resource: `srn:project/${publisherId}/tool/${tool.body.id}`,
         actions: ['tools:CallTool'],
         grantee: granteeId,
       });
@@ -202,7 +202,7 @@ describe('Shared tools', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:tool:${sharedToolId}`,
+        resource: `srn:project/${publisherId}/tool/${sharedToolId}`,
         actions: ['tools:CallTool'],
         grantee: granteeId,
       });

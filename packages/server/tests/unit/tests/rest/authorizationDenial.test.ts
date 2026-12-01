@@ -27,7 +27,7 @@ describe('authorization denials', () => {
         {
           effect: 'Allow',
           action: ['tools:GetTool', 'formations:CreateFormation'],
-          resource: [`srn:${turn.projectId}:*:*`],
+          resource: [`srn:project/${turn.projectId}`],
         },
       ],
     });
@@ -54,7 +54,7 @@ describe('authorization denials', () => {
       parameters: undefined,
       actions: ['list-files'],
     });
-    const resource = `srn:${turn.projectId}:tool:${tool.id}`;
+    const resource = `srn:project/${turn.projectId}/tool/${tool.id}`;
 
     const res = await authenticatedTestClient(userToken).delete(
       `/api/v1/tools/${tool.id}`
@@ -79,7 +79,7 @@ describe('authorization denials', () => {
       parameters: undefined,
       actions: ['list-files'],
     });
-    const resource = `srn:${turn.projectId}:tool:${tool.id}`;
+    const resource = `srn:project/${turn.projectId}/tool/${tool.id}`;
 
     const res = await authenticatedTestClient(userToken)
       .post('/mcp')
@@ -114,7 +114,7 @@ describe('authorization denials', () => {
   });
 
   test('a formation resource names the declared action', async () => {
-    const resource = `srn:${turn.projectId}:guardrail:*`;
+    const resource = `srn:project/${turn.projectId}/guardrail`;
 
     const res = await authenticatedTestClient(userToken)
       .post('/api/v1/formations')
@@ -179,10 +179,10 @@ describe('authorization denials', () => {
       error: {
         code: 'FORBIDDEN',
         ...forbiddenHints(),
-        message: `Forbidden: agent ${agentId}'s policies deny files:GetFile on srn:${turn.projectId}:file:*`,
+        message: `Forbidden: agent ${agentId}'s policies deny files:GetFile on srn:project/${turn.projectId}/file`,
         meta: {
           action: 'files:GetFile',
-          resource: `srn:${turn.projectId}:file:*`,
+          resource: `srn:project/${turn.projectId}/file`,
           denied_by: { type: 'agent', id: agentId },
         },
       },
@@ -225,10 +225,10 @@ describe('authorization denials', () => {
   const remoteDenial = {
     code: 'FORBIDDEN',
     message:
-      "Forbidden: agent agt_remote1234's policies deny memories:CreateMemory on srn:proj_remote:memory_store:*",
+      "Forbidden: agent agt_remote1234's policies deny memories:CreateMemory on srn:project/proj_remote/memory_store",
     meta: {
       action: 'memories:CreateMemory',
-      resource: 'srn:proj_remote:memory_store:*',
+      resource: 'srn:project/proj_remote/memory_store',
       denied_by: { type: 'agent', id: 'agt_remote1234' },
     },
   };

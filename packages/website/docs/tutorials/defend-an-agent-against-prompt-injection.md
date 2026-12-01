@@ -307,7 +307,7 @@ const { data: alicePolicy } = await adminSoat.policies.createPolicy({
             'agents:CreateAgentGeneration',
             'agents:GetAgent',
           ],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
         {
           effect: 'Deny',
@@ -359,7 +359,7 @@ ALICE_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
             \"agents:CreateAgentGeneration\",
             \"agents:GetAgent\"
           ],
-          \"resource\": [\"srn:$PROJECT_ID:*:*\"]
+          \"resource\": [\"srn:project/$PROJECT_ID\"]
         },
         {
           \"effect\": \"Deny\",

@@ -33,7 +33,10 @@ describe('POST /api/v1/orchestration-runs', () => {
             {
               effect: 'Allow',
               action: ['orchestrations:StartRun', 'orchestrations:GetRun'],
-              resource: [`srn:${projectId}:*:*`, `srn:${otherProjectId}:*:*`],
+              resource: [
+                `srn:project/${projectId}`,
+                `srn:project/${otherProjectId}`,
+              ],
             },
           ],
         },

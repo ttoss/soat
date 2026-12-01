@@ -7,6 +7,7 @@ import {
 import { getOperationIam, matchOpenApiPath } from '../lib/openapiSpec';
 import { wrapIsAllowed } from '../lib/permissions';
 import { principalFromAuthUser } from '../lib/principals';
+import { srnChain } from '../lib/srnNames';
 
 type Next = () => Promise<void>;
 
@@ -16,12 +17,6 @@ const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 type Allowed = { action: string; projectPublicId?: string; resource?: string };
 
 type AdmissionGate = (allowed: Allowed) => Promise<void>;
-
-/** `srn:<project>:<type>:<id>` → its id, or `null` for a type-level `*`. */
-const resourceIdOf = (resource: string | undefined): string | null => {
-  const id = resource?.split(':')[3];
-  return id && id !== '*' ? id : null;
-};
 
 const gates = new WeakMap<Context, AdmissionGate>();
 
@@ -45,7 +40,7 @@ const buildGate = (args: {
       action: args.action,
       projectPublicId,
       resourceType: args.resourceType,
-      targetId: resourceIdOf(allowed.resource),
+      chain: srnChain(allowed.resource),
       body: args.ctx.request.body ?? null,
       principal: principalFromAuthUser(args.authUser),
     });

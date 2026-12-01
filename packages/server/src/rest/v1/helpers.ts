@@ -23,6 +23,7 @@ import {
   principalFromAuthUser,
   type RequestPrincipal,
 } from 'src/lib/principals';
+import { projectSrn } from 'src/lib/srnNames';
 import {
   assertNoReservedPrefixKeys,
   toStoredToolContext,
@@ -30,7 +31,10 @@ import {
 import { readWritePrecondition } from 'src/lib/writePrecondition';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
-import { scopingSrn } from 'src/middleware/authProjectResolvers';
+import {
+  scopingSrn,
+  type ScopingTarget,
+} from 'src/middleware/authProjectResolvers';
 
 /**
  * Throws `API_KEY_PROJECT_SCOPE` when a project-scoped
@@ -228,11 +232,9 @@ export const requireCallerUser = (
 };
 
 /** The SRN a project-level check probes, or `null` when it names no project. */
-export const scopeSrn = (args: {
-  projectPublicId?: string;
-  resourceType?: string;
-  resourceId?: string;
-}): string | null => {
+export const scopeSrn = (
+  args: ScopingTarget & { projectPublicId?: string }
+): string | null => {
   if (!args.projectPublicId) return null;
   return scopingSrn({ ...args, projectPublicId: args.projectPublicId });
 };
@@ -288,7 +290,7 @@ export const requireProjectAdmin = async (args: {
     (await ctx.authUser.isAllowed({
       projectPublicId,
       action,
-      resource: `srn:${projectPublicId}:*:*`,
+      resource: projectSrn({ projectId: projectPublicId }),
     }));
   recordAuthorizationDecision(ctx, { action, allowed });
 
@@ -296,7 +298,7 @@ export const requireProjectAdmin = async (args: {
     throw callerDenied({
       authUser: ctx.authUser,
       action,
-      resource: `srn:${projectPublicId}:*:*`,
+      resource: projectSrn({ projectId: projectPublicId }),
     });
   }
 };
@@ -465,15 +467,14 @@ export const resolveWriteProjectPublicId = (args: {
   return projectPublicId;
 };
 
-export const resolveWriteProjectId = async (args: {
-  ctx: Context;
-  projectPublicId?: string;
-  action: string;
-  resourceType?: string;
-  /** The resource the write names, when its SRN is known before it exists. */
-  resourceId?: string;
-}): Promise<number> => {
-  const { ctx, action, resourceType, resourceId } = args;
+export const resolveWriteProjectId = async (
+  args: ScopingTarget & {
+    ctx: Context;
+    projectPublicId?: string;
+    action: string;
+  }
+): Promise<number> => {
+  const { ctx, action, ...target } = args;
   requireAuth(ctx);
 
   const projectPublicId = resolveWriteProjectPublicId({
@@ -494,17 +495,16 @@ export const resolveWriteProjectId = async (args: {
   // `resolveProjectIds` returns either null (→ 403) or a single-element array,
   // so the resolved id is always defined here.
   const projectIds = await ctx.authUser.resolveProjectIds({
+    ...target,
     projectPublicId,
     action,
-    resourceType,
-    resourceId,
   });
 
   if (projectIds === null) {
     throw callerDenied({
       authUser: ctx.authUser,
       action,
-      resource: scopeSrn({ projectPublicId, resourceType, resourceId }),
+      resource: scopeSrn({ ...target, projectPublicId }),
     });
   }
 

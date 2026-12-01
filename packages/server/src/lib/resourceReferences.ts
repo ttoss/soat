@@ -216,12 +216,12 @@ export const aiProviderReferences: ReferenceResolver<AiProviderRow> =
     findAll: (where) => {
       return db.AiProvider.findAll({ where });
     },
-    resourceType: 'aiProvider',
+    resourceType: 'ai_provider',
     notFoundCode: 'AI_PROVIDER_NOT_FOUND',
     label: 'AI provider',
   });
 
-export type SharedUseType = 'tool' | 'agent' | 'aiProvider';
+export type SharedUseType = 'tool' | 'agent' | 'ai_provider';
 
 const SHARED_USE_RESOLVERS: Readonly<
   Record<
@@ -233,7 +233,7 @@ const SHARED_USE_RESOLVERS: Readonly<
 > = {
   tool: toolReferences,
   agent: agentReferences,
-  aiProvider: aiProviderReferences,
+  ai_provider: aiProviderReferences,
 };
 
 /**

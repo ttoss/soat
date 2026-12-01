@@ -149,12 +149,12 @@ Policies can target files by `path`; with a `path` set, **both** the id-based an
 
 | SRN form                             | Matches                                   |
 | ------------------------------------ | ----------------------------------------- |
-| `srn:proj_ABC:file:file_XYZ`         | Specific file by ID                       |
-| `srn:proj_ABC:file:/assets/logo.png` | File at the exact path `/assets/logo.png` |
-| `srn:proj_ABC:file:/exports/*`       | All files under `/exports/`               |
-| `srn:proj_ABC:file:*`                | All files in the project (id wildcard)    |
+| `srn:project/proj_ABC/file/file_XYZ`         | Specific file by ID                       |
+| `srn:project/proj_ABC/path/assets/logo.png` | File at the exact path `/assets/logo.png` |
+| `srn:project/proj_ABC/path/exports/*`       | All files under `/exports/`               |
+| `srn:project/proj_ABC/file`                | All files in the project (id wildcard)    |
 
-A write (`files:CreateFile`, `files:UploadFile`, including the upload token request) is checked on the path it writes, `prefix` + `filename`: a grant on `srn:proj_ABC:file:/exports/*` admits uploads under `/exports/` and refuses the rest. A move or rename ([`PATCH /api/v1/files/{file_id}/metadata`](/docs/api/files/update-file-metadata) with `prefix` or `filename`, `files:UpdateFileMetadata`) is checked on the file and on the destination path. A `file` resource in a [formation](./formations.md#a-formation-only-does-what-the-caller-could-do-directly) is checked the same way on its declared `prefix` and `filename`. A write with no path is checked on `srn:proj_ABC:file:*`.
+A write (`files:CreateFile`, `files:UploadFile`, including the upload token request) is checked on the path it writes, `prefix` + `filename`: a grant on `srn:project/proj_ABC/path/exports/*` admits uploads under `/exports/` and refuses the rest. A move or rename ([`PATCH /api/v1/files/{file_id}/metadata`](/docs/api/files/update-file-metadata) with `prefix` or `filename`, `files:UpdateFileMetadata`) is checked on the file and on the destination path. A `file` resource in a [formation](./formations.md#a-formation-only-does-what-the-caller-could-do-directly) is checked the same way on its declared `prefix` and `filename`. A write with no path is checked on `srn:project/proj_ABC/file`.
 
 List queries apply policy filters in SQL. SRN syntax: [IAM](./iam.md); worked example: [Permissions in Practice - Step 7 (Verify permissions with file operations)](/docs/tutorials/permissions#step-7--verify-permissions).
 

@@ -135,7 +135,7 @@ export async function setupProjectWithUsers(
 
 /**
  * Provisions a principal whose policy is SRN-scoped to a single project
- * (`resource: ["srn:<project>:*:*"]`) rather than the wildcard `*` that
+ * (`resource: ["srn:project/<project>"]`) rather than the wildcard `*` that
  * {@link setupProjectWithUsers} grants. This mirrors the effective boundary of a
  * project-scoped credential (project key / OAuth access token, see
  * `buildConsentPolicyFromScopeClaim`), and is the shape that exposes handlers
@@ -156,7 +156,7 @@ export const createProjectPolicy = async (args: {
           {
             effect: 'Allow',
             action: args.actions,
-            resource: [`srn:${args.projectId}:*:*`],
+            resource: [`srn:project/${args.projectId}`],
           },
         ],
       },

@@ -10,8 +10,8 @@ export const BUILT_IN_ACTION_RESOURCE_TYPES: Readonly<
   activity: ['activity'],
   actors: ['actor'],
   agents: ['agent', 'session'],
-  'ai-providers': ['aiProvider'],
-  'api-keys': ['apiKey'],
+  'ai-providers': ['ai_provider'],
+  'api-keys': ['api_key'],
   approvals: ['approval'],
   audit: ['audit'],
   chains: ['chain'],
@@ -28,7 +28,7 @@ export const BUILT_IN_ACTION_RESOURCE_TYPES: Readonly<
   generations: ['generation'],
   guardrails: ['guardrail'],
   iam: ['iam_token', 'iam_principal'],
-  'ingestion-rules': ['ingestionRule'],
+  'ingestion-rules': ['ingestion_rule'],
   knowledge: ['document', 'memory_store', 'memory'],
   memories: ['memory', 'memory_store'],
   'metadata-schemas': ['metadata_schema'],
@@ -44,13 +44,13 @@ export const BUILT_IN_ACTION_RESOURCE_TYPES: Readonly<
   tasks: ['task'],
   tools: ['tool'],
   traces: ['trace'],
-  triggers: ['trigger', 'triggerFiring'],
+  triggers: ['trigger', 'trigger_firing'],
   usage: ['usage'],
   webhooks: ['webhook'],
   workflows: ['workflow'],
 };
 
-/** The SRN resource type of a check on the whole project, `srn:<project_id>:*:*`. */
+/** The SRN resource type of a check on the whole project, `srn:project/<project_id>`. */
 export const WHOLE_PROJECT = '*';
 
 /**
@@ -62,7 +62,7 @@ export const UNTYPED_BUILT_IN_MODULES: Readonly<
 > = {
   'project-groups': {
     checkedOn: null,
-    why: 'checked on the project group, srn:project-group:<project_group_id>:..., or an admin role gate',
+    why: 'checked on the project group, srn:project_group/<project_group_id>/..., or an admin role gate',
   },
   projects: { checkedOn: WHOLE_PROJECT, why: 'checked on the whole project' },
   users: { checkedOn: null, why: 'an admin role gate, not a policy' },

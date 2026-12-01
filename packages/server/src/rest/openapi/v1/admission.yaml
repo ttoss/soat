@@ -22,6 +22,7 @@ components:
         - project_id
         - resource_type
         - resource_id
+        - resource_chain
         - body
         - principal
       properties:
@@ -44,6 +45,19 @@ components:
           nullable: true
           description: The resource an edit targets; `null` on a create.
           example: null
+        resource_chain:
+          type: array
+          nullable: true
+          description: >-
+            The SRN the write was authorized on, as its containment chain,
+            root first: each step's type, and its id unless the step names a
+            collection. The last id is `resource_id`. `null` when the
+            authorization named no resource or named a path.
+          items:
+            $ref: '#/components/schemas/AdmissionChainStep'
+          example:
+            - { type: project, id: proj_V1StGXR8Z5jdHi6B }
+            - { type: trigger }
         body:
           description: >-
             The write as it will be applied, in its wire shape; `null` for a
@@ -51,6 +65,18 @@ components:
           example: { name: nightly, type: schedule, cron: '0 3 * * *' }
         principal:
           $ref: '#/components/schemas/AdmissionPrincipal'
+    AdmissionChainStep:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          example: project
+        id:
+          type: string
+          example: proj_V1StGXR8Z5jdHi6B
+      description: One step of an SRN.
     AdmissionPrincipal:
       type: object
       required:

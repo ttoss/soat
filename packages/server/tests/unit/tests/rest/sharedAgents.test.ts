@@ -117,7 +117,7 @@ describe('Shared agents', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:agent:${agent.body.id}`,
+        resource: `srn:project/${publisherId}/agent/${agent.body.id}`,
         actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });
@@ -203,7 +203,7 @@ describe('Shared agents', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:agent:${sharedAgentId}`,
+        resource: `srn:project/${publisherId}/agent/${sharedAgentId}`,
         actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });

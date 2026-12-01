@@ -10,6 +10,7 @@ import type {
   GuardrailEvaluationResult,
 } from './guardrailEvaluation';
 import { loggableError } from './loggableError';
+import { projectSrn } from './srnNames';
 
 const log = createDebug('soat:guardrails');
 
@@ -145,7 +146,11 @@ const enqueueGuardrailAuditEntries = async (args: {
       // Platform-originated: no principal authorized the evaluation, so the
       // principal columns stay null and the entry is identified by its action.
       action: GUARDRAIL_EVALUATION_AUDIT_ACTION,
-      resourceSrn: `srn:${projectPublicId}:guardrail:${record.guardrailId}`,
+      resourceSrn: projectSrn({
+        projectId: projectPublicId,
+        type: 'guardrail',
+        id: record.guardrailId,
+      }),
       resourcePublicId: record.guardrailId,
       // The enacted outcome lives in `detail.decision`, not this HTTP-shaped
       // field: one tool call can produce several evaluations with different

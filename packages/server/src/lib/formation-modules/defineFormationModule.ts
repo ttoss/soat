@@ -18,7 +18,6 @@
 import createDebug from 'debug';
 
 import { DomainError } from '../../errors';
-import { assertAdmitted, isAdmissionDeclared } from '../admission';
 import { normalizeDeclaredProperties } from '../formationsProperties';
 import type {
   FormationActor,
@@ -29,8 +28,8 @@ import type {
 import { applySchemaDefaults } from '../openapiSchemaDefaults';
 import { nullableFields } from '../openapiSchemaFields';
 import { resolveSchemaRef } from '../openapiSpec';
-import { findProjectPublicId } from '../projects';
 import type { StoredError } from '../storedError';
+import { admitWrite } from './formationAdmission';
 import { checkCreatePath } from './formationCreatePath';
 import type { ModuleOpenApiSpec } from './formationSpecLoader';
 import {
@@ -290,32 +289,6 @@ const buildReader = <TResource>(args: {
       return null;
     }
   };
-};
-
-/**
- * Asks the deployment's admission service about a create or update, with the
- * properties as resolved for this apply, so a deferred value is seen resolved.
- */
-const admitWrite = async (args: {
-  authorization: FormationModuleAuthorization;
-  operation: 'create' | 'update';
-  properties: Record<string, unknown>;
-  projectId: number;
-  resourceId: string | null;
-  actor: FormationActor;
-}): Promise<void> => {
-  const { authorization } = args;
-  if ('operatorRegistered' in authorization) return;
-  const action = authorization[args.operation];
-  if (action === undefined || !isAdmissionDeclared(action)) return;
-  await assertAdmitted({
-    action,
-    projectPublicId: await findProjectPublicId({ id: args.projectId }),
-    resourceType: authorization.srnResourceType,
-    targetId: args.resourceId,
-    body: args.properties,
-    principal: args.actor.author,
-  });
 };
 
 /**

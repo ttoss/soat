@@ -30,7 +30,7 @@ const OPERATION_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 const RESOURCE_TYPE_PATTERN = /^[a-z][a-z0-9_]*$/;
 
 export type IamProjectGroupAction = {
-  /** Types on `srn:project-group:<project_group_id>:<type>/<id|*>`; `*` is the whole project group. */
+  /** Types on `srn:project_group/<project_group_id>/<type>/<id|*>`; `*` is the whole project group. */
   resourceTypes: ReadonlySet<string>;
   description: string;
 };

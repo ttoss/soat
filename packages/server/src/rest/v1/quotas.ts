@@ -1,6 +1,5 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
 import {
   createQuota,
@@ -10,6 +9,7 @@ import {
   quotas,
   updateQuota,
 } from 'src/lib/quotas';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
@@ -144,10 +144,10 @@ quotasRouter.delete('/quotas/:quota_id', async (ctx: Context) => {
   const quota = await getQuota({ projectIds, id: ctx.params.quota_id });
   setAuditResourceHint(ctx, {
     projectPublicId: quota.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: quota.project_id,
-      resourceType: 'quota',
-      resourceId: quota.id,
+    resourceSrn: projectSrn({
+      projectId: quota.project_id,
+      type: 'quota',
+      id: quota.id,
     }),
     resourcePublicId: quota.id,
   });

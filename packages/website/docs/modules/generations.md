@@ -632,7 +632,7 @@ The generation-creation endpoints ([`POST /agents/{agent_id}/generate`](/docs/ap
 
 Every route that acts on one generation — read it, attach metadata, purge its
 content, or read its transcript — is authorized against **that generation's**
-SRN, `srn:<project_id>:generation:<generation_id>`, not against the project. A
+SRN, `srn:project/<project_id>/generation/<generation_id>`, not against the project. A
 policy may therefore name the generations it covers:
 
 ```json
@@ -641,7 +641,7 @@ policy may therefore name the generations it covers:
     {
       "effect": "Allow",
       "action": ["generations:GetGeneration", "generations:UpdateGeneration"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:generation:gen_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/generation/gen_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

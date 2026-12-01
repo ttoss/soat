@@ -8,6 +8,7 @@ import {
   isOrphanedResource,
   isResourceAlreadyGone,
   markResourceDeleted,
+  seedResolvedNames,
 } from './formationsApplyHelpers';
 import {
   applyUpdateChange,
@@ -23,6 +24,7 @@ import {
 import {
   buildAuditableParameters,
   buildDependencyGraph,
+  type FormationSrnOf,
   resolveRefs,
   resolveWorkingTemplate,
   topologicalSort,
@@ -47,6 +49,7 @@ import {
 } from './formationsTypes';
 import { loggableError } from './loggableError';
 
+type Properties = Record<string, unknown>;
 const log = createDebug('soat:formations');
 
 export const handleOrphanedDeletes = async (args: {
@@ -128,6 +131,7 @@ export const processResourceChange = async (args: {
   decl: ResourceDeclaration;
   existing: ResourceRow | undefined;
   resolvedIds: Map<string, string>;
+  srnOf: FormationSrnOf;
   events: FormationEvent[];
   projectId: number;
   actor: FormationActor;
@@ -150,7 +154,7 @@ export const processResourceChange = async (args: {
   // snapshot are keyed the way the module's `read()` reports them, so a
   // camelCase template never compares its own keys against a snake_case read.
   const resolvedProperties = normalizeDeclaredProperties(
-    resolveRefs(decl.properties, resolvedIds) as Record<string, unknown>
+    resolveRefs(decl.properties, resolvedIds, args.srnOf) as Properties
   );
   log('processResourceChange: logicalId=%s type=%s', logicalId, decl.type);
 
@@ -216,6 +220,7 @@ const runResourceChanges = async (args: {
   workingTemplate: FormationTemplate;
   existingMap: Map<string, ResourceRow>;
   resolvedIds: Map<string, string>;
+  srnOf: FormationSrnOf;
   events: FormationEvent[];
   projectId: number;
   actor: FormationActor;
@@ -238,6 +243,7 @@ const runResourceChanges = async (args: {
         decl,
         existing,
         resolvedIds: args.resolvedIds,
+        srnOf: args.srnOf,
         events,
         projectId: args.projectId,
         actor: args.actor,
@@ -311,6 +317,7 @@ const finalizeSucceededFormation = async (args: {
   operation: InstanceType<(typeof db)['FormationOperation']>;
   events: FormationEvent[];
   resolvedIds: Map<string, string>;
+  srnOf: FormationSrnOf;
   projectId: number;
   actor: FormationActor;
   cleanupFailures: CleanupFailure[];
@@ -324,11 +331,12 @@ const finalizeSucceededFormation = async (args: {
     events,
     cleanupFailures,
   } = args;
-  const outputs = await resolveFormationOutputs(
-    workingTemplate,
-    args.resolvedIds,
-    args.projectId
-  );
+  const outputs = await resolveFormationOutputs({
+    template: workingTemplate,
+    resolvedIds: args.resolvedIds,
+    srnOf: args.srnOf,
+    projectId: args.projectId,
+  });
   const error =
     cleanupFailures.length > 0
       ? buildCleanupFailureError(cleanupFailures)
@@ -345,7 +353,8 @@ const finalizeSucceededFormation = async (args: {
     template,
     resolvedMetadata: resolveFormationMetadata(
       workingTemplate,
-      args.resolvedIds
+      args.resolvedIds,
+      args.srnOf
     ),
     resolvedParameters: buildAuditableParameters({
       template,
@@ -375,12 +384,12 @@ export const applyFormationTemplate = async (args: {
       return [r.logicalId, r];
     })
   );
-  const resolvedIds = new Map<string, string>();
   const formationId = (formation as unknown as { id: number }).id;
-
-  for (const [lid, existing] of existingMap.entries())
-    if (!isCreateChange(existing) && workingTemplate.resources[lid])
-      resolvedIds.set(lid, existing.physicalResourceId!);
+  const { resolvedIds, srnOf } = await seedResolvedNames({
+    existingMap,
+    template: workingTemplate,
+    projectId: args.projectId,
+  });
 
   const events: FormationEvent[] = [];
   log(
@@ -398,6 +407,7 @@ export const applyFormationTemplate = async (args: {
     workingTemplate,
     existingMap,
     resolvedIds,
+    srnOf,
     events,
     projectId: args.projectId,
     actor: args.actor,
@@ -434,6 +444,7 @@ export const applyFormationTemplate = async (args: {
     operation,
     events,
     resolvedIds,
+    srnOf,
     projectId: args.projectId,
     actor: args.actor,
     cleanupFailures,

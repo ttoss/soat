@@ -12,6 +12,7 @@ import {
   listProjects,
   updateProject,
 } from 'src/lib/projects';
+import { projectSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 
 import {
@@ -53,15 +54,13 @@ const authorizeProjectAction = async (args: {
   const allowed = await ctx.authUser.isAllowed({
     projectPublicId,
     action,
-    // Probe with the project's SRN so project-scoped policies grant access,
-    // consistent with getProject / resolveProjectIds.
-    resource: `srn:${projectPublicId}:*:*`,
+    resource: projectSrn({ projectId: projectPublicId }),
   });
   if (!allowed) {
     throw callerDenied({
       authUser: ctx.authUser,
       action,
-      resource: `srn:${projectPublicId}:*:*`,
+      resource: projectSrn({ projectId: projectPublicId }),
     });
   }
 

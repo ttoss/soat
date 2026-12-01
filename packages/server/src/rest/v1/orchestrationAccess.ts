@@ -2,12 +2,12 @@
  * The orchestration cluster's binding of the shared item-route preamble.
  *
  * Every route that acts on one orchestration — its own routes, its version
- * history, and its runs — authorizes against `srn:<project>:orchestration:<id>`.
+ * history, and its runs — authorizes against `srn:project/<project>/orchestration/<id>`.
  *
  * A **run** is authorized through the orchestration it runs rather than through
  * an SRN of its own. That is the resource type these routes have always probed
  * (`resourceType: 'orchestration'`), so a statement naming
- * `srn:<project>:orchestration:*` keeps covering run actions; a new
+ * `srn:project/<project>/orchestration` keeps covering run actions; a new
  * `orchestration_run` type would have silently narrowed every such policy.
  *
  * Lives beside `orchestrationAuth.ts` rather than inside it because that module

@@ -1,6 +1,5 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
 import {
   checkDocumentMetadata,
   createMetadataSchema,
@@ -11,6 +10,7 @@ import {
   updateMetadataSchema,
 } from 'src/lib/metadataSchemas';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import {
@@ -173,10 +173,10 @@ metadataSchemasRouter.delete(
     if (declaration.project_id) {
       setAuditResourceHint(ctx, {
         projectPublicId: declaration.project_id,
-        resourceSrn: buildSrn({
-          projectPublicId: declaration.project_id,
-          resourceType: 'metadata_schema',
-          resourceId: declaration.id,
+        resourceSrn: projectSrn({
+          projectId: declaration.project_id,
+          type: 'metadata_schema',
+          id: declaration.id,
         }),
         resourcePublicId: declaration.id,
       });

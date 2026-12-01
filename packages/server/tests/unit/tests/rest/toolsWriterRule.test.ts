@@ -49,7 +49,7 @@ const expectNotHeld = (
   expect(res.body.error.code).toBe('ACTION_NOT_HELD');
   expect(res.body.error.meta).toEqual({
     action,
-    resource: expect.stringContaining(`srn:${projectId}:`),
+    resource: expect.stringContaining(`srn:project/${projectId}/`),
   });
 };
 
@@ -153,7 +153,7 @@ const ROUTE_TYPED_ACTIONS = [
     'get-trigger-firing',
     'triggers:GetTriggerFiring',
     'trigger',
-    'triggerFiring',
+    'trigger_firing',
   ],
 ] as const;
 
@@ -172,13 +172,13 @@ describe('a builtin action is held on the type its route authorizes on', () => {
           {
             effect: 'Allow',
             action: ['tools:CreateTool'],
-            resource: [`srn:${projectId}:*:*`],
+            resource: [`srn:project/${projectId}`],
           },
           ...ROUTE_TYPED_ACTIONS.map((entry) => {
             return {
               effect: 'Allow',
               action: [entry[1]],
-              resource: [`srn:${projectId}:${entry[args.type]}:*`],
+              resource: [`srn:project/${projectId}/${entry[args.type]}`],
             };
           }),
         ],
@@ -216,7 +216,7 @@ describe('a builtin action is held on the type its route authorizes on', () => {
         code: 'ACTION_NOT_HELD',
         meta: {
           action: iamAction,
-          resource: `srn:${projectId}:${routeType}:*`,
+          resource: `srn:project/${projectId}/${routeType}`,
         },
       });
     }

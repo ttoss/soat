@@ -188,7 +188,7 @@ describe('Formation resource authorization', () => {
             {
               effect: 'Allow',
               action: ['memories:*'],
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
             },
           ]),
         });
@@ -233,7 +233,7 @@ describe('Formation resource authorization', () => {
             {
               effect: 'Allow',
               action: ['memories:*'],
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
             },
           ]),
         });

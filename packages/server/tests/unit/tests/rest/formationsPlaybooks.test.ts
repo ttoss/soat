@@ -283,7 +283,7 @@ describe('Formations — playbook resources', () => {
               {
                 effect: 'Allow',
                 action: DEPLOY_ACTIONS,
-                resource: [`srn:${projectId}:*:*`],
+                resource: [`srn:project/${projectId}`],
               },
             ],
           },

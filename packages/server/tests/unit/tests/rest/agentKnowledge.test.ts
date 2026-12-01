@@ -713,7 +713,9 @@ describe('Agent knowledge', () => {
             {
               effect: 'Allow',
               action: ['memories:*'],
-              resource: [`srn:${scope.projectId}:memory_store:${otherStoreId}`],
+              resource: [
+                `srn:project/${scope.projectId}/memory_store/${otherStoreId}`,
+              ],
             },
           ],
         });
@@ -737,7 +739,7 @@ describe('Agent knowledge', () => {
               effect: 'Allow',
               action: ['memories:*'],
               resource: [
-                `srn:${scope.projectId}:memory_store:${targetStoreId}`,
+                `srn:project/${scope.projectId}/memory_store/${targetStoreId}`,
               ],
             },
           ],

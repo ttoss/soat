@@ -12,7 +12,13 @@ import {
   type Statement,
 } from './iam';
 import { RESOURCE_TYPE_KEY, resourceTagKey } from './iamConditionKeys';
-import { matchGlob, matchSrnPattern, parseSrn, srnLeafType } from './srn';
+import {
+  buildSrn,
+  matchGlob,
+  matchSrnPattern,
+  parseSrn,
+  srnLeafType,
+} from './srn';
 
 /**
  * A live ancestor outside the name: the project's current group, or the
@@ -57,7 +63,7 @@ const reachedNames = (chain: SrnChain, action: string): string[] => {
 /** The name an owner's reach is rooted at; `null` for the top level, which reaches everything. */
 export const policyOwnerRoot = (owner: PolicyOwner): string | null => {
   if (owner.kind === 'top') return null;
-  return `srn:${owner.kind}/${owner.id}`;
+  return buildSrn({ steps: [{ type: owner.kind, id: owner.id }] });
 };
 
 /** True when the resource sits within the owner's reach for `action`. */

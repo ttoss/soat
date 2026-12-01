@@ -85,7 +85,7 @@ const asFileDelivery = (value: unknown): FileDelivery | undefined => {
 export const ingestionRulesFormationModule = defineFormationModule({
   resourceType: 'ingestion_rule',
   authorization: {
-    srnResourceType: 'ingestionRule',
+    srnResourceType: 'ingestion_rule',
     create: 'ingestion-rules:CreateIngestionRule',
     update: 'ingestion-rules:UpdateIngestionRule',
     delete: 'ingestion-rules:DeleteIngestionRule',

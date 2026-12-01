@@ -33,7 +33,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ListAiProviders
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: project_id
           in: query
@@ -171,7 +171,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:CreateAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       requestBody:
         required: true
         content:
@@ -344,7 +344,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ai-providers:GetAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -452,7 +452,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:UpdateAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -590,7 +590,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ai-providers:DeleteAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -716,7 +716,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ListAiProviderModels
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -799,7 +799,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ai-providers:GetAiProviderPrices
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -861,7 +861,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ManageAiProviderPrices
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       x-soat-agent-exclude: true
       parameters:
         - name: ai_provider_id

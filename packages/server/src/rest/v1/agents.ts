@@ -7,8 +7,8 @@ import { toStoredKnowledgeConfig } from 'src/lib/agentKnowledgeConfig';
 import { parseAgentRunAs } from 'src/lib/agentRunAs';
 import { createAgent, getAgent, listAgents, updateAgent } from 'src/lib/agents';
 import { parseWireToolBindings } from 'src/lib/agentToolBindings';
-import { buildSrn } from 'src/lib/iam';
 import { getShareProjection } from 'src/lib/shareableTypes';
+import { projectSrn } from 'src/lib/srnNames';
 import { redactAgentToolSecrets } from 'src/lib/toolSecretRedaction';
 import type { Writer } from 'src/lib/writerRule';
 import { setAuditResourceHint } from 'src/middleware/audit';
@@ -344,10 +344,10 @@ agentsRouter.delete('/agents/:agent_id', async (ctx: Context) => {
   const agent = await getAgent({ projectIds, id: ctx.params.agent_id });
   setAuditResourceHint(ctx, {
     projectPublicId: agent.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: agent.project_id,
-      resourceType: 'agent',
-      resourceId: agent.id,
+    resourceSrn: projectSrn({
+      projectId: agent.project_id,
+      type: 'agent',
+      id: agent.id,
     }),
     resourcePublicId: agent.id,
   });

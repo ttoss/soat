@@ -115,7 +115,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
       expect(entry.principal_type).toBeNull();
       expect(entry.principal_id).toBeNull();
       expect(entry.resource_srn).toBe(
-        `srn:${turn.projectId}:guardrail:${tool.guardrailIds[0]}`
+        `srn:project/${turn.projectId}/guardrail/${tool.guardrailIds[0]}`
       );
       assertGuardrailEvaluationDetail(entry.detail, 'snake');
       expect(entry.detail).toMatchObject({

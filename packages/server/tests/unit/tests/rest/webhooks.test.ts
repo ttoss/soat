@@ -676,14 +676,14 @@ describe('Webhooks', () => {
 
     test('create stores and returns policy_ids, event_resources and event_data', async () => {
       const response = await create({
-        event_resources: [`srn:${projectId}:file:*`],
+        event_resources: [`srn:project/${projectId}/file`],
         event_data: { filename: { in: ['a.txt', 'b.txt'] } },
       });
 
       expect(response.status).toBe(201);
       expect(response.body.policy_ids).toEqual([userPolicyId]);
       expect(response.body.event_resources).toEqual([
-        `srn:${projectId}:file:*`,
+        `srn:project/${projectId}/file`,
       ]);
       expect(response.body.event_data).toEqual({
         filename: { in: ['a.txt', 'b.txt'] },
@@ -748,7 +748,7 @@ describe('Webhooks', () => {
 
     test('update replaces the filter, and null clears event_resources and event_data', async () => {
       const created = await create({
-        event_resources: [`srn:${projectId}:file:*`],
+        event_resources: [`srn:project/${projectId}/file`],
         event_data: { filename: 'a.txt' },
       });
       expect(created.status).toBe(201);
@@ -760,7 +760,7 @@ describe('Webhooks', () => {
       expect(narrowed.body.events).toEqual(['files.created']);
       expect(narrowed.body.event_data).toEqual({ filename: 'b.txt' });
       expect(narrowed.body.event_resources).toEqual([
-        `srn:${projectId}:file:*`,
+        `srn:project/${projectId}/file`,
       ]);
 
       const cleared = await authenticatedTestClient(userToken)

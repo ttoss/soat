@@ -279,7 +279,7 @@ export const findShareReferences = async (args: {
   const seen = new Set<string>([args.resourceId]);
   const found = new Map<ShareReference['type'], Row[]>();
   const provider =
-    args.resourceType === 'aiProvider'
+    args.resourceType === 'ai_provider'
       ? await aiProviderReferences.find({
           id: args.resourceId,
           projectId: args.projectId,

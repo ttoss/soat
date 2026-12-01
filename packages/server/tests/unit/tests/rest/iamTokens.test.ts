@@ -175,7 +175,7 @@ describe('IAM tokens', () => {
 
     test('answers the jti a denial by its bound names', async () => {
       const res = await mint(key, { policy: GENERATE_ONLY });
-      const resource = `srn:${turn.projectId}:document:${documentId}`;
+      const resource = `srn:project/${turn.projectId}/document/${documentId}`;
 
       expect(res.status).toBe(201);
       expect(res.body.jti).toBe(
@@ -327,7 +327,7 @@ describe('IAM tokens', () => {
       'a denial by the bound of a token minted for %o names that principal',
       async (principal, named) => {
         const token = await mintToken({ policy: GENERATE_ONLY, principal });
-        const resource = `srn:${turn.projectId}:document:${documentId}`;
+        const resource = `srn:project/${turn.projectId}/document/${documentId}`;
 
         const read = await readDocument(token);
 
@@ -341,7 +341,7 @@ describe('IAM tokens', () => {
     test('a denial by the bound of a token minted with no principal names its jti', async () => {
       const token = await mintToken({ policy: GENERATE_ONLY });
       const { jti } = jwt.decode(token, { json: true }) ?? {};
-      const resource = `srn:${turn.projectId}:document:${documentId}`;
+      const resource = `srn:project/${turn.projectId}/document/${documentId}`;
 
       const read = await readDocument(token);
 
@@ -679,7 +679,7 @@ describe('IAM tokens', () => {
         return authUser!.isAllowed({
           projectPublicId: turn.projectId,
           action: 'documents:GetDocument',
-          resource: `srn:${turn.projectId}:document:${documentId}`,
+          resource: `srn:project/${turn.projectId}/document/${documentId}`,
         });
       };
 

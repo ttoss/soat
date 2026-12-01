@@ -622,14 +622,14 @@ describe('POST /api/v1/knowledge/search — hybrid ranking', () => {
                   'knowledge:SearchKnowledge',
                   'embeddings:CreateEmbeddings',
                 ],
-                resource: [`srn:${projectId}:*:*`],
+                resource: [`srn:project/${projectId}`],
               },
               {
                 effect: 'Deny',
                 action: ['knowledge:SearchKnowledge'],
                 resource: [
-                  `srn:${projectId}:document:${DENIED_PATH}`,
-                  `srn:${projectId}:document:${deniedByIdDocumentId}`,
+                  `srn:project/${projectId}/document/${DENIED_PATH}`,
+                  `srn:project/${projectId}/document/${deniedByIdDocumentId}`,
                 ],
               },
             ],

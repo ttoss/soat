@@ -29,7 +29,7 @@ type Finder = (
 export type ScopedIdResource =
   | 'actor'
   | 'agent'
-  | 'aiProvider'
+  | 'ai_provider'
   | 'generation'
   | 'orchestration'
   | 'orchestrationRun'
@@ -47,7 +47,7 @@ const SCOPED_ID_MODELS: Record<ScopedIdResource, Finder> = {
   agent: (where) => {
     return db.Agent.findOne({ where });
   },
-  aiProvider: (where) => {
+  ai_provider: (where) => {
     return db.AiProvider.findOne({ where });
   },
   generation: (where) => {

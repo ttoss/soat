@@ -42,6 +42,7 @@ describe('POST /api/v1/formations/validate — output value shapes', () => {
         template: templateWithOutputs({
           literal: 'plain',
           storeId: { ref: 'Store' },
+          storeSrn: { srn: 'Store' },
           suffix: { param: 'Suffix' },
           label: { sub: 'store-${Suffix}' },
           storeName: { ref_attr: 'Store.name' },
@@ -79,6 +80,19 @@ describe('POST /api/v1/formations/validate — output value shapes', () => {
 });
 
 describe('POST /api/v1/formations — output value shapes', () => {
+  test('refuses an srn naming no declared resource with 400', async () => {
+    const res = await client()
+      .post('/api/v1/formations')
+      .send({
+        project_id: projectId,
+        name: 'fmout-srn-missing',
+        template: templateWithOutputs({ missing: { srn: 'Nowhere' } }),
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
   test('refuses an output that cannot resolve to a string with 400', async () => {
     const res = await client()
       .post('/api/v1/formations')
@@ -104,6 +118,7 @@ describe('POST /api/v1/formations — output value shapes', () => {
         template: templateWithOutputs({
           literal: 'plain',
           storeId: { ref: 'Store' },
+          storeSrn: { srn: 'Store' },
           suffix: { param: 'Suffix' },
           label: { sub: 'store-${Suffix}' },
         }),
@@ -113,6 +128,7 @@ describe('POST /api/v1/formations — output value shapes', () => {
     expect(res.body.outputs).toEqual({
       literal: 'plain',
       storeId: expect.any(String),
+      storeSrn: `srn:project/${projectId}/memory_store/${res.body.outputs.storeId}`,
       suffix: 'x',
       label: 'store-x',
     });

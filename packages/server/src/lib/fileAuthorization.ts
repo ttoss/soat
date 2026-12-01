@@ -1,5 +1,5 @@
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
+import { pathResourceSrns } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 type FileAccessRecord = {
@@ -21,25 +21,12 @@ const buildFileTagContext = (args: {
 const buildFileResources = (args: {
   file: Pick<FileAccessRecord, 'id' | 'projectId' | 'path'>;
 }): string[] => {
-  const resources = [
-    buildSrn({
-      projectPublicId: args.file.projectId,
-      resourceType: 'file',
-      resourceId: args.file.id,
-    }),
-  ];
-
-  if (args.file.path) {
-    resources.push(
-      buildSrn({
-        projectPublicId: args.file.projectId,
-        resourceType: 'file',
-        resourceId: args.file.path,
-      })
-    );
-  }
-
-  return resources;
+  return pathResourceSrns({
+    projectId: args.file.projectId,
+    type: 'file',
+    id: args.file.id,
+    path: args.file.path,
+  });
 };
 
 type FileAction =

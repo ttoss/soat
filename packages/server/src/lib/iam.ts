@@ -153,14 +153,6 @@ export const validatePolicyActions = (
   return { valid: errors.length === 0, errors };
 };
 
-export const buildSrn = (args: {
-  projectPublicId: string;
-  resourceType: string;
-  resourceId: string;
-}): string => {
-  return `srn:${args.projectPublicId}:${args.resourceType}:${args.resourceId}`;
-};
-
 const evaluateConditionForKey = (
   op: ConditionOperator,
   actual: string | undefined,

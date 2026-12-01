@@ -309,7 +309,7 @@ describe('the runtime asserts what the registration declares, before the handler
       expect(body.status).toBe('failed');
       expect(JSON.stringify(body)).toContain('ACTION_NOT_HELD');
       expect(JSON.stringify(body)).toContain(
-        `projects:GetProject on srn:${projectId}:*:*`
+        `projects:GetProject on srn:project/${projectId}`
       );
       expect(creates()).toHaveLength(0);
     });

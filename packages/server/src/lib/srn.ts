@@ -47,6 +47,11 @@ const idError = (id: string): string | null => {
   return null;
 };
 
+/** Whether `value` may be a step's id. */
+export const isSrnId = (value: string): boolean => {
+  return idError(value) === null;
+};
+
 /** Percent-encodes one raw path segment: every byte outside RFC 3986 unreserved, uppercase hex. */
 export const encodePathSegment = (raw: string): string => {
   if (raw === '' || isDotSegment(raw)) {

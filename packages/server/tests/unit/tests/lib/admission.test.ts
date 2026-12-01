@@ -167,7 +167,7 @@ describe('assertAdmitted', () => {
         action: 'triggers:CreateTrigger',
         projectPublicId: null,
         resourceType: 'trigger',
-        targetId: null,
+        chain: null,
         body: {},
         principal: {
           principalType: 'user',
@@ -191,7 +191,7 @@ describe('assertAdmitted', () => {
         action: 'triggers:CreateTrigger',
         projectPublicId: null,
         resourceType: 'trigger',
-        targetId: null,
+        chain: null,
         body: {},
         principal: {
           principalType: 'user',

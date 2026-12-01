@@ -58,7 +58,7 @@ Access is granted by attaching a [Policy](./policies.md) to the user (or API key
     {
       "effect": "Allow",
       "action": ["projects:GetProject", "files:ListFiles", "files:GetFile"],
-      "resource": ["srn:proj_ABC:*:*"]
+      "resource": ["srn:project/proj_ABC"]
     }
   ]
 }
@@ -69,7 +69,7 @@ Walkthrough: [Permissions in Practice - Step 3 (Create the Analytics project)](/
 All projects: a wildcard project segment:
 
 ```json
-{ "resource": ["srn:*:*:*"] }
+{ "resource": ["srn:project/*"] }
 ```
 
 ### Visibility Rules
@@ -80,7 +80,7 @@ All projects: a wildcard project segment:
 
 Authorization is policy-only; a project-scoped grant is honored by every project endpoint, including [`GET /projects/{id}`](/docs/api/projects/get-project). See [IAM](./iam.md).
 
-Creating and deleting a project are admin-only. [`PATCH /projects/{id}`](/docs/api/projects/update-project) is `projects:UpdateProject`: a policy granting it on `srn:<project-id>:*:*` lets a non-admin user, or a key it mints for that project, change the project's settings. Detaching a guardrail additionally needs `guardrails:DetachGuardrail`.
+Creating and deleting a project are admin-only. [`PATCH /projects/{id}`](/docs/api/projects/update-project) is `projects:UpdateProject`: a policy granting it on `srn:project/<project-id>` lets a non-admin user, or a key it mints for that project, change the project's settings. Detaching a guardrail additionally needs `guardrails:DetachGuardrail`.
 
 ### Project selection
 
@@ -355,8 +355,8 @@ A deleted formation and a usage event with no `cost_usd` (or a zero one) are not
 
 | Status | Body                                                         | Cause                                                                                                                                                                                                                                                                                                                                   | What to do                                                                                                                                                                                          |
 | ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `403`  | `FORBIDDEN`                                                  | Caller isn't the `admin` role — creating and deleting a project are admin-only. Creating also refuses an admin credential bound to a project or narrowed by policies; deleting refuses one whose policies or consent do not allow the action. Updating needs `projects:UpdateProject` on the project, from the `admin` role or a policy | Authenticate as the admin user, use an admin key with no `project_id` and no `policy_ids`, or, to update, attach a policy granting `projects:UpdateProject` on `srn:<project-id>:*:*`               |
-| `403`  | `FORBIDDEN`                                                  | [`GET /projects/{id}`](/docs/api/projects/get-project) (or a nested resource route) with a policy/API key that doesn't cover this project's SRN — e.g. a project key created for a **different** project                                                                                                                                | Check the caller's attached policies cover `srn:<this-project-id>:*:*`, or use a key scoped to this project — see [Project Access via Policies](#project-access-via-policies)                       |
+| `403`  | `FORBIDDEN`                                                  | Caller isn't the `admin` role — creating and deleting a project are admin-only. Creating also refuses an admin credential bound to a project or narrowed by policies; deleting refuses one whose policies or consent do not allow the action. Updating needs `projects:UpdateProject` on the project, from the `admin` role or a policy | Authenticate as the admin user, use an admin key with no `project_id` and no `policy_ids`, or, to update, attach a policy granting `projects:UpdateProject` on `srn:project/<project-id>`               |
+| `403`  | `FORBIDDEN`                                                  | [`GET /projects/{id}`](/docs/api/projects/get-project) (or a nested resource route) with a policy/API key that doesn't cover this project's SRN — e.g. a project key created for a **different** project                                                                                                                                | Check the caller's attached policies cover `srn:project/<this-project-id>`, or use a key scoped to this project — see [Project Access via Policies](#project-access-via-policies)                       |
 | `404`  | —                                                            | The project ID doesn't exist, or the caller can't see it because no policy grants access to it (existence isn't leaked)                                                                                                                                                                                                                 | Verify the ID; if it should exist, confirm a policy grants visibility — see [Visibility Rules](#visibility-rules)                                                                                   |
 | `409`  | `{ "error": { "code": "PROJECT_HAS_DEPENDENTS" } }`          | Deleting a project that still has dependent resources                                                                                                                                                                                                                                                                                   | Pass `?force=true`, or delete the dependent resources first — see [Deletion](#deletion)                                                                                                             |
 | `409`  | `{ "error": { "code": "PROJECT_PAUSED" } }`                  | Starting work — a generation, run, eval run, tool call or trigger fire — or resuming a run or task in a paused project                                                                                                                                                                                                                  | Resume the project once whatever paused it is resolved; `error.meta.pause_reason` says why — see [Pausing a project](#pausing-a-project)                                                            |

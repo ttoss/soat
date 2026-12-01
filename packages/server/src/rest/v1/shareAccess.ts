@@ -2,8 +2,8 @@
  * Who a call on one share acts for.
  *
  * A share has two parties, and each authorizes in its own project: the
- * publisher against `srn:<publisher>:share:<id>`, a grantee against
- * `srn:<grantee>:share:<id>`. The acting project is the one the request names
+ * publisher against `srn:project/<publisher>/share/<id>`, a grantee against
+ * `srn:project/<grantee>/share/<id>`. The acting project is the one the request names
  * (`project_id`), else the one a scoped credential is bound to; with neither,
  * or when it is the publisher's, the call is the publisher's.
  *

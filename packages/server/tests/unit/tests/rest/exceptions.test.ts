@@ -298,10 +298,7 @@ describe('Exceptions', () => {
       ).toBe(404);
     });
 
-    // `exceptionSrn()` read `projectId` from a mapper whose field is
-    // `project_id`, so the SRN resolved to `srn:undefined:...` and never
-    // matched an SRN-scoped policy. An action-only policy never exercises
-    // resource matching, which is how it slipped through.
+    // An action-only policy never exercises resource matching; this one does.
     test('a user with an SRN-scoped (not action-only) policy can get the item', async () => {
       const scopedUserRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/users')
@@ -314,7 +311,7 @@ describe('Exceptions', () => {
               {
                 effect: 'Allow',
                 action: ['exceptions:GetException'],
-                resource: [`srn:${projectId}:exception:${targetId}`],
+                resource: [`srn:project/${projectId}/exception/${targetId}`],
               },
             ],
           },

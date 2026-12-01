@@ -86,7 +86,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
       knowledge_config: { write_memory_store_id: storeId },
     });
 
-    const projectWide = `srn:${projectId}:*:*`;
+    const projectWide = `srn:project/${projectId}`;
     callerToken = await createPolicyUser({
       username: 'approvalsmemcaller',
       statement: [
@@ -123,7 +123,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
         {
           effect: 'Allow',
           action: ['memories:CreateMemory', 'memories:UpdateMemory'],
-          resource: [`srn:${projectId}:memory_store:${otherStoreId}`],
+          resource: [`srn:project/${projectId}/memory_store/${otherStoreId}`],
         },
       ],
     });

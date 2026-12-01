@@ -31,8 +31,16 @@ describe('matchesEventFilter', () => {
     ['a prefix', { events: ['files.*'] }, true],
     ['another type', { events: ['files.deleted'] }, false],
     ['no patterns', { events: null }, false],
-    ['a resource pattern', { eventResources: ['srn:prj_a:file:*'] }, true],
-    ['another resource', { eventResources: ['srn:prj_a:document:*'] }, false],
+    [
+      'a resource pattern',
+      { eventResources: ['srn:project/prj_a/file/*'] },
+      true,
+    ],
+    [
+      'another resource',
+      { eventResources: ['srn:project/prj_a/document/*'] },
+      false,
+    ],
     ['no resource pattern', { eventResources: [] }, false],
     ['an equal field', { eventData: { filename: 'cycle.txt' } }, true],
     ['an unequal field', { eventData: { filename: 'other.txt' } }, false],
@@ -57,7 +65,7 @@ describe('validateEventFilter', () => {
     expect(() => {
       validateEventFilter({
         events: ['files.*', 'orders.shipped'],
-        eventResources: ['*', 'srn:prj_a:file:*'],
+        eventResources: ['*', 'srn:project/prj_a/file/*'],
         eventData: { size: { gte: 1 } },
       });
     }).not.toThrow();

@@ -106,7 +106,7 @@ A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an
 
 ### Tags
 
-Key-value string pairs managed via `tags` or the tag sub-endpoints, matched by `iam:ResourceTag/<key>`. `tags` on [`PATCH /api/v1/actors/{actor_id}`](/docs/api/actors/update-actor) replaces the whole bag; omit it to keep the bag. [`GET /api/v1/actors`](/docs/api/actors/list-actors) filters by pair with `?tags=key:value` (repeatable, all must match). SRN type `actor` (`srn:proj_ABC:actor:actor_123`). See [IAM — Tags](iam.md#tags) and [SRNs](iam.md#soat-resource-names-srns).
+Key-value string pairs managed via `tags` or the tag sub-endpoints, matched by `iam:ResourceTag/<key>`. `tags` on [`PATCH /api/v1/actors/{actor_id}`](/docs/api/actors/update-actor) replaces the whole bag; omit it to keep the bag. [`GET /api/v1/actors`](/docs/api/actors/list-actors) filters by pair with `?tags=key:value` (repeatable, all must match). SRN type `actor` (`srn:project/proj_ABC/actor/actor_123`). See [IAM — Tags](iam.md#tags) and [SRNs](iam.md#soat-resource-names-srns).
 
 ## Examples
 

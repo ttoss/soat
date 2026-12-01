@@ -53,11 +53,11 @@ describe('File writes - path-scoped grants', () => {
     projectId = setup.projectId;
     pathToken = await principalWith({
       username: 'filewritespathuser',
-      resource: `srn:${projectId}:file:/allowed/*`,
+      resource: `srn:project/${projectId}/path/allowed/*`,
     });
     wildcardToken = await principalWith({
       username: 'filewriteswildcarduser',
-      resource: `srn:${projectId}:file:*`,
+      resource: `srn:project/${projectId}/file`,
     });
   });
 

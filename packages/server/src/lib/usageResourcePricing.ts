@@ -11,6 +11,7 @@ import {
 import { RESOURCE_PROVIDER } from './priceBookResource';
 import { computeComponentCostUsd } from './priceCompute';
 import { toolReferences } from './resourceReferences';
+import { projectSrn } from './srnNames';
 
 const log = createDebug('soat:usage');
 
@@ -139,7 +140,11 @@ export const priceResource = async (args: {
     attributes: ['publicId'],
   });
   if (!owner) return { components: [], invalid: [] };
-  const resource = `srn:${owner.publicId}:${args.type}:${args.id}`;
+  const resource = projectSrn({
+    projectId: owner.publicId as string,
+    type: args.type,
+    id: args.id,
+  });
   const rows = await findEffectiveResourceRows({
     resource,
     ownerProjectId: args.ownerProjectId,

@@ -19,7 +19,7 @@ describe('PUT /api/v1/policies/:policy_id on a carried policy', () => {
         {
           effect: 'Allow',
           action: actions,
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
       ],
     };

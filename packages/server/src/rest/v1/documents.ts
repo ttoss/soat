@@ -17,10 +17,10 @@ import {
   updateDocument,
   updateDocumentTags,
 } from 'src/lib/documents';
-import { buildSrn } from 'src/lib/iam';
 import { parseMetadataBag, readNullableMetadataBag } from 'src/lib/metadataBag';
 import { emptyPage } from 'src/lib/pagination';
 import { contentBytes } from 'src/lib/quotaStorage';
+import { pathResourceSrns } from 'src/lib/srnNames';
 import { readStructuredQuery } from 'src/lib/structuredFilter';
 import {
   assertNoSystemTagKeys,
@@ -64,34 +64,6 @@ const buildDocumentContext = (doc: {
   return buildResourceTagContext({ resourceType: 'document', tags: doc.tags });
 };
 
-/**
- * Build SRN resources array (id and path-based) for permission evaluation
- */
-const buildDocumentResources = (
-  doc: {
-    id: string;
-    path?: string;
-  } & ProjectOwned,
-  projectPublicId: string
-): string[] => {
-  const srn = buildSrn({
-    projectPublicId,
-    resourceType: 'document',
-    resourceId: doc.id,
-  });
-  const resources: string[] = [srn];
-  if (doc.path) {
-    resources.push(
-      buildSrn({
-        projectPublicId,
-        resourceType: 'document',
-        resourceId: doc.path,
-      })
-    );
-  }
-  return resources;
-};
-
 export const assertDocumentPermission = async (
   ctx: Context,
   doc: {
@@ -104,7 +76,12 @@ export const assertDocumentPermission = async (
   // Every by-id route passes here, so none can act outside the pin.
   assertDocumentReachable(ctx)(doc);
   const context = buildDocumentContext(doc);
-  const resources = buildDocumentResources(doc, doc.project_id!);
+  const resources = pathResourceSrns({
+    projectId: doc.project_id!,
+    type: 'document',
+    id: doc.id,
+    path: doc.path,
+  });
   const allowed = await ctx.authUser!.isAllowed({
     projectPublicId: doc.project_id!,
     action,

@@ -1151,7 +1151,7 @@ components:
               resource:
                 type: string
                 description: >-
-                  The SRN of one tool or agent, `srn:<project_id>:<tool|agent>:<id>`,
+                  The SRN of one tool or agent, `srn:project/<project_id>/<tool|agent>/<id>`,
                   for a resource row; omit `provider` and `model`. A tool's row
                   prices its `tool_execution` events, beside `tool_call`; an
                   agent's prices its `llm_tokens` events, beside the provider

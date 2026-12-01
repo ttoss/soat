@@ -337,7 +337,7 @@ Quota mutations are ordinary IAM actions. Do **not** grant `quotas:UpdateQuota` 
 ### Who may act on a quota
 
 Every route that acts on one quota is authorized against **that quota's** SRN,
-`srn:<project_id>:quota:<quota_id>`, not against the project. A policy may therefore name the quotas it
+`srn:project/<project_id>/quota/<quota_id>`, not against the project. A policy may therefore name the quotas it
 covers:
 
 ```json
@@ -346,7 +346,7 @@ covers:
     {
       "effect": "Allow",
       "action": ["quotas:GetQuota", "quotas:UpdateQuota"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:quota:quota_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/quota/quota_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

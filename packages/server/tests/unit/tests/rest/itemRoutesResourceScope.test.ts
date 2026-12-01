@@ -122,7 +122,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await createRule('image/jpeg');
       scopedToken = await scopedPrincipal({
         username: 'itemscoperule',
-        resources: [`srn:${projectId}:ingestionRule:${allowedId}`],
+        resources: [`srn:project/${projectId}/ingestion_rule/${allowedId}`],
       });
     });
 
@@ -192,7 +192,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await createQuota('tokens');
       scopedToken = await scopedPrincipal({
         username: 'itemscopequota',
-        resources: [`srn:${projectId}:quota:${allowedId}`],
+        resources: [`srn:project/${projectId}/quota/${allowedId}`],
       });
     });
 
@@ -260,7 +260,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await createRoute('other-route');
       scopedToken = await scopedPrincipal({
         username: 'itemscoperoute',
-        resources: [`srn:${projectId}:model_route:${allowedId}`],
+        resources: [`srn:project/${projectId}/model_route/${allowedId}`],
       });
     });
 
@@ -354,8 +354,8 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       scopedToken = await scopedPrincipal({
         username: 'itemscopegen',
         resources: [
-          `srn:${projectId}:generation:${allowedGenerationId}`,
-          `srn:${projectId}:trace:${allowedTraceId}`,
+          `srn:project/${projectId}/generation/${allowedGenerationId}`,
+          `srn:project/${projectId}/trace/${allowedTraceId}`,
         ],
       });
     });
@@ -476,7 +476,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await seedChain('gen_itemscope_chain_b');
       scopedToken = await scopedPrincipal({
         username: 'itemscopechain',
-        resources: [`srn:${projectId}:chain:${allowedId}`],
+        resources: [`srn:project/${projectId}/chain/${allowedId}`],
       });
     });
 
@@ -517,7 +517,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await seedEntry('itemscope:Other');
       scopedToken = await scopedPrincipal({
         username: 'itemscopeaudit',
-        resources: [`srn:${projectId}:audit:${allowedId}`],
+        resources: [`srn:project/${projectId}/audit/${allowedId}`],
       });
     });
 
@@ -562,7 +562,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await createThreshold(200);
       scopedToken = await scopedPrincipal({
         username: 'itemscopeusage',
-        resources: [`srn:${projectId}:usage:${allowedId}`],
+        resources: [`srn:project/${projectId}/usage/${allowedId}`],
       });
     });
 
@@ -617,7 +617,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await createSession('Other Session');
       scopedToken = await scopedPrincipal({
         username: 'itemscopefork',
-        resources: [`srn:${projectId}:session:${allowedId}`],
+        resources: [`srn:project/${projectId}/session/${allowedId}`],
       });
     });
 

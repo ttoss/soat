@@ -743,7 +743,7 @@ components:
           description: >
             Map of output names to values. Each value is a string or exactly one
             expression: `{ "ref": "logicalId" }` for the physical ID of a created
-            resource, `{ "param": "ParamName" }` or `{ "sub": "text ${ParamName}" }`
+            resource, `{ "srn": "logicalId" }` for its SRN, `{ "param": "ParamName" }` or `{ "sub": "text ${ParamName}" }`
             to embed parameter values. Any other value (a number, a boolean, an
             array, or an object that is not a single expression) is refused with
             400 VALIDATION_FAILED, since an output resolves to a string.

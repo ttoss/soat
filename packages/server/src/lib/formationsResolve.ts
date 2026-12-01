@@ -1,6 +1,11 @@
 import createDebug from 'debug';
 
-import { isRefAttr, parseRefAttr, resolveRefs } from './formationsHelpers';
+import {
+  type FormationSrnOf,
+  isRefAttr,
+  parseRefAttr,
+  resolveRefs,
+} from './formationsHelpers';
 import { getFormationModule } from './formationsRegistry';
 import { isSensitiveAttribute } from './formationsSensitive';
 import type { FormationTemplate } from './formationsTypes';
@@ -69,11 +74,13 @@ const resolveRefAttrOutput = async (
   return attrs[attrName];
 };
 
-export const resolveFormationOutputs = async (
-  template: FormationTemplate,
-  resolvedIds: Map<string, string>,
-  projectId: number
-): Promise<Record<string, string>> => {
+export const resolveFormationOutputs = async (args: {
+  template: FormationTemplate;
+  resolvedIds: Map<string, string>;
+  srnOf: FormationSrnOf;
+  projectId: number;
+}): Promise<Record<string, string>> => {
+  const { template, resolvedIds, projectId } = args;
   const outputs: Record<string, string> = {};
   if (!template.outputs) return outputs;
   for (const [outputName, outputValue] of Object.entries(template.outputs)) {
@@ -87,7 +94,7 @@ export const resolveFormationOutputs = async (
         );
         if (value !== undefined) outputs[outputName] = value;
       } else {
-        const resolved = resolveRefs(outputValue, resolvedIds);
+        const resolved = resolveRefs(outputValue, resolvedIds, args.srnOf);
         if (typeof resolved === 'string') outputs[outputName] = resolved;
       }
     } catch {
@@ -106,10 +113,11 @@ export const resolveFormationOutputs = async (
  */
 export const resolveFormationMetadata = (
   workingTemplate: FormationTemplate,
-  resolvedIds: Map<string, string>
+  resolvedIds: Map<string, string>,
+  srnOf: FormationSrnOf
 ): Record<string, unknown> | null => {
   if (workingTemplate.metadata === undefined) return null;
-  return resolveRefs(workingTemplate.metadata, resolvedIds) as Record<
+  return resolveRefs(workingTemplate.metadata, resolvedIds, srnOf) as Record<
     string,
     unknown
   >;

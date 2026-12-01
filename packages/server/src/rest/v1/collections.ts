@@ -15,8 +15,8 @@ import {
   listCollections,
   updateCollection,
 } from 'src/lib/collections';
-import { buildSrn } from 'src/lib/iam';
 import { emptyPage } from 'src/lib/pagination';
+import { projectSrn } from 'src/lib/srnNames';
 import { readStructuredQuery } from 'src/lib/structuredFilter';
 import {
   assertNoSystemTagKeys,
@@ -111,10 +111,10 @@ collectionsRouter.delete(
     // A `204` has no body for the audit middleware to read the SRN from.
     setAuditResourceHint(ctx, {
       projectPublicId,
-      resourceSrn: buildSrn({
-        projectPublicId,
-        resourceType: 'collection',
-        resourceId: id,
+      resourceSrn: projectSrn({
+        projectId: projectPublicId,
+        type: 'collection',
+        id,
       }),
       resourcePublicId: id,
     });

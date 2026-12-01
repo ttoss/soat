@@ -59,7 +59,7 @@ describe('OAuth consent API', () => {
       expect(res.body.project_id).toBe(projectId);
       expect(res.body.scopes).toEqual(['agents:*']);
       expect(res.body.policy.statement[0].resource).toEqual([
-        `srn:${projectId}:*:*`,
+        `srn:project/${projectId}`,
       ]);
     });
 
@@ -85,7 +85,7 @@ describe('OAuth consent API', () => {
           {
             effect: 'Allow',
             action: ['agents:*', 'files:*'],
-            resource: [`srn:${projectId}:*:*`],
+            resource: [`srn:project/${projectId}`],
           },
         ],
       });

@@ -55,7 +55,7 @@ const CASES: RoundTripCase[] = [
           {
             effect: 'Allow',
             action: ['agents:GetAgent'],
-            resource: [`srn:${fx.projectId}:*:*`],
+            resource: [`srn:project/${fx.projectId}`],
           },
         ],
       };
@@ -68,7 +68,7 @@ const CASES: RoundTripCase[] = [
               {
                 effect: 'Allow',
                 action: ['tools:ListTools'],
-                resource: [`srn:${fx.projectId}:*:*`],
+                resource: [`srn:project/${fx.projectId}`],
               },
             ],
           },
@@ -79,7 +79,7 @@ const CASES: RoundTripCase[] = [
               {
                 effect: 'Allow',
                 action: ['tools:ListTools'],
-                resource: [`srn:${fx.projectId}:*:*`],
+                resource: [`srn:project/${fx.projectId}`],
               },
             ],
           },

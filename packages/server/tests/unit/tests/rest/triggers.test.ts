@@ -465,7 +465,7 @@ describe('Triggers', () => {
           name: 'event-filtered',
           fields: {
             events: ['documents.ingested', 'collections.*'],
-            event_resources: [`srn:${projectId}:document:*`],
+            event_resources: [`srn:project/${projectId}/document/*`],
             event_data: { status: 'ready', size: { gte: 1000 } },
           },
         });
@@ -476,7 +476,7 @@ describe('Triggers', () => {
           'collections.*',
         ]);
         expect(res.body.event_resources).toEqual([
-          `srn:${projectId}:document:*`,
+          `srn:project/${projectId}/document/*`,
         ]);
         expect(res.body.event_data).toEqual({
           status: 'ready',
@@ -3171,7 +3171,7 @@ describe('Triggers', () => {
                 effect: 'Allow',
                 action: ['orchestrations:StartRun'],
                 resource: [
-                  `srn:${projectId}:orchestration:${allowedOrchestrationId}`,
+                  `srn:project/${projectId}/orchestration/${allowedOrchestrationId}`,
                 ],
               },
             ],

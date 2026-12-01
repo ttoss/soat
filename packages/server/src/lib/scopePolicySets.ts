@@ -2,9 +2,9 @@ import { Op } from '@ttoss/postgresdb';
 
 import type { PolicySets } from './iam';
 import { type CompiledPolicy, compilePolicy } from './policyCompiler';
-import { projectSrn } from './policyProjectIds';
 import { findProjectPublicIds } from './projects';
 import type { SrnLink } from './srnEvaluation';
+import { projectSrn } from './srnNames';
 
 export type ScopePolicySet = {
   projectPublicId: string;
@@ -31,7 +31,7 @@ export const readScopePolicySets = async (args: {
     projectPublicIds.map(async (projectPublicId) => {
       const [policies, links] = await Promise.all([
         args.getPolicies(projectPublicId),
-        args.getSrnLinks(projectSrn(projectPublicId)),
+        args.getSrnLinks(projectSrn({ projectId: projectPublicId })),
       ]);
       return { projectPublicId, policies, links };
     })

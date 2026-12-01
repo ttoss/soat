@@ -1,7 +1,7 @@
 import type { Context } from 'src/Context';
 import type { DomainError } from 'src/errors';
 import type { getConversation } from 'src/lib/conversations';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 import { requireAllowed } from './resourceAccess';
@@ -29,10 +29,10 @@ export const requireConversationAccess = async (args: {
     check: {
       projectPublicId: conversation.project_id!,
       action: args.action,
-      resource: buildSrn({
-        projectPublicId: conversation.project_id!,
-        resourceType: 'conversation',
-        resourceId: conversation.id,
+      resource: projectSrn({
+        projectId: conversation.project_id!,
+        type: 'conversation',
+        id: conversation.id,
       }),
       context: buildConversationContext(conversation),
     },

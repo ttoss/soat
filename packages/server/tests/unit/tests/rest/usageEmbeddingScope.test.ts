@@ -161,7 +161,7 @@ describe('Usage — the project an embedding is billed to', () => {
           effect: 'Allow',
           action: ['embeddings:CreateEmbeddings'],
           resource: args.spendOn.map((id) => {
-            return `srn:${id}:*:*`;
+            return `srn:project/${id}`;
           }),
         });
       }

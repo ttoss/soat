@@ -49,7 +49,7 @@ Each statement has an `effect` (`Allow` or `Deny`), `action` strings, and option
     {
       "effect": "Allow",
       "action": ["documents:GetDocument", "documents:ListDocuments"],
-      "resource": ["srn:proj_ABC:document:*"]
+      "resource": ["srn:project/proj_ABC/document"]
     }
   ]
 }
@@ -84,7 +84,7 @@ A policy created with `project_group_id` belongs to that [project group](./proje
 
 |                                           | Project group policy (`project_group_id` set)                                                                                                                                                                                |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Created, listed, read, edited, deleted by | a caller holding `project-groups:CreatePolicy`, `ListPolicies`, `GetPolicy`, `UpdatePolicy`, `DeletePolicy` on `srn:project-group:<project_group_id>:policy/<policy_id>` (`*` for create and list); the owner holds them all |
+| Created, listed, read, edited, deleted by | a caller holding `project-groups:CreatePolicy`, `ListPolicies`, `GetPolicy`, `UpdatePolicy`, `DeletePolicy` on `srn:project_group/<project_group_id>/policy/<policy_id>` (`*` for create and list); the owner holds them all |
 | `Allow` resources                         | the project group's own names, `srn:project_group/<project_group_id>/...`, and project names, `srn:project/<project_id>/...` (globs included), which reach only the projects in it, else `400`                               |
 | Carried in `policy_ids` by                | the project group itself and its keys only; anywhere else `400 POLICY_OUTSIDE_PROJECT`                                                                                                                                       |
 
@@ -107,10 +107,10 @@ With key policies, effective permissions are the **intersection** of the user's 
 Resource SRNs carry the full project identifier:
 
 ```json
-{ "resource": ["srn:proj_ABC:document:*"] }
+{ "resource": ["srn:project/proj_ABC/document"] }
 ```
 
-In a global policy, `srn:*:*:*` grants all projects (admin-level) and a project-specific SRN restricts it to one project without scoping the API key. A project policy names only its own project.
+In a global policy, `srn:project/*` grants all projects (admin-level) and a project-specific SRN restricts it to one project without scoping the API key. A project policy names only its own project.
 
 ## Examples
 
@@ -122,7 +122,7 @@ In a global policy, `srn:*:*:*` grants all projects (admin-level) and a project-
 ```bash
 soat create-policy \
   --name "Read Only Documents" \
-  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument","documents:ListDocuments"],"resource":["srn:proj_ABC:document:*"]}]}'
+  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument","documents:ListDocuments"],"resource":["srn:project/proj_ABC/document"]}]}'
 ```
 
 </TabItem>
@@ -144,7 +144,7 @@ const { data, error } = await soat.policies.createPolicy({
         {
           effect: 'Allow',
           action: ['documents:GetDocument', 'documents:ListDocuments'],
-          resource: ['srn:proj_ABC:document:*'],
+          resource: ['srn:project/proj_ABC/document'],
         },
       ],
     },
@@ -166,7 +166,7 @@ curl -X POST https://api.example.com/api/v1/policies \
       "statement": [{
         "effect": "Allow",
         "action": ["documents:GetDocument", "documents:ListDocuments"],
-        "resource": ["srn:proj_ABC:document:*"]
+        "resource": ["srn:project/proj_ABC/document"]
       }]
     }
   }'
@@ -184,7 +184,7 @@ curl -X POST https://api.example.com/api/v1/policies \
 soat create-policy \
   --project-id proj_ABC \
   --name "Project Readers" \
-  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument"],"resource":["srn:proj_ABC:document:*"]}]}'
+  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument"],"resource":["srn:project/proj_ABC/document"]}]}'
 ```
 
 </TabItem>
@@ -201,7 +201,7 @@ const { data, error } = await soat.policies.createPolicy({
         {
           effect: 'Allow',
           action: ['documents:GetDocument'],
-          resource: ['srn:proj_ABC:document:*'],
+          resource: ['srn:project/proj_ABC/document'],
         },
       ],
     },
@@ -224,7 +224,7 @@ curl -X POST https://api.example.com/api/v1/policies \
       "statement": [{
         "effect": "Allow",
         "action": ["documents:GetDocument"],
-        "resource": ["srn:proj_ABC:document:*"]
+        "resource": ["srn:project/proj_ABC/document"]
       }]
     }
   }'

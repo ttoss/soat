@@ -175,7 +175,7 @@ describe('FileTags', () => {
         statement: {
           effect: 'Allow',
           action: ['files:GetFile'],
-          resource: [`srn:${projectId}:file:/reports/*`],
+          resource: [`srn:project/${projectId}/path/reports/*`],
         },
       });
       tagUserToken = await principalWith({
@@ -222,7 +222,7 @@ describe('FileTags', () => {
         statement: {
           effect: 'Allow',
           action: ['files:GetFile'],
-          resource: [`srn:${projectId}:file:${fileId}`],
+          resource: [`srn:project/${projectId}/file/${fileId}`],
         },
       });
 

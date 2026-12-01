@@ -131,7 +131,7 @@ describe('Shared AI providers', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:aiProvider:${providerId}`,
+        resource: `srn:project/${publisherId}/ai_provider/${providerId}`,
         actions: ['ai-providers:UseAiProvider'],
         grantee: granteeId,
         ...(cap ? { cap } : {}),
@@ -314,7 +314,7 @@ describe('Shared AI providers', () => {
         .post('/api/v1/shares')
         .send({
           project_id: publisherId,
-          resource: `srn:${publisherId}:aiProvider:aip_missing00000000000`,
+          resource: `srn:project/${publisherId}/ai_provider/aip_missing00000000000`,
           actions: ['ai-providers:UseAiProvider'],
           grantee: granteeId,
         });

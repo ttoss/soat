@@ -310,7 +310,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
         {
           effect: 'Allow',
           action: ['documents:GetDocument', 'documents:UpdateDocument'],
-          resource: [`srn:${projectId}:document:/notes/public/*`],
+          resource: [`srn:project/${projectId}/path/notes/public/*`],
         },
       ],
     },
@@ -345,7 +345,7 @@ POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
         {
           \"effect\": \"Allow\",
           \"action\": [\"documents:GetDocument\", \"documents:UpdateDocument\"],
-          \"resource\": [\"srn:$PROJECT_ID:document:/notes/public/*\"]
+          \"resource\": [\"srn:project/$PROJECT_ID/path/notes/public/*\"]
         }
       ]
     }

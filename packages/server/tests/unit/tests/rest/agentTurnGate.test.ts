@@ -69,7 +69,7 @@ describe('the agent turn gate', () => {
   };
 
   const toolSrn = (toolId: string) => {
-    return `srn:${turn.projectId}:tool:${toolId}`;
+    return `srn:project/${turn.projectId}/tool/${toolId}`;
   };
 
   beforeAll(async () => {
@@ -438,7 +438,7 @@ describe('the agent turn gate', () => {
       expect(res.status).toBe(403);
       expect(res.body.error.meta).toMatchObject({
         action: 'agents:CreateAgentGeneration',
-        resource: `srn:${turn.projectId}:agent:${agentId}`,
+        resource: `srn:project/${turn.projectId}/agent/${agentId}`,
       });
     });
   });

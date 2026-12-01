@@ -115,7 +115,7 @@ A template has four top-level keys. Complete 14-resource template: [Deploy a Mul
 | ------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `parameters` | No       | Map of parameter names → parameter declarations                                                                                          |
 | `resources`  | Yes      | Map of logical resource ID → resource declaration                                                                                        |
-| `outputs`    | No       | Map of output names → values; each value is a string or one `ref`, `param`, `sub` or `ref_attr` expression, else `400 VALIDATION_FAILED` |
+| `outputs`    | No       | Map of output names → values; each value is a string or one `ref`, `srn`, `param`, `sub` or `ref_attr` expression, else `400 VALIDATION_FAILED` |
 | `metadata`   | No       | Arbitrary metadata; supports `sub`/`param`/`ref` substitution (see [Metadata Substitution](#metadata-substitution))                      |
 
 A request carrying a template may be up to 10 MB, so documents can be declared with their content inline; every other route keeps a 1 MB body limit.
@@ -132,7 +132,7 @@ The template is stored and returned **verbatim**; keys are never rewritten.
 - **A value outside its field's `enum` is rejected at the same depths**, by its dotted path (`reasoning.effort`, `execute.auth.type`), at validation rather than mid-deploy. A `ref`, `param` or `sub` in its place resolves at deploy and is not checked.
 - **An error inside an array item names the item's path** (`targets.0.timeout_seconds`, `nodes.1.type`), never the array's, and each path carries one error.
 - **Declared allowed values are checked at validation**: `validate-formation` and `plan-formation` refuse `"provider": "openia"` before anything is created. Accepted values: [Formations Types](/docs/formations-types).
-- **A value built with an expression is checked once it resolves.** A property holding a `ref`, `param` or `sub` at any depth (a policy `resource: [{ "sub": "srn:${ProjectId}:tool:*" }]`) passes validation and plan on its resource-specific rules; the deploy checks the resolved value and fails the resource when it is invalid. A literal value is checked at validation. A credential slot is the exception: a `param` or `sub` there is refused at validation ([Secrets in Templates](#secrets-in-templates)).
+- **A value built with an expression is checked once it resolves.** A property holding a `ref`, `srn`, `param` or `sub` at any depth (a policy `resource: [{ "sub": "srn:project/${ProjectId}/tool" }]`) passes validation and plan on its resource-specific rules; the deploy checks the resolved value and fails the resource when it is invalid. A literal value is checked at validation. A credential slot is the exception: a `param` or `sub` there is refused at validation ([Secrets in Templates](#secrets-in-templates)).
 - **Logical IDs, parameter names, and output names** are preserved exactly, in any case. A `--parameter` override (or a key in the request's top-level `parameters` bag) must match the declared name exactly (`--parameter aiProviderName=…` matches `aiProviderName`, not `ai_provider_name`).
 
 ### Parameters
@@ -325,6 +325,16 @@ Refs are implicit dependencies; `depends_on` need not repeat them.
 
 A pipeline tool's step `tool_id` may be a ref; `validate-formation` checks that pipeline exactly as one with a literal id, including the warning for a declared `parameters` property no step `input` (nor `output`) reads.
 
+### SRN Expressions
+
+`{ "srn": "LogicalId" }` substitutes the SRN of a resource the template declares, once it is created: `srn:project/<project_id>/<type>/<id>`. A policy can name what the template creates without spelling its name:
+
+```json
+"resource": [{ "srn": "MyAgent" }]
+```
+
+Like a ref, it is an implicit dependency, and it is valid wherever a `ref` is.
+
 ### Sub Expressions
 
 `{ "sub": "..." }` interpolates values **inside** a string. A `${Name}` token resolves to:
@@ -433,7 +443,7 @@ The formation-level `metadata` field supplied alongside `template` on `create-fo
 
 ### Topological Ordering
 
-The dependency graph is built from explicit `depends_on` entries, implicit `ref` expressions, and resource logical IDs inside `sub` strings, then sorted so each resource is created after what it depends on, in declaration order among independent ones. A cycle fails validation with an error naming the resources in it.
+The dependency graph is built from explicit `depends_on` entries, implicit `ref` and `srn` expressions, and resource logical IDs inside `sub` strings, then sorted so each resource is created after what it depends on, in declaration order among independent ones. A cycle fails validation with an error naming the resources in it.
 
 ### Resource Lifecycle
 
@@ -550,10 +560,10 @@ The check runs over the whole template **before anything is applied**: no format
 {
   "error": {
     "code": "FORBIDDEN",
-    "message": "Forbidden: user user_01HXYZ's policies deny guardrails:CreateGuardrail on srn:proj_01HXYZ:guardrail:*",
+    "message": "Forbidden: user user_01HXYZ's policies deny guardrails:CreateGuardrail on srn:project/proj_01HXYZ/guardrail",
     "meta": {
       "action": "guardrails:CreateGuardrail",
-      "resource": "srn:proj_01HXYZ:guardrail:*",
+      "resource": "srn:project/proj_01HXYZ/guardrail",
       "denied_by": { "type": "user", "id": "user_01HXYZ" },
       "denied_actions": [
         {
@@ -571,7 +581,7 @@ The check runs over the whole template **before anything is applied**: no format
 
 [`POST /api/v1/formations/plan`](/docs/api/formations/plan-formation) changes nothing, so it **reports** the same list under `unauthorized_actions` instead of refusing; the field is absent when the caller may perform every action the plan implies.
 
-- A `policy` resource is a [project policy](./policies.md) of the formation's project, authorized as `policies:CreatePolicy` there; its `Allow` statements name that project's resources (`srn:<project_id>:<type>:<id>`), or omit `resource` for every resource of the project. Validation refuses an `Allow` on `*`, every project, a project glob or a non-SRN pattern; plan, create and update, which know the formation's project, also refuse one naming another project's id, with `400 VALIDATION_FAILED`.
+- A `policy` resource is a [project policy](./policies.md) of the formation's project, authorized as `policies:CreatePolicy` there; its `Allow` statements name that project's resources (`srn:project/<project_id>/<type>/<id>`), or omit `resource` for every resource of the project. Validation refuses an `Allow` on `*`, every project, a project glob or a non-SRN pattern; plan, create and update, which know the formation's project, also refuse one naming another project's id, with `400 VALIDATION_FAILED`.
 - An `api_key` resource is minted **under the deploying caller**, as [`POST /api/v1/api-keys`](/docs/api/api-keys/create-api-key) mints under the requesting user; the owner's permissions are its ceiling, so declaring one needs only `api-keys:CreateApiKey`. A narrowed deploying key also bounds its `policy_ids` by the [same rule as the routes](./api-keys.md#a-narrowed-key-stays-inside-its-boundary); a refusal fails the apply with `API_KEY_POLICY_BOUNDARY`. A project-scoped token (OAuth or IAM) [writes no key](./api-keys.md#a-project-scoped-token-writes-no-key): the apply fails with `CREDENTIAL_NARROWED`.
 - A `trigger` resource acts under its `policy_ids` ([execution identity](./triggers.md#execution-identity)), which the deploying caller must hold, so a firing never exceeds who declared it.
 - A resource's `tags` are its [request tags](./iam.md#request-tags). A value computed from a `param`, `sub` or `ref` is unknown at this check, so a key any condition in the caller's policies names as `iam:RequestTag/<key>` is refused with `403 FORBIDDEN` whatever the value resolves to; a literal value is evaluated.
@@ -628,9 +638,9 @@ A registration declares:
 
 The runtime authorizes a registered type's writes; the handler authorizes nothing. `writer` declares:
 
-- **`resource_type`**, and the **`create`**, **`update`** and **`delete`** actions: each request takes its action, on `srn:<project_id>:<resource_type>:*` for a create and on the resource's physical id otherwise.
+- **`resource_type`**, and the **`create`**, **`update`** and **`delete`** actions: each request takes its action, on `srn:project/<project_id>/<resource_type>` for a create and on the resource's physical id otherwise.
 - **`carries`**: for each property naming a resource, the action it carries on it (`{ "property": "default.agent_id", "action": "agents:CreateAgentGeneration", "resource_type": "agent" }`). `[]` descends into a list (`tools[]`). Checked on the values after resolution, as sent to the handler; a value that is not an id is `VALIDATION_FAILED`.
-  A property whose values are names rather than ids carries actions keyed by value instead, each on `srn:<project_id>:<resource_type>:*`, or on the whole project, `srn:<project_id>:*:*`, for `"resource_type": "*"` (`projects:GetProject`); a value with no key is `VALIDATION_FAILED`, and a key mapped to `[]` carries nothing:
+  A property whose values are names rather than ids carries actions keyed by value instead, each on `srn:project/<project_id>/<resource_type>`, or on the whole project, `srn:project/<project_id>`, for `"resource_type": "*"` (`projects:GetProject`); a value with no key is `VALIDATION_FAILED`, and a key mapped to `[]` carries nothing:
 
   ```json
   {

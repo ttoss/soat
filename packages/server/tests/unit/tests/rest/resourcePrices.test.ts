@@ -105,7 +105,7 @@ describe('Resource prices', () => {
   };
 
   const srn = (toolId: string) => {
-    return `srn:${publisherId}:tool:${toolId}`;
+    return `srn:project/${publisherId}/tool/${toolId}`;
   };
 
   const priceRow = (args: {

@@ -18,9 +18,9 @@ import {
 } from 'src/lib/approvals';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { findBuiltinAction } from 'src/lib/builtinActionCatalog';
-import { buildSrn } from 'src/lib/iam';
 import { isPlainObject } from 'src/lib/plainObject';
 import { toolReferences } from 'src/lib/resourceReferences';
+import { projectSrn } from 'src/lib/srnNames';
 
 import type { ProjectOwned } from './helpers';
 import {
@@ -40,15 +40,15 @@ const approvalsRouter = new Router<Context>();
  * Item-level SRN for a single approval. The get/resolve handlers authorize
  * against this concrete resource rather than the implicit `*` default so a
  * project-scoped principal — whose policy grants an SRN pattern such as
- * `srn:<project>:*:*`, never the bare `*` — is granted access. Passing no
+ * `srn:project/<project>`, never the bare `*` — is granted access. Passing no
  * resource defaults to `*`, which such a policy cannot match, wrongly denying
  * get/approve/reject while `list` (already SRN-checked) succeeds.
  */
 const approvalSrn = (approval: { id: string } & ProjectOwned): string => {
-  return buildSrn({
-    projectPublicId: approval.project_id!,
-    resourceType: 'approval',
-    resourceId: approval.id,
+  return projectSrn({
+    projectId: approval.project_id!,
+    type: 'approval',
+    id: approval.id,
   });
 };
 
@@ -118,11 +118,7 @@ const underlyingEditChecks = async (args: {
       // is whether the approver may perform this action anywhere in the
       // project. A narrower grant cannot be shown to cover the edited target,
       // and is refused rather than assumed.
-      resource: buildSrn({
-        projectPublicId: args.projectPublicId,
-        resourceType: '*',
-        resourceId: '*',
-      }),
+      resource: projectSrn({ projectId: args.projectPublicId, type: '*' }),
     };
   });
 };
@@ -176,10 +172,10 @@ const assertMayEditProposedAction = async (args: {
 
   await requireAllowedCall({
     action: 'tools:CallTool',
-    resource: buildSrn({
-      projectPublicId,
-      resourceType: 'tool',
-      resourceId: proposed.tool_id,
+    resource: projectSrn({
+      projectId: projectPublicId,
+      type: 'tool',
+      id: proposed.tool_id,
     }),
   });
 

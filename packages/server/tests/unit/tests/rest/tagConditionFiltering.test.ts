@@ -119,7 +119,7 @@ describe('Tag-conditioned policies filter list and search surfaces', () => {
             'files:GetFile',
             'knowledge:SearchKnowledge',
           ],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
           condition: {
             StringNotEquals: { 'iam:ResourceTag/team': 'finance' },
           },
@@ -270,12 +270,12 @@ describe('Tag-conditioned policies filter list and search surfaces', () => {
           {
             effect: 'Allow',
             action: ['documents:ListDocuments', 'knowledge:SearchKnowledge'],
-            resource: [`srn:${projectId}:*:*`],
+            resource: [`srn:project/${projectId}`],
           },
           {
             effect: 'Deny',
             action: ['documents:ListDocuments', 'knowledge:SearchKnowledge'],
-            resource: [`srn:${projectId}:document:/private/*`],
+            resource: [`srn:project/${projectId}/path/private/*`],
           },
         ],
       });

@@ -1,7 +1,7 @@
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
 import { getMemoryStore } from 'src/lib/memoryStores';
+import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 import { requireAllowed } from './resourceAccess';
@@ -35,10 +35,10 @@ export const requireMemoryStore = async (args: {
     check: {
       projectPublicId: memoryStore.project_id!,
       action: args.action,
-      resource: buildSrn({
-        projectPublicId: memoryStore.project_id!,
-        resourceType: 'memory_store',
-        resourceId: memoryStore.id,
+      resource: projectSrn({
+        projectId: memoryStore.project_id!,
+        type: 'memory_store',
+        id: memoryStore.id,
       }),
       context: buildResourceTagContext({
         resourceType: 'memory_store',

@@ -5,6 +5,7 @@ import * as url from 'node:url';
 import createDebug from 'debug';
 import { load } from 'js-yaml';
 
+import { intrinsicKind } from '../formationsHelpers';
 import type { ValidationError } from '../formationsTypes';
 import type {
   FieldSpec,
@@ -154,13 +155,10 @@ export const pickSpecFields = (args: {
 
 // ── Guard helpers ────────────────────────────────────────────────────────
 
+/** An intrinsic a property may hold; `ref_attr` resolves only in outputs. */
 export const isFormationExpression = (value: unknown): boolean => {
-  if (!isObjectRecord(value)) return false;
-  const keys = Object.keys(value);
-  if (keys.length !== 1) return false;
-  const key = keys[0];
-  if (!['ref', 'param', 'sub'].includes(key)) return false;
-  return typeof value[key] === 'string';
+  const kind = intrinsicKind(value);
+  return kind !== null && kind !== 'ref_attr';
 };
 
 /** Whether an expression sits anywhere in the value, itself included. */

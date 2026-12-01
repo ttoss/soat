@@ -848,7 +848,7 @@ const { data: closePolicy } = await adminSoat.policies.createPolicy({
     name: 'month-end-close',
     document: {
       statement: [
-        { effect: 'Allow', action: ['*'], resource: [`srn:${PROJECT_ID}:*:*`] },
+        { effect: 'Allow', action: ['*'], resource: [`srn:project/${PROJECT_ID}`] },
       ],
     },
   },

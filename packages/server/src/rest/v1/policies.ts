@@ -12,8 +12,8 @@ import {
   listPolicies,
   updatePolicy,
 } from 'src/lib/policies';
-import { buildProjectGroupSrn } from 'src/lib/projectGroupActions';
 import { listOwnedProjectGroupPublicIds } from 'src/lib/projectGroups';
+import { projectGroupSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -132,9 +132,9 @@ const holdsInProjectGroup = async (args: {
     const allowed = await args.ctx.authUser.isAllowedOnProjectGroup({
       projectGroupPublicId,
       action: PROJECT_GROUP_POLICY_ACTIONS[args.action],
-      resource: buildProjectGroupSrn({
-        projectGroupPublicId,
-        resourceType: 'policy',
+      resource: projectGroupSrn({
+        projectGroupId: projectGroupPublicId,
+        type: 'policy',
       }),
     });
     if (allowed) return true;

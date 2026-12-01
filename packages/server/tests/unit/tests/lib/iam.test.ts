@@ -1,5 +1,4 @@
 import {
-  buildSrn,
   evaluateCondition,
   type OwnedPolicy,
   type PolicyDocument,
@@ -440,27 +439,6 @@ describe('IAM', () => {
         statement: [{ effect: 'Allow', action: ['*'] }],
       });
       expect(result.valid).toBe(true);
-    });
-  });
-
-  describe('buildSrn', () => {
-    test('produces correct SRN string', () => {
-      const srn = buildSrn({
-        projectPublicId: 'proj_ABC',
-        resourceType: 'file',
-        resourceId: 'file_123',
-      });
-      expect(srn).toBe('srn:proj_ABC:file:file_123');
-    });
-
-    test('works with different resource types', () => {
-      expect(
-        buildSrn({
-          projectPublicId: 'p',
-          resourceType: 'document',
-          resourceId: 'd',
-        })
-      ).toBe('srn:p:document:d');
     });
   });
 

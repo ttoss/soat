@@ -1001,7 +1001,7 @@ An `approval` node proposes a guarded tool call, files an [ApprovalItem](./appro
 Every route that acts on one orchestration — read it, change it, delete it, read
 or restore its [versions](#versioning), or act on one of its **runs** — is
 authorized against **that orchestration's** SRN,
-`srn:<project_id>:orchestration:<orchestration_id>`, not against the project. A
+`srn:project/<project_id>/orchestration/<orchestration_id>`, not against the project. A
 policy may therefore name the orchestrations it covers:
 
 ```json
@@ -1010,7 +1010,7 @@ policy may therefore name the orchestrations it covers:
     {
       "effect": "Allow",
       "action": ["orchestrations:GetRun", "orchestrations:CancelRun"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:orchestration:orch_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/orchestration/orch_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

@@ -25,9 +25,9 @@ import {
 import { missingParameterErrors } from 'src/lib/formationsHelpers';
 import { parameterValueErrors } from 'src/lib/formationsParameters';
 import type { FormationAuthorizationRequest } from 'src/lib/formationsTypes';
-import { buildSrn } from 'src/lib/iam';
 import { namesRequestTag } from 'src/lib/iamConditionKeys';
 import { readNullableMetadataBag } from 'src/lib/metadataBag';
+import { projectSrn } from 'src/lib/srnNames';
 import { buildRequestTagContext } from 'src/lib/tags';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
@@ -79,10 +79,10 @@ const formationAuthorizer = (args: {
   const { authUser } = args.ctx;
   return {
     check: async (request) => {
-      const resource = buildSrn({
-        projectPublicId: args.projectPublicId,
-        resourceType: request.srnResourceType,
-        resourceId: request.resourceId,
+      const resource = projectSrn({
+        projectId: args.projectPublicId,
+        type: request.srnResourceType,
+        id: request.resourceId,
       });
       const unknownTag = await writesUnknownRequestTag({ ...args, request });
       const allowed =
@@ -294,10 +294,10 @@ formationsRouter.get('/formations/:formation_id', async (ctx: Context) => {
     check: {
       projectPublicId: formation.project_id,
       action: 'formations:GetFormation',
-      resource: buildSrn({
-        projectPublicId: formation.project_id,
-        resourceType: 'formation',
-        resourceId: formation.id,
+      resource: projectSrn({
+        projectId: formation.project_id,
+        type: 'formation',
+        id: formation.id,
       }),
     },
     notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
@@ -316,10 +316,10 @@ formationsRouter.put('/formations/:formation_id', async (ctx: Context) => {
     check: {
       projectPublicId: formation.project_id,
       action: 'formations:UpdateFormation',
-      resource: buildSrn({
-        projectPublicId: formation.project_id,
-        resourceType: 'formation',
-        resourceId: formation.id,
+      resource: projectSrn({
+        projectId: formation.project_id,
+        type: 'formation',
+        id: formation.id,
       }),
     },
     notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
@@ -366,10 +366,10 @@ formationsRouter.delete('/formations/:formation_id', async (ctx: Context) => {
     check: {
       projectPublicId: formation.project_id,
       action: 'formations:DeleteFormation',
-      resource: buildSrn({
-        projectPublicId: formation.project_id,
-        resourceType: 'formation',
-        resourceId: formation.id,
+      resource: projectSrn({
+        projectId: formation.project_id,
+        type: 'formation',
+        id: formation.id,
       }),
     },
     notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),
@@ -399,10 +399,10 @@ formationsRouter.get(
       check: {
         projectPublicId: formation.project_id,
         action: 'formations:ListFormationEvents',
-        resource: buildSrn({
-          projectPublicId: formation.project_id,
-          resourceType: 'formation',
-          resourceId: formation.id,
+        resource: projectSrn({
+          projectId: formation.project_id,
+          type: 'formation',
+          id: formation.id,
         }),
       },
       notFound: notFound({ noun: 'Formation', id: ctx.params.formation_id }),

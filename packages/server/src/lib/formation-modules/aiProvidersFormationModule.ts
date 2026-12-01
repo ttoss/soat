@@ -27,7 +27,7 @@ import { isObjectRecord } from './formationSpecLoader';
 export const aiProvidersFormationModule = defineFormationModule({
   resourceType: 'ai_provider',
   authorization: {
-    srnResourceType: 'aiProvider',
+    srnResourceType: 'ai_provider',
     create: 'ai-providers:CreateAiProvider',
     update: 'ai-providers:UpdateAiProvider',
     delete: 'ai-providers:DeleteAiProvider',

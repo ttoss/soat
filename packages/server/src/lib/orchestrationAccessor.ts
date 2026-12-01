@@ -38,7 +38,7 @@ export const orchestrations = makeResourceAccessor<OrchestrationRow>({
  * The orchestration a run belongs to, by public id.
  *
  * A run authorizes through it — the SRN every run route has probed is
- * `srn:<project>:orchestration:…` — so the route preamble and the agent
+ * `srn:project/<project>/orchestration/…` — so the route preamble and the agent
  * boundary both resolve the parent here rather than each walking their own way
  * from a run id to an orchestration id.
  *

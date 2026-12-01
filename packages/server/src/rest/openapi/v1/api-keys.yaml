@@ -39,7 +39,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: api-keys:ListApiKeys
-      x-iam-resource-type: apiKey
+      x-iam-resource-type: api_key
       security:
         - bearerAuth: []
       parameters:
@@ -96,7 +96,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: api-keys:CreateApiKey
-      x-iam-resource-type: apiKey
+      x-iam-resource-type: api_key
       x-soat-agent-exclude: true
       requestBody:
         required: true
@@ -182,7 +182,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: api-keys:GetApiKey
-      x-iam-resource-type: apiKey
+      x-iam-resource-type: api_key
       x-soat-agent-exclude: true
       parameters:
         - name: api_key_id
@@ -242,7 +242,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: api-keys:UpdateApiKey
-      x-iam-resource-type: apiKey
+      x-iam-resource-type: api_key
       x-soat-agent-exclude: true
       parameters:
         - name: api_key_id
@@ -329,7 +329,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: api-keys:DeleteApiKey
-      x-iam-resource-type: apiKey
+      x-iam-resource-type: api_key
       x-soat-agent-exclude: true
       parameters:
         - name: api_key_id

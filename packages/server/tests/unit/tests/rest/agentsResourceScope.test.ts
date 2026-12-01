@@ -77,7 +77,7 @@ describe('a policy scoped to one agent does not reach another', () => {
             {
               effect: 'Allow',
               action: AGENT_ACTIONS,
-              resource: [`srn:${projectId}:agent:${allowedAgentId}`],
+              resource: [`srn:project/${projectId}/agent/${allowedAgentId}`],
             },
           ],
         },
@@ -185,7 +185,7 @@ describe('a policy scoped to one agent does not reach another', () => {
 
   describe('GET /api/v1/agents', () => {
     // The listing is project-scoped for every module: it probes the caller's
-    // policy with `srn:<project>:agent:*`, which a statement naming one agent
+    // policy with `srn:project/<project>/agent`, which a statement naming one agent
     // cannot match, so a scoped policy lists nothing rather than listing the
     // one agent it names. Narrowing a listing by resource is the same change
     // for actors, documents and the rest, so it is not this one — pinned here

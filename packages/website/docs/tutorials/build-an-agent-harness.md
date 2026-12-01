@@ -344,7 +344,7 @@ const { data: runnerPolicy } = await adminSoat.policies.createPolicy({
             'agents:CreateAgentGeneration',
             'generations:ResumeGeneration',
           ],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
       ],
     },

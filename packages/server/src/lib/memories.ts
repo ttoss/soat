@@ -24,7 +24,7 @@ import {
   versionConflict,
 } from 'src/lib/writePrecondition';
 
-// A memory is addressed as `srn:<project>:memory:<id>`; its store is a
+// A memory is addressed as `srn:project/<project>/memory/<id>`; its store is a
 // separate resource type (`memory_store`), so a policy can govern the two
 // independently.
 registerResourceFieldMap({

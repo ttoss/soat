@@ -360,7 +360,7 @@ Every session event names the session in `resource_id`. A session turn settles a
 [Forking](#forking) reads a session's full history as well as creating a new
 session, so it checks **both** `agents:GetSession` and `agents:CreateSession` —
 each against the _parent_ session's SRN,
-`srn:<project_id>:session:<session_id>`. The fork's own id does not exist yet,
+`srn:project/<project_id>/session/<session_id>`. The fork's own id does not exist yet,
 and the parent is the resource whose history the call reaches, so
 `agents:CreateSession` alone is never a way to read a history
 [`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) would refuse.
@@ -371,7 +371,7 @@ and the parent is the resource whose history the call reaches, so
     {
       "effect": "Allow",
       "action": ["agents:GetSession", "agents:CreateSession"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:session:sess_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/session/sess_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

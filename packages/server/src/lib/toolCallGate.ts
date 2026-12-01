@@ -1,5 +1,5 @@
 import type { AgentAuthority } from './agentAuthority';
-import { buildSrn } from './iam';
+import { projectSrn } from './srnNames';
 import { assertAllowedUnder, turnAuthority } from './turnAuthority';
 import { type WorkAuthority, workAuthorityMissing } from './workAuthority';
 
@@ -28,10 +28,10 @@ export const gateToolCall = async (args: {
       {
         projectPublicId: args.callingProjectPublicId,
         action: 'tools:CallTool',
-        resource: buildSrn({
-          projectPublicId: args.callingProjectPublicId,
-          resourceType: 'tool',
-          resourceId: args.tool.publicId,
+        resource: projectSrn({
+          projectId: args.callingProjectPublicId,
+          type: 'tool',
+          id: args.tool.publicId,
         }),
       },
     ],

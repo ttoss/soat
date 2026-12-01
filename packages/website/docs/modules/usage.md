@@ -296,7 +296,7 @@ Each `PUT` takes a batch and stops at the first refused row. Both refusals, an u
 A project prices a tool or agent it owns with **resource rows**: rows naming its SRN in `resource` instead of a `provider` and `model`. A tool's rows carry `meter_type: tool_execution` and add a component to every `tool_execution` event of the tool, beside its unpriced `tool_call`. An agent's carry `meter_type: llm_tokens` and add a component to every `llm_tokens` event of the agent, one per metered turn segment, beside the token components its provider's rows price. A row adds a component and never replaces one; a resource may carry several, one per `component`.
 
 ```json
-{ "meter_type": "tool_execution", "resource": "srn:proj_P:tool:tool_ocr",
+{ "meter_type": "tool_execution", "resource": "srn:project/proj_P/tool/tool_ocr",
   "component": "page", "unit": "count",
   "quantity": { "var": "response.page_count" }, "unit_price": 0.002,
   "effective_from": "2026-10-01T00:00:00Z" }
@@ -315,7 +315,7 @@ A project prices a tool or agent it owns with **resource rows**: rows naming its
 An agent turn segment reads:
 
 ```json
-{ "meter_type": "llm_tokens", "resource": "srn:proj_P:agent:agent_triage",
+{ "meter_type": "llm_tokens", "resource": "srn:project/proj_P/agent/agent_triage",
   "component": "image_turn", "unit": "count",
   "quantity": { "if": [{ "in": ["image", { "var": "response.usage.input_modalities" }] }, 1, 0] },
   "unit_price": 0.01, "effective_from": "2026-10-01T00:00:00Z" }
@@ -492,7 +492,7 @@ The webhook payload (`data`) is the [`UsageThreshold`](#usagethreshold) record a
 
 A threshold is this module's only addressable resource, and deleting one is
 authorized against **that threshold's** SRN,
-`srn:<project_id>:usage:<threshold_id>`, not against the project:
+`srn:project/<project_id>/usage/<threshold_id>`, not against the project:
 
 ```json
 {
@@ -500,7 +500,7 @@ authorized against **that threshold's** SRN,
     {
       "effect": "Allow",
       "action": ["usage:ManageThresholds"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:usage:uthr_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/usage/uthr_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

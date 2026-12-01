@@ -126,7 +126,7 @@ describe('Trigger policy grant check', () => {
           policy_id: widerPolicyId,
           statement: 0,
           action: 'agents:DeleteAgent',
-          resource: `srn:${projectId}:*:*`,
+          resource: `srn:project/${projectId}`,
         },
       ]);
     });
@@ -239,7 +239,7 @@ describe('Trigger policy grant check', () => {
                       {
                         effect: 'Allow',
                         action: ['orchestrations:StartRun'],
-                        resource: [`srn:${projectId}:*:*`],
+                        resource: [`srn:project/${projectId}`],
                       },
                     ],
                   },

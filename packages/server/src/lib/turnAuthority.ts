@@ -9,6 +9,8 @@ import {
 } from './agentAuthority';
 import { callerDenied } from './authorizationDenial';
 import { principalFromAuthUser } from './principals';
+import type { SrnStep } from './srn';
+import { srnChain } from './srnNames';
 import {
   agentHeldGrant,
   type AuthorityCap,
@@ -116,15 +118,12 @@ const assertEach = async (args: {
   }
 };
 
-/** `srn:<project>:<type>:<id>` → its type and id; a `*` id names none. */
-const srnParts = (
+/** A checked name's chain, and its leaf's type as the resource type. */
+const admittedTarget = (
   resource: string | null
-): { resourceType: string | null; targetId: string | null } => {
-  const [, , resourceType, id] = resource?.split(':') ?? [];
-  return {
-    resourceType: resourceType ?? null,
-    targetId: id && id !== '*' ? id : null,
-  };
+): { resourceType: string | null; chain: SrnStep[] | null } => {
+  const chain = srnChain(resource);
+  return { resourceType: chain?.[chain.length - 1].type ?? null, chain };
 };
 
 /** Asks admission about each allowed check, as the work's own step. */
@@ -136,7 +135,7 @@ const admitChecks = async (args: {
     await assertWorkAdmitted({
       action: check.action,
       projectPublicId: check.projectPublicId,
-      ...srnParts(check.resource ?? check.resources?.[0] ?? null),
+      ...admittedTarget(check.resource ?? check.resources?.[0] ?? null),
       principal: principalFromAuthUser(args.authUser),
     });
   }

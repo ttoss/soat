@@ -9,8 +9,8 @@ import {
   updateFileMetadata,
   updateFileTags,
 } from 'src/lib/files';
-import { buildSrn } from 'src/lib/iam';
 import { readNullableMetadataBag } from 'src/lib/metadataBag';
+import { projectSrn } from 'src/lib/srnNames';
 
 import { db } from '../../db';
 import { canAccessFile } from '../../lib/fileAuthorization';
@@ -75,10 +75,10 @@ const ensureAllowed = async (args: {
       projectPublicId: args.file.project_id!,
       notFound: fileNotFound(args.ctx),
       action: args.action,
-      resource: buildSrn({
-        projectPublicId: args.file.project_id!,
-        resourceType: 'file',
-        resourceId: args.file.id,
+      resource: projectSrn({
+        projectId: args.file.project_id!,
+        type: 'file',
+        id: args.file.id,
       }),
     });
   }

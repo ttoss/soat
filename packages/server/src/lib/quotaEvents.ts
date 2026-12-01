@@ -7,6 +7,7 @@ import { resolveProjectPublicId } from './eventBus';
 import { fileException } from './exceptions';
 import { getQuota } from './quotas';
 import { emitLoadedRecordEvent } from './recordEvents';
+import { projectSrn } from './srnNames';
 
 const log = createDebug('soat:quotas');
 
@@ -137,7 +138,11 @@ export const fireQuotaExceeded = async (args: {
       action: 'quotas:MonitorBreach',
       // SRN built inline (the audit middleware does the same) to avoid pulling
       // the heavy iam module into this hot-path event helper.
-      resourceSrn: `srn:${projectPublicId}:quota:${quota.publicId}`,
+      resourceSrn: projectSrn({
+        projectId: projectPublicId,
+        type: 'quota',
+        id: quota.publicId,
+      }),
       resourcePublicId: quota.publicId,
       // Monitor mode lets the request through, so no request was blocked.
       status: 200,

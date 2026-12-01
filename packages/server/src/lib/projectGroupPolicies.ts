@@ -2,6 +2,7 @@ import type { OwnedPolicy, PolicyDocument, PolicyOwner } from './iam';
 import { validatePolicyActions } from './iam';
 import { validatePolicyDocument } from './policyDocumentValidation';
 import { findAllowResourcesOutsideReach } from './policyProjectIds';
+import { projectGroupSrn } from './srnNames';
 
 /** A stored policy as its owner reads it: project, project group, or neither. */
 export type StoredPolicy = {
@@ -40,7 +41,8 @@ export const validateProjectGroupPolicyDocument = (args: {
   document: unknown;
   projectGroupPublicId: string;
 }): string[] => {
-  const allowResourceForm = `srn:project_group/${args.projectGroupPublicId}/..., srn:project/<project_id>/... for a project in the project group, or omit resource for the project group's reach`;
+  const root = projectGroupSrn({ projectGroupId: args.projectGroupPublicId });
+  const allowResourceForm = `${root}/..., srn:project/<project_id>/... for a project in the project group, or omit resource for the project group's reach`;
   const structural = validatePolicyDocument(args.document, {
     allowResourceForm,
   });

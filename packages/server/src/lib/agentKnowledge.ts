@@ -19,7 +19,6 @@ import { isAuthorizationDenial } from './authorizationDenial';
 import { citationRef } from './citations';
 import type { EmbeddingBilling } from './embedding';
 import type { CollectedGuardrail } from './guardrailCollection';
-import { buildSrn } from './iam';
 import { searchKnowledge } from './knowledge';
 import {
   type KnowledgeRetrieval,
@@ -31,6 +30,7 @@ import { writeMemory } from './memories';
 import { findMemoryStoreIamScope } from './memoryStores';
 import { principalOfAuthority } from './principals';
 import { agentReferences } from './resourceReferences';
+import { projectSrn } from './srnNames';
 import { buildResourceTagContext } from './tags';
 import { errorToolResult } from './toolErrorRelay';
 import { assertAllowedUnder, turnAuthority } from './turnAuthority';
@@ -272,10 +272,10 @@ const writeMemoryAsAgent = async (
   if (!memoryStore) {
     return { error: `Memory store ${args.writeMemoryStoreId} not found` };
   }
-  const resource = buildSrn({
-    projectPublicId: memoryStore.projectPublicId,
-    resourceType: 'memory_store',
-    resourceId: args.writeMemoryStoreId,
+  const resource = projectSrn({
+    projectId: memoryStore.projectPublicId,
+    type: 'memory_store',
+    id: args.writeMemoryStoreId,
   });
   const context = buildResourceTagContext({
     resourceType: 'memory_store',
@@ -449,10 +449,10 @@ export const writeMemoryEditChecks = async (args: {
     'writeMemoryEditChecks: store=%s',
     memoryStore ? writeMemoryStoreId : '*'
   );
-  const resource = buildSrn({
-    projectPublicId: args.projectPublicId,
-    resourceType: 'memory_store',
-    resourceId: memoryStore && writeMemoryStoreId ? writeMemoryStoreId : '*',
+  const resource = projectSrn({
+    projectId: args.projectPublicId,
+    type: 'memory_store',
+    id: memoryStore && writeMemoryStoreId ? writeMemoryStoreId : undefined,
   });
   const context = memoryStore
     ? buildResourceTagContext({

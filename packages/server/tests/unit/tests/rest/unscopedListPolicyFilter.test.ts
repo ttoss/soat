@@ -117,7 +117,7 @@ describe('Lists without project_id apply the row-level policy filter', () => {
             {
               effect: 'Allow',
               action: LIST_ACTIONS,
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
             },
             {
               effect: 'Deny',
