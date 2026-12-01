@@ -354,7 +354,7 @@ A policy condition on `iam:ResourceTag/<key>` reads these tags, so access can be
 | Surface | What the condition reads |
 |---|---|
 | [`GET /api/v1/memory-stores`](/docs/api/memory-stores/list-memory-stores), and every single-store route | the store's own tags |
-| [`GET /api/v1/memories`](/docs/api/memories/list-memories) | the owning store's tags to reach the listing at all, then each memory's own tags to narrow it |
+| [`GET /api/v1/memories`](/docs/api/memories/list-memories), and the store's [export](/docs/api/memory-stores/export-memories) | the owning store's tags to reach the listing at all, then each memory as a single memory reads it: its store's tags and its own, both permitting |
 | A single memory, and the memory tag sub-routes | the memory's own tags **and** its store's — both must permit |
 | [Knowledge search](./knowledge.md) | the same pair, compiled into the query: a memory is returned only when its store and itself are both permitted |
 

@@ -1005,7 +1005,9 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
           action: 'test:Do',
           resourceType: listed.resourceType,
           projectPublicId: listed.projectPublicId,
-          parentId: listed.parentId,
+          parent: listed.parentId
+            ? { id: listed.parentId, tags: null }
+            : undefined,
         });
         const shown =
           compiled.hasAccess && rowMatches(compiled.where, listed.row);

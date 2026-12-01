@@ -1,0 +1,181 @@
+import { Op } from '@ttoss/postgresdb';
+import type { PolicyDocument } from 'src/lib/iam';
+import {
+  compilePolicy,
+  registerResourceFieldMap,
+} from 'src/lib/policyCompiler';
+import { decideOnChain } from 'src/lib/srnEvaluation';
+
+/**
+ * A memory's chain holds two tagged nodes, its store and itself; evaluation
+ * decides each with its own bag and every one must allow. A compiled list of
+ * one store's memories must show exactly the rows evaluation allows.
+ */
+registerResourceFieldMap({
+  resourceType: 'memory',
+  parentType: 'memory_store',
+  publicIdColumn: { column: 'publicId' },
+  tagsColumn: { column: 'tags' },
+});
+
+type Bag = Record<string, string>;
+type Row = { publicId: string; tags: Bag | null };
+
+const PROJECT = 'prj_1';
+const ACTION = 'memories:ListMemories';
+
+const owned = (statement: PolicyDocument['statement']) => {
+  return [{ owner: { kind: 'top' as const }, document: { statement } }];
+};
+
+const contains = (tags: Bag | null, pair: Bag): boolean => {
+  return (
+    tags !== null &&
+    Object.entries(pair).every(([key, value]) => {
+      return tags[key] === value;
+    })
+  );
+};
+
+/** Reads the subset of a WHERE clause the compiler emits for ids and tags. */
+const rowMatches = (where: Record<string | symbol, unknown>, row: Row) => {
+  return Reflect.ownKeys(where).every((key): boolean => {
+    const value = where[key];
+    if (key === Op.and) {
+      return (value as Record<string, unknown>[]).every((part) => {
+        return rowMatches(part, row);
+      });
+    }
+    if (key === Op.or) {
+      return (value as Record<string, unknown>[]).some((part) => {
+        return rowMatches(part, row);
+      });
+    }
+    if (key === Op.not) {
+      return !rowMatches(value as Record<string, unknown>, row);
+    }
+    if (key === 'publicId') return row.publicId === value;
+    if (key === 'tags') {
+      if (value === null) return row.tags === null;
+      return contains(row.tags, (value as Record<symbol, Bag>)[Op.contains]);
+    }
+    throw new Error(`unexpected column ${String(key)}`);
+  });
+};
+
+const listed = (args: {
+  statement: PolicyDocument['statement'];
+  storeId: string;
+  storeTags: Bag | null;
+  row: Row;
+}): boolean => {
+  const compiled = compilePolicy({
+    policies: [owned(args.statement)],
+    action: ACTION,
+    resourceType: 'memory',
+    projectPublicId: PROJECT,
+    links: [],
+    parent: { id: args.storeId, tags: args.storeTags },
+  });
+  return compiled.hasAccess && rowMatches(compiled.where, args.row);
+};
+
+const evaluated = (args: {
+  statement: PolicyDocument['statement'];
+  storeId: string;
+  storeTags: Bag | null;
+  row: Row;
+}): boolean => {
+  return decideOnChain({
+    policies: owned(args.statement),
+    chain: {
+      name: `srn:project/${PROJECT}/memory_store/${args.storeId}/memory/${args.row.publicId}`,
+      links: [],
+      tagBags: [args.storeTags ?? {}, args.row.tags ?? {}],
+    },
+    action: ACTION,
+  }).allowed;
+};
+
+const STATEMENTS: Record<string, PolicyDocument['statement']> = {
+  'Allow on a tag': [
+    {
+      effect: 'Allow',
+      action: [ACTION],
+      condition: { StringEquals: { 'iam:ResourceTag/team': 'a' } },
+    },
+  ],
+  'Allow on a store type, and on a tag': [
+    {
+      effect: 'Allow',
+      action: [ACTION],
+      condition: { StringEquals: { 'iam:ResourceType': 'memory_store' } },
+    },
+    {
+      effect: 'Allow',
+      action: [ACTION],
+      condition: { StringEquals: { 'iam:ResourceTag/team': 'a' } },
+    },
+  ],
+  'Allow all, Deny on a tag': [
+    { effect: 'Allow', action: [ACTION] },
+    {
+      effect: 'Deny',
+      action: [ACTION],
+      condition: { StringEquals: { 'iam:ResourceTag/team': 'x' } },
+    },
+  ],
+  'Allow on a tag it must not carry': [
+    {
+      effect: 'Allow',
+      action: [ACTION],
+      condition: { StringNotEquals: { 'iam:ResourceTag/team': 'x' } },
+    },
+  ],
+  'Allow one store on a tag': [
+    {
+      effect: 'Allow',
+      action: [ACTION],
+      resource: [`srn:project/${PROJECT}/memory_store/mst_a`],
+      condition: { StringEquals: { 'iam:ResourceTag/team': 'a' } },
+    },
+  ],
+};
+
+const STORE_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
+const ROW_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
+
+const cases = Object.keys(STATEMENTS).flatMap((policy) => {
+  return ['mst_a', 'mst_b'].flatMap((storeId) => {
+    return STORE_BAGS.flatMap((storeTags) => {
+      return ROW_BAGS.map((rowTags) => {
+        return {
+          policy,
+          storeId,
+          storeTags,
+          row: { publicId: 'mem_1', tags: rowTags },
+        };
+      });
+    });
+  });
+});
+
+describe('a compiled memory list decides the store bag as evaluation does', () => {
+  test.each(cases)(
+    '$policy, $storeId $storeTags, memory $row.tags',
+    ({ policy, ...rest }) => {
+      const args = { statement: STATEMENTS[policy], ...rest };
+      expect(listed(args)).toBe(evaluated(args));
+    }
+  );
+
+  test('an Allow conditioned on a store tag lists exactly the memories of stores carrying it', () => {
+    const statement = STATEMENTS['Allow on a store type, and on a tag'];
+    const row = { publicId: 'mem_1', tags: { team: 'a' } };
+    const show = (storeTags: Bag) => {
+      return listed({ statement, storeId: 'mst_a', storeTags, row });
+    };
+    expect(show({ team: 'a' })).toBe(true);
+    expect(show({ team: 'b' })).toBe(false);
+  });
+});
