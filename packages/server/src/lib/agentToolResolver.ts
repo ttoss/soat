@@ -1132,7 +1132,10 @@ const gateEachCall = (args: {
           execute: async (...executeArgs) => {
             await gateToolCall({
               tool: typedTool.publicId
-                ? { publicId: typedTool.publicId }
+                ? {
+                    publicId: typedTool.publicId,
+                    projectId: typedTool.projectId,
+                  }
                 : 'inline',
               callingProjectPublicId: call.projectPublicId ?? '',
               authority: call.authority,

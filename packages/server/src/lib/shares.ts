@@ -88,7 +88,7 @@ export const mapShare = (
     id: share.publicId,
     project_id: share.project?.publicId,
     resource: shareResourceSrn(share),
-    actions: share.actions,
+    actions: findShareableType(share.resourceType)?.actions ?? [],
     grantee: share.grantee,
     cap: share.cap ?? null,
     suspended_at: share.suspendedAt,
@@ -193,7 +193,8 @@ export const createShare = async (args: {
   projectId: number;
   projectPublicId: string;
   resource: string;
-  actions: string[];
+  /** Optional; when sent, only the type's link actions, which the share carries whole. */
+  actions?: string[];
   grantee: string;
   cap?: unknown;
   writer: Writer;
@@ -207,12 +208,12 @@ export const createShare = async (args: {
       'resource'
     );
   }
-  const refused = args.actions.filter((action) => {
+  const refused = (args.actions ?? []).filter((action) => {
     return !shareable.actions.includes(action);
   });
-  if (args.actions.length === 0 || refused.length > 0) {
+  if (refused.length > 0) {
     throw invalid(
-      `A ${resourceType} share grants only ${shareable.actions.join(', ')}; refused: ${refused.join(', ') || '(none given)'}.`,
+      `A ${resourceType} share carries ${shareable.actions.join(', ')}; refused: ${refused.join(', ')}.`,
       'actions'
     );
   }
@@ -222,7 +223,6 @@ export const createShare = async (args: {
     projectId: args.projectId,
     resourceType,
     resourceId,
-    actions: args.actions,
   });
 
   const projection = await shareable.findProjection({
@@ -240,7 +240,7 @@ export const createShare = async (args: {
     projectId: args.projectId,
     resourceType,
     resourceId,
-    actions: [...new Set(args.actions)],
+    actions: [...shareable.actions],
     grantee: args.grantee,
     cap,
   });
@@ -261,7 +261,6 @@ export const updateShare = async (args: {
     projectId: share.projectId as number,
     resourceType: share.resourceType as string,
     resourceId: share.resourceId as string,
-    actions: share.actions as string[],
   });
   if (args.cap !== undefined) {
     await share.update({ cap: parseShareCap(args.cap) });

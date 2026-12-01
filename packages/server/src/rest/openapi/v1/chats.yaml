@@ -33,13 +33,11 @@ paths:
       description: Creates a new chat resource bound to an AI provider.
       operationId: createChat
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - MODEL_NOT_OFFERED
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: chats:CreateChat
@@ -283,7 +281,6 @@ paths:
         - ACTOR_ISSUER_NOT_CONFIGURED
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_ERROR
         - AI_PROVIDER_FUNCTIONALITY_UNSUPPORTED
         - AI_PROVIDER_MISCONFIGURED

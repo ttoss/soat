@@ -105,6 +105,7 @@ describe('Shares', () => {
       policyActions: [
         'agents:CreateAgentGeneration',
         'tools:CallTool',
+        'tools:GetTool',
         'orchestrations:StartRun',
         'shares:CreateShare',
         'shares:ListShares',
@@ -165,7 +166,7 @@ describe('Shares', () => {
       expect(res.body.id).toMatch(/^shr_/);
       expect(res.body.project_id).toBe(publisherId);
       expect(res.body.resource).toBe(srn({ type: 'tool', id: toolId }));
-      expect(res.body.actions).toEqual(['tools:CallTool']);
+      expect(res.body.actions).toEqual(['tools:CallTool', 'tools:GetTool']);
       expect(res.body.grantee).toBe(granteeId);
       expect(res.body.suspended_at).toBeNull();
       expect(res.body.revoked_at).toBeNull();
@@ -179,6 +180,42 @@ describe('Shares', () => {
           properties: { url: { type: 'string' } },
         },
       });
+    });
+
+    test("a share with no actions carries its type's link actions", async () => {
+      const toolId = await createTool('no-actions-share-tool');
+
+      const res = await authenticatedTestClient(adminToken)
+        .post('/api/v1/shares')
+        .send({
+          project_id: publisherId,
+          resource: srn({ type: 'tool', id: toolId }),
+          grantee: granteeId,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.actions).toEqual(['tools:CallTool', 'tools:GetTool']);
+    });
+
+    test('a writer not holding every link action of the type is refused', async () => {
+      const toolId = await createTool('writer-short-share-tool');
+      const token = await createScopedPrincipal({
+        adminToken,
+        projectId: publisherId,
+        username: 'sharescallonly',
+        actions: ['shares:CreateShare', 'tools:CallTool'],
+      });
+
+      const res = await authenticatedTestClient(token)
+        .post('/api/v1/shares')
+        .send({
+          project_id: publisherId,
+          resource: srn({ type: 'tool', id: toolId }),
+          grantee: granteeId,
+        });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('ACTION_NOT_HELD');
     });
 
     test('an agent projection carries no instructions or provider', async () => {
@@ -419,6 +456,47 @@ describe('Shares', () => {
         .query({ project_id: granteeId });
       expect(after.body.acceptance.status).toBe('active');
       expect(after.body.acceptance.project_id).toBe(granteeId);
+    });
+
+    test('a grantee reads an unaccepted share on its received_share', async () => {
+      const { shareId } = await createToolShare('get-received-tool');
+      const keyFor = async (resource: string) => {
+        const policy = await authenticatedTestClient(adminToken)
+          .post('/api/v1/policies')
+          .send({
+            project_id: granteeId,
+            document: {
+              statement: [
+                {
+                  effect: 'Allow',
+                  action: ['shares:GetShare'],
+                  resource: [resource],
+                },
+              ],
+            },
+          });
+        expect(policy.status).toBe(201);
+        const key = await authenticatedTestClient(adminToken)
+          .post('/api/v1/api-keys')
+          .send({
+            name: `received ${resource}`,
+            project_id: granteeId,
+            policy_ids: [policy.body.id],
+          });
+        expect(key.status).toBe(201);
+        return key.body.key as string;
+      };
+
+      const received = await authenticatedTestClient(
+        await keyFor(`srn:project/${granteeId}/received_share/${shareId}`)
+      ).get(`/api/v1/shares/${shareId}`);
+      expect(received.status).toBe(200);
+      expect(received.body.acceptance).toBeNull();
+
+      const asShare = await authenticatedTestClient(
+        await keyFor(`srn:project/${granteeId}/share/${shareId}`)
+      ).get(`/api/v1/shares/${shareId}`);
+      expect(asShare.status).toBe(404);
     });
 
     test('a project the share is not addressed to gets 404', async () => {

@@ -92,7 +92,6 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INGESTION_RULE_GLOB_CONFLICT

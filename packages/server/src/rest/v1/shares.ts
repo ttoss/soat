@@ -54,7 +54,7 @@ sharesRouter.post('/shares', async (ctx: Context) => {
   const body = ctx.request.body as {
     project_id?: string;
     resource: string;
-    actions: string[];
+    actions?: string[];
     grantee: string;
     cap?: unknown;
   };
@@ -100,7 +100,7 @@ sharesRouter.get('/shares', async (ctx: Context) => {
     const { projectIds, projectPublicId } = await resolveListScope({
       ctx,
       action: 'shares:ListShares',
-      resourceType: 'share',
+      resourceType: 'received_share',
       projectSelector: 'implied',
     });
     ctx.body =

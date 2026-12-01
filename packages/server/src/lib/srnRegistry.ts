@@ -126,7 +126,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   orchestration: flat('orchestrations'),
   playbook: flat('playbooks'),
   quota: flat('quotas'),
-  received_share: def(PROJECT),
+  received_share: def(PROJECT, { checkedBy: ['shares'] }),
   secret: flat('secrets'),
   share: flat('shares'),
   trace: flat('traces'),

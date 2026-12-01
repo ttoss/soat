@@ -28,8 +28,10 @@ paths:
       summary: Create a share
       description: >-
         Offers one of the project's resources to another project — or, with
-        `grantee: "*"`, to every project — with the listed actions. The share
-        grants nothing until the grantee accepts it. `grantee: "*"` is refused
+        `grantee: "*"`, to every project. An accepted share carries every
+        share-link action of the resource's type, listed in the response's
+        `actions`, and the creator must hold each. The share grants nothing
+        until the grantee accepts it. `grantee: "*"` is refused
         with `403 PUBLIC_SHARES_DISABLED` unless the deployment sets
         `SHARES_ALLOW_PUBLIC=true`.
       operationId: createShare
@@ -58,7 +60,6 @@ paths:
               type: object
               required:
                 - resource
-                - actions
                 - grantee
               additionalProperties: false
               properties:
@@ -77,11 +78,10 @@ paths:
                   example: srn:proj_V1StGXR8Z5jdHi6B:tool:tool_V1StGXR8Z5jdHi6B
                 actions:
                   type: array
-                  minItems: 1
                   description: >-
-                    The actions granted: `tools:CallTool` for a `tool`,
-                    `agents:CreateAgentGeneration` for an `agent`. Any other
-                    action is `400 VALIDATION_FAILED`.
+                    Optional. The share carries every share-link action of the
+                    type whatever this lists; an action outside them is
+                    `400 VALIDATION_FAILED`.
                   items:
                     type: string
                   example: [tools:CallTool]
@@ -148,13 +148,18 @@ paths:
         share the project never accepted is not listed.
       operationId: listShares
       x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INVALID_CURSOR
+        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: shares:ListShares
       x-iam-resource-type: share
+      x-iam-also-checked-on:
+        - resource_type: received_share
       parameters:
         - name: project_id
           in: query
@@ -223,7 +228,9 @@ paths:
         Returns a share with the grantee's view of the resource in
         `projection`. The publisher reads any of its shares; a grantee project,
         named by `project_id` or by its scoped credential, reads a share
-        addressed to it or a public one, with its own `acceptance`.
+        addressed to it or a public one, accepted or not, with its own
+        `acceptance`. The grantee is authorized on
+        `srn:project/<grantee>/received_share/<share_id>`.
       operationId: getShare
       x-raises:
         - AGENT_NOT_FOUND
@@ -1069,7 +1076,7 @@ components:
           type: array
           items:
             type: string
-          description: The actions the share grants
+          description: The share-link actions of the resource's type, which an accepted share carries
         grantee:
           type: string
           description: The project the share is offered to, or `*`

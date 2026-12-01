@@ -85,7 +85,6 @@ paths:
       operationId: createWorkflow
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - NAME_CONFLICT
@@ -206,7 +205,6 @@ paths:
       operationId: updateWorkflow
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - NAME_CONFLICT
         - RESOURCE_NOT_FOUND
@@ -349,7 +347,6 @@ paths:
       operationId: listWorkflowVersions
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - INVALID_CURSOR
         - NAME_CONFLICT
@@ -422,7 +419,6 @@ paths:
       operationId: getWorkflowVersion
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - INVALID_CURSOR
         - NAME_CONFLICT
@@ -508,7 +504,6 @@ paths:
       operationId: restoreWorkflowVersion
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - INVALID_CURSOR
         - NAME_CONFLICT

@@ -828,7 +828,6 @@ paths:
       operationId: forkSession
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - INTERNAL_ERROR
         - INVALID_TEMPLATE_TOKEN
@@ -836,7 +835,6 @@ paths:
         - RESERVED_TAG_KEY
         - RESOURCE_NOT_FOUND
         - SECRET_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: agents:CreateSession

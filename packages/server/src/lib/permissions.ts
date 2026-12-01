@@ -93,8 +93,15 @@ const checkedNames = (check: CheckedResource): string[] => {
     : [buildSrn({ steps: [{ type: 'project', id: check.projectPublicId }] })];
 };
 
-/** Loads the live ancestor links of a name: its project's current group. */
-type LoadSrnLinks = (name: string) => Promise<SrnLink[]>;
+/**
+ * Loads the live ancestor links of a name for the project a check acts in:
+ * its project's current group, and the acting project when it accepted a
+ * share of the resource.
+ */
+export type LoadSrnLinks = (args: {
+  name: string;
+  actingProjectPublicId?: string;
+}) => Promise<SrnLink[]>;
 
 /** The chain a check is decided on, with the live links of its first name. */
 const checkChain = async (args: {
@@ -106,7 +113,10 @@ const checkChain = async (args: {
   return {
     name,
     aliases,
-    links: await args.loadLinks(name),
+    links: await args.loadLinks({
+      name,
+      actingProjectPublicId: args.check.projectPublicId,
+    }),
     tagBags: args.check.tagBags ?? [],
   };
 };
