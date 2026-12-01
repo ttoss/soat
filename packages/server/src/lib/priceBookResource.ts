@@ -3,6 +3,7 @@ import { DomainError } from '../errors';
 import { isLogic } from './jsonLogicMapping';
 import { DEFAULT_METER_TYPE } from './priceCompute';
 import { agentReferences, toolReferences } from './resourceReferences';
+import { srnChain } from './srnNames';
 
 /** The meter each priceable resource type's rows price. */
 export const RESOURCE_METER_TYPES = {
@@ -37,13 +38,19 @@ const isPriceableType = (type: string): type is PriceableType => {
 const parseResourceSrn = (
   resource: string
 ): { projectPublicId: string; type: PriceableType; id: string } => {
-  const parts = resource.split(':');
-  if (parts.length !== 4 || parts[0] !== 'srn' || !isPriceableType(parts[2])) {
+  const [project, leaf, ...rest] = srnChain(resource) ?? [];
+  if (
+    project?.type !== 'project' ||
+    project.id === undefined ||
+    leaf?.id === undefined ||
+    !isPriceableType(leaf.type) ||
+    rest.length > 0
+  ) {
     throw invalid(
-      `resource '${resource}' must be one tool's or agent's SRN, srn:<project_id>:<tool|agent>:<id>.`
+      `resource '${resource}' must be one tool's or agent's SRN, srn:project/<project_id>/<tool|agent>/<id>.`
     );
   }
-  return { projectPublicId: parts[1], type: parts[2], id: parts[3] };
+  return { projectPublicId: project.id, type: leaf.type, id: leaf.id };
 };
 
 const assertPriceableTool = async (args: {

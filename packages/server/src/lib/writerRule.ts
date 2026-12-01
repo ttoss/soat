@@ -4,7 +4,6 @@ import { db } from '../db';
 import { DomainError } from '../errors';
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import { actionNotHeld } from './authorizationDenial';
-import { buildSrn } from './iam';
 import {
   EVERY_PROJECT,
   POLICY_CARRIERS,
@@ -16,6 +15,7 @@ import {
   type GetWriterPolicies,
 } from './policyGrantCoverage';
 import { assertSecretUseAllowed } from './secretUse';
+import { projectSrn } from './srnNames';
 import { START_ACTIONS, type StartableType } from './startActions';
 
 const log = createDebug('soat:writerRule');
@@ -302,10 +302,10 @@ export const assertActionsHeld = async (args: {
   actions: CarriedAction[];
 }): Promise<void> => {
   for (const carried of args.actions) {
-    const resource = buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: carried.resourceType,
-      resourceId: carried.resourceId,
+    const resource = projectSrn({
+      projectId: args.projectPublicId,
+      type: carried.resourceType,
+      id: carried.resourceId,
     });
     const allowed = await args.isAllowed({
       projectPublicId: args.projectPublicId,

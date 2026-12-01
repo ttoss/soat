@@ -35,7 +35,7 @@ The API is read-only; writes go through a fire-and-forget queue, so auditing nev
 | `acts_for` | object \| null | `{ type, id }` the principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
 | `on_behalf_of`       | object  | The tool call the request was made for; `null` for most ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
 | `action`             | string  | The permission-action string that authorized the request                                         |
-| `resource_srn`       | string  | SRN the action targeted; type-level (`srn:{project}:{type}:*`) on creates                        |
+| `resource_srn`       | string  | SRN the action targeted; type-level (`srn:project/{project}/{type}`) on creates                        |
 | `resource_public_id` | string  | Target resource id — from the SRN, or the response body `id` on creates                           |
 | `status`             | integer | HTTP status of the response (recorded post-commit)                                                |
 | `request_id`         | string  | Per-request correlation id (also returned in the `X-Request-Id` response header)                  |
@@ -52,7 +52,7 @@ Every response carries `X-Request-Id`, stored as `request_id` and named in the s
 
 ### Resource SRN precision
 
-On `get`/`update`/`delete`, `resource_srn` is precise (`srn:{project}:secret:sec_…`) and `resource_public_id` its last segment. Creates authorize *before* the resource exists, so `resource_srn` is type-level (`srn:{project}:secret:*`) and `resource_public_id` comes from the response body `id`.
+On `get`/`update`/`delete`, `resource_srn` is precise (`srn:project/{project}/secret/sec_…`) and `resource_public_id` its last segment. Creates authorize *before* the resource exists, so `resource_srn` is type-level (`srn:project/{project}/secret`) and `resource_public_id` comes from the response body `id`.
 
 ### Multiple checks per request
 
@@ -197,7 +197,7 @@ Global entries (`project_id` null, e.g. `users:CreateUser`) emit nothing; platfo
 ### Who may act on an audit entry
 
 Every route that acts on one audit entry is authorized against **that audit entry's** SRN,
-`srn:<project_id>:audit:<entry_id>`, not against the project. A policy may therefore name the audit entries it
+`srn:project/<project_id>/audit/<entry_id>`, not against the project. A policy may therefore name the audit entries it
 covers:
 
 ```json
@@ -206,7 +206,7 @@ covers:
     {
       "effect": "Allow",
       "action": ["audit:GetAuditEntry"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:audit:audit_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/audit/audit_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

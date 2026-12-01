@@ -61,7 +61,7 @@ describe('a policy scoped to one guardrail does not reach another', () => {
             {
               effect: 'Allow',
               action: GUARDRAIL_ACTIONS,
-              resource: [`srn:${projectId}:guardrail:${allowedId}`],
+              resource: [`srn:project/${projectId}/guardrail/${allowedId}`],
             },
           ],
         },

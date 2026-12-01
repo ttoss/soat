@@ -1,7 +1,6 @@
 import type { MemoryRuleEvent } from '@soat/postgresdb';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
 import {
   assertSourceAgentIds,
   resolveMemoryRuleRefs,
@@ -14,6 +13,7 @@ import {
   updateMemoryRule,
 } from 'src/lib/memoryRules';
 import { findMemoryStoreScope } from 'src/lib/memoryStores';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth } from './helpers';
@@ -230,10 +230,10 @@ memoryRulesRouter.delete(
     // SRN is the store's, which is what the request was authorized against.
     setAuditResourceHint(ctx, {
       projectPublicId: store.projectPublicId,
-      resourceSrn: buildSrn({
-        projectPublicId: store.projectPublicId,
-        resourceType: 'memory_store',
-        resourceId: store.publicId,
+      resourceSrn: projectSrn({
+        projectId: store.projectPublicId,
+        type: 'memory_store',
+        id: store.publicId,
       }),
       resourcePublicId: ctx.params.memory_rule_id,
     });

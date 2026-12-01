@@ -157,7 +157,7 @@ describe('path write access', () => {
     });
     const [call] = callArguments(source, 'resolveWriteProjectId');
     assert.match(call, /resourceType:\s*args\.resourceType/);
-    assert.match(call, /resourceId:[^,]*key\.path/);
+    assert.match(call, /resourcePath:[^,]*key\.path/);
   });
 
   test('a path write names a path-addressed type', () => {

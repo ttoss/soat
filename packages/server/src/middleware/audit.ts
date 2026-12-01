@@ -9,6 +9,8 @@ import { enqueueAuditWrite } from '../lib/auditQueue';
 import { loggableError } from '../lib/loggableError';
 import { wrapIsAllowed } from '../lib/permissions';
 import { principalFromAuthUser } from '../lib/principals';
+import { isSrnId } from '../lib/srn';
+import { projectSrn, srnLeaf } from '../lib/srnNames';
 import { scopingSrn } from './authProjectResolvers';
 
 const log = createDebug('soat:audit');
@@ -133,6 +135,7 @@ const instrumentAuthUser = (
           projectPublicId: reqArgs.projectPublicId,
           resourceType: reqArgs.resourceType,
           resourceId: reqArgs.resourceId,
+          resourcePath: reqArgs.resourcePath,
         }),
         projectPublicId: reqArgs.projectPublicId,
         resourceType: reqArgs.resourceType ?? null,
@@ -176,11 +179,11 @@ const deriveResourcePublicId = (args: {
   status: number;
   body: unknown;
 }): string | null => {
-  const last = args.resourceSrn ? args.resourceSrn.split(':').pop() : undefined;
-  if (last && last !== '*') return last;
+  const leafId = srnLeaf(args.resourceSrn)?.id;
+  if (leafId) return leafId;
 
-  // Creates authorize before the resource exists (type-level SRN ending in
-  // `*`), so the id is captured from the response body on success instead.
+  // Creates authorize before the resource exists (on the collection), so the
+  // id is captured from the response body on success instead.
   const ok = args.status >= 200 && args.status < 300;
   if (
     ok &&
@@ -192,6 +195,17 @@ const deriveResourcePublicId = (args: {
     if (typeof id === 'string') return id;
   }
   return null;
+};
+
+/** The name a check that named none was about, its id a hint only when it is one. */
+const hintedSrn = (args: {
+  projectPublicId: string;
+  type: string | undefined;
+  hint: string | null;
+}): string => {
+  const { type, hint } = args;
+  const id = type && hint && isSrnId(hint) ? hint : undefined;
+  return projectSrn({ projectId: args.projectPublicId, type, id });
 };
 
 /**
@@ -363,8 +377,11 @@ const resolveEntryTarget = (
   resourcePublicIdHint = resourcePublicIdHint ?? deriveTargetIdFromParams(ctx);
 
   if (!resourceSrn && projectPublicId) {
-    const type = primary.resourceType ?? '*';
-    resourceSrn = `srn:${projectPublicId}:${type}:${resourcePublicIdHint ?? '*'}`;
+    resourceSrn = hintedSrn({
+      projectPublicId,
+      type: primary.resourceType ?? undefined,
+      hint: resourcePublicIdHint,
+    });
   }
 
   return { projectPublicId, resourceSrn, resourcePublicIdHint };

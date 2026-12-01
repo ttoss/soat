@@ -1,0 +1,72 @@
+/**
+ * The platform's names, built and read through the one grammar (`srn.ts`):
+ * no other module assembles or splits an SRN (`srnChokepoint.test.mjs`).
+ */
+import { buildPathAlias, buildSrn, parseSrn, type SrnStep } from './srn';
+
+type ProjectTarget = { projectId: string; type?: string; id?: string };
+
+/** The chain of a project, a collection or singleton in it, or one of its items. */
+export const projectSteps = (args: ProjectTarget): SrnStep[] => {
+  const steps: SrnStep[] = [{ type: 'project', id: args.projectId }];
+  if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
+  return steps;
+};
+
+/** `srn:project/<pid>`, a collection or singleton in it, or one of its items. */
+export const projectSrn = (args: ProjectTarget): string => {
+  return buildSrn({ steps: projectSteps(args) });
+};
+
+/** `srn:project_group/<gid>`, a collection or singleton in it, or one of its items. */
+export const projectGroupSrn = (args: {
+  projectGroupId: string;
+  type?: string;
+  id?: string;
+}): string => {
+  const steps: SrnStep[] = [{ type: 'project_group', id: args.projectGroupId }];
+  if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
+  return buildSrn({ steps });
+};
+
+/** The path alias of a stored path (`/a/b.txt`); `null` for the root. */
+export const projectPathSrn = (args: {
+  projectId: string;
+  path: string;
+}): string | null => {
+  const segments = args.path.split('/').filter((segment) => {
+    return segment !== '';
+  });
+  if (segments.length === 0) return null;
+  return buildPathAlias({ projectId: args.projectId, segments });
+};
+
+/** A path-addressed resource's names: its identity, then its path alias. */
+export const pathResourceSrns = (args: {
+  projectId: string;
+  type: string;
+  id: string;
+  path?: string | null;
+}): string[] => {
+  const names = [projectSrn(args)];
+  const alias = args.path
+    ? projectPathSrn({ projectId: args.projectId, path: args.path })
+    : null;
+  if (alias) names.push(alias);
+  return names;
+};
+
+/** A name's containment chain, root first; `null` for an alias, a pattern or no name. */
+export const srnChain = (
+  value: string | null | undefined
+): SrnStep[] | null => {
+  if (!value) return null;
+  const parsed = parseSrn(value);
+  return parsed.ok && parsed.value.kind === 'name' ? parsed.value.steps : null;
+};
+
+/** A name's last step: its type, and its id unless it names a collection. */
+export const srnLeaf = (value: string | null | undefined): SrnStep | null => {
+  const chain = srnChain(value);
+  return chain ? chain[chain.length - 1] : null;
+};

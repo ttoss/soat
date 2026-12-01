@@ -45,8 +45,8 @@ describe('Path-addressed writes - formations and restores', () => {
               effect: 'Allow',
               action: PATH_ACTIONS,
               resource: [
-                `srn:${projectId}:document:/allowed/*`,
-                `srn:${projectId}:file:/allowed/*`,
+                `srn:project/${projectId}/path/allowed/*`,
+                `srn:project/${projectId}/path/allowed/*`,
               ],
             },
             // A formation update asks on the resource's id first; the
@@ -55,8 +55,8 @@ describe('Path-addressed writes - formations and restores', () => {
               effect: 'Allow',
               action: ['documents:UpdateDocument', 'files:UpdateFileMetadata'],
               resource: [
-                `srn:${projectId}:document:doc_*`,
-                `srn:${projectId}:file:file_*`,
+                `srn:project/${projectId}/document/doc_*`,
+                `srn:project/${projectId}/file/file_*`,
               ],
             },
             {

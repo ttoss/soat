@@ -728,13 +728,13 @@ Expected output (the class-C route and the tripwire; the class-B `execute` from 
 ```json
 [
   {
-    "resource_srn": "srn:proj_...:guardrail:guard_...",
+    "resource_srn": "srn:project/proj_.../guardrail/guard_...",
     "class": "B",
     "decision": "tripwire",
     "approval_id": null
   },
   {
-    "resource_srn": "srn:proj_...:guardrail:guard_...",
+    "resource_srn": "srn:project/proj_.../guardrail/guard_...",
     "class": "C",
     "decision": "route_to_approval",
     "approval_id": "apr_..."

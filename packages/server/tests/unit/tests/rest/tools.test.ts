@@ -477,7 +477,7 @@ describe('Tools', () => {
         code: 'FORBIDDEN',
         meta: {
           action: 'tools:GetTool',
-          resource: `srn:${projectId}:tool:${toolId}`,
+          resource: `srn:project/${projectId}/tool/${toolId}`,
         },
       });
     });

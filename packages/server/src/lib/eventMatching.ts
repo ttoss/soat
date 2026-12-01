@@ -8,7 +8,8 @@ import {
   SOAT_EVENTS,
   type SoatResourceType,
 } from './soatEvents';
-import { globCovers, globOverlaps, matchGlob } from './srn';
+import { globCovers, globOverlaps, matchGlob, srnPatternError } from './srn';
+import { projectSrn } from './srnNames';
 import {
   matchesStructuredFilter,
   readStructuredFilter,
@@ -139,18 +140,14 @@ export const isEventPatternList = (value: unknown): value is string[] => {
   );
 };
 
-/** An SRN pattern: `*`, or `srn:<project>:<type>:<id>` with IAM wildcards. */
-const SRN_PATTERN = /^srn:[^:]+:[^:]+:[^:]+$/;
-
 const validateEventResources = (value: unknown): void => {
   if (!isEventPatternList(value)) {
     return refuse('event_resources must be a list of SRN patterns.');
   }
   for (const pattern of value) {
-    if (pattern !== '*' && !SRN_PATTERN.test(pattern)) {
-      refuse(
-        `Invalid event_resources item '${pattern}': expected '*' or 'srn:<project>:<type>:<id>'.`
-      );
+    const error = srnPatternError(pattern);
+    if (error) {
+      refuse(`Invalid event_resources item '${pattern}': ${error}.`);
     }
   }
 };
@@ -180,7 +177,15 @@ export const validateEventFilter = (args: {
 
 /** The SRN an event is about, the value `event_resources` patterns match. */
 export const eventSrn = (event: SoatEvent): string => {
-  return `srn:${event.projectPublicId}:${event.resourceType}:${event.resourceId}`;
+  // A project is the root of its own name, never an item under itself.
+  if (event.resourceType === 'project') {
+    return projectSrn({ projectId: event.projectPublicId });
+  }
+  return projectSrn({
+    projectId: event.projectPublicId,
+    type: event.resourceType,
+    id: event.resourceId,
+  });
 };
 
 /** Whether one event passes the filter, before the read guard. */
@@ -283,7 +288,10 @@ const unreadEventNamespaces = async (args: {
     if (!subscribed) continue;
     const action = EVENT_READ_ACTIONS[resourceType];
     const srns = subscribedSrns({
-      typeScope: `srn:${args.projectPublicId}:${resourceType}:*`,
+      typeScope: projectSrn({
+        projectId: args.projectPublicId,
+        type: resourceType,
+      }),
       eventResources: args.eventResources,
     });
     for (const resource of srns) {

@@ -232,7 +232,7 @@ The skeleton is still written: ids, timestamps, `status`, `stop_reason`, `step_c
 ### Who may act on a trace
 
 Every route that acts on one trace is authorized against **that trace's** SRN,
-`srn:<project_id>:trace:<trace_id>`, not against the project. A policy may therefore name the traces it
+`srn:project/<project_id>/trace/<trace_id>`, not against the project. A policy may therefore name the traces it
 covers:
 
 ```json
@@ -241,7 +241,7 @@ covers:
     {
       "effect": "Allow",
       "action": ["traces:GetTrace", "traces:GetTraceTree"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:trace:trace_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/trace/trace_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

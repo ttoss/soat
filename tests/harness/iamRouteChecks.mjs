@@ -31,7 +31,7 @@ const ALTERNATIVE_PATHS = new Map([
 ]);
 
 /** Calls naming a `resourceType` without checking it. */
-const NOT_CHECKS = new Set(['buildResourceTagContext', 'buildSrn']);
+const NOT_CHECKS = new Set(['buildResourceTagContext', 'projectSrn']);
 
 /** Properties a check's `action` may sit under: `check: { action }`. */
 const CHECK_CARRIERS = new Set(['check', 'checks']);
@@ -134,8 +134,21 @@ const ownActions = (file, fn) => {
   return [...actions];
 };
 
+/** Builders whose `type` is the SRN type of the name they return. */
+const NAME_BUILDERS = new Set(['projectSrn', 'pathResourceSrns']);
+
+const namesType = (node) => {
+  const call = node.parent?.parent;
+  return (
+    propName(node) === 'type' &&
+    call !== undefined &&
+    ts.isCallExpression(call) &&
+    NAME_BUILDERS.has(calleeName(call))
+  );
+};
+
 const resourceTypeLiteral = (node) => {
-  return propName(node) === 'resourceType' &&
+  return (propName(node) === 'resourceType' || namesType(node)) &&
     ts.isPropertyAssignment(node) &&
     ts.isStringLiteralLike(node.initializer)
     ? node.initializer.text

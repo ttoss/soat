@@ -8,7 +8,7 @@ import { authenticatedTestClient, loginAs } from '../../testClient';
  * for actors and documents: an item route evaluates the statement against the
  * one session it loaded, so an `Allow` condition gates it; a list cannot load
  * rows before authorizing them, so it authorizes the *type*
- * (`srn:<project>:session:*`, no tag context) and narrows with the compiled
+ * (`srn:project/<project>/session`, no tag context) and narrows with the compiled
  * `WHERE`, where a `Deny` condition is what removes rows.
  */
 describe('Session tag policies', () => {
@@ -177,7 +177,7 @@ describe('Session tag policies', () => {
   });
 
   // `iam:ResourceType` is no tag, so the compiled list reads this Deny as
-  // denying every row, while the type probe (`srn:<project>:session:*`) passes.
+  // denying every row, while the type probe (`srn:project/<project>/session`) passes.
   describe('a Deny the list cannot narrow to rows', () => {
     let deniedUserId: string;
     let deniedToken: string;
@@ -198,7 +198,7 @@ describe('Session tag policies', () => {
               {
                 effect: 'Allow',
                 action: ['agents:ListSessions'],
-                resource: [`srn:${projectId}:*:*`],
+                resource: [`srn:project/${projectId}`],
               },
               {
                 effect: 'Deny',
@@ -223,7 +223,7 @@ describe('Session tag policies', () => {
         `/api/v1/sessions?project_id=${projectId}`
       );
 
-      const resource = `srn:${projectId}:session:*`;
+      const resource = `srn:project/${projectId}/session`;
       expect(response.status).toBe(403);
       expect(response.body.error).toMatchObject({
         code: 'FORBIDDEN',

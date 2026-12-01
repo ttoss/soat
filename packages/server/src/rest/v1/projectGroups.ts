@@ -1,6 +1,5 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { buildProjectGroupSrn } from 'src/lib/projectGroupActions';
 import {
   addProjectGroupProject,
   createProjectGroup,
@@ -12,6 +11,7 @@ import {
   removeProjectGroupProject,
   updateProjectGroup,
 } from 'src/lib/projectGroups';
+import { projectGroupSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -62,7 +62,7 @@ projectGroupsRouter.get('/project-groups', async (ctx: Context) => {
       return ctx.authUser.isAllowedOnProjectGroup({
         projectGroupPublicId: group.id,
         action: 'project-groups:GetProjectGroup',
-        resource: buildProjectGroupSrn({ projectGroupPublicId: group.id }),
+        resource: projectGroupSrn({ projectGroupId: group.id }),
       });
     })
   );

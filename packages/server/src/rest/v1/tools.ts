@@ -7,10 +7,10 @@ import {
   parseCallerCredential,
 } from 'src/lib/callerCredential';
 import { pinCallerActorToolContext } from 'src/lib/generationAttribution';
-import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
 import { toOptionalBoolean } from 'src/lib/resource-inputs/normalizers';
 import { getShareProjection } from 'src/lib/shareableTypes';
+import { projectSrn } from 'src/lib/srnNames';
 import { listToolActions } from 'src/lib/toolActions';
 import { sanitizeCallerToolContext } from 'src/lib/toolContext';
 import { deleteTool } from 'src/lib/toolDelete';
@@ -361,10 +361,10 @@ toolsRouter.delete('/tools/:tool_id', async (ctx: Context) => {
   const tool = await getTool({ projectIds, id: ctx.params.tool_id });
   setAuditResourceHint(ctx, {
     projectPublicId: tool.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: tool.project_id,
-      resourceType: 'tool',
-      resourceId: tool.id,
+    resourceSrn: projectSrn({
+      projectId: tool.project_id,
+      type: 'tool',
+      id: tool.id,
     }),
     resourcePublicId: tool.id,
   });

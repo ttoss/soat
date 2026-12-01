@@ -72,13 +72,16 @@ describe('Path-addressed writes - path-scoped grants', () => {
     pathToken = await principalWith({
       username: 'pathwritespathuser',
       resources: [
-        `srn:${projectId}:document:/allowed/*`,
-        `srn:${projectId}:file:/allowed/*`,
+        `srn:project/${projectId}/path/allowed/*`,
+        `srn:project/${projectId}/path/allowed/*`,
       ],
     });
     wildcardToken = await principalWith({
       username: 'pathwriteswildcarduser',
-      resources: [`srn:${projectId}:document:*`, `srn:${projectId}:file:*`],
+      resources: [
+        `srn:project/${projectId}/document`,
+        `srn:project/${projectId}/file`,
+      ],
     });
   });
 

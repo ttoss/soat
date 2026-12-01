@@ -55,8 +55,8 @@ describe('project group actions a deployment registers', () => {
 
   const groupSrn = (type?: string) => {
     return type
-      ? `srn:project-group:${projectGroupId}:${type}/*`
-      : `srn:project-group:${projectGroupId}:*`;
+      ? `srn:project_group/${projectGroupId}/${type}`
+      : `srn:project_group/${projectGroupId}`;
   };
 
   beforeAll(async () => {
@@ -134,7 +134,7 @@ describe('project group actions a deployment registers', () => {
         await allowed(
           ownerToken,
           'billing:TopUp',
-          'srn:project-group:pgrp_other:top_up/*'
+          'srn:project_group/pgrp_other/top_up'
         )
       ).toBe(false);
     });
@@ -201,7 +201,7 @@ describe('project group actions a deployment registers', () => {
         'on a project SRN',
         'billing:TopUp',
         () => {
-          return `srn:${projectId}:top_up:*`;
+          return `srn:project/${projectId}/top_up`;
         },
       ],
       [

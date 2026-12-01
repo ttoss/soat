@@ -1,7 +1,7 @@
 import type { Context } from 'src/Context';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { computeDetachedGuardrailIds } from 'src/lib/guardrails';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 
 import { requireAuth } from './helpers';
 
@@ -49,22 +49,19 @@ export const assertGuardrailDetachAllowed = async (args: {
   const allowed = await ctx.authUser.isAllowed({
     projectPublicId: args.projectPublicId,
     action: 'guardrails:DetachGuardrail',
-    // Probe with the guardrail type-level SRN so project- or type-scoped
-    // policies grant the detach, consistent with the buildSrn convention.
-    resource: buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: 'guardrail',
-      resourceId: '*',
+    // The guardrail collection, so project- or type-scoped policies grant it.
+    resource: projectSrn({
+      projectId: args.projectPublicId,
+      type: 'guardrail',
     }),
   });
   if (!allowed) {
     throw callerDenied({
       authUser: ctx.authUser,
       action: 'guardrails:DetachGuardrail',
-      resource: buildSrn({
-        projectPublicId: args.projectPublicId,
-        resourceType: 'guardrail',
-        resourceId: '*',
+      resource: projectSrn({
+        projectId: args.projectPublicId,
+        type: 'guardrail',
       }),
       extra: { detached },
     });

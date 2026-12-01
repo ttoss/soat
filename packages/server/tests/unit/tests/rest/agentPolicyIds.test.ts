@@ -90,7 +90,7 @@ describe('Agent policy_ids', () => {
           policy_id: widerPolicyId,
           statement: 0,
           action: 'agents:DeleteAgent',
-          resource: `srn:${projectId}:*:*`,
+          resource: `srn:project/${projectId}`,
         },
       ]);
     });

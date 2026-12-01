@@ -2,7 +2,7 @@ import { Router } from '@ttoss/http-server';
 import type { AuthUser, Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import { mayStart, startCheck } from 'src/lib/startActions';
 import { sanitizeCallerToolContext } from 'src/lib/toolContext';
 import { fireTriggerNow } from 'src/lib/triggerDispatch';
@@ -94,10 +94,10 @@ const authorizeTrigger = async (args: {
     check: {
       projectPublicId,
       action: args.action,
-      resource: buildSrn({
-        projectPublicId,
-        resourceType: 'trigger',
-        resourceId: args.trigger.id,
+      resource: projectSrn({
+        projectId: projectPublicId,
+        type: 'trigger',
+        id: args.trigger.id,
       }),
     },
     notFound: notFound({ noun: 'Trigger', id: args.trigger.id }),
@@ -350,10 +350,10 @@ triggersRouter.get('/trigger-firings/:firing_id', async (ctx: Context) => {
     check: {
       projectPublicId: firing.project_id!,
       action: 'triggers:GetTriggerFiring',
-      resource: buildSrn({
-        projectPublicId: firing.project_id!,
-        resourceType: 'triggerFiring',
-        resourceId: firing.id,
+      resource: projectSrn({
+        projectId: firing.project_id!,
+        type: 'trigger_firing',
+        id: firing.id,
       }),
     },
     notFound: notFound({ noun: 'Trigger firing', id: ctx.params.firing_id }),

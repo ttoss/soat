@@ -6,8 +6,10 @@ import type {
   ParamExpression,
   RefAttrExpression,
   RefExpression,
+  SrnExpression,
   SubExpression,
 } from './formationsTypes';
+import { projectSrn } from './srnNames';
 
 // ── Ref Utilities ─────────────────────────────────────────────────────────
 
@@ -22,8 +24,21 @@ export const isRef = (value: unknown): value is RefExpression => {
   );
 };
 
+export const isSrnExpression = (value: unknown): value is SrnExpression => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    'srn' in value &&
+    typeof (value as Record<string, unknown>).srn === 'string'
+  );
+};
+
+/** The logical ids a value refers to: every `ref` and `srn` target. */
 export const collectRefs = (value: unknown): string[] => {
   if (isRef(value)) return [value.ref];
+  if (isSrnExpression(value)) return [value.srn];
   if (Array.isArray(value)) return value.flatMap(collectRefs);
   if (typeof value === 'object' && value !== null) {
     return Object.values(value as Record<string, unknown>).flatMap(collectRefs);
@@ -44,16 +59,56 @@ export const isSub = (value: unknown): value is SubExpression => {
 
 const SUB_PARAM_RE = /\$\{([^}]+)\}/g;
 
+/** A declared resource's SRN once it exists, `undefined` before. */
+export type FormationSrnOf = (logicalId: string) => string | undefined;
+
+/** The SRNs of a formation's resources in one project, as `resolvedIds` holds them. */
+export const formationSrnOf = (args: {
+  template: FormationTemplate;
+  resolvedIds: ReadonlyMap<string, string>;
+  projectPublicId: string | null;
+}): FormationSrnOf => {
+  const { projectPublicId } = args;
+  return (logicalId) => {
+    const id = args.resolvedIds.get(logicalId);
+    const declaration = args.template.resources[logicalId];
+    if (id === undefined || !declaration || !projectPublicId) return undefined;
+    return projectSrn({
+      projectId: projectPublicId,
+      type: declaration.type,
+      id,
+    });
+  };
+};
+
+const resolved = (args: {
+  kind: string;
+  logicalId: string;
+  value: string | undefined;
+}): string => {
+  if (args.value === undefined) {
+    throw new Error(`Unresolved ${args.kind}: ${args.logicalId}`);
+  }
+  return args.value;
+};
+
+/** Without `srnOf`, an `srn` expression is unresolved, like a missing `ref`. */
 export const resolveRefs = (
   value: unknown,
-  resolvedIds: Map<string, string>
+  resolvedIds: Map<string, string>,
+  srnOf?: FormationSrnOf
 ): unknown => {
   if (isRef(value)) {
-    const physicalId = resolvedIds.get(value.ref);
-    if (physicalId === undefined) {
-      throw new Error(`Unresolved ref: ${value.ref}`);
-    }
-    return physicalId;
+    const logicalId = value.ref;
+    return resolved({
+      kind: 'ref',
+      logicalId,
+      value: resolvedIds.get(logicalId),
+    });
+  }
+  if (isSrnExpression(value)) {
+    const logicalId = value.srn;
+    return resolved({ kind: 'srn', logicalId, value: srnOf?.(logicalId) });
   }
   if (isSub(value)) {
     // A sub surviving param resolution only carries resource logical ids and
@@ -65,13 +120,13 @@ export const resolveRefs = (
   }
   if (Array.isArray(value)) {
     return value.map((item) => {
-      return resolveRefs(item, resolvedIds);
+      return resolveRefs(item, resolvedIds, srnOf);
     });
   }
   if (typeof value === 'object' && value !== null) {
     const result: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      result[k] = resolveRefs(v, resolvedIds);
+      result[k] = resolveRefs(v, resolvedIds, srnOf);
     }
     return result;
   }
@@ -113,6 +168,30 @@ export const parseRefAttr = (
   const attrName = refAttr.slice(dotIndex + 1);
   if (!attrName) return null;
   return { logicalId, attrName };
+};
+
+/** Each intrinsic, keyed by its one key; a value is one when it is `{ <key>: string }`. */
+export type IntrinsicKind = 'ref' | 'srn' | 'param' | 'sub' | 'ref_attr';
+
+const INTRINSIC_KINDS: ReadonlySet<string> = new Set<IntrinsicKind>([
+  'ref',
+  'srn',
+  'param',
+  'sub',
+  'ref_attr',
+]);
+
+/** The intrinsic `value` is written as, or `null` for a literal. */
+export const intrinsicKind = (value: unknown): IntrinsicKind | null => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const keys = Object.keys(value);
+  if (keys.length !== 1 || !INTRINSIC_KINDS.has(keys[0])) return null;
+  if (typeof (value as Record<string, unknown>)[keys[0]] !== 'string') {
+    return null;
+  }
+  return keys[0] as IntrinsicKind;
 };
 
 // ── Param Utilities ───────────────────────────────────────────────────────

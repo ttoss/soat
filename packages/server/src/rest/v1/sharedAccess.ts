@@ -1,7 +1,7 @@
 import type { Context } from 'src/Context';
 import { callerDenied } from 'src/lib/authorizationDenial';
-import { buildSrn } from 'src/lib/iam';
 import { findSharedUse, type SharedUseType } from 'src/lib/resourceReferences';
+import { projectSrn } from 'src/lib/srnNames';
 
 import { requireAuth } from './helpers';
 
@@ -43,10 +43,10 @@ export const authorizeSharedUse = async (args: {
   });
   if (!shared) return null;
 
-  const resource = buildSrn({
-    projectPublicId,
-    resourceType: args.resourceType,
-    resourceId: args.resourceId,
+  const resource = projectSrn({
+    projectId: projectPublicId,
+    type: args.resourceType,
+    id: args.resourceId,
   });
   const allowed = await ctx.authUser.isAllowed({
     projectPublicId,

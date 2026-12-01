@@ -1,4 +1,4 @@
-/** The SRN type of a check on the whole project group, `srn:project-group:<project_group_id>:*`. */
+/** The SRN type of a check on the whole project group, `srn:project_group/<project_group_id>`. */
 export const WHOLE_PROJECT_GROUP = '*';
 
 /**
@@ -28,17 +28,4 @@ export const PROJECT_GROUP_ACTION_RESOURCE_TYPES: Readonly<
   'project-groups:GetPolicy': ['policy'],
   'project-groups:UpdatePolicy': ['policy'],
   'project-groups:DeletePolicy': ['policy'],
-};
-
-const PROJECT_GROUP_SRN_PREFIX = 'srn:project-group:';
-
-/** `srn:project-group:<project_group_id>:<type>/<id>`, or the whole project group without a type. */
-export const buildProjectGroupSrn = (args: {
-  projectGroupPublicId: string;
-  resourceType?: string;
-  resourceId?: string;
-}): string => {
-  const root = `${PROJECT_GROUP_SRN_PREFIX}${args.projectGroupPublicId}:`;
-  if (args.resourceType === undefined) return `${root}${WHOLE_PROJECT_GROUP}`;
-  return `${root}${args.resourceType}/${args.resourceId ?? '*'}`;
 };

@@ -35,12 +35,15 @@ const routeSources = (): Array<{ file: string; lines: string[] }> => {
     });
 };
 
+/** `resourceType: 'x'`, or the `type` of a name built with `projectSrn`. */
 const literalTypes = (text: string): string[] => {
-  return [...text.matchAll(/resourceType: '([A-Za-z_]+)'(?! \|)/g)].map(
-    (match) => {
-      return match[1];
-    }
-  );
+  return [
+    ...text.matchAll(
+      /(?:resourceType|projectSrn\(\{[^}]{0,80}?\btype): '([A-Za-z_]+)'(?! \|)/g
+    ),
+  ].map((match) => {
+    return match[1];
+  });
 };
 
 /** Each route helper's name with the SRN types its body authorizes on. */
@@ -165,7 +168,7 @@ describe('BUILT_IN_ACTION_RESOURCE_TYPES', () => {
 /**
  * `x-iam-resource-type` is the SRN type an operation's route first authorizes
  * its action on: `POST /api/v1/iam/check` answers that action on
- * `srn:<project>:<x-iam-resource-type>:*`.
+ * `srn:project/<project>/<x-iam-resource-type>`.
  */
 describe('x-iam-resource-type', () => {
   const operations = specOperations();

@@ -583,7 +583,7 @@ describe('Playbook exports', () => {
       expect(res.body.error.code).toBe('ACTION_NOT_HELD');
       expect(res.body.error.meta).toEqual({
         action: 'tools:CallTool',
-        resource: `srn:${projectId}:tool:${pdfToolId}`,
+        resource: `srn:project/${projectId}/tool/${pdfToolId}`,
       });
     });
 

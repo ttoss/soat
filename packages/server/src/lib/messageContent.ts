@@ -7,7 +7,7 @@ import {
   type ProvenanceMetric,
   resultProvenance,
 } from './generationProvenance';
-import { buildSrn } from './iam';
+import { pathResourceSrns } from './srnNames';
 import { buildResourceTagContext } from './tags';
 import { type ToolOutputPart, toolOutputParts } from './toolResultFiles';
 import { callTool, tools } from './tools';
@@ -96,25 +96,12 @@ const buildDocumentPermissionResources = (args: {
   projectPublicId: string;
   path?: string;
 }): string[] => {
-  const resources = [
-    buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: 'document',
-      resourceId: args.documentId,
-    }),
-  ];
-
-  if (args.path) {
-    resources.push(
-      buildSrn({
-        projectPublicId: args.projectPublicId,
-        resourceType: 'document',
-        resourceId: args.path,
-      })
-    );
-  }
-
-  return resources;
+  return pathResourceSrns({
+    projectId: args.projectPublicId,
+    type: 'document',
+    id: args.documentId,
+    path: args.path,
+  });
 };
 
 const assertToolAllowedForAgent = (args: {

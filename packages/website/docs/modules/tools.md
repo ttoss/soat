@@ -146,7 +146,7 @@ Called with `{ "user_id": "123", "post_id": "456" }`, the server issues `DELETE 
 
 `{{secret:...}}` works in `execute.url` and `execute.headers` values, resolved right before the outbound request; the stored tool and every `GET`/`LIST` keep the reference. The secret must exist in the same project (`400 SECRET_NOT_FOUND` at create/update).
 
-A tool sends a secret it names wherever it points, so writing one needs `secrets:UseSecret` on each secret it names, besides `tools:CreateTool` / `tools:UpdateTool`: a reference in `execute`, `mcp` or an inline [pipeline](#pipeline) step without it is `403 FORBIDDEN`, `meta.secret_ids` naming each secret refused. Grant it per secret with a resource such as `srn:<project_id>:secret:sec_01HXYZ`. An update that leaves `execute`, `mcp` and `pipeline` untouched needs no secret permission, and calling the tool needs only `tools:CallTool`. A [formation](./formations.md) that declares such a tool asks the same: a literal id is refused before anything is applied, an id resolved at deploy fails the apply.
+A tool sends a secret it names wherever it points, so writing one needs `secrets:UseSecret` on each secret it names, besides `tools:CreateTool` / `tools:UpdateTool`: a reference in `execute`, `mcp` or an inline [pipeline](#pipeline) step without it is `403 FORBIDDEN`, `meta.secret_ids` naming each secret refused. Grant it per secret with a resource such as `srn:project/<project_id>/secret/sec_01HXYZ`. An update that leaves `execute`, `mcp` and `pipeline` untouched needs no secret permission, and calling the tool needs only `tools:CallTool`. A [formation](./formations.md) that declares such a tool asks the same: a literal id is refused before anything is applied, an id resolved at deploy fails the apply.
 
 Secret and [context](#context-references-in-headers) references are the only valid double-curly forms; any other `{{...}}` in `execute` or `mcp` is `400 INVALID_TEMPLATE_TOKEN` at create/update. [URL path placeholders](#http) use single braces (`{param}`). Full reference: [Expressions & Templating](../advanced/expressions-and-templating.md).
 
@@ -465,7 +465,7 @@ For LLM-decided multi-step flows see [Orchestrations](./orchestrations.md), whic
 
 Whoever creates or edits a tool holds what calling it performs ([the writer rule](./iam.md#the-writer-rule)), checked on the tool as the write leaves it, on REST and in a formation (after resolution):
 
-- **`builtin`**: each native action in `actions`, on every resource of the type its route authorizes on, its operation's `x-iam-resource-type` (`list-sessions` → `agents:ListSessions` on `srn:<project_id>:session:*`), or on `srn:<project_id>:*:*` for a `projects:*` action; and what the deployment declares for each [added](./iam.md#the-builtin-catalog) one. An action whose operation declares no type (`check-iam-permission`) is `400 VALIDATION_FAILED`.
+- **`builtin`**: each native action in `actions`, on every resource of the type its route authorizes on, its operation's `x-iam-resource-type` (`list-sessions` → `agents:ListSessions` on `srn:project/<project_id>/session`), or on `srn:project/<project_id>` for a `projects:*` action; and what the deployment declares for each [added](./iam.md#the-builtin-catalog) one. An action whose operation declares no type (`check-iam-permission`) is `400 VALIDATION_FAILED`.
 - **`mcp`** on a [registered MCP server](./iam.md#registered-mcp-servers): what the server declares for each of `actions`, which is required and may name only tools it declares (`400 VALIDATION_FAILED` otherwise).
 - **`pipeline`**: what each step does: its inline tool's, by these rules, or `tools:CallTool` on the tool a `tool_id` step names.
 - Any other tool performs no runtime action.
@@ -683,7 +683,7 @@ A project prices a tool it owns with [resource price rows](./usage.md#resource-p
 
 Every route that acts on one tool — read it, change it, delete it, or
 [call it](#calling-a-tool-directly) — is authorized against **that tool's** SRN,
-`srn:<project_id>:tool:<tool_id>`, not against the project. A policy may
+`srn:project/<project_id>/tool/<tool_id>`, not against the project. A policy may
 therefore name the tools it covers:
 
 ```json
@@ -692,7 +692,7 @@ therefore name the tools it covers:
     {
       "effect": "Allow",
       "action": ["tools:GetTool", "tools:CallTool"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:tool:tool_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/tool/tool_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { DomainError } from '../../errors';
 import { builtinPresetProblems } from '../builtinPresetValidation';
-import { isParam, isRef, isRefAttr, isSub } from '../formationsHelpers';
+import { intrinsicKind, isRef } from '../formationsHelpers';
 import type { ValidationError } from '../formationsTypes';
 import { validateHttpExecute } from '../httpToolResponse';
 import {
@@ -68,14 +68,12 @@ const validateTemplatePipeline = (pipeline: unknown) => {
 };
 
 /**
- * A value written as an intrinsic (`param`, `sub`, `ref`, `ref_attr`) is a
+ * A value written as an intrinsic (`param`, `sub`, `ref`, `srn`, `ref_attr`) is a
  * string only after deploy, where the create path checks it again; here it
  * counts as present.
  */
 const withDeployTimeValues = (value: unknown): unknown => {
-  if (isRef(value) || isParam(value) || isSub(value) || isRefAttr(value)) {
-    return 'resolved-at-deploy';
-  }
+  if (intrinsicKind(value) !== null) return 'resolved-at-deploy';
   if (Array.isArray(value)) return value.map(withDeployTimeValues);
   if (!isObjectRecord(value)) return value;
   return Object.fromEntries(
@@ -174,7 +172,7 @@ const pushBuiltinActionErrors = (args: {
 };
 
 const isLiteral = (value: unknown): boolean => {
-  return !(isRef(value) || isRefAttr(value) || isParam(value) || isSub(value));
+  return intrinsicKind(value) === null;
 };
 
 /** `value` when it is an array of strings, else `null`. */

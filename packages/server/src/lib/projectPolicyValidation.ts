@@ -5,6 +5,7 @@ import {
   ANY_PROJECT,
   findAllowResourcesOutsideReach,
 } from './policyProjectIds';
+import { projectSrn } from './srnNames';
 
 /**
  * Every refusal of a project policy's document. Each one about an `Allow`
@@ -16,8 +17,11 @@ export const validateProjectPolicyDocument = (args: {
   document: unknown;
   projectPublicId: string | null;
 }): string[] => {
-  const project = args.projectPublicId ?? '<project_id>';
-  const allowResourceForm = `srn:project/${project}/..., another project's shareable resource, or omit resource for every resource of the project`;
+  const root =
+    args.projectPublicId === null
+      ? 'srn:project/<project_id>'
+      : projectSrn({ projectId: args.projectPublicId });
+  const allowResourceForm = `${root}/..., another project's shareable resource, or omit resource for every resource of the project`;
   const structural = validatePolicyDocument(args.document, {
     allowResourceForm,
   });

@@ -73,7 +73,7 @@ describe('Ingestion rules whose converter is deleted', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:${args.type}:${args.id}`,
+        resource: `srn:project/${publisherId}/${args.type}/${args.id}`,
         actions: [
           args.type === 'tool'
             ? 'tools:CallTool'

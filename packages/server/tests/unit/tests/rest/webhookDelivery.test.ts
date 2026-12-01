@@ -350,7 +350,7 @@ describe('Webhook delivery', () => {
       const otherResource = await createWebhook({
         url: 'https://example.com/delivery-other-resource',
         events: ['files.created'],
-        filter: { event_resources: [`srn:${projectId}:document:*`] },
+        filter: { event_resources: [`srn:project/${projectId}/document/*`] },
       });
       const otherData = await createWebhook({
         url: 'https://example.com/delivery-other-data',
@@ -361,7 +361,7 @@ describe('Webhook delivery', () => {
         url: 'https://example.com/delivery-matching-filter',
         events: ['files.created'],
         filter: {
-          event_resources: [`srn:${projectId}:file:*`],
+          event_resources: [`srn:project/${projectId}/file/*`],
           event_data: { filename: { gte: 'delivery-' } },
         },
       });

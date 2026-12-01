@@ -73,7 +73,7 @@ const KINDS = [
   'eval',
   'generation',
   'guardrail',
-  'ingestionRule',
+  'ingestion_rule',
   'memory',
   'memory_rule',
   'memory_store',
@@ -111,7 +111,7 @@ describe('POST /api/v1/agents/:agent_id/generate — builtin resource kinds', ()
   };
 
   const srn = (type: string, id: string) => {
-    return `srn:${projectId}:${type}:${id}`;
+    return `srn:project/${projectId}/${type}/${id}`;
   };
 
   beforeAll(async () => {
@@ -365,7 +365,7 @@ describe('POST /api/v1/agents/:agent_id/generate — builtin resource kinds', ()
         absentId: 'guard_absent',
       }),
       own({
-        kind: 'ingestionRule',
+        kind: 'ingestion_rule',
         action: 'get-ingestion-rule',
         from: 'ingestion_rule_id',
         realId: await create('/api/v1/ingestion-rules', {
@@ -531,7 +531,7 @@ describe('POST /api/v1/agents/:agent_id/generate — builtin resource kinds', ()
               {
                 effect: 'Allow',
                 action: ['tools:CallTool'],
-                resource: [`srn:${projectId}:tool:${builtinToolId}`],
+                resource: [`srn:project/${projectId}/tool/${builtinToolId}`],
               },
             ],
           },

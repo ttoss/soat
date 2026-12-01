@@ -57,12 +57,12 @@ describe('Collection item tags', () => {
             {
               effect: 'Allow',
               action: ['collections:*'],
-              resource: [`srn:${projectId}:collection:*`],
+              resource: [`srn:project/${projectId}/collection`],
             },
             {
               effect: 'Allow',
               action: ['collections:*'],
-              resource: [`srn:${projectId}:collection_item:*`],
+              resource: [`srn:project/${projectId}/collection_item`],
               condition: {
                 StringEquals: { 'iam:ResourceTag/actor_id': 'A' },
               },
@@ -87,12 +87,12 @@ describe('Collection item tags', () => {
             {
               effect: 'Allow',
               action: ['collections:*'],
-              resource: [`srn:${projectId}:collection:*`],
+              resource: [`srn:project/${projectId}/collection`],
             },
             {
               effect: 'Allow',
               action: ['collections:ListCollectionItems'],
-              resource: [`srn:${projectId}:collection_item:*`],
+              resource: [`srn:project/${projectId}/collection_item`],
             },
           ],
         },
@@ -119,7 +119,7 @@ describe('Collection item tags', () => {
       code: 'FORBIDDEN',
       meta: {
         action: 'collections:GetCollectionItem',
-        resource: `srn:${projectId}:collection_item:a1`,
+        resource: `srn:project/${projectId}/collection_item/a1`,
         denied_by: { type: 'user', id: listerUserId },
       },
     });
@@ -206,7 +206,7 @@ describe('Collection item tags', () => {
             {
               effect: 'Allow',
               action: ['collections:ListCollectionItems'],
-              resource: [`srn:${projectId}:collection:${collectionId}`],
+              resource: [`srn:project/${projectId}/collection/${collectionId}`],
             },
           ],
         },

@@ -15,10 +15,10 @@ import {
   globToLike,
   type ResourceFieldMap,
 } from './policyColumns';
-import { projectSrn } from './policyProjectIds';
 import { hasUnboundPolicyVariable } from './policyVariables';
 import { matchGlob } from './srn';
 import { type SrnLink, withinReach } from './srnEvaluation';
+import { projectSrn } from './srnNames';
 import { matchRows, type RowScope } from './srnRowPattern';
 
 // ── Types ────────────────────────────────────────────────────────────────
@@ -356,7 +356,7 @@ const statementReachesList = (args: {
   return withinReach({
     owner: args.owner,
     chain: {
-      name: projectSrn(args.scope.rows.projectPublicId),
+      name: projectSrn({ projectId: args.scope.rows.projectPublicId }),
       links: args.scope.links,
       tagBags: [],
     },

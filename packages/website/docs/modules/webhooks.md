@@ -66,14 +66,14 @@ To start work inside SOAT when an event fires, bind an [`event` trigger](./trigg
 
 ### Event Filter
 
-A webhook receives an event when its type matches any `events` item, **and** its resource matches any `event_resources` item (IAM wildcard rules, `srn:<project>:<type>:<id>`; absent = any resource in the project), **and** its `data` matches `event_data`, **and** its [`policy_ids`](#policy-ids-and-the-read-guard) may read the resource. It is the same filter an [`event` trigger](./triggers.md#event-triggers) uses, field for field:
+A webhook receives an event when its type matches any `events` item, **and** its resource matches any `event_resources` item (IAM wildcard rules, `srn:project/<project>/<type>/<id>`; absent = any resource in the project), **and** its `data` matches `event_data`, **and** its [`policy_ids`](#policy-ids-and-the-read-guard) may read the resource. It is the same filter an [`event` trigger](./triggers.md#event-triggers) uses, field for field:
 
 ```json
 {
   "name": "large-ready-files",
   "url": "https://example.com/hook",
   "events": ["files.*"],
-  "event_resources": ["srn:proj_ABC:file:*"],
+  "event_resources": ["srn:project/proj_ABC/file/*"],
   "event_data": { "size": { "gte": 1000 } },
   "policy_ids": ["pol_ABC"]
 }
@@ -240,7 +240,7 @@ A [Formation](./formations.md) can create webhooks, with the same fields; the de
             {
               "effect": "Allow",
               "action": ["files:GetFile"],
-              "resource": ["srn:proj_V1StGXR8Z5jdHi6B:*:*"]
+              "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B"]
             }
           ]
         }

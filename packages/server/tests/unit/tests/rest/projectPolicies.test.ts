@@ -26,7 +26,7 @@ describe('Project policies', () => {
         {
           effect: 'Allow',
           action: args.action ?? ['files:GetFile'],
-          resource: [`srn:${args.project}:*:*`],
+          resource: [`srn:project/${args.project}`],
         },
       ],
     };
@@ -150,9 +150,9 @@ describe('Project policies', () => {
 
     test.each([
       ['a `*` resource', ['*']],
-      ['another project', ['srn:OTHER:*:*']],
-      ['every project', ['srn:*:file:*']],
-      ['a project glob', ['srn:proj_*:file:*']],
+      ['another project', ['srn:project/OTHER']],
+      ['every project', ['srn:project/*/file']],
+      ['a project glob', ['srn:project/proj_*/file']],
       ['an unscoped resource', ['file_123']],
     ])('an Allow on %s is 400', async (_label, resource) => {
       const res = await createProjectPolicy({
@@ -184,7 +184,7 @@ describe('Project policies', () => {
             {
               effect: 'Allow',
               action: ['files:GetFile'],
-              resource: [`srn:${projectId}:file:*`],
+              resource: [`srn:project/${projectId}/file`],
             },
             { effect: 'Deny', action: ['files:DeleteFile'], resource: ['*'] },
           ],
@@ -228,7 +228,7 @@ describe('Project policies', () => {
         const details: string[] = res.body.error.meta.details;
         expect(details.length).toBeGreaterThan(0);
         for (const message of details) {
-          expect(message).toContain(`srn:${projectId}:<type>:<id>`);
+          expect(message).toContain(`srn:project/${projectId}/...`);
           expect(message).not.toMatch(/must be \*/);
         }
       }

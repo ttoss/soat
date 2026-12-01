@@ -801,7 +801,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: triggers:GetTriggerFiring
-      x-iam-resource-type: triggerFiring
+      x-iam-resource-type: trigger_firing
       parameters:
         - name: firing_id
           in: path

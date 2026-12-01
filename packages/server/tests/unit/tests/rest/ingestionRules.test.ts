@@ -1312,7 +1312,7 @@ describe('IngestionRules', () => {
                   'ingestion-rules:UpdateIngestionRule',
                   'ingestion-rules:DeleteIngestionRule',
                 ],
-                resource: [`srn:${otherProjectId}:*:*`],
+                resource: [`srn:project/${otherProjectId}`],
               },
             ],
           },

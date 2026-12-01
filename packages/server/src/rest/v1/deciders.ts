@@ -23,9 +23,9 @@ import {
   getDecision,
   listDecisions,
 } from 'src/lib/decisions';
-import { buildSrn } from 'src/lib/iam';
 import { parseMetadataBag } from 'src/lib/metadataBag';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
@@ -185,10 +185,10 @@ decidersRouter.delete('/deciders/:decider_id', async (ctx: Context) => {
   const decider = await getDecider({ projectIds, id: ctx.params.decider_id });
   setAuditResourceHint(ctx, {
     projectPublicId: decider.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: decider.project_id,
-      resourceType: 'decider',
-      resourceId: decider.id,
+    resourceSrn: projectSrn({
+      projectId: decider.project_id,
+      type: 'decider',
+      id: decider.id,
     }),
     resourcePublicId: decider.id,
   });

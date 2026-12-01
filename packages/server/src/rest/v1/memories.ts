@@ -2,7 +2,6 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
 import { DomainError, notFound } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
 import {
   assertMemoryWriteQuotas,
   deleteMemory,
@@ -22,6 +21,7 @@ import { retractMemory } from 'src/lib/memoryRetraction';
 import { getMemoryStore } from 'src/lib/memoryStores';
 import { getMemoryTags, updateMemoryTags } from 'src/lib/memoryTags';
 import { parseMetadataBag, readNullableMetadataBag } from 'src/lib/metadataBag';
+import { projectSrn } from 'src/lib/srnNames';
 import {
   assertNoSystemTagKeys,
   buildResourceTagContext,
@@ -117,10 +117,10 @@ const resolveMemoryStoreForAction = async (
     check: {
       projectPublicId: memoryStore.project_id!,
       action,
-      resource: buildSrn({
-        projectPublicId: memoryStore.project_id!,
-        resourceType: 'memory_store',
-        resourceId: memoryStore.id,
+      resource: projectSrn({
+        projectId: memoryStore.project_id!,
+        type: 'memory_store',
+        id: memoryStore.id,
       }),
       context: buildResourceTagContext({
         resourceType: 'memory_store',
@@ -164,15 +164,15 @@ const resolveEntryForAction = async (
   // passes offer the same SRNs — a policy scoped to either level still matches,
   // and only the condition context differs.
   const resources = [
-    buildSrn({
-      projectPublicId: memoryStore.project_id!,
-      resourceType: 'memory',
-      resourceId: entry.id,
+    projectSrn({
+      projectId: memoryStore.project_id!,
+      type: 'memory',
+      id: entry.id,
     }),
-    buildSrn({
-      projectPublicId: memoryStore.project_id!,
-      resourceType: 'memory_store',
-      resourceId: memoryStore.id,
+    projectSrn({
+      projectId: memoryStore.project_id!,
+      type: 'memory_store',
+      id: memoryStore.id,
     }),
   ];
   const contexts = [

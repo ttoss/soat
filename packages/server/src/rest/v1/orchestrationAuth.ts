@@ -1,5 +1,5 @@
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { requireAuth, requireProjectAccess } from './helpers';
@@ -16,10 +16,10 @@ export const hintAuditResourceForOrchestration = (args: {
 }): void => {
   setAuditResourceHint(args.ctx, {
     projectPublicId: args.projectPublicId,
-    resourceSrn: buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: 'orchestration',
-      resourceId: args.id,
+    resourceSrn: projectSrn({
+      projectId: args.projectPublicId,
+      type: 'orchestration',
+      id: args.id,
     }),
     resourcePublicId: args.id,
   });

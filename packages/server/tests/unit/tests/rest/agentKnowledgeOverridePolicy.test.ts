@@ -258,7 +258,7 @@ describe('POST /api/v1/agents/:agent_id/generate — the override is read as the
           {
             effect: 'Deny',
             action: ['knowledge:SearchKnowledge'],
-            resource: [`srn:${projectId}:${resourceType}:*`],
+            resource: [`srn:project/${projectId}/${resourceType}`],
           },
         ],
       });

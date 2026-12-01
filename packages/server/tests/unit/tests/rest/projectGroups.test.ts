@@ -51,8 +51,8 @@ describe('groups', () => {
 
   const projectGroupSrn = (type?: string) => {
     return type
-      ? `srn:project-group:${projectGroupId}:${type}/*`
-      : `srn:project-group:${projectGroupId}:*`;
+      ? `srn:project_group/${projectGroupId}/${type}`
+      : `srn:project_group/${projectGroupId}`;
   };
 
   const mintKey = async (body: Record<string, unknown>, token = ownerToken) => {
@@ -203,7 +203,7 @@ describe('groups', () => {
       const client = authenticatedTestClient(ownerToken);
       const offProjectGroup = await client.post('/api/v1/iam/check').send({
         action: 'project-groups:CreateApiKey',
-        resource: `srn:${projectId}:apiKey:*`,
+        resource: `srn:project/${projectId}/api_key`,
       });
       expect(offProjectGroup.status).toBe(400);
       const projectAction = await client.post('/api/v1/iam/check').send({
@@ -251,14 +251,14 @@ describe('groups', () => {
         await check(
           ownerToken,
           'secrets:CreateSecret',
-          `srn:${projectId}:secret:*`
+          `srn:project/${projectId}/secret`
         )
       ).toBe(false);
       expect(
         await check(
           ownerToken,
           'secrets:CreateSecret',
-          `srn:${otherProjectId}:secret:*`
+          `srn:project/${otherProjectId}/secret`
         )
       ).toBe(true);
     });
@@ -393,13 +393,17 @@ describe('groups', () => {
         await check(key, 'project-groups:GetProjectGroup', projectGroupSrn())
       ).toBe(true);
       expect(
-        await check(key, 'secrets:ListSecrets', `srn:${projectId}:secret:*`)
+        await check(
+          key,
+          'secrets:ListSecrets',
+          `srn:project/${projectId}/secret`
+        )
       ).toBe(true);
       expect(
         await check(
           key,
           'secrets:ListSecrets',
-          `srn:${otherProjectId}:secret:*`
+          `srn:project/${otherProjectId}/secret`
         )
       ).toBe(false);
       const inside = await authenticatedTestClient(key).get(
@@ -479,7 +483,11 @@ describe('groups', () => {
       expect(minted.status).toBe(201);
       const token = minted.body.token as string;
       expect(
-        await check(token, 'secrets:ListSecrets', `srn:${projectId}:secret:*`)
+        await check(
+          token,
+          'secrets:ListSecrets',
+          `srn:project/${projectId}/secret`
+        )
       ).toBe(true);
       expect(
         await check(token, 'project-groups:GetProjectGroup', projectGroupSrn())

@@ -2,7 +2,7 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import {
   getWorkflowMigration,
   startWorkflowMigration,
@@ -24,10 +24,10 @@ const authorizeWorkflow = async (args: { ctx: Context; action: string }) => {
     check: {
       projectPublicId: workflow.project_id!,
       action: args.action,
-      resource: buildSrn({
-        projectPublicId: workflow.project_id!,
-        resourceType: 'workflow',
-        resourceId: workflow.id,
+      resource: projectSrn({
+        projectId: workflow.project_id!,
+        type: 'workflow',
+        id: workflow.id,
       }),
     },
     notFound: notFound({
@@ -70,10 +70,10 @@ workflowMigrationsRouter.post(
       mayMigrate: async (task) => {
         const check = {
           action: 'tasks:MigrateTask',
-          resource: buildSrn({
-            projectPublicId: workflow.project_id!,
-            resourceType: 'task',
-            resourceId: task.publicId,
+          resource: projectSrn({
+            projectId: workflow.project_id!,
+            type: 'task',
+            id: task.publicId,
           }),
         };
         const allowed = await authUser.isAllowed({

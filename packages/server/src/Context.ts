@@ -38,18 +38,16 @@ export type AuthUser = {
     action: string;
     /**
      * Resource type the action targets (e.g. `secret`, `file`). When provided,
-     * the internal permission probe is scoped to the type-level SRN
-     * `srn:{project}:{resourceType}:*` so resource-scoped policy statements are
-     * enforced; when omitted the probe falls back to the project-wildcard
-     * `srn:{project}:*:*` (used only where the project itself is the target,
-     * e.g. `projects:*` actions).
+     * the probe asks on its collection (`srn:project/{project}/{resourceType}`)
+     * so resource-scoped policy statements are enforced; when omitted, on the
+     * project (`srn:project/{project}`), used only where the project itself is
+     * the target, e.g. `projects:*` actions.
      */
     resourceType?: string;
-    /**
-     * The resource a write names within `resourceType` (a file's path): the
-     * probe asks on `srn:{project}:{resourceType}:{resourceId}` instead.
-     */
+    /** The resource a write names within `resourceType`: the probe asks on it instead. */
     resourceId?: string;
+    /** The path a path-addressed write names: the probe asks on its alias instead. */
+    resourcePath?: string;
   }) => Promise<number[] | undefined | null>;
   /**
    * The caller's effective policy sets for the given project, each of which a

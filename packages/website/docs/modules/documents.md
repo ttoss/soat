@@ -418,23 +418,23 @@ Policies can target documents by `path`; the server evaluates **both** the id-ba
 
 | SRN form                                | Matches                                      |
 | --------------------------------------- | -------------------------------------------- |
-| `srn:proj_ABC:document:doc_XYZ`         | Specific document by ID                      |
-| `srn:proj_ABC:document:/reports/q1.txt` | Document at the exact path `/reports/q1.txt` |
-| `srn:proj_ABC:document:/reports/*`      | All documents under `/reports/`              |
-| `srn:proj_ABC:document:*`               | All documents in the project (id wildcard)   |
+| `srn:project/proj_ABC/document/doc_XYZ`         | Specific document by ID                      |
+| `srn:project/proj_ABC/path/reports/q1.txt` | Document at the exact path `/reports/q1.txt` |
+| `srn:project/proj_ABC/path/reports/*`      | All documents under `/reports/`              |
+| `srn:project/proj_ABC/document`               | All documents in the project (id wildcard)   |
 | `*`                                     | All resources in the project                 |
 
-A write is checked on the path it writes: a grant on `srn:proj_ABC:document:/reports/*` admits writes under `/reports/` and refuses the rest.
+A write is checked on the path it writes: a grant on `srn:project/proj_ABC/path/reports/*` admits writes under `/reports/` and refuses the rest.
 
 | Write                                                                                                                                                                    | Checked on                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| [`POST /documents`](/docs/api/documents/create-document) (`documents:CreateDocument`)                                                                                    | `path`, else `/` + `filename`; neither: `srn:proj_ABC:document:*`                                                |
-| [`POST /documents/ingest`](/docs/api/documents/ingest-document) (`documents:IngestDocument`)                                                                             | `path_prefix` + `/` + the source file's `filename`; a source file that does not exist: `srn:proj_ABC:document:*` |
-| [`PATCH /documents/{document_id}`](/docs/api/documents/update-document) with `path` (`documents:UpdateDocument`)                                                         | the document, and the destination `path`; `null`: `srn:proj_ABC:document:*`                                      |
-| [`POST /documents/{document_id}/versions/{version}/restore`](/docs/api/documents/restore-document-version) (`documents:RestoreDocumentVersion`)                          | the document, and the restored version's `path`; none: `srn:proj_ABC:document:*`                                 |
+| [`POST /documents`](/docs/api/documents/create-document) (`documents:CreateDocument`)                                                                                    | `path`, else `/` + `filename`; neither: `srn:project/proj_ABC/document`                                                |
+| [`POST /documents/ingest`](/docs/api/documents/ingest-document) (`documents:IngestDocument`)                                                                             | `path_prefix` + `/` + the source file's `filename`; a source file that does not exist: `srn:project/proj_ABC/document` |
+| [`PATCH /documents/{document_id}`](/docs/api/documents/update-document) with `path` (`documents:UpdateDocument`)                                                         | the document, and the destination `path`; `null`: `srn:project/proj_ABC/document`                                      |
+| [`POST /documents/{document_id}/versions/{version}/restore`](/docs/api/documents/restore-document-version) (`documents:RestoreDocumentVersion`)                          | the document, and the restored version's `path`; none: `srn:project/proj_ABC/document`                                 |
 | A `document` resource in a [formation](./formations.md#a-formation-only-does-what-the-caller-could-do-directly) (`documents:CreateDocument`, `documents:UpdateDocument`) | as the create and move above, on the declared `path`                                                             |
 
-A path the server refuses to read (a `..` segment, the reserved root) is checked on `srn:proj_ABC:document:*` before it is refused.
+A path the server refuses to read (a `..` segment, the reserved root) is checked on `srn:project/proj_ABC/document` before it is refused.
 
 List and search apply policy filters in SQL, so pagination counts are accurate. SRN syntax: [IAM Reference](iam.md).
 

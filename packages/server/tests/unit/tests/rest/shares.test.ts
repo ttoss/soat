@@ -17,7 +17,7 @@ describe('Shares', () => {
   let aiProviderId: string;
 
   const srn = (args: { type: string; id: string; project?: string }) => {
-    return `srn:${args.project ?? publisherId}:${args.type}:${args.id}`;
+    return `srn:project/${args.project ?? publisherId}/${args.type}/${args.id}`;
   };
 
   const createTool = async (name: string): Promise<string> => {
@@ -266,15 +266,15 @@ describe('Shares', () => {
     });
 
     test.each([
-      ['a wildcard resource', 'tool:*'],
-      ['a type that cannot be shared', 'secret:sec_abc'],
-      ['a malformed SRN', 'tool'],
+      ['a wildcard resource', 'tool/*'],
+      ['a type that cannot be shared', 'secret/sec_abc'],
+      ['a collection, not one resource', 'tool'],
     ])('%s is 400', async (_, suffix) => {
       const res = await authenticatedTestClient(adminToken)
         .post('/api/v1/shares')
         .send({
           project_id: publisherId,
-          resource: `srn:${publisherId}:${suffix}`,
+          resource: `srn:project/${publisherId}/${suffix}`,
           actions: ['tools:CallTool'],
           grantee: granteeId,
         });

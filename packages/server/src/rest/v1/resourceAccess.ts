@@ -2,7 +2,7 @@
  * The authorization preamble every route that acts on **one** resource shares.
  *
  * The check names the resource, never the project wildcard. Probing a policy
- * with `srn:<project>:<type>:*` is something a statement naming one resource
+ * with `srn:project/<project>/<type>` is something a statement naming one resource
  * can never match, so a policy scoped to one tool or one eval would reach
  * *nothing* while an action-only one reached every sibling in the project.
  * Naming the resource is also what lets an agent `policy_ids` be scoped to
@@ -42,12 +42,12 @@ import {
   type NotFoundCode,
 } from 'src/errors';
 import { callerDenied, requestRefusal } from 'src/lib/authorizationDenial';
-import { buildSrn, policySetsConcernProject } from 'src/lib/iam';
+import { policySetsConcernProject } from 'src/lib/iam';
 import { policyGroupsAllow } from 'src/lib/permissions';
-import { projectSrn } from 'src/lib/policyProjectIds';
 import type { ResourceScope } from 'src/lib/resourceAccessor';
 import { findSharedUse } from 'src/lib/resourceReferences';
 import { findGranteeScope } from 'src/lib/shares';
+import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -105,7 +105,7 @@ const beyondReach = async (args: {
   const { authUser } = args.ctx;
   const [sets, links] = await Promise.all([
     authUser.getPolicies(args.projectPublicId),
-    authUser.getSrnLinks(projectSrn(args.projectPublicId)),
+    authUser.getSrnLinks(projectSrn({ projectId: args.projectPublicId })),
   ]);
   return !policySetsConcernProject({
     sets,
@@ -362,10 +362,10 @@ export const authorizeResource = async (args: {
     throw notFound;
   }
 
-  const resource = buildSrn({
-    projectPublicId: args.scope.projectPublicId,
-    resourceType: args.resourceType,
-    resourceId: args.resourceId,
+  const resource = projectSrn({
+    projectId: args.scope.projectPublicId,
+    type: args.resourceType,
+    id: args.resourceId,
   });
   // The tags come off the same row the SRN names — `scope`, not a second
   // lookup — so a `iam:ResourceTag/<key>` condition can never be evaluated

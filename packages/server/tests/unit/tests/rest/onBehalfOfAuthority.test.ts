@@ -191,7 +191,7 @@ describe('On-Behalf-Of authority', () => {
       const assertion = await directCallAssertion(
         await mintToken(['tools:CallTool'])
       );
-      const resource = `srn:${turn.projectId}:document:${documentId}`;
+      const resource = `srn:project/${turn.projectId}/document/${documentId}`;
 
       const res = await readDocument(assertion);
 

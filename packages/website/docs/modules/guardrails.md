@@ -431,7 +431,7 @@ A `guardrail` [formation](./formations.md) resource (`GuardrailResourcePropertie
 
 Every route that acts on one guardrail — read it, change it, delete it, dry-run
 it, or read and restore its versions — is authorized against **that guardrail's**
-SRN, `srn:<project_id>:guardrail:<guardrail_id>`, not against the project. A
+SRN, `srn:project/<project_id>/guardrail/<guardrail_id>`, not against the project. A
 policy may therefore name the guardrails it covers:
 
 ```json
@@ -440,7 +440,7 @@ policy may therefore name the guardrails it covers:
     {
       "effect": "Allow",
       "action": ["guardrails:GetGuardrail", "guardrails:EvaluateGuardrail"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:guardrail:guard_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/guardrail/guard_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

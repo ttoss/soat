@@ -2,7 +2,7 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
 import { DomainError, notFound } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import {
   createWebhook,
   deleteWebhook,
@@ -90,10 +90,10 @@ webhooksRouter.get('/webhooks/:webhook_id', async (ctx: Context) => {
     check: {
       projectPublicId: webhook.project_id!,
       action: 'webhooks:GetWebhook',
-      resource: buildSrn({
-        projectPublicId: webhook.project_id!,
-        resourceType: 'webhook',
-        resourceId: webhook.id,
+      resource: projectSrn({
+        projectId: webhook.project_id!,
+        type: 'webhook',
+        id: webhook.id,
       }),
     },
     notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
@@ -115,10 +115,10 @@ webhooksRouter.put('/webhooks/:webhook_id', async (ctx: Context) => {
     check: {
       projectPublicId: webhook.project_id!,
       action: 'webhooks:UpdateWebhook',
-      resource: buildSrn({
-        projectPublicId: webhook.project_id!,
-        resourceType: 'webhook',
-        resourceId: webhook.id,
+      resource: projectSrn({
+        projectId: webhook.project_id!,
+        type: 'webhook',
+        id: webhook.id,
       }),
     },
     notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
@@ -164,10 +164,10 @@ webhooksRouter.delete('/webhooks/:webhook_id', async (ctx: Context) => {
     check: {
       projectPublicId: webhook.project_id!,
       action: 'webhooks:DeleteWebhook',
-      resource: buildSrn({
-        projectPublicId: webhook.project_id!,
-        resourceType: 'webhook',
-        resourceId: webhook.id,
+      resource: projectSrn({
+        projectId: webhook.project_id!,
+        type: 'webhook',
+        id: webhook.id,
       }),
     },
     notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
@@ -198,10 +198,10 @@ webhooksRouter.get('/webhook-deliveries', async (ctx: Context) => {
     check: {
       projectPublicId: webhook.project_id!,
       action: 'webhooks:ListWebhookDeliveries',
-      resource: buildSrn({
-        projectPublicId: webhook.project_id!,
-        resourceType: 'webhook',
-        resourceId: webhook.id,
+      resource: projectSrn({
+        projectId: webhook.project_id!,
+        type: 'webhook',
+        id: webhook.id,
       }),
     },
     notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
@@ -235,10 +235,10 @@ webhooksRouter.get('/webhook-deliveries/:delivery_id', async (ctx: Context) => {
     check: {
       projectPublicId: webhook.project_id!,
       action: 'webhooks:GetWebhookDelivery',
-      resource: buildSrn({
-        projectPublicId: webhook.project_id!,
-        resourceType: 'webhook',
-        resourceId: webhook.id,
+      resource: projectSrn({
+        projectId: webhook.project_id!,
+        type: 'webhook',
+        id: webhook.id,
       }),
     },
     notFound: notFound({ noun: 'Delivery', id: ctx.params.delivery_id }),
@@ -269,10 +269,10 @@ webhooksRouter.post(
       check: {
         projectPublicId: webhook.project_id!,
         action: 'webhooks:RedeliverWebhookDelivery',
-        resource: buildSrn({
-          projectPublicId: webhook.project_id!,
-          resourceType: 'webhook',
-          resourceId: webhook.id,
+        resource: projectSrn({
+          projectId: webhook.project_id!,
+          type: 'webhook',
+          id: webhook.id,
         }),
       },
       notFound: notFound({ noun: 'Delivery', id: ctx.params.delivery_id }),
@@ -296,10 +296,10 @@ webhooksRouter.get('/webhooks/:webhook_id/secret', async (ctx: Context) => {
     check: {
       projectPublicId: webhook.project_id!,
       action: 'webhooks:GetWebhookSecret',
-      resource: buildSrn({
-        projectPublicId: webhook.project_id!,
-        resourceType: 'webhook',
-        resourceId: webhook.id,
+      resource: projectSrn({
+        projectId: webhook.project_id!,
+        type: 'webhook',
+        id: webhook.id,
       }),
     },
     notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),
@@ -327,10 +327,10 @@ webhooksRouter.post(
       check: {
         projectPublicId: webhook.project_id!,
         action: 'webhooks:RotateWebhookSecret',
-        resource: buildSrn({
-          projectPublicId: webhook.project_id!,
-          resourceType: 'webhook',
-          resourceId: webhook.id,
+        resource: projectSrn({
+          projectId: webhook.project_id!,
+          type: 'webhook',
+          id: webhook.id,
         }),
       },
       notFound: notFound({ noun: 'Webhook', id: ctx.params.webhook_id }),

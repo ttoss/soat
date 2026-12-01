@@ -2,8 +2,8 @@ import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
 import { findCollectionItem } from 'src/lib/collectionItems';
 import { type CollectionRow, collections } from 'src/lib/collections';
-import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 import { requireAuth } from './helpers';
@@ -50,7 +50,7 @@ export const requireItemCollection = async (args: {
 };
 
 /**
- * The item gate: `action` against `srn:<project>:collection_item:<key>`, once
+ * The item gate: `action` against `srn:project/<project>/collection_item/<key>`, once
  * per tag bag the write touches, so a `iam:ResourceTag/<key>` condition
  * judges both the item as stored and the item as written — a caller cannot
  * move an item into or out of a scope it does not hold.
@@ -66,10 +66,10 @@ export const assertItemAllowed = async (args: {
   requireAuth(args.ctx);
   const itemNotFound = notFound({ noun: 'Item', id: args.key });
   const bags = args.tagBags.length > 0 ? args.tagBags : [null];
-  const resource = buildSrn({
-    projectPublicId: args.projectPublicId,
-    resourceType: 'collection_item',
-    resourceId: args.key,
+  const resource = projectSrn({
+    projectId: args.projectPublicId,
+    type: 'collection_item',
+    id: args.key,
   });
   for (const tags of bags) {
     const context = buildResourceTagContext({

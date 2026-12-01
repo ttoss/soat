@@ -5,24 +5,19 @@ import type {
   PolicySets,
 } from './iam';
 import {
-  buildSrn,
   parseSrn,
   srnPatternCovers,
   srnPatternError,
   srnPatternsOverlap,
 } from './srn';
 import { policyOwnerRoot, type SrnLink, withinReach } from './srnEvaluation';
+import { projectGroupSrn, projectSrn } from './srnNames';
 import { listShareableSrnTypes } from './srnRegistry';
 
 /** Every project, as a validation of a policy whose project is not known yet names it. */
 export const ANY_PROJECT = '*';
 
 const EVERY_PROJECT_PATTERN = 'srn:project/*';
-
-/** A project's own name, the root of everything in it. */
-export const projectSrn = (projectPublicId: string): string => {
-  return buildSrn({ steps: [{ type: 'project', id: projectPublicId }] });
-};
 
 const covers = (outer: string, inner: string): boolean => {
   return srnPatternError(inner) === null && srnPatternCovers({ outer, inner });
@@ -160,7 +155,7 @@ export const policySetsConcernProject = (args: {
 }): boolean => {
   return policySetsReach({
     sets: args.sets,
-    name: projectSrn(args.projectPublicId),
+    name: projectSrn({ projectId: args.projectPublicId }),
     links: args.links,
   });
 };
@@ -172,9 +167,7 @@ export const policySetsConcernProjectGroup = (args: {
 }): boolean => {
   return policySetsReach({
     sets: args.sets,
-    name: buildSrn({
-      steps: [{ type: 'project_group', id: args.projectGroupPublicId }],
-    }),
+    name: projectGroupSrn({ projectGroupId: args.projectGroupPublicId }),
     links: [],
   });
 };

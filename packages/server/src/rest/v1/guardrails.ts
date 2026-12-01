@@ -15,8 +15,8 @@ import {
   listGuardrailVersions,
   restoreGuardrailVersion,
 } from 'src/lib/guardrailVersions';
-import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
@@ -218,10 +218,10 @@ guardrailsRouter.delete('/guardrails/:guardrail_id', async (ctx: Context) => {
   });
   setAuditResourceHint(ctx, {
     projectPublicId: guardrail.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: guardrail.project_id,
-      resourceType: 'guardrail',
-      resourceId: guardrail.id,
+    resourceSrn: projectSrn({
+      projectId: guardrail.project_id,
+      type: 'guardrail',
+      id: guardrail.id,
     }),
     resourcePublicId: guardrail.id,
   });

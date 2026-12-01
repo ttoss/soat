@@ -119,7 +119,7 @@ describe('a policy scoped to one dataset or eval does not reach another', () => 
             {
               effect: 'Allow',
               action: ['agents:CreateAgentGeneration'],
-              resource: [`srn:${projectId}:agent:*`],
+              resource: [`srn:project/${projectId}/agent`],
             },
           ],
         },
@@ -149,10 +149,10 @@ describe('a policy scoped to one dataset or eval does not reach another', () => 
               effect: 'Allow',
               action: EVALUATION_ACTIONS,
               resource: [
-                `srn:${projectId}:dataset:${allowedDatasetId}`,
-                `srn:${projectId}:eval:${allowedEvalId}`,
-                `srn:${projectId}:generation:*`,
-                `srn:${projectId}:agent:*`,
+                `srn:project/${projectId}/dataset/${allowedDatasetId}`,
+                `srn:project/${projectId}/eval/${allowedEvalId}`,
+                `srn:project/${projectId}/generation`,
+                `srn:project/${projectId}/agent`,
               ],
             },
           ],

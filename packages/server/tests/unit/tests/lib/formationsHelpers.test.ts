@@ -10,7 +10,9 @@ import {
   collectParamRefs,
   collectRefAttrs,
   collectRefs,
+  formationSrnOf,
   getMissingParams,
+  intrinsicKind,
   isParam,
   isRef,
   isRefAttr,
@@ -116,6 +118,46 @@ describe('formationsHelpers', () => {
       expect(() => {
         return resolveRefs({ ref: 'Missing' }, map);
       }).toThrow('Unresolved ref: Missing');
+    });
+  });
+
+  // ── srn ───────────────────────────────────────────────────────────────────
+
+  describe('srn expressions', () => {
+    const template: FormationTemplate = {
+      resources: {
+        MyAgent: { type: 'agent', properties: {} },
+        Pending: { type: 'tool', properties: {} },
+      },
+    };
+    const resolvedIds = new Map([['MyAgent', 'agt_1']]);
+    const srnOf = formationSrnOf({
+      template,
+      resolvedIds,
+      projectPublicId: 'proj_1',
+    });
+
+    test('resolves to the declared resource SRN', () => {
+      expect(
+        resolveRefs({ resource: [{ srn: 'MyAgent' }] }, resolvedIds, srnOf)
+      ).toEqual({ resource: ['srn:project/proj_1/agent/agt_1'] });
+    });
+
+    test('is unresolved before the resource exists', () => {
+      expect(() => {
+        return resolveRefs({ srn: 'Pending' }, resolvedIds, srnOf);
+      }).toThrow('Unresolved srn: Pending');
+    });
+
+    test('is a dependency, like a ref', () => {
+      expect(collectRefs({ resource: [{ srn: 'MyAgent' }] })).toEqual([
+        'MyAgent',
+      ]);
+    });
+
+    test('is an intrinsic', () => {
+      expect(intrinsicKind({ srn: 'MyAgent' })).toBe('srn');
+      expect(intrinsicKind({ srn: 'MyAgent', extra: 1 })).toBeNull();
     });
   });
 

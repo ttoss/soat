@@ -22,6 +22,7 @@ import { isObjectRecord } from './openapiSchemaFields';
 import { listWriteActions } from './openapiSpec';
 import type { RequestPrincipal } from './principals';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
+import type { SrnStep } from './srn';
 import { isTimeoutError } from './timeoutError';
 
 const log = createDebug('soat:admission');
@@ -129,8 +130,11 @@ export type AdmissionRequest = {
   action: string;
   projectPublicId: string | null;
   resourceType: string | null;
-  /** The resource an edit targets; `null` on a create. */
-  targetId: string | null;
+  /**
+   * The parsed name the write was authorized on, root first; its last step's
+   * id is the resource an edit targets. `null` when the check named none.
+   */
+  chain: SrnStep[] | null;
   /** The write as it will be applied. */
   body: unknown;
   principal: RequestPrincipal;
@@ -198,12 +202,23 @@ const refusalFrom = (args: {
   });
 };
 
+/** The resource an edit targets: the chain's last id; `null` on a create. */
+const targetIdOf = (chain: SrnStep[] | null): string | null => {
+  return chain?.[chain.length - 1].id ?? null;
+};
+
 const wireBody = (request: AdmissionRequest): string => {
   return JSON.stringify({
     action: request.action,
     project_id: request.projectPublicId,
     resource_type: request.resourceType,
-    resource_id: request.targetId,
+    resource_id: targetIdOf(request.chain),
+    resource_chain:
+      request.chain?.map((step) => {
+        return step.id === undefined
+          ? { type: step.type }
+          : { type: step.type, id: step.id };
+      }) ?? null,
     body: request.body,
     principal: {
       type: request.principal.principalType,
@@ -221,7 +236,7 @@ const askService = async (args: {
     'askService: action=%s project=%s resource=%s',
     request.action,
     request.projectPublicId,
-    request.targetId
+    targetIdOf(request.chain)
   );
 
   const payload = wireBody(request);
@@ -281,8 +296,8 @@ const askService = async (args: {
 /** The asks a request made, so the work it runs is not asked again. */
 const askedInRequest = new AsyncLocalStorage<Set<string>>();
 
-const askKey = (args: { action: string; targetId: string | null }): string => {
-  return `${args.action} ${args.targetId ?? '*'}`;
+const askKey = (args: { action: string; chain: SrnStep[] | null }): string => {
+  return `${args.action} ${targetIdOf(args.chain) ?? '*'}`;
 };
 
 /** Runs a request's handling in a scope of its own; a nested `builtin` call opens its own. */
@@ -292,13 +307,13 @@ export const runInAdmissionScope = <T>(fn: () => T): T => {
 
 const askedAlready = (args: {
   action: string;
-  targetId: string | null;
+  chain: SrnStep[] | null;
 }): boolean => {
   const asked = askedInRequest.getStore();
   if (!asked) return false;
   return (
     asked.has(askKey(args)) ||
-    asked.has(askKey({ action: args.action, targetId: null }))
+    asked.has(askKey({ action: args.action, chain: null }))
   );
 };
 

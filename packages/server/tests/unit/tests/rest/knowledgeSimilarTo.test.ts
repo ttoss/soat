@@ -258,14 +258,14 @@ describe('POST /api/v1/knowledge/search — similar_to', () => {
             {
               effect: 'Allow',
               action: ['knowledge:SearchKnowledge'],
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
             },
             {
               effect: 'Deny',
               action: ['knowledge:SearchKnowledge'],
               resource: [
-                `srn:${projectId}:document:${hiddenDocumentId}`,
-                `srn:${projectId}:memory:${hiddenMemoryId}`,
+                `srn:project/${projectId}/document/${hiddenDocumentId}`,
+                `srn:project/${projectId}/memory/${hiddenMemoryId}`,
               ],
             },
           ],

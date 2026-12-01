@@ -7,7 +7,7 @@ import {
   type ProvenanceCounts,
   replayedProvenanceColumns,
 } from './generationProvenance';
-import { buildSrn } from './iam';
+import { projectSrn } from './srnNames';
 import {
   pinServerIdentityToolContext,
   type ServerToolContextIdentity,
@@ -254,10 +254,10 @@ export const pinCallerActorToolContext = async (args: {
       {
         projectPublicId,
         action: 'actors:GetActor',
-        resource: buildSrn({
-          projectPublicId,
-          resourceType: 'actor',
-          resourceId: actor.publicId,
+        resource: projectSrn({
+          projectId: projectPublicId,
+          type: 'actor',
+          id: actor.publicId,
         }),
       },
     ],

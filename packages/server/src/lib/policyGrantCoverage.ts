@@ -16,7 +16,6 @@ import {
   type PolicyCarrier,
   type PolicyCarrierName,
 } from './policyCarriers';
-import { projectSrn } from './policyProjectIds';
 import { type StoredPolicy, storedPolicyOwner } from './projectGroupPolicies';
 import {
   globCovers,
@@ -27,6 +26,7 @@ import {
   srnPatternsOverlap,
 } from './srn';
 import { policyOwnerRoot } from './srnEvaluation';
+import { projectSrn } from './srnNames';
 
 const log = createDebug('soat:policyGrantCoverage');
 
@@ -53,7 +53,7 @@ const rerootAtProjects = (args: {
       return matchGlob({ pattern: segment, value: project });
     })
     .map((project) => {
-      return [projectSrn(project), ...rest].join('/');
+      return [projectSrn({ projectId: project }), ...rest].join('/');
     });
 };
 
@@ -72,7 +72,14 @@ const reachPatterns = (args: {
   const root = policyOwnerRoot(owner) ?? pattern;
   if (owner.kind === 'project') return pattern === '*' ? [root] : [pattern];
   const projects = args.members.get(owner.id) ?? [];
-  if (pattern === '*') return [root, ...projects.map(projectSrn)];
+  if (pattern === '*') {
+    return [
+      root,
+      ...projects.map((projectId) => {
+        return projectSrn({ projectId });
+      }),
+    ];
+  }
   return rerootAtProjects({ pattern, projects }) ?? [pattern];
 };
 
@@ -87,7 +94,7 @@ const withinCarrierProject = (args: {
 }): string[] => {
   const { pattern, projectPublicId } = args;
   if (projectPublicId === EVERY_PROJECT) return [pattern];
-  if (pattern === '*') return [projectSrn(projectPublicId)];
+  if (pattern === '*') return [projectSrn({ projectId: projectPublicId })];
   return (
     rerootAtProjects({ pattern, projects: [projectPublicId] }) ?? [pattern]
   );

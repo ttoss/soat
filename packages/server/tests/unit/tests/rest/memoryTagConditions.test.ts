@@ -101,7 +101,7 @@ describe('Tag conditions on memoryStores and memories', () => {
                 'memories:GetMemory',
                 'knowledge:SearchKnowledge',
               ],
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
               condition: {
                 StringNotEquals: { 'iam:ResourceTag/team': 'finance' },
               },

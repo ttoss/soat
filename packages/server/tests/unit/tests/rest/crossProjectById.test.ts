@@ -102,7 +102,7 @@ describe('a by-id resource in another project', () => {
             {
               effect: 'Allow',
               action: ['*'],
-              resource: [`srn:${ownProject}:*:*`],
+              resource: [`srn:project/${ownProject}`],
             },
           ],
         },

@@ -9,7 +9,7 @@ import {
 
 /**
  * The project a write to a path-addressed type lands in, authorized on the SRN
- * of the path it writes (`srn:{project}:{type}:{path}`), so a grant on a
+ * of the path it writes (`srn:project/{project}/path/{path}`), so a grant on a
  * directory admits the writes under it and no others. Every such write
  * resolves its project here (`tests/harness/pathWriteAccess.test.mjs`).
  */
@@ -28,7 +28,7 @@ export const resolvePathWriteProjectId = async (args: {
     projectPublicId: args.projectPublicId,
     action: args.action,
     resourceType: args.resourceType,
-    resourceId: key.path ?? undefined,
+    resourcePath: key.path ?? undefined,
   });
   if ('refusal' in key) throw key.refusal;
   return projectId;

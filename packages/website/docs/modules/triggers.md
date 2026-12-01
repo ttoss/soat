@@ -264,7 +264,7 @@ retry policy is needed for an in-process hop:
   "name": "summarize-ingested",
   "type": "event",
   "events": ["documents.ingested", "collections.*"],
-  "event_resources": ["srn:proj_ABC:document:*"],
+  "event_resources": ["srn:project/proj_ABC/document/*"],
   "event_data": { "status": "ready", "size": { "gte": 1000 } },
   "target_type": "agent",
   "target_id": "agent_ABC",
@@ -334,7 +334,7 @@ subscribed to a platform namespace its `policy_ids` cannot read is refused
 with `400 EVENTS_UNREADABLE`; `meta.unread` lists each such namespace with its
 read `action` and the `resource` checked. An update is checked against the
 filter and policies it leaves. The check is the read guard's, on
-`srn:<project>:<type>:*`, or on each `event_resources` item reaching into that
+`srn:project/<project>/<type>`, or on each `event_resources` item reaching into that
 type, so a policy reading one resource covers a subscriber whose
 `event_resources` names only it. `*` needs a read on every namespace. A name
 outside every platform namespace is not checked.
@@ -468,7 +468,7 @@ bound); a field holding one is checked once it resolves, at apply:
             {
               "effect": "Allow",
               "action": ["orchestrations:StartRun"],
-              "resource": ["srn:proj_V1StGXR8Z5jdHi6B:*:*"]
+              "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B"]
             }
           ]
         }

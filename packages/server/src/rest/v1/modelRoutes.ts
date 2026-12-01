@@ -1,6 +1,5 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
 import {
   createModelRoute,
   deleteModelRoute,
@@ -10,6 +9,7 @@ import {
   updateModelRoute,
 } from 'src/lib/modelRoutes';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
@@ -131,10 +131,10 @@ modelRoutesRouter.delete('/model-routes/:route_id', async (ctx: Context) => {
   const route = await getModelRoute({ projectIds, id: ctx.params.route_id });
   setAuditResourceHint(ctx, {
     projectPublicId: route.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: route.project_id,
-      resourceType: 'model_route',
-      resourceId: route.id,
+    resourceSrn: projectSrn({
+      projectId: route.project_id,
+      type: 'model_route',
+      id: route.id,
     }),
     resourcePublicId: route.id,
   });

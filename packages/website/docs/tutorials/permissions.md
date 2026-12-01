@@ -255,7 +255,7 @@ const { data: fullPolicy, error: fullErr } =
           {
             effect: 'Allow',
             action: ['*'],
-            resource: [`srn:${PROJECT_ID}:*:*`],
+            resource: [`srn:project/${PROJECT_ID}`],
           },
         ],
       },
@@ -282,7 +282,7 @@ FULL_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
         {
           \"effect\": \"Allow\",
           \"action\": [\"*\"],
-          \"resource\": [\"srn:${PROJECT_ID}:*:*\"]
+          \"resource\": [\"srn:project/${PROJECT_ID}\"]
         }
       ]
     }
@@ -335,7 +335,7 @@ const { data: readPolicy, error: readErr } =
           {
             effect: 'Allow',
             action: ['files:GetFile'],
-            resource: [`srn:${PROJECT_ID}:*:*`],
+            resource: [`srn:project/${PROJECT_ID}`],
           },
         ],
       },
@@ -366,7 +366,7 @@ READ_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
             \"documents:ListDocuments\",
             \"documents:GetDocument\"
           ],
-          \"resource\": [\"srn:${PROJECT_ID}:*:*\"]
+          \"resource\": [\"srn:project/${PROJECT_ID}\"]
         }
       ]
     }

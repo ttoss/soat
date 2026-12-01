@@ -213,7 +213,7 @@ export const DECLARATIONS: Record<string, Declaration[]> = {
         description: 'a hook',
         url: 'https://example.com/hook',
         events: ['conversation.created'],
-        event_resources: ['srn:*:conversation:*'],
+        event_resources: ['srn:project/*/conversation'],
         event_data: { status: 'open' },
         policy_ids: [fx.policyA],
       };
@@ -271,7 +271,7 @@ export const DECLARATIONS: Record<string, Declaration[]> = {
             {
               effect: 'Allow',
               action: ['tools:ListTools'],
-              resource: [`srn:${fx.projectId}:*:*`],
+              resource: [`srn:project/${fx.projectId}`],
             },
           ],
         },

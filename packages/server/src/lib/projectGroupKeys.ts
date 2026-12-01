@@ -2,7 +2,7 @@ import type { AuthUser } from '../Context';
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { callerDenied } from './authorizationDenial';
-import { buildProjectGroupSrn } from './projectGroupActions';
+import { projectGroupSrn } from './srnNames';
 
 /** A project group action on one key of the project group, or on its keys as a whole. */
 const assertProjectGroupKeyAction = async (args: {
@@ -11,10 +11,10 @@ const assertProjectGroupKeyAction = async (args: {
   action: string;
   keyPublicId?: string;
 }): Promise<void> => {
-  const resource = buildProjectGroupSrn({
-    projectGroupPublicId: args.projectGroupPublicId,
-    resourceType: 'api_key',
-    resourceId: args.keyPublicId,
+  const resource = projectGroupSrn({
+    projectGroupId: args.projectGroupPublicId,
+    type: 'api_key',
+    id: args.keyPublicId,
   });
   const allowed = await args.authUser.isAllowedOnProjectGroup({
     projectGroupPublicId: args.projectGroupPublicId,

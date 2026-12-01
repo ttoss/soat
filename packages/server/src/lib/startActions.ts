@@ -1,5 +1,5 @@
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
-import { buildSrn } from './iam';
+import { projectSrn } from './srnNames';
 
 type StartAction = {
   action: string;
@@ -58,10 +58,10 @@ export const startCheck = (args: {
   const start: StartAction = START_ACTIONS[args.type];
   return {
     action: start.action,
-    resource: buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: start.resourceType,
-      resourceId: start.byId ? args.id : '*',
+    resource: projectSrn({
+      projectId: args.projectPublicId,
+      type: start.resourceType,
+      id: start.byId ? args.id : undefined,
     }),
   };
 };

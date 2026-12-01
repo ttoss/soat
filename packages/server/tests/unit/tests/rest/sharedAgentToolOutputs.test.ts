@@ -128,7 +128,7 @@ describe('Tool outputs for a shared agent', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        resource: `srn:${publisherId}:agent:${agentId}`,
+        resource: `srn:project/${publisherId}/agent/${agentId}`,
         actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });

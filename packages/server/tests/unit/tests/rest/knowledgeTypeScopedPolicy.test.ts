@@ -91,7 +91,7 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
         {
           effect: 'Allow',
           action: ['knowledge:SearchKnowledge', 'embeddings:CreateEmbeddings'],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
       ],
     });
@@ -105,12 +105,12 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
         {
           effect: 'Allow',
           action: ['knowledge:SearchKnowledge', 'embeddings:CreateEmbeddings'],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
         {
           effect: 'Deny',
           action: ['knowledge:SearchKnowledge'],
-          resource: [`srn:${projectId}:memory:*`],
+          resource: [`srn:project/${projectId}/memory`],
         },
       ],
     });
@@ -124,12 +124,12 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
         {
           effect: 'Allow',
           action: ['knowledge:SearchKnowledge'],
-          resource: [`srn:${projectId}:document:*`],
+          resource: [`srn:project/${projectId}/document`],
         },
         {
           effect: 'Allow',
           action: ['embeddings:CreateEmbeddings'],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
       ],
     });
@@ -144,14 +144,14 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
           effect: 'Allow',
           action: ['knowledge:SearchKnowledge'],
           resource: [
-            `srn:${projectId}:document:*`,
-            `srn:${projectId}:memory_store:*`,
+            `srn:project/${projectId}/document`,
+            `srn:project/${projectId}/memory_store`,
           ],
         },
         {
           effect: 'Allow',
           action: ['embeddings:CreateEmbeddings'],
-          resource: [`srn:${projectId}:*:*`],
+          resource: [`srn:project/${projectId}`],
         },
       ],
     });

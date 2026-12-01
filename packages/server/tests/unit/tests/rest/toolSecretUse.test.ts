@@ -93,7 +93,7 @@ describe('Tool secret use', () => {
         {
           effect: 'Allow',
           action: ['secrets:UseSecret'],
-          resource: [`srn:${projectId}:secret:${secretId}`],
+          resource: [`srn:project/${projectId}/secret/${secretId}`],
         },
       ],
     });

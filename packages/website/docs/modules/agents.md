@@ -853,7 +853,7 @@ Fires only when the text, minus a wrapping markdown fence, is one JSON object (o
 
 Every route that acts on one agent — read it, change it, run it, or move its
 release — is authorized against **that agent's** SRN,
-`srn:<project_id>:agent:<agent_id>`, not against the project. A policy may
+`srn:project/<project_id>/agent/<agent_id>`, not against the project. A policy may
 therefore name the agents it covers:
 
 ```json
@@ -862,7 +862,7 @@ therefore name the agents it covers:
     {
       "effect": "Allow",
       "action": ["agents:GetAgent", "agents:CreateAgentGeneration"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:agent:agent_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B"]
     }
   ]
 }
@@ -907,7 +907,7 @@ A generation with no actor leaves the variable unbound, and a condition naming a
 
 **Project cap.** The owning project's [`agent_policy_ids`](./projects.md#project-agent-cap) cap every turn as well, in both modes and on every check above, what the caller names included. A refusal by it names `denied_by: { type: "project" }`. A shared agent is bounded by its owner's cap.
 
-The cap also gates the native **`write_memory`** tool (`knowledge_config.write_memory_store_id`): it needs `memories:CreateMemory` **and** `memories:UpdateMemory`, evaluated against the target store's SRN (`srn:<project_id>:memory_store:<memory_store_id>`) and its tags as [condition](./iam.md#condition-keys) inputs, so a policy can confine an agent to one store whatever `write_memory_store_id` later says. Project- and agent-scope [guardrails](./guardrails.md#attachment) gate it like any other tool call ([Memories — `write_memory` Tool](./memories.md#write_memory-tool)).
+The cap also gates the native **`write_memory`** tool (`knowledge_config.write_memory_store_id`): it needs `memories:CreateMemory` **and** `memories:UpdateMemory`, evaluated against the target store's SRN (`srn:project/<project_id>/memory_store/<memory_store_id>`) and its tags as [condition](./iam.md#condition-keys) inputs, so a policy can confine an agent to one store whatever `write_memory_store_id` later says. Project- and agent-scope [guardrails](./guardrails.md#attachment) gate it like any other tool call ([Memories — `write_memory` Tool](./memories.md#write_memory-tool)).
 
 ### Resource-scoped policies
 
@@ -920,7 +920,7 @@ A `builtin` action is checked at its route under the turn's authority, so `polic
       "effect": "Allow",
       "action": ["memories:*"],
       "resource": [
-        "srn:proj_V1StGXR8Z5jdHi6B:memory_store:mstore_V1StGXR8Z5jdHi6B"
+        "srn:project/proj_V1StGXR8Z5jdHi6B/memory_store/mstore_V1StGXR8Z5jdHi6B"
       ]
     }
   ]

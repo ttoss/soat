@@ -1346,7 +1346,7 @@ describe('Quotas', () => {
               {
                 effect: 'Allow',
                 action: QUOTA_ACTIONS,
-                resource: [`srn:${otherProjectId}:*:*`],
+                resource: [`srn:project/${otherProjectId}`],
               },
             ],
           },
@@ -1985,7 +1985,7 @@ describe('Quotas', () => {
       expect(entry!.principal_id).toBeNull();
       expect(entry!.action).toBe('quotas:MonitorBreach');
       expect(entry!.resource_srn).toBe(
-        `srn:${enfProjectId}:quota:${quotaRes.body.id}`
+        `srn:project/${enfProjectId}/quota/${quotaRes.body.id}`
       );
       expect(entry!.status).toBe(200);
       const detail = entry!.detail as Record<string, unknown>;

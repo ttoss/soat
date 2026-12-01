@@ -1149,8 +1149,8 @@ deleted.
 ### Who may act on a dataset or an eval
 
 Every route that acts on one dataset or one eval is authorized against **that
-resource's** SRN — `srn:<project_id>:dataset:<dataset_id>` or
-`srn:<project_id>:eval:<eval_id>` — not against the project. A policy may
+resource's** SRN — `srn:project/<project_id>/dataset/<dataset_id>` or
+`srn:project/<project_id>/eval/<eval_id>` — not against the project. A policy may
 therefore name the datasets and evals it covers:
 
 ```json
@@ -1159,7 +1159,7 @@ therefore name the datasets and evals it covers:
     {
       "effect": "Allow",
       "action": ["evaluations:GetEval", "evaluations:RunEval"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:eval:eval_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/eval/eval_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

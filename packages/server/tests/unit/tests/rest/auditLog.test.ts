@@ -107,7 +107,7 @@ describe('Audit Log — write hook', () => {
     expect(create).toBeDefined();
     expect(create.status).toBe(201);
     // Create authorizes before the resource exists → type-level SRN.
-    expect(create.resource_srn).toBe(`srn:${projectId}:secret:*`);
+    expect(create.resource_srn).toBe(`srn:project/${projectId}/secret`);
     // resource_public_id captured from the response body id.
     expect(create.resource_public_id).toBe(secretId);
     expect(create.request_id).toBe(requestId);
@@ -117,7 +117,9 @@ describe('Audit Log — write hook', () => {
     expect(del).toBeDefined();
     expect(del.status).toBe(204);
     // Delete authorizes against the precise resource SRN.
-    expect(del.resource_srn).toBe(`srn:${projectId}:secret:${secretId}`);
+    expect(del.resource_srn).toBe(
+      `srn:project/${projectId}/secret/${secretId}`
+    );
     expect(del.resource_public_id).toBe(secretId);
   });
 
@@ -142,7 +144,9 @@ describe('Audit Log — write hook', () => {
       return e.action === 'secrets:DeleteSecret' && e.status === 404;
     });
     expect(denied).toBeDefined();
-    expect(denied!.resource_srn).toBe(`srn:${projectId}:secret:${secretId}`);
+    expect(denied!.resource_srn).toBe(
+      `srn:project/${projectId}/secret/${secretId}`
+    );
   });
 
   test('GET requests write no audit entries', async () => {
@@ -248,7 +252,9 @@ describe('Audit Log — item-scoped mutations authorized via resolveProjectIds (
     expect(updated).toBeDefined();
     expect(updated!.status).toBe(200);
     expect(updated!.project_id).toBe(projectId);
-    expect(updated!.resource_srn).toBe(`srn:${projectId}:tool:${toolId}`);
+    expect(updated!.resource_srn).toBe(
+      `srn:project/${projectId}/tool/${toolId}`
+    );
     expect(updated!.principal_type).toBe('user');
   });
 
@@ -276,7 +282,9 @@ describe('Audit Log — item-scoped mutations authorized via resolveProjectIds (
     expect(deleted).toBeDefined();
     expect(deleted!.status).toBe(204);
     expect(deleted!.project_id).toBe(projectId);
-    expect(deleted!.resource_srn).toBe(`srn:${projectId}:tool:${toolId}`);
+    expect(deleted!.resource_srn).toBe(
+      `srn:project/${projectId}/tool/${toolId}`
+    );
     expect(deleted!.principal_type).toBe('user');
   });
 
@@ -347,12 +355,12 @@ describe('Audit Log — read API filters', () => {
 
   test('?resource_srn= matches by prefix', async () => {
     const entries = await listEntries({
-      resource_srn: `srn:${projectId}:secret:`,
+      resource_srn: `srn:project/${projectId}/secret/`,
     });
     expect(entries.length).toBeGreaterThan(0);
     for (const e of entries) {
       expect(
-        String(e.resource_srn).startsWith(`srn:${projectId}:secret:`)
+        String(e.resource_srn).startsWith(`srn:project/${projectId}/secret/`)
       ).toBe(true);
     }
   });
@@ -720,7 +728,7 @@ describe('Audit Log — guardrail_evaluation detail kind (audit-log P2)', () => 
     expect(entry!.principal_type).toBeNull();
     expect(entry!.principal_id).toBeNull();
     expect(entry!.resource_srn).toBe(
-      `srn:${projectId}:guardrail:${guardrailId}`
+      `srn:project/${projectId}/guardrail/${guardrailId}`
     );
     // The read endpoint snake-cases the detail payload; assert it against the
     // shared schema fixture so the guardrails kind and the audit PRD can't drift.
@@ -822,7 +830,7 @@ describe('Audit Log — read auditing flag (audit-log P3)', () => {
     expect(entry!.action).toBe('secrets:GetSecret');
     expect(entry!.status).toBe(200);
     expect(entry!.resource_srn).toBe(
-      `srn:${readProjectId}:secret:${readSecretId}`
+      `srn:project/${readProjectId}/secret/${readSecretId}`
     );
     expect(entry!.resource_public_id).toBe(readSecretId);
     expect(entry!.principal_type).toBe('user');

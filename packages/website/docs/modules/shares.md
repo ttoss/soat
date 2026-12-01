@@ -25,7 +25,7 @@ A share is the record and its lifecycle. What a share lets a grantee reference a
 | -------------- | -------------- | ------------------------------------------------------------------------------------------ |
 | `id`           | string         | Public identifier (e.g. `shr_…`)                                                           |
 | `project_id`   | string         | The publishing project                                                                     |
-| `resource`     | string         | SRN of the shared resource, `srn:<project_id>:<type>:<id>`                                 |
+| `resource`     | string         | SRN of the shared resource, `srn:project/<project_id>/<type>/<id>`                                 |
 | `actions`      | string[]       | The actions granted                                                                        |
 | `grantee`      | string         | The project the share is offered to, or `*`                                                |
 | `cap`          | object \| null | `{ calls, window }`: the calls each accepting project may make per window; `null` for none |
@@ -60,9 +60,9 @@ The types a share may name, and what it may grant on each, are one fixed table. 
 | ------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `tool`       | `tools:CallTool`               | `id`, `name`, `description`, `parameters` — never `execute`, `mcp`, headers or `output_mapping`                  |
 | `agent`      | `agents:CreateAgentGeneration` | `id`, `name` — never instructions, provider or tools                                                             |
-| `aiProvider` | `ai-providers:UseAiProvider`   | `id`, `name`, `provider`, `default_model`, `model_alias_names`, `model_input_modalities`, `model_input_limits` — never the secret, `base_url`, `config` or prices |
+| `ai_provider` | `ai-providers:UseAiProvider`   | `id`, `name`, `provider`, `default_model`, `model_alias_names`, `model_input_modalities`, `model_input_limits` — never the secret, `base_url`, `config` or prices |
 
-`resource` names one concrete resource in the publishing project. There is no wildcard: `srn:proj_P:tool:*` would grant tools that do not exist yet, so ten tools are ten shares. A resource in another project is `400 VALIDATION_FAILED`, and one that does not exist is `400 TOOL_NOT_FOUND` / `400 AGENT_NOT_FOUND` / `400 AI_PROVIDER_NOT_FOUND`.
+`resource` names one concrete resource in the publishing project. There is no wildcard: `srn:project/proj_P/tool` would grant tools that do not exist yet, so ten tools are ten shares. A resource in another project is `400 VALIDATION_FAILED`, and one that does not exist is `400 TOOL_NOT_FOUND` / `400 AGENT_NOT_FOUND` / `400 AI_PROVIDER_NOT_FOUND`.
 
 A share grants no more than its writer holds. Creating one, or changing its `cap`, needs every action it grants on the resource and `secrets:UseSecret` on every secret the resource sends (a tool's `execute`, `mcp` and `pipeline`; an agent's inline tools; an AI provider's credential), else `403 ACTION_NOT_HELD` or `403 FORBIDDEN`.
 
@@ -74,7 +74,7 @@ A share grants no more than its writer holds. Creating one, or changing its `cap
 
 ### Which side a call acts for
 
-The publisher authorizes against `srn:<publisher>:share:<id>`, a grantee against `srn:<grantee>:share:<id>`. The acting project is the one the request names in `project_id`, else the one a scoped credential is bound to. With neither, or when it is the publisher, the call is the publisher's. So a key scoped to the grantee project needs no `project_id`, and a share not addressed to the acting project reads as `404`.
+The publisher authorizes against `srn:project/<publisher>/share/<id>`, a grantee against `srn:project/<grantee>/share/<id>`. The acting project is the one the request names in `project_id`, else the one a scoped credential is bound to. With neither, or when it is the publisher, the call is the publisher's. So a key scoped to the grantee project needs no `project_id`, and a share not addressed to the acting project reads as `404`.
 
 [`GET /api/v1/shares/{share_id}`](/docs/api/shares/get-share) and [`POST /api/v1/shares/{share_id}/revoke`](/docs/api/shares/revoke-share) serve both sides. Suspend, resume, delete and the acceptance routes are the publisher's.
 
@@ -225,7 +225,7 @@ Deleting a consumer project removes its acceptances; deleting the publisher proj
 ```bash
 soat create-share \
   --project-id proj_P \
-  --resource "srn:proj_P:tool:tool_OCR" \
+  --resource "srn:project/proj_P/tool/tool_OCR" \
   --actions '["tools:CallTool"]' \
   --grantee proj_Q
 ```
@@ -243,7 +243,7 @@ const soat = new SoatClient({
 const { data, error } = await soat.shares.createShare({
   body: {
     project_id: 'proj_P',
-    resource: 'srn:proj_P:tool:tool_OCR',
+    resource: 'srn:project/proj_P/tool/tool_OCR',
     actions: ['tools:CallTool'],
     grantee: 'proj_Q',
   },
@@ -258,7 +258,7 @@ if (error) throw new Error(JSON.stringify(error));
 curl -X POST https://api.example.com/api/v1/shares \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"project_id": "proj_P", "resource": "srn:proj_P:tool:tool_OCR", "actions": ["tools:CallTool"], "grantee": "proj_Q"}'
+  -d '{"project_id": "proj_P", "resource": "srn:project/proj_P/tool/tool_OCR", "actions": ["tools:CallTool"], "grantee": "proj_Q"}'
 ```
 
 </TabItem>

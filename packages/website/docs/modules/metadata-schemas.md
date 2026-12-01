@@ -59,7 +59,7 @@ Documents already stored keep the metadata they hold: the rule governed the writ
 ## Access Rules
 
 - Declaring, changing and deleting are separate actions from reading, so an operator who governs a corpus needs no project-admin role, and a reader of the contract needs no write grant.
-- Every item route authorizes against the declaration's own SRN (`srn:<project>:metadata_schema:<id>`), so a policy can name one declaration.
+- Every item route authorizes against the declaration's own SRN (`srn:project/<project>/metadata_schema/<id>`), so a policy can name one declaration.
 - An id a caller cannot read answers `404`, exactly as an id that does not exist: existence is not leaked.
 
 ## Examples
