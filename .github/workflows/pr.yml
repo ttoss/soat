@@ -159,6 +159,16 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm turbo run build --filter='@soat/server^...'
 
+      # Every worker otherwise transforms (and instruments) the whole of `src`
+      # before its first file runs.
+      - name: Restore Jest transform cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-${{ github.run_id }}
+          restore-keys: |
+            jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-
+
       # `--coverageThreshold={}` disables the gate *per shard*: no shard sees
       # more than its slice of the source, so every one of them would fail it.
       # The thresholds are enforced once over the merged coverage, in
@@ -167,20 +177,54 @@ jobs:
         run: >
           pnpm --filter @soat/server exec jest --projects tests/unit
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --cacheDirectory=${{ runner.temp }}/jest-cache
           --coverageReporters=json
           --coverageThreshold={}
+          --json --outputFile=tests/unit/coverage/test-report.json
 
-      # One shard is enough: the check runs its own files, not the shard's.
-      - name: Check test files leave no heap behind
+      # One shard saves, so a run writes one cache entry.
+      - name: Save Jest transform cache
         if: matrix.shard == 1
-        run: pnpm --filter @soat/server run test:heap
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-${{ github.run_id }}
 
+      # `test-report.json` is what `scripts/updateTestDurations.mjs` reads.
       - name: Upload shard coverage
         uses: actions/upload-artifact@v7
         with:
           name: coverage-shard-${{ matrix.shard }}
-          path: packages/server/tests/unit/coverage/coverage-final.json
+          path: |
+            packages/server/tests/unit/coverage/coverage-final.json
+            packages/server/tests/unit/coverage/test-report.json
           retention-days: 1
+
+  # Its own job: on a shard it adds its minute to the slowest one.
+  server-test-heap:
+    name: Server Test Heap
+    runs-on: ubuntu-latest
+    needs: changes
+    if: "needs.changes.outputs.code == 'true'"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.13.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter='@soat/server^...'
+
+      - name: Check test files leave no heap behind
+        run: pnpm --filter @soat/server run test:heap
 
   server-coverage:
     name: Server Coverage
@@ -403,6 +447,7 @@ jobs:
       - docs-lint
       - build-test-and-deploy
       - server-tests
+      - server-test-heap
       - server-coverage
       - knowledge-eval
       - smoke-test
@@ -418,6 +463,7 @@ jobs:
             "${{ needs.docs-lint.result }}" \
             "${{ needs.build-test-and-deploy.result }}" \
             "${{ needs.server-tests.result }}" \
+            "${{ needs.server-test-heap.result }}" \
             "${{ needs.server-coverage.result }}" \
             "${{ needs.knowledge-eval.result }}" \
             "${{ needs.smoke-test.result }}" \
