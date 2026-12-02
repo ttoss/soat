@@ -4,7 +4,6 @@ export { matchGlob } from './generated/globUnits.js';
 export * from './generated/index.js';
 export {
   buildPathAlias,
-  buildSrn,
   decodePathSegment,
   decodeSrnUnit,
   encodePathSegment,
@@ -14,7 +13,6 @@ export {
   matchSrnPattern,
   matchSrnSegment,
   type ParsedSrn,
-  parseSrn,
   splitSrnPattern,
   splitSrnSegment,
   srnAncestors,
@@ -29,5 +27,16 @@ export {
   type SrnSegmentKind,
   type SrnStep,
 } from './generated/srn.js';
+export {
+  BUILT_IN_SRN_TYPES,
+  type BuiltInSrnType,
+} from './generated/srnTypes.js';
 export type { SoatClientOptions } from './soatClient.js';
 export { SoatClient } from './soatClient.js';
+export {
+  buildSrn,
+  createSrnBuilder,
+  parseSrn,
+  type SrnBuilder,
+  type SrnTypeDeclaration,
+} from './srn.js';

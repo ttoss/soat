@@ -6,7 +6,9 @@ import * as url from 'node:url';
 import { mergeOpenApiSpecs } from '@ttoss/openapi-codegen';
 
 import { ERROR_CODES } from '../../server/src/errors/codes';
+import { BUILT_IN_SRN_TYPES } from '../../server/src/lib/srnRegistry';
 import { writeErrorCodes } from './errorCodes';
+import { writeSrnTypes } from './srnTypes';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
@@ -14,6 +16,7 @@ const SPECS_DIR = path.resolve(__dirname, '../../server/src/rest/openapi/v1');
 const MERGED_SPEC_FILE = path.resolve(__dirname, '../merged-spec.json');
 const SDK_ROOT = path.resolve(__dirname, '..');
 const ERROR_CODES_FILE = path.resolve(SDK_ROOT, 'src/generated/errorCodes.ts');
+const SRN_TYPES_FILE = path.resolve(SDK_ROOT, 'src/generated/srnTypes.ts');
 /** The server's SRN grammar and its globs, shipped verbatim so clients build and match names as the server does. */
 const SRN_MODULES = ['srn.ts', 'globUnits.ts'];
 
@@ -70,6 +73,10 @@ const main = async () => {
   }
 
   writeErrorCodes({ codes: ERROR_CODES, outputFile: ERROR_CODES_FILE });
+  writeSrnTypes({
+    types: BUILT_IN_SRN_TYPES,
+    outputFile: SRN_TYPES_FILE,
+  });
   for (const file of SRN_MODULES) {
     const source = path.resolve(__dirname, '../../server/src/lib', file);
     fs.writeFileSync(

@@ -197,3 +197,39 @@ const isNotFound = (code: ErrorCode) => {
   return ERROR_CODES[code].httpStatus === 404;
 };
 ```
+
+## SRNs
+
+`buildSrn` builds a resource name from its steps, root first; `parseSrn` reads one back into steps. `buildSrn` is typed on `BUILT_IN_SRN_TYPES`, the server's built-in SRN types with the types each may sit under, generated from the server's registry at SDK build: a step whose type the table lacks, or that sits under a parent the table does not allow, fails typecheck. Only the last step may omit its id, naming a collection. `parseSrn` accepts every well-formed name; the server checks where its types may sit.
+
+```ts
+import { buildSrn, BUILT_IN_SRN_TYPES, parseSrn } from '@soat/sdk';
+
+const memory = buildSrn({
+  steps: [
+    { type: 'project', id: 'proj_V1StGXR8Z5jdHi6B' },
+    { type: 'memory_store', id: 'mstore_V1StGXR8Z5jdHi6B' },
+    { type: 'memory', id: 'mem_V1StGXR8Z5jdHi6B' },
+  ],
+});
+
+const parsed = parseSrn(memory);
+const builtIn = Object.keys(BUILT_IN_SRN_TYPES);
+```
+
+A deployment that declares its own types (`types` in the [IAM registration file](/docs/modules/iam#deployment-registered-actions)) builds their names with `createSrnBuilder`, typed on the built-in types plus the declared ones. Declarations typed only as `string`, such as a file read at run time, leave every type open.
+
+```ts
+import { createSrnBuilder } from '@soat/sdk';
+
+const { buildSrn } = createSrnBuilder({
+  types: [{ type: 'channel', parents: ['project'] }],
+});
+
+const channel = buildSrn({
+  steps: [
+    { type: 'project', id: 'proj_V1StGXR8Z5jdHi6B' },
+    { type: 'channel', id: 'chn_1' },
+  ],
+});
+```
