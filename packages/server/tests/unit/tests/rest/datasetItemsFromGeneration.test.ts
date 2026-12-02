@@ -390,6 +390,16 @@ describe('POST /api/v1/datasets/:dataset_id/items/from-generation', () => {
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
   });
 
+  test('returns 400 when generation_id is blank', async () => {
+    const res = await promote({ generation_id: '  ' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.message).toBe(
+      'generation_id is required and must be a non-empty string.'
+    );
+  });
+
   test('returns 404 for a generation that does not exist', async () => {
     const res = await promote({ generation_id: 'gen_doesnotexist000000' });
 

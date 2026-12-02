@@ -227,7 +227,7 @@ paths:
       tags:
         - API Keys
       summary: Update an API key
-      description: Updates an API key's name, project scope, or policies. The project scope can be changed to another project, set (scoping a previously unscoped key), or cleared with null (unscoping the key). Only the owner or an unrestricted admin (a login, or a key bound to no project and narrowed by no policy) can update it. A project-scoped credential can only update keys in its own project, and cannot move a key to another project or unscope it. An API key narrowed by `policy_ids` can only set `policy_ids` to a non-empty subset of its own (`403 API_KEY_POLICY_BOUNDARY` otherwise). A request narrowed beyond its credential's own grant (an OAuth or IAM token, `On-Behalf-Of`, or a call durable work makes under its stored authority) never updates a key (`403 CREDENTIAL_NARROWED`).
+      description: Updates an API key's name or policies. A key's project or project group binding is fixed at creation; a body naming `project_id` is `400 VALIDATION_FAILED`. Only the owner or an unrestricted admin (a login, or a key bound to no project and narrowed by no policy) can update it. A project-scoped credential can only update keys in its own project. An API key narrowed by `policy_ids` can only set `policy_ids` to a non-empty subset of its own (`403 API_KEY_POLICY_BOUNDARY` otherwise). A request narrowed beyond its credential's own grant (an OAuth or IAM token, `On-Behalf-Of`, or a call durable work makes under its stored authority) never updates a key (`403 CREDENTIAL_NARROWED`).
       operationId: updateApiKey
       x-raises:
         - ACTION_NOT_HELD
@@ -263,12 +263,6 @@ paths:
                 name:
                   type: string
                   example: Updated Key Name
-                project_id:
-                  x-soat-ref: projects
-                  type: string
-                  nullable: true
-                  description: Re-scope the key to a different project, or set null to clear the scope (unscoped key). Omit to leave the scope unchanged.
-                  example: proj_V1StGXR8Z5jdHi6B
                 policy_ids:
                   x-soat-ref: policies
                   type: array
@@ -284,7 +278,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiKeyRecord'
         '400':
-          description: Bad request (invalid project or policy IDs)
+          description: Bad request (invalid policy IDs, or a body naming `project_id`)
           content:
             application/json:
               schema:

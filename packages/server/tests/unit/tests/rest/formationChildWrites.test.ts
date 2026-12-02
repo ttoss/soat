@@ -13,7 +13,11 @@ describe('Formation child writes - asked under the parent', () => {
   let grantedDatasetId: string;
   let otherDatasetId: string;
 
-  const userWith = async (args: { username: string; resource: string }) => {
+  const userWith = async (args: {
+    username: string;
+    resource: string;
+    deny?: string;
+  }) => {
     const admin = authenticatedTestClient(adminToken);
     const user = await admin
       .post('/api/v1/users')
@@ -31,6 +35,15 @@ describe('Formation child writes - asked under the parent', () => {
             ],
             resource: [args.resource],
           },
+          ...(args.deny
+            ? [
+                {
+                  effect: 'Deny',
+                  action: ['evaluations:CreateDataset'],
+                  resource: [args.deny],
+                },
+              ]
+            : []),
           {
             effect: 'Allow',
             action: ['formations:CreateFormation', 'formations:GetFormation'],
@@ -105,6 +118,29 @@ describe('Formation child writes - asked under the parent', () => {
     });
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('active');
+  });
+
+  test('an item under a dataset the template creates is refused at apply on its name under it', async () => {
+    const token = await userWith({
+      username: 'formchilddeniedatapply',
+      resource: `srn:project/${projectId}/dataset`,
+      deny: `srn:project/${projectId}/dataset/*/dataset_item`,
+    });
+    const res = await deploy({
+      token,
+      resources: {
+        Suite: { type: 'dataset', properties: { name: 'denied-suite' } },
+        Case: item({ ref: 'Suite' }),
+      },
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('failed');
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(res.body.error.message).toMatch(
+      new RegExp(
+        `evaluations:CreateDataset on srn:project/${projectId}/dataset/dset_\\w+/dataset_item`
+      )
+    );
   });
 
   test('an item in a granted dataset applies', async () => {

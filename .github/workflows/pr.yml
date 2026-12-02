@@ -12,12 +12,56 @@ jobs:
   changes:
     name: Detect Changes
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     outputs:
-      # The queue's branch has no PR diff to filter: every test job runs.
+      # The queue's branch has no PR diff to filter: `code` is true there.
       code: ${{ github.event_name == 'merge_group' || steps.filter.outputs.code }}
       knowledge_docs: ${{ steps.filter.outputs.knowledge_docs }}
+      # A queue entry whose tree a green run of its PR already tested skips the
+      # heavy jobs (`scripts/queueTestGate.mjs`); the cheap ones always run.
+      tested: ${{ steps.gate.outputs.tested == 'true' }}
+      # Only a schema change can break the previous release, which runs its own
+      # code (`scripts/schemaChanges.mjs`).
+      schema: ${{ steps.schema.outputs.schema }}
 
     steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: scripts
+
+      - name: Read the tree under test
+        id: tree
+        run: |
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/tested-tree"
+          echo "tree=$(cat "$RUNNER_TEMP/tested-tree")" >> "$GITHUB_OUTPUT"
+
+      # What the queue gate reads: the artifact's name is the record.
+      - name: Record the tree this run tests
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-tree-${{ steps.tree.outputs.tree }}
+          path: ${{ runner.temp }}/tested-tree
+          retention-days: 7
+          # A re-run of this job records the same tree again.
+          overwrite: true
+
+      - name: Check whether the change can alter the schema
+        id: schema
+        run: node scripts/schemaChanges.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Check whether a PR run already tested this tree
+        id: gate
+        if: github.event_name == 'merge_group'
+        run: node scripts/queueTestGate.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - uses: dorny/paths-filter@v3
         id: filter
         if: github.event_name == 'pull_request'
@@ -30,8 +74,8 @@ jobs:
           # eval seeds part of its corpus from these pages at run time, so a
           # Markdown-only edit to one of them moves the recall numbers; without
           # this the drift lands silently and fails the next unrelated code PR.
-          # The whole directory rather than the ten files `golden.json` names
-          # today: a hand-kept list is exactly the skip list that drifts, and
+          # The whole directory rather than the files `golden.json` names: a
+          # hand-kept list is exactly the skip list that drifts, and
           # `knowledgeEvalTriggers.test.mjs` fails if a fixture is ever seeded
           # from outside it.
           filters: |
@@ -133,7 +177,7 @@ jobs:
     name: Server Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     needs: changes
-    if: "needs.changes.outputs.code == 'true'"
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'"
 
     strategy:
       # Every shard should report, so one failure does not hide the others.
@@ -159,6 +203,16 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm turbo run build --filter='@soat/server^...'
 
+      # Every worker otherwise transforms (and instruments) the whole of `src`
+      # before its first file runs.
+      - name: Restore Jest transform cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-${{ github.run_id }}
+          restore-keys: |
+            jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-
+
       # `--coverageThreshold={}` disables the gate *per shard*: no shard sees
       # more than its slice of the source, so every one of them would fail it.
       # The thresholds are enforced once over the merged coverage, in
@@ -167,26 +221,60 @@ jobs:
         run: >
           pnpm --filter @soat/server exec jest --projects tests/unit
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --cacheDirectory=${{ runner.temp }}/jest-cache
           --coverageReporters=json
           --coverageThreshold={}
+          --json --outputFile=tests/unit/coverage/test-report.json
 
-      # One shard is enough: the check runs its own files, not the shard's.
-      - name: Check test files leave no heap behind
+      # One shard saves, so a run writes one cache entry.
+      - name: Save Jest transform cache
         if: matrix.shard == 1
-        run: pnpm --filter @soat/server run test:heap
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-${{ github.run_id }}
 
+      # `test-report.json` is what `scripts/updateTestDurations.mjs` reads.
       - name: Upload shard coverage
         uses: actions/upload-artifact@v7
         with:
           name: coverage-shard-${{ matrix.shard }}
-          path: packages/server/tests/unit/coverage/coverage-final.json
+          path: |
+            packages/server/tests/unit/coverage/coverage-final.json
+            packages/server/tests/unit/coverage/test-report.json
           retention-days: 1
+
+  # Its own job: on a shard it adds its minute to the slowest one.
+  server-test-heap:
+    name: Server Test Heap
+    runs-on: ubuntu-latest
+    needs: changes
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.13.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter='@soat/server^...'
+
+      - name: Check test files leave no heap behind
+        run: pnpm --filter @soat/server run test:heap
 
   server-coverage:
     name: Server Coverage
     runs-on: ubuntu-latest
     needs: [changes, server-tests]
-    if: "needs.changes.outputs.code == 'true'"
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'"
 
     steps:
       - uses: actions/checkout@v6
@@ -227,7 +315,7 @@ jobs:
     needs: changes
     # Also on a Markdown-only PR that edits the module docs: the corpus is
     # seeded from them, so those edits move the numbers this job gates on.
-    if: "needs.changes.outputs.code == 'true' || needs.changes.outputs.knowledge_docs == 'true'"
+    if: "(needs.changes.outputs.code == 'true' || needs.changes.outputs.knowledge_docs == 'true') && needs.changes.outputs.tested != 'true'"
 
     steps:
       - uses: actions/checkout@v6
@@ -258,7 +346,7 @@ jobs:
     name: Smoke Tests
     runs-on: ubuntu-latest
     needs: changes
-    if: "needs.changes.outputs.code == 'true'"
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'"
 
     steps:
       - uses: actions/checkout@v6
@@ -300,7 +388,7 @@ jobs:
     name: Previous Release Smoke Tests
     runs-on: ubuntu-latest
     needs: changes
-    if: "needs.changes.outputs.code == 'true'"
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true' && needs.changes.outputs.schema == 'true'"
 
     steps:
       - uses: actions/checkout@v6
@@ -333,7 +421,7 @@ jobs:
     name: Tutorials Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     needs: changes
-    if: "needs.changes.outputs.code == 'true'"
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'"
 
     # Each shard brings its own server and Ollama: the tutorials already run in
     # parallel inside one container, where the shared Ollama is the bottleneck.
@@ -403,6 +491,7 @@ jobs:
       - docs-lint
       - build-test-and-deploy
       - server-tests
+      - server-test-heap
       - server-coverage
       - knowledge-eval
       - smoke-test
@@ -418,6 +507,7 @@ jobs:
             "${{ needs.docs-lint.result }}" \
             "${{ needs.build-test-and-deploy.result }}" \
             "${{ needs.server-tests.result }}" \
+            "${{ needs.server-test-heap.result }}" \
             "${{ needs.server-coverage.result }}" \
             "${{ needs.knowledge-eval.result }}" \
             "${{ needs.smoke-test.result }}" \

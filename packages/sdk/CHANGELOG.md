@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.144.0](https://github.com/ttoss/soat/compare/v0.143.0...v0.144.0) (2026-12-02)
+
+### Features
+
+* **iam:** one srn grammar, type registry and ancestry evaluator ([#2272](https://github.com/ttoss/soat/issues/2272)) ([a2f6a40](https://github.com/ttoss/soat/commit/a2f6a4045be80b8b7a746b543ffd3f3b95bf06c1))
+* **sdk:** export the srn path-segment codec and pin the srn exports to the server module ([#2274](https://github.com/ttoss/soat/issues/2274)) ([60d61de](https://github.com/ttoss/soat/commit/60d61de319db93f5b9830620735a49d6b6902502))
+
 # [0.143.0](https://github.com/ttoss/soat/compare/v0.142.0...v0.143.0) (2026-11-30)
 
 **Note:** Version bump only for package @soat/sdk

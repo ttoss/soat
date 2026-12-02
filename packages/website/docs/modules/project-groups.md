@@ -40,8 +40,8 @@ Each is checked on its project group's SRN alone; `iam/check` refuses one on a p
 
 | Action                                                                                                                                                 | Type                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `project-groups:GetProjectGroup`, `project-groups:UpdateProjectGroup`                                                                                  | whole project group |
-| `project-groups:CreateProject`, `project-groups:ArchiveProject`                                                                                        | `project`           |
+| `project-groups:GetProjectGroup`, `project-groups:UpdateProjectGroup`, `project-groups:CreateProject`                                                  | whole project group |
+| `project-groups:ArchiveProject`                                                                                                                        | `project`           |
 | `project-groups:CreateApiKey`, `project-groups:RotateApiKey`, `project-groups:RevokeApiKey`                                                            | `api_key`           |
 | `project-groups:ListMembers`, `project-groups:AddMember`, `project-groups:UpdateMember`, `project-groups:RemoveMember`                                 | `member`            |
 | `project-groups:GetUsage`                                                                                                                              | `usage`             |
@@ -77,7 +77,7 @@ The owner writes policies owned by the project group, which name only its own re
 
 ### Projects
 
-[`POST /api/v1/project-groups/{project_group_id}/projects`](/docs/api/project-groups/create-project-group-project) creates a project in the project group. The unrestricted admin moves an existing project in with [`PUT /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/add-project-group-project) and out with [`DELETE /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/remove-project-group-project). A project is in one project group at most. A project group holding projects is not deleted (`409 PROJECT_GROUP_HAS_PROJECTS`).
+[`POST /api/v1/project-groups/{project_group_id}/projects`](/docs/api/project-groups/create-project-group-project) creates a project in the project group, checked on the project group itself. The unrestricted admin moves an existing project in with [`PUT /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/add-project-group-project) and out with [`DELETE /api/v1/project-groups/{project_group_id}/projects/{project_id}`](/docs/api/project-groups/remove-project-group-project). A project is in one project group at most, and a move is one atomic write: no read sees the project in two project groups or, mid-move, in none. A project group holding projects is not deleted (`409 PROJECT_GROUP_HAS_PROJECTS`), and a project moved into one being deleted is `404`.
 
 ## Examples
 

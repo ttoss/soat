@@ -83,6 +83,12 @@ const CHECKS = [
     label: 'camelCase path param (use snake_case)',
     re: /(?<!\{\{(?:context|secret)|\bsrn:[A-Za-z0-9_*<>{}-]{1,64}):[a-z]+[A-Z][a-zA-Z]*/,
   },
+  // A name is `srn:project/<project_id>/...`; a colon after the project id is
+  // a pattern that matches nothing, so a policy built from it grants nothing.
+  {
+    label: "colon-form SRN (use 'srn:project/<project_id>/...')",
+    re: /\bsrn:(?:'"\$[A-Z_]+"'|\$\{?[A-Za-z_]+\}?|proj_[A-Za-z0-9]+|<[a-z_]+>):/,
+  },
   {
     label: 'stale action: documents:SearchDocuments',
     re: /documents:SearchDocuments|\bSearchDocuments\b/,

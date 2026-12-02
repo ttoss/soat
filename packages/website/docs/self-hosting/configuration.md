@@ -192,11 +192,11 @@ SOAT_ERROR_LOGS_ENABLED=true DEBUG=soat:formations pnpm dev
 
 An error log line, and every `DEBUG` line that names an error, carries only what the server wrote:
 
-| Error | Logged |
-| --- | --- |
-| An API error (a response with a `code`) | method, path, status, request id, user agent, the `code` and the names of its `meta` keys; never its `message` or a `meta` value |
-| A tool target's non-2xx answer, a provider's failed request | status, method or provider URL; never the body |
-| Any other error | its text and stack, and for a database error the statement without its bound values |
+| Error                                                       | Logged                                                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| An API error (a response with a `code`)                     | method, path, status, request id, user agent, the `code` and the names of its `meta` keys; never its `message` or a `meta` value |
+| A tool target's non-2xx answer, a provider's failed request | status, method or provider URL; never the body                                                                                   |
+| Any other error                                             | its text and stack, and for a database error the statement without its bound values                                              |
 
 A `message` or `meta` that quotes what another party wrote (a tool target's body, an MCP server's failure, a provider's answer) reaches the caller in the response and no log. Read it there, by the request id the log line names.
 
@@ -206,6 +206,12 @@ A `message` or `meta` that quotes what another party wrote (a tool target's body
 | --------------------- | -------- | ------------------------------------------------------------------------------- |
 | `SOAT_ADMIN_USERNAME` | No       | If set and no users exist at startup, an admin account is created automatically |
 | `SOAT_ADMIN_PASSWORD` | No       | Password for the auto-created admin. Must meet complexity requirements          |
+
+### Password Hashing
+
+| Variable             | Required | Description                                                                                                                  |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `SOAT_BCRYPT_ROUNDS` | No       | bcrypt cost for user passwords, an integer from 4 to 31. Defaults to `12`. Malformed, the server and the worker do not start |
 
 ### Secrets Encryption
 
@@ -275,15 +281,15 @@ base URL: it dispatches in-process under the caller's permissions.
 
 ### Provider Credentials
 
-| Variable                                | Default | Description                                                                               |
-| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `AI_PROVIDER_ALLOW_AMBIENT_CREDENTIALS` | `false` | Whether an AI provider record that links no credential may sign with the deployment's own |
-| `AI_PROVIDER_AMBIENT_CREDENTIAL_PROJECTS` | —   | Comma-separated project ids (`proj_...`) the opt-in above covers; unset or empty, every project |
-| `ANTHROPIC_FEDERATION_RULE_ID`          | —       | Anthropic federation rule (`fdrl_...`) the deployment's OIDC token is exchanged under     |
-| `ANTHROPIC_ORGANIZATION_ID`             | —       | Anthropic organization UUID                                                               |
-| `ANTHROPIC_SERVICE_ACCOUNT_ID`          | —       | Anthropic service account (`svac_...`) the token acts as                                  |
-| `ANTHROPIC_WORKSPACE_ID`                | —       | Workspace (`wrkspc_...`) to scope the token to; required when the rule spans several      |
-| `ANTHROPIC_IDENTITY_TOKEN_FILE`         | —       | Path to the OIDC token to exchange; unset, AWS STS `GetWebIdentityToken` signs one        |
+| Variable                                  | Default | Description                                                                                     |
+| ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `AI_PROVIDER_ALLOW_AMBIENT_CREDENTIALS`   | `false` | Whether an AI provider record that links no credential may sign with the deployment's own       |
+| `AI_PROVIDER_AMBIENT_CREDENTIAL_PROJECTS` | —       | Comma-separated project ids (`proj_...`) the opt-in above covers; unset or empty, every project |
+| `ANTHROPIC_FEDERATION_RULE_ID`            | —       | Anthropic federation rule (`fdrl_...`) the deployment's OIDC token is exchanged under           |
+| `ANTHROPIC_ORGANIZATION_ID`               | —       | Anthropic organization UUID                                                                     |
+| `ANTHROPIC_SERVICE_ACCOUNT_ID`            | —       | Anthropic service account (`svac_...`) the token acts as                                        |
+| `ANTHROPIC_WORKSPACE_ID`                  | —       | Workspace (`wrkspc_...`) to scope the token to; required when the rule spans several            |
+| `ANTHROPIC_IDENTITY_TOKEN_FILE`           | —       | Path to the OIDC token to exchange; unset, AWS STS `GetWebIdentityToken` signs one              |
 
 `bedrock`, `vertex` and `anthropic` [AI provider](../modules/ai-providers.md)
 SDKs fall back to the **deployment's** credentials: Bedrock walks the AWS
@@ -350,10 +356,10 @@ A generation that runs past `GENERATION_DEADLINE_MS` is cancelled with the model
 
 Retrieval defaults for [knowledge search](../modules/knowledge.md). Every one of them is also a per-request field, and the request wins; an invalid value falls back to the variable, then to the default, rather than failing the search.
 
-| Variable                           | Default  | Description                                                                                                           |
-| ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `KNOWLEDGE_RRF_K`                  | `60`     | The `k` in the reciprocal rank fusion term `1 / (k + rank)`; smaller weights the top of each ranked list more heavily |
-| `KNOWLEDGE_RECENCY_HALF_LIFE_DAYS` | `0`      | Half-life in days of a recency decay applied to **memory** results after fusion. `0` disables the blend               |
+| Variable                           | Default  | Description                                                                                                               |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `KNOWLEDGE_RRF_K`                  | `60`     | The `k` in the reciprocal rank fusion term `1 / (k + rank)`; smaller weights the top of each ranked list more heavily     |
+| `KNOWLEDGE_RECENCY_HALF_LIFE_DAYS` | `0`      | Half-life in days of a recency decay applied to **memory** results after fusion. `0` disables the blend                   |
 | `KNOWLEDGE_TEXT_SEARCH_CONFIG`     | `simple` | PostgreSQL text search configuration backing the lexical channel (e.g. `english`, `portuguese`); only `simple` is indexed |
 
 `KNOWLEDGE_QUERY_TIMEOUT_MS` (default `30000`) is the statement timeout of each knowledge and memory search query, in milliseconds, and has no per-request field; a query past it is `422 QUERY_TIMEOUT`.

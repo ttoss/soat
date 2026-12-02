@@ -149,7 +149,6 @@ describe('Project policies', () => {
     });
 
     test.each([
-      ['a `*` resource', ['*']],
       ['another project', ['srn:project/OTHER']],
       ['every project', ['srn:project/*/file']],
       ['a project glob', ['srn:project/proj_*/file']],
@@ -175,6 +174,21 @@ describe('Project policies', () => {
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
+    test('an Allow on `*` is accepted: it means the project', async () => {
+      const res = await createProjectPolicy({
+        token: projectAdminToken,
+        project: projectId,
+        document: {
+          statement: [
+            { effect: 'Allow', action: ['files:GetFile'], resource: ['*'] },
+          ],
+        },
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.document.statement[0].resource).toEqual(['*']);
+    });
+
     test('a Deny on any resource is accepted', async () => {
       const res = await createProjectPolicy({
         token: projectAdminToken,
@@ -196,9 +210,9 @@ describe('Project policies', () => {
 
     test.each([
       [
-        '*',
+        'another project',
         () => {
-          return ['*'];
+          return [`srn:project/${otherProjectId}/file`];
         },
       ],
       [
@@ -438,7 +452,13 @@ describe('Project policies', () => {
         .put(`/api/v1/policies/${otherProjectPolicyId}`)
         .send({
           document: {
-            statement: [{ effect: 'Allow', action: ['*'], resource: ['*'] }],
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['*'],
+                resource: [`srn:project/${projectId}/file`],
+              },
+            ],
           },
         });
 

@@ -128,19 +128,6 @@ export const mapTask = (args: {
 
 export type MappedTask = ReturnType<typeof mapTask>;
 
-export const presentTask = async (args: {
-  task: TaskInstance;
-  transaction?: Transaction;
-}): Promise<MappedTask> => {
-  return mapTask({
-    task: args.task,
-    readiness: await readinessOfTask({
-      taskId: args.task.id as number,
-      transaction: args.transaction,
-    }),
-  });
-};
-
 /**
  * The wall-clock instant a task in `state` becomes stalled, or `null` when the
  * state declares no positive `stalled_after`. Computed from the state-entry
@@ -161,6 +148,35 @@ export const taskIncludes = (): ResourceIncludes => {
     { model: db.Project, as: 'project' },
     { model: db.Workflow, as: 'workflow' },
   ];
+};
+
+/**
+ * A task row read without its project and workflow, loaded with them: an
+ * event names a task under its workflow, and drops one it cannot place.
+ */
+const withAssociations = async (args: {
+  task: TaskInstance;
+  transaction?: Transaction;
+}): Promise<TaskInstance> => {
+  if (args.task.project && args.task.workflow) return args.task;
+  const loaded = (await db.Task.findByPk(args.task.id as number, {
+    include: taskIncludes(),
+    transaction: args.transaction,
+  })) as TaskInstance | null;
+  return loaded ?? args.task;
+};
+
+export const presentTask = async (args: {
+  task: TaskInstance;
+  transaction?: Transaction;
+}): Promise<MappedTask> => {
+  return mapTask({
+    task: await withAssociations(args),
+    readiness: await readinessOfTask({
+      taskId: args.task.id as number,
+      transaction: args.transaction,
+    }),
+  });
 };
 
 export const findTaskInstance = async (args: {

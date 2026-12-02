@@ -495,5 +495,19 @@ describe('POST /api/v1/iam/check', () => {
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
+
+    test('for a tag bag per node that miscounts the tagged nodes, naming them', async () => {
+      const res = await check(adminToken, {
+        action: 'channels:GetChannel',
+        resource: `srn:project/${projectId}/channel/ch_1`,
+        context: { tags: [{ team: 'a' }, { team: 'b' }] },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.message).toBe(
+        'context.tags holds one bag per tagged node of the resource, root first: 1 here (channel)'
+      );
+    });
   });
 });

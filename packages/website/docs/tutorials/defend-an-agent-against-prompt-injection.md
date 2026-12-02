@@ -267,7 +267,7 @@ ALICE_POLICY_ID=$(soat create-policy \
           "agents:CreateAgentGeneration",
           "agents:GetAgent"
         ],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       },
       {
         "effect": "Deny",

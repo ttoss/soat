@@ -9,6 +9,7 @@ import {
   updateDatasetItem,
 } from 'src/lib/evaluationDatasets';
 import { generations } from 'src/lib/generations';
+import { readNullableMetadataBag } from 'src/lib/metadataBag';
 import { emptyPage } from 'src/lib/pagination';
 import { readsShowing } from 'src/lib/permissionCatalog';
 
@@ -48,7 +49,7 @@ datasetItemsRouter.post('/datasets/:dataset_id/items', async (ctx: Context) => {
     datasetId: ctx.params.dataset_id,
     input: body.input,
     expectedOutput: body.expected_output,
-    metadata: body.metadata,
+    metadata: readNullableMetadataBag(body.metadata),
   });
 });
 
@@ -111,7 +112,7 @@ datasetItemsRouter.post(
       datasetId: ctx.params.dataset_id,
       generationId,
       expectedOutput: body.expected_output,
-      metadata: body.metadata,
+      metadata: readNullableMetadataBag(body.metadata),
     });
   }
 );
@@ -166,7 +167,7 @@ datasetItemsRouter.put(
       itemId: ctx.params.item_id,
       input: body.input,
       expectedOutput: body.expected_output,
-      metadata: body.metadata,
+      metadata: readNullableMetadataBag(body.metadata),
     });
   }
 );

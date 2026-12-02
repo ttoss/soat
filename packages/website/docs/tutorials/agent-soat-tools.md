@@ -281,7 +281,7 @@ POLICY_ID=$(soat create-policy \
       {
         "effect": "Allow",
         "action": ["documents:GetDocument", "documents:UpdateDocument"],
-        "resource": ["srn:'"$PROJECT_ID"':document:/notes/public/*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'/path/notes/public/*"]
       }
     ]
   }' | jq -r '.id')

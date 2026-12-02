@@ -628,7 +628,7 @@ describe('POST /api/v1/knowledge/search — hybrid ranking', () => {
                 effect: 'Deny',
                 action: ['knowledge:SearchKnowledge'],
                 resource: [
-                  `srn:project/${projectId}/document/${DENIED_PATH}`,
+                  `srn:project/${projectId}/path${DENIED_PATH}`,
                   `srn:project/${projectId}/document/${deniedByIdDocumentId}`,
                 ],
               },

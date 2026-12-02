@@ -57,6 +57,7 @@ const holdClearedDuring = (args: {
   taskId: string;
   action: () => Promise<unknown>;
   count?: number;
+  settle?: boolean;
 }): Promise<SoatEvent[]> => {
   return captureEvents({
     type: 'tasks.hold_cleared',
@@ -65,6 +66,7 @@ const holdClearedDuring = (args: {
     },
     action: args.action,
     count: args.count,
+    settle: args.settle,
   });
 };
 
@@ -79,7 +81,8 @@ describe('sweepClearedHolds', () => {
         await sweepClearedHolds({ now: later });
         await sweepClearedHolds({ now: later });
       },
-      count: 2,
+      count: 1,
+      settle: true,
     });
     expect(events).toHaveLength(1);
     expect(events[0].data.cleared_hold).toEqual({
@@ -103,6 +106,8 @@ describe('sweepClearedHolds', () => {
       action: () => {
         return sweepClearedHolds();
       },
+      count: 0,
+      settle: true,
     });
     expect(events).toHaveLength(0);
     const row = await db.Task.findOne({ where: { publicId: task.id } });

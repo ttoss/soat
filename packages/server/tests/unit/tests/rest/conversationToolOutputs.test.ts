@@ -198,6 +198,8 @@ describe('Conversation turn completed through agent tool-outputs', () => {
         where: (candidate) => {
           return candidate.data.generation_id === paused.body.id;
         },
+        count: 0,
+        settle: true,
         action: async () => {
           res = await complete({
             generationId: paused.body.id,
