@@ -207,7 +207,7 @@ import { buildSrn, BUILT_IN_SRN_TYPES, parseSrn } from '@soat/sdk';
 
 const memory = buildSrn({
   steps: [
-    { type: 'project', id: 'prj_V1StGXR8Z5jdHi6B' },
+    { type: 'project', id: 'proj_V1StGXR8Z5jdHi6B' },
     { type: 'memory_store', id: 'mstore_V1StGXR8Z5jdHi6B' },
     { type: 'memory', id: 'mem_V1StGXR8Z5jdHi6B' },
   ],
@@ -228,7 +228,7 @@ const { buildSrn } = createSrnBuilder({
 
 const channel = buildSrn({
   steps: [
-    { type: 'project', id: 'prj_V1StGXR8Z5jdHi6B' },
+    { type: 'project', id: 'proj_V1StGXR8Z5jdHi6B' },
     { type: 'channel', id: 'chn_1' },
   ],
 });
