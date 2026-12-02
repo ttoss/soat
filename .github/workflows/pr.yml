@@ -23,6 +23,9 @@ jobs:
       # A queue entry whose tree a green run of its PR already tested skips the
       # heavy jobs (`scripts/queueTestGate.mjs`); the cheap ones always run.
       tested: ${{ steps.gate.outputs.tested == 'true' }}
+      # Only a schema change can break the previous release, which runs its own
+      # code (`scripts/schemaChanges.mjs`).
+      schema: ${{ steps.schema.outputs.schema }}
 
     steps:
       - uses: actions/checkout@v6
@@ -45,6 +48,12 @@ jobs:
           retention-days: 7
           # A re-run of this job records the same tree again.
           overwrite: true
+
+      - name: Check whether the change can alter the schema
+        id: schema
+        run: node scripts/schemaChanges.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Check whether a PR run already tested this tree
         id: gate
@@ -379,7 +388,7 @@ jobs:
     name: Previous Release Smoke Tests
     runs-on: ubuntu-latest
     needs: changes
-    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'"
+    if: "needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true' && needs.changes.outputs.schema == 'true'"
 
     steps:
       - uses: actions/checkout@v6
