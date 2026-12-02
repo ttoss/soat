@@ -80,7 +80,7 @@ evaluationLabelsRouter.get(
   async (ctx: Context) => {
     const { projectIds } = await evalRunAccess.authorizeRead({
       ctx,
-      action: 'evaluations:GetEval',
+      action: 'evaluations:GetEvalRun',
     });
     ctx.body = await getEvalRunCalibration({
       projectIds,

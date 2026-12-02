@@ -151,7 +151,7 @@ evaluationsRouter.get('/datasets/:dataset_id', async (ctx: Context) => {
 evaluationsRouter.put('/datasets/:dataset_id', async (ctx: Context) => {
   const { projectIds } = await datasetAccess.authorizeWrite({
     ctx,
-    action: 'evaluations:CreateDataset',
+    action: 'evaluations:UpdateDataset',
   });
   const body = ctx.request.body as Record<string, unknown>;
 
@@ -269,7 +269,7 @@ evaluationsRouter.get('/evals/:eval_id', async (ctx: Context) => {
 evaluationsRouter.put('/evals/:eval_id', async (ctx: Context) => {
   const { projectIds } = await evalAccess.authorizeWrite({
     ctx,
-    action: 'evaluations:CreateEval',
+    action: 'evaluations:UpdateEval',
   });
   requireAuth(ctx);
   const body = ctx.request.body as Record<string, unknown>;
@@ -378,12 +378,12 @@ evaluationsRouter.post('/evals/:eval_id/runs', async (ctx: Context) => {
 evaluationsRouter.get('/evals/:eval_id/runs', async (ctx: Context) => {
   const { projectIds, projectPublicId } = await evalRunAccess.authorizeRead({
     ctx,
-    action: 'evaluations:ListEvals',
+    action: 'evaluations:ListEvalRuns',
   });
   const policyWhere = await compileChildList({
     ctx,
     projectPublicId,
-    action: 'evaluations:ListEvals',
+    action: 'evaluations:ListEvalRuns',
     resourceType: 'eval_run',
     parentId: ctx.params.eval_id,
   });
@@ -410,7 +410,7 @@ evaluationsRouter.get(
   async (ctx: Context) => {
     const { projectIds } = await evalRunAccess.authorizeRead({
       ctx,
-      action: 'evaluations:GetEval',
+      action: 'evaluations:GetEvalRun',
     });
 
     ctx.body = await getEvalRun({
@@ -432,7 +432,7 @@ evaluationsRouter.get(
   async (ctx: Context) => {
     const { projectIds } = await evalRunAccess.authorizeRead({
       ctx,
-      action: 'evaluations:ListEvals',
+      action: 'evaluations:ListEvalResults',
     });
 
     ctx.body = await listEvalResults({

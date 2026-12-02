@@ -62,6 +62,7 @@ describe('Triggers', () => {
         'ai-providers:CreateAiProvider',
         'evaluations:RunEval',
         'evaluations:GetEval',
+        'evaluations:GetEvalRun',
         'secrets:CreateSecret',
         'secrets:UseSecret',
         'formations:CreateFormation',

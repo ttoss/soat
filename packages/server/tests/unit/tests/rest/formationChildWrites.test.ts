@@ -24,7 +24,11 @@ describe('Formation child writes - asked under the parent', () => {
         statement: [
           {
             effect: 'Allow',
-            action: ['evaluations:CreateDataset', 'evaluations:GetDataset'],
+            action: [
+              'evaluations:CreateDataset',
+              'evaluations:CreateDatasetItem',
+              'evaluations:GetDataset',
+            ],
             resource: [args.resource],
           },
           {
@@ -128,7 +132,7 @@ describe('Formation child writes - asked under the parent', () => {
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
     expect(res.body.error.meta).toMatchObject({
-      action: 'evaluations:CreateDataset',
+      action: 'evaluations:CreateDatasetItem',
       resource: `srn:project/${projectId}/dataset/${otherDatasetId}/dataset_item`,
     });
   });

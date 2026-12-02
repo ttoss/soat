@@ -38,7 +38,7 @@ const datasetItemAccess = makeItemRouteAuthorizer({
 datasetItemsRouter.post('/datasets/:dataset_id/items', async (ctx: Context) => {
   const { projectIds } = await datasetItemAccess.authorizeWrite({
     ctx,
-    action: 'evaluations:CreateDataset',
+    action: 'evaluations:CreateDatasetItem',
   });
   const body = ctx.request.body as Record<string, unknown>;
 
@@ -63,13 +63,13 @@ datasetItemsRouter.post(
   async (ctx: Context) => {
     const { projectIds } = await datasetItemAccess.authorizeWrite({
       ctx,
-      action: 'evaluations:CreateDataset',
+      action: 'evaluations:CreateDatasetItem',
     });
 
     const body = ctx.request.body as Record<string, unknown>;
 
     // Curating copies a generation's content into an item, so without the read
-    // check `evaluations:CreateDataset` alone would be a way to read turns a
+    // check `evaluations:CreateDatasetItem` alone would be a way to read turns a
     // principal cannot fetch through `GET /generations/{id}`. It names the
     // generation's own SRN, as that route does.
     //
@@ -124,12 +124,12 @@ datasetItemsRouter.post(
  */
 datasetItemsRouter.get('/datasets/:dataset_id/items', async (ctx: Context) => {
   const { projectIds, projectPublicId } = await datasetItemAccess.authorizeRead(
-    { ctx, action: 'evaluations:ListDatasets' }
+    { ctx, action: 'evaluations:ListDatasetItems' }
   );
   const policyWhere = await compileChildList({
     ctx,
     projectPublicId,
-    action: 'evaluations:ListDatasets',
+    action: 'evaluations:ListDatasetItems',
     resourceType: 'dataset_item',
     parentId: ctx.params.dataset_id,
   });
@@ -156,7 +156,7 @@ datasetItemsRouter.put(
   async (ctx: Context) => {
     const { projectIds } = await datasetItemAccess.authorizeWrite({
       ctx,
-      action: 'evaluations:CreateDataset',
+      action: 'evaluations:UpdateDatasetItem',
     });
     const body = ctx.request.body as Record<string, unknown>;
 
@@ -182,7 +182,7 @@ datasetItemsRouter.delete(
   async (ctx: Context) => {
     const { projectIds } = await datasetItemAccess.authorizeWrite({
       ctx,
-      action: 'evaluations:CreateDataset',
+      action: 'evaluations:DeleteDatasetItem',
     });
 
     await deleteDatasetItem({

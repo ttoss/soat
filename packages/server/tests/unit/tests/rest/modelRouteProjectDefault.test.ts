@@ -34,7 +34,12 @@ const ACTIONS = [
   'chats:DeleteChat',
   'chats:CreateChatCompletion',
   'evaluations:CreateDataset',
+  'evaluations:UpdateDataset',
+  'evaluations:CreateDatasetItem',
+  'evaluations:UpdateDatasetItem',
+  'evaluations:DeleteDatasetItem',
   'evaluations:CreateEval',
+  'evaluations:UpdateEval',
   'evaluations:DeleteEval',
   'evaluations:RunEval',
 ];

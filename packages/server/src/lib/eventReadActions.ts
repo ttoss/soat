@@ -14,7 +14,7 @@ export const EVENT_READ_ACTIONS: Readonly<Record<SoatResourceType, string>> = {
   conversation_message: 'conversations:GetConversation',
   decision: 'deciders:GetDecision',
   document: 'documents:GetDocument',
-  eval_run: 'evaluations:GetEval',
+  eval_run: 'evaluations:GetEvalRun',
   exception: 'exceptions:GetException',
   file: 'files:GetFile',
   generation: 'generations:GetGeneration',
