@@ -12,7 +12,10 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "../server/src/rest/openapi/v1/**",
-        "../server/src/errors/codes.ts"
+        "../server/src/errors/codes.ts",
+        "../server/src/lib/srn.ts",
+        "../server/src/lib/globUnits.ts",
+        "../server/src/lib/srnRegistry.ts"
       ],
       "outputs": ["dist/**", "src/generated/**"]
     },

@@ -5,9 +5,12 @@ import path from 'node:path';
 import { describe, test } from 'node:test';
 import url from 'node:url';
 
+import { sdkSrnTypes } from '../../packages/sdk/scripts/srnTypes.ts';
+
 /**
  * `@soat/sdk` ships the server's `lib/srn.ts` and `lib/globUnits.ts` verbatim, so a client builds,
- * parses and matches names exactly as the server does.
+ * parses and matches names exactly as the server does, and types its builder on a table generated
+ * from the registry's built-in types.
  */
 
 const read = (relativePath) => {
@@ -18,48 +21,144 @@ const read = (relativePath) => {
 
 const SRN_MODULES = ['srn.ts', 'globUnits.ts'];
 
-/** Node resolves no extensionless specifier, so a copy names `globUnits.ts`. */
-const loadSrn = async () => {
+/** Node resolves no extensionless specifier, so a copy names each import's file. */
+const loadServerLib = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdk-srn-'));
-  for (const file of SRN_MODULES) {
+  for (const file of [...SRN_MODULES, 'srnRegistry.ts']) {
     fs.writeFileSync(
       path.join(dir, file),
-      read(`packages/server/src/lib/${file}`).replace(
-        "from './globUnits';",
-        "from './globUnits.ts';"
-      )
+      read(`packages/server/src/lib/${file}`)
+        .replace("from './globUnits';", "from './globUnits.ts';")
+        .replace("from './srn';", "from './srn.ts';")
     );
   }
-  return import(url.pathToFileURL(path.join(dir, 'srn.ts')).href);
+  const load = (file) => {
+    return import(url.pathToFileURL(path.join(dir, file)).href);
+  };
+  return { srn: await load('srn.ts'), registry: await load('srnRegistry.ts') };
 };
 
-const srn = await loadSrn();
+const { srn, registry } = await loadServerLib();
 
 const sdkEntry = read('packages/sdk/src/index.ts');
-const sdkSrnExports = sdkEntry.match(
-  /export \{([^}]*)\} from '\.\/generated\/srn\.js'/
-);
+
+/** The names `src/index.ts` re-exports from `from`, types aside. */
+const exportsFrom = (from) => {
+  const match = sdkEntry.match(
+    new RegExp(`export \\{([^}]*)\\} from '${from.replaceAll('.', '\\.')}'`)
+  );
+  return (match?.[1] ?? '')
+    .split(',')
+    .map((name) => {
+      return name.trim();
+    })
+    .filter((name) => {
+      return name && !name.startsWith('type ');
+    });
+};
 
 describe('SDK SRN export', () => {
   test('the SDK generate step copies the server source verbatim', () => {
     const generate = read('packages/sdk/scripts/generate.ts');
-    assert.match(
-      generate,
-      /SRN_MODULES = \['srn\.ts', 'globUnits\.ts'\]/
-    );
+    assert.match(generate, /SRN_MODULES = \['srn\.ts', 'globUnits\.ts'\]/);
     assert.match(generate, /readFileSync\(source/);
   });
 
   test('the entry point exports every function of the server module', () => {
-    assert.ok(sdkSrnExports);
-    const exported = sdkSrnExports[1]
-      .split(',')
-      .map((name) => name.trim())
-      .filter((name) => name && !name.startsWith('type '));
+    const exported = [
+      ...exportsFrom('./generated/srn.js'),
+      ...exportsFrom('./srn.js'),
+    ].filter((name) => {
+      return name !== 'createSrnBuilder';
+    });
     const functions = Object.entries(srn)
-      .filter(([, value]) => typeof value === 'function')
-      .map(([name]) => name);
+      .filter(([, value]) => {
+        return typeof value === 'function';
+      })
+      .map(([name]) => {
+        return name;
+      });
     assert.deepEqual([...exported].sort(), [...functions].sort());
+  });
+});
+
+/** A hand-written SDK source naming this many registry types is a copy of the table. */
+const COPIED_TABLE = 4;
+
+const handWrittenSdkSources = () => {
+  return ['src', 'scripts'].flatMap((dir) => {
+    return fs
+      .readdirSync(new URL(`../../packages/sdk/${dir}`, import.meta.url), {
+        recursive: true,
+      })
+      .filter((entry) => {
+        return entry.endsWith('.ts') && !entry.startsWith('generated');
+      })
+      .map((entry) => {
+        return `packages/sdk/${dir}/${entry}`;
+      });
+  });
+};
+
+const namedTypes = ({ file, typeNames }) => {
+  return new Set(
+    [...read(file).matchAll(/'([a-z][a-z0-9_]*)'/g)]
+      .map((match) => {
+        return match[1];
+      })
+      .filter((name) => {
+        return typeNames.has(name);
+      })
+  );
+};
+
+describe('SDK SRN type table', () => {
+  test('carries every built-in type with its parents', () => {
+    const expected = Object.fromEntries(
+      Object.entries(registry.BUILT_IN_SRN_TYPES).map(([type, { parents }]) => {
+        return [type, { parents }];
+      })
+    );
+    assert.deepEqual(
+      sdkSrnTypes({ types: registry.BUILT_IN_SRN_TYPES }),
+      expected
+    );
+  });
+
+  test('the SDK generate step writes it from the server registry', () => {
+    const generate = read('packages/sdk/scripts/generate.ts');
+    assert.match(
+      generate,
+      /import \{ BUILT_IN_SRN_TYPES \} from '\.\.\/\.\.\/server\/src\/lib\/srnRegistry';/
+    );
+    assert.match(generate, /writeSrnTypes\(\{\s*types: BUILT_IN_SRN_TYPES,/);
+  });
+
+  test('the SDK build reruns when a server source it generates from changes', () => {
+    const { inputs } = JSON.parse(read('turbo.json')).tasks['@soat/sdk#build'];
+    for (const file of [...SRN_MODULES, 'srnRegistry.ts']) {
+      assert.ok(inputs.includes(`../server/src/lib/${file}`), file);
+    }
+  });
+
+  test('the SDK entry point exports it and types its builder on it', () => {
+    assert.match(
+      sdkEntry,
+      /export \{\s*BUILT_IN_SRN_TYPES,\s*type BuiltInSrnType,\s*\} from '\.\/generated\/srnTypes\.js';/
+    );
+    assert.deepEqual(exportsFrom('./srn.js').sort(), [
+      'buildSrn',
+      'createSrnBuilder',
+      'parseSrn',
+    ]);
+  });
+
+  test('no hand-written SDK source copies the type table', () => {
+    const typeNames = new Set(Object.keys(registry.BUILT_IN_SRN_TYPES));
+    const copies = handWrittenSdkSources().filter((file) => {
+      return namedTypes({ file, typeNames }).size >= COPIED_TABLE;
+    });
+    assert.deepEqual(copies, []);
   });
 });
 
@@ -114,7 +213,13 @@ describe('SRN round trip', () => {
     assert.ok(
       srn.srnAncestors(name).includes('srn:project/prj_a/workflow/wfl_1')
     );
-    assert.equal(srn.matchSrnPattern({ pattern: 'srn:project/**/task/*', name }), true);
-    assert.equal(srn.matchSrnPattern({ pattern: 'srn:project/**/agent/*', name }), false);
+    assert.equal(
+      srn.matchSrnPattern({ pattern: 'srn:project/**/task/*', name }),
+      true
+    );
+    assert.equal(
+      srn.matchSrnPattern({ pattern: 'srn:project/**/agent/*', name }),
+      false
+    );
   });
 });
