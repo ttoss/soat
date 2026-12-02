@@ -10,6 +10,7 @@ import {
   parseSrn,
   type SrnStep,
 } from './srn';
+import { srnPlacementError } from './srnRegistry';
 
 /** The parent a nested type sits under; with no `id`, every parent of its type. */
 export type SrnParent = { type: string; id?: string };
@@ -30,10 +31,10 @@ const PRICE_BOOK_STEP: SrnStep = {
 };
 
 /**
- * Types a project holds under a fixed parent, placed there by every name
- * built of the project: a project's own price sits in its book.
+ * Types held under a fixed parent, placed there by every name built of them:
+ * a price with no provider sits in its book.
  */
-const PROJECT_FIXED_PARENTS: Readonly<Record<string, SrnStep>> = {
+const FIXED_PARENTS: Readonly<Record<string, SrnStep>> = {
   price: PRICE_BOOK_STEP,
 };
 
@@ -47,7 +48,7 @@ export const projectSteps = (args: ProjectTarget): SrnStep[] => {
       id: args.parent.id ?? ANY_PARENT_ID,
     });
   } else {
-    const fixed = PROJECT_FIXED_PARENTS[args.type];
+    const fixed = FIXED_PARENTS[args.type];
     if (fixed) steps.push(fixed);
   }
   steps.push({ type: args.type, id: args.id });
@@ -67,6 +68,115 @@ export const priceBookSrn = (args: { projectId?: string }): string => {
 /** `srn:project/<pid>`, a collection or singleton in it, or one of its items. */
 export const projectSrn = (args: ProjectTarget): string => {
   return buildSrn({ steps: projectSteps(args) });
+};
+
+/** The root a resource's name sits in; `null` for the top level. */
+export type SrnRoot = {
+  type: 'project' | 'project_group' | 'user';
+  id: string;
+} | null;
+
+/**
+ * A resource's identity name, the `srn` its every response carries: under
+ * `parent` when it has one, else in `root`. Throws on a name the registry
+ * does not place, so a mapper can never return a name no policy reaches.
+ */
+export const resourceSrn = (args: {
+  type: string;
+  /** Omitted for a singleton. */
+  id?: string;
+  root: SrnRoot;
+  parent?: { type: string; id: string };
+}): string => {
+  const steps: SrnStep[] = args.root ? [{ ...args.root }] : [];
+  const parent = args.parent ?? FIXED_PARENTS[args.type];
+  if (parent) steps.push({ type: parent.type, id: parent.id });
+  steps.push({ type: args.type, id: args.id });
+  const error = srnPlacementError({ kind: 'name', steps });
+  if (error) throw new Error(error);
+  return buildSrn({ steps });
+};
+
+/** A bound resource's root: its project, else its project group, else its user, else the top level. */
+export const bindingRoot = (args: {
+  projectId?: string | null;
+  projectGroupId?: string | null;
+  userId?: string | null;
+}): SrnRoot => {
+  if (args.projectId) return { type: 'project', id: args.projectId };
+  if (args.projectGroupId) {
+    return { type: 'project_group', id: args.projectGroupId };
+  }
+  if (args.userId) return { type: 'user', id: args.userId };
+  return null;
+};
+
+/**
+ * The `srn` of a resource in a project, from its row's ids; throws when the
+ * row was read without its project.
+ */
+export const projectResourceSrn = (args: {
+  type: string;
+  id: string;
+  projectId: string | undefined;
+  parent?: { type: string; id: string | undefined };
+}): string => {
+  const { projectId, parent } = args;
+  if (!projectId) throw new Error(`${args.type} ${args.id} has no project`);
+  if (parent && !parent.id) {
+    throw new Error(`${args.type} ${args.id} has no ${parent.type}`);
+  }
+  return resourceSrn({
+    type: args.type,
+    id: args.id,
+    root: { type: 'project', id: projectId },
+    parent: parent?.id ? { type: parent.type, id: parent.id } : undefined,
+  });
+};
+
+/** A row read with its project, or whose parent row was. */
+type SrnRow = {
+  publicId: string;
+  project?: { publicId: string } | null;
+};
+
+/**
+ * The `srn` of a project resource from its row: its project is the row's,
+ * else its parent row's.
+ */
+export const rowSrn = (args: {
+  type: string;
+  row: SrnRow;
+  parent?: { type: string; row: SrnRow | null | undefined };
+}): string => {
+  const { row, parent } = args;
+  return projectResourceSrn({
+    type: args.type,
+    id: row.publicId,
+    projectId: row.project?.publicId ?? parent?.row?.project?.publicId,
+    parent: parent && { type: parent.type, id: parent.row?.publicId },
+  });
+};
+
+/** A price's `srn`: under its AI provider when it has one, else in its book. */
+export const priceSrn = (args: {
+  id: string;
+  projectId: string | undefined;
+  aiProvider: { id: string; projectId: string | undefined } | null | undefined;
+}): string => {
+  if (args.aiProvider) {
+    return projectResourceSrn({
+      type: 'price',
+      id: args.id,
+      projectId: args.aiProvider.projectId,
+      parent: { type: 'ai_provider', id: args.aiProvider.id },
+    });
+  }
+  return resourceSrn({
+    type: 'price',
+    id: args.id,
+    root: bindingRoot({ projectId: args.projectId }),
+  });
 };
 
 /** `srn:project_group/<gid>`, a collection or singleton in it, or one of its items. */

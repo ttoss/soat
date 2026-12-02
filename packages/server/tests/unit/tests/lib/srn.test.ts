@@ -19,6 +19,7 @@ import {
   priceBookSrn,
   projectGroupSrn,
   projectSrn,
+  resourceSrn,
   srnChain,
   srnIdentityAndPath,
   srnLeaf,
@@ -505,5 +506,53 @@ describe('srnNames', () => {
     expect(srnChain('srn:project/proj_1/path/a')).toBeNull();
     expect(srnChain('srn:project/*/agent')).toBeNull();
     expect(srnChain(undefined)).toBeNull();
+  });
+
+  test('a resource name: flat, nested, a singleton, a binding, top level', () => {
+    const project = { type: 'project', id: 'p' } as const;
+    expect(resourceSrn({ type: 'agent', id: 'a1', root: project })).toBe(
+      'srn:project/p/agent/a1'
+    );
+    expect(
+      resourceSrn({
+        type: 'eval_run',
+        id: 'r1',
+        root: project,
+        parent: { type: 'eval', id: 'e1' },
+      })
+    ).toBe('srn:project/p/eval/e1/eval_run/r1');
+    expect(resourceSrn({ type: 'usage', root: project })).toBe(
+      'srn:project/p/usage'
+    );
+    expect(
+      resourceSrn({
+        type: 'api_key',
+        id: 'k1',
+        root: { type: 'project_group', id: 'g' },
+      })
+    ).toBe('srn:project_group/g/api_key/k1');
+    expect(resourceSrn({ type: 'policy', id: 'pol_1', root: null })).toBe(
+      'srn:policy/pol_1'
+    );
+    expect(resourceSrn({ type: 'price', id: 'prc_1', root: null })).toBe(
+      'srn:price_book/default/price/prc_1'
+    );
+    expect(resourceSrn({ type: 'price', id: 'prc_1', root: project })).toBe(
+      'srn:project/p/price_book/default/price/prc_1'
+    );
+  });
+
+  test('a resource name the registry does not place throws', () => {
+    const project = { type: 'project', id: 'p' } as const;
+    for (const args of [
+      { type: 'eval_run', id: 'r1', root: project },
+      { type: 'agent', id: 'a1', root: null },
+      { type: 'unknown_type', id: 'x', root: project },
+      { type: 'usage', id: 'u1', root: project },
+    ]) {
+      expect(() => {
+        return resourceSrn(args);
+      }).toThrow();
+    }
   });
 });
