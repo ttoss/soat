@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.144.0](https://github.com/ttoss/soat/compare/v0.143.0...v0.144.0) (2026-12-02)
+
+**Note:** Version bump only for package @soat/postgresdb
+
 # [0.143.0](https://github.com/ttoss/soat/compare/v0.142.0...v0.143.0) (2026-11-30)
 
 ### Features
