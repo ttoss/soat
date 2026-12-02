@@ -1,7 +1,7 @@
 import { Op } from '@ttoss/postgresdb';
 
 import { matchGlob } from './globUnits';
-import type { PolicyDocument, PolicyOwner, PolicySets } from './iam';
+import type { PolicyDocument, PolicyOwner, PolicySets, Statement } from './iam';
 import { evaluateCondition } from './iam';
 import { REQUEST_TAG_KEY_PREFIX, RESOURCE_TYPE_KEY } from './iamConditionKeys';
 import {
@@ -11,6 +11,7 @@ import {
 } from './policyColumns';
 import { passTagFragments, type TagPass } from './policyTagFragments';
 import { hasUnboundPolicyVariable } from './policyVariables';
+import { srnPatternError } from './srn';
 import { type SrnLink, withinReach } from './srnEvaluation';
 import { projectSrn } from './srnNames';
 import { findSrnType } from './srnRegistry';
@@ -80,6 +81,7 @@ type ListScope = { rows: RowScope; links: readonly SrnLink[] };
 
 /** The rows a statement's patterns reach, as evaluation decides each row. */
 const processStatementResources = (args: {
+  effect: Statement['effect'];
   resources: string[] | undefined;
   fieldMap: ResourceFieldMap;
   scope: ListScope;
@@ -90,6 +92,10 @@ const processStatementResources = (args: {
 } => {
   const frags: Array<Record<string, unknown>> = [];
   for (const pattern of args.resources ?? ['*']) {
+    // A Deny fails closed on a pattern nothing can read, as evaluation does.
+    if (args.effect === 'Deny' && srnPatternError(pattern)) {
+      return { frags, unrestricted: true, applies: true };
+    }
     const match = matchRows({ pattern, scope: args.scope.rows });
     if (match === 'all') return { frags, unrestricted: true, applies: true };
     for (const fragment of match) {
@@ -229,6 +235,7 @@ const statementFragments = (
     unrestricted,
     applies,
   } = processStatementResources({
+    effect: args.statement.effect,
     resources: args.statement.resource,
     fieldMap: args.fieldMap,
     scope: args.scope,

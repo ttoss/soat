@@ -67,10 +67,10 @@ describe('validateProjectGroupPolicyDocument', () => {
   test('names each Allow resource beyond the group', () => {
     const errors = validateProjectGroupPolicyDocument({
       projectGroupPublicId: 'pgrp_a',
-      document: allowOn(['srn:project_group/pgrp_b/billing']),
+      document: allowOn(['srn:project_group/pgrp_b/api_key/*']),
     });
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain("'srn:project_group/pgrp_b/billing'");
+    expect(errors[0]).toContain("'srn:project_group/pgrp_b/api_key/*'");
   });
 
   test('accepts a policy on the agents of every project in the group', () => {

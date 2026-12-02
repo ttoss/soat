@@ -17,7 +17,7 @@ import {
   srnWithLeafId,
 } from '../lib/srnNames';
 import { findSrnType } from '../lib/srnRegistry';
-import { scopingSrn } from './authProjectResolvers';
+import { scopingPathSrn, scopingSrn } from './authProjectResolvers';
 
 const log = createDebug('soat:audit');
 
@@ -158,9 +158,7 @@ const instrumentAuthUser = (
       checks.push({
         action: reqArgs.action,
         resource: scopingSrn(target),
-        path: reqArgs.resourcePath
-          ? scopingSrn({ ...target, resourcePath: reqArgs.resourcePath })
-          : null,
+        path: scopingPathSrn({ ...target, resourcePath: reqArgs.resourcePath }),
         projectPublicId: reqArgs.projectPublicId,
         resourceType: reqArgs.resourceType ?? null,
         allowed: result !== null,

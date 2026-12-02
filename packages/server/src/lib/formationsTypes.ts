@@ -207,6 +207,12 @@ export type FormationModuleAuthorization =
       operatorRegistered: true;
     };
 
+/** The authorization a `defineFormationModule` module declares: SOAT actions. */
+export type FormationActionAuthorization = Exclude<
+  FormationModuleAuthorization,
+  { operatorRegistered: true }
+>;
+
 export type FormationResourceOperation = 'create' | 'update' | 'delete';
 
 export type FormationParent = {

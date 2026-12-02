@@ -176,9 +176,9 @@ describe('Session tag policies', () => {
     expect(response.status).toBe(403);
   });
 
-  // `iam:ResourceType` is no tag, so the compiled list reads this Deny as
-  // denying every row, while the type probe (`srn:project/<project>/session`) passes.
-  describe('a Deny the list cannot narrow to rows', () => {
+  // A Deny on every session item denies every row, while the type probe
+  // (`srn:project/<project>/session`) passes.
+  describe('a Deny on every row the probe passes', () => {
     let deniedUserId: string;
     let deniedToken: string;
 
@@ -203,8 +203,7 @@ describe('Session tag policies', () => {
               {
                 effect: 'Deny',
                 action: ['agents:ListSessions'],
-                resource: ['*'],
-                condition: { StringEquals: { 'iam:ResourceType': 'agent' } },
+                resource: [`srn:project/${projectId}/session/*`],
               },
             ],
           },

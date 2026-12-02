@@ -109,6 +109,38 @@ export const SRN_PATTERN_CASES: readonly {
     name: 'srn:project/prj_a/agent/agt_1',
     matches: false,
   },
+  // A type in a pattern matches only a type: never an id, a path segment or
+  // the `path` node, which a pattern reaches only by naming it.
+  {
+    pattern: 'srn:project/**/memory/*',
+    name: 'srn:project/prj_a/path/memory/notes.md',
+    matches: false,
+  },
+  {
+    pattern: 'srn:**/agent',
+    name: 'srn:project/prj_a/collection/col_1/collection_item/agent',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/*/*/agent',
+    name: 'srn:project/prj_a/path/agent',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/*/docs',
+    name: 'srn:project/prj_a/path/docs/a.md',
+    matches: false,
+  },
+  {
+    pattern: 'srn:**/path/memory',
+    name: 'srn:project/prj_a/path/memory/notes.md',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/**/notes.md',
+    name: 'srn:project/prj_a/path/a/memory/notes.md',
+    matches: true,
+  },
   // Encoded path segments: `%2A` is a literal, `?` one unit.
   {
     pattern: 'srn:project/prj_a/path/a%2Ab',
@@ -161,14 +193,20 @@ export const SRN_PATTERN_CASES: readonly {
     name: 'srn:project/prj_a/path/reports/2026/q1.txt',
     matches: false,
   },
-  // A `**` before the alias root runs on into the path.
+  // A `**` before the alias root stops at it: only a pattern naming `path`
+  // reaches path segments.
   {
     pattern: 'srn:project/prj_a/**/q1.pdf',
     name: 'srn:project/prj_a/path/reports/2026/q1.pdf',
-    matches: true,
+    matches: false,
   },
   {
     pattern: 'srn:**/reports/*',
+    name: 'srn:project/prj_a/path/reports/q1.pdf',
+    matches: false,
+  },
+  {
+    pattern: 'srn:**/path/reports/*',
     name: 'srn:project/prj_a/path/reports/q1.pdf',
     matches: true,
   },

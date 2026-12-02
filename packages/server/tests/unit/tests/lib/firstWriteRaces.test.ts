@@ -1,16 +1,18 @@
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
 import { db } from 'src/db';
+import type { Transaction } from 'src/lib/dbTransaction';
 import { findOrCreateChain } from 'src/lib/generationChains';
 import { findOrCreateTrace } from 'src/lib/generationTrace';
+import { findOrInsertReusableCase } from 'src/lib/playbookCaseReuse';
 import { saveTrace } from 'src/lib/traces';
 
 import { pollUntil } from '../../fixtures/poll';
 
 /**
  * Two writers creating the same row at once: two hops of one chain both finding
- * no chain row, or a trace save racing the generation record that creates its
- * trace. The unique index decides the race and the loser re-reads the winner's
- * row.
+ * no chain row, a trace save racing the generation record that creates its
+ * trace, or two `reuse_existing` creates of one actor's case. The unique index
+ * decides the race and the loser re-reads the winner's row.
  *
  * A `lib/` test (tests.md keep-list): the interleaving is a race no entry point
  * can drive deterministically. Here it is forced on the real database — the
@@ -127,5 +129,53 @@ describe('first-write races', () => {
     const rows = await db.Trace.findAll({ where: { publicId: traceId } });
     expect(rows).toHaveLength(1);
     expect(rows[0].stepCount).toBe(1);
+  });
+
+  test('a reusable case created concurrently is returned, not duplicated', async () => {
+    const playbook = await db.Playbook.create({
+      projectId,
+      name: 'First Write Races Playbook',
+      definition: { nodes: [] },
+    });
+    const actor = await db.Actor.create({
+      projectId,
+      name: 'First Write Races Actor',
+    });
+    const reusable = {
+      playbookId: playbook.id as number,
+      actorDbId: actor.id as number,
+      subject: 'race',
+    };
+    const insert = (transaction?: Transaction) => {
+      return db.PlaybookCase.create(
+        {
+          projectId,
+          playbookId: reusable.playbookId,
+          playbookVersion: playbook.version,
+          subject: reusable.subject,
+          actorId: reusable.actorDbId,
+          reusableSubject: reusable.subject,
+        },
+        { transaction }
+      );
+    };
+    const held = await db.sequelize.transaction();
+    const winner = await insert(held);
+
+    const loser = findOrInsertReusableCase({
+      reusable,
+      insert: () => {
+        return insert();
+      },
+    });
+    await lockWaiterAppears();
+    await held.commit();
+
+    const { row, created } = await loser;
+    expect(created).toBe(false);
+    expect(row.id).toBe(winner.id);
+    expect(
+      await db.PlaybookCase.count({ where: { playbookId: playbook.id } })
+    ).toBe(1);
   });
 });

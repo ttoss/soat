@@ -208,7 +208,7 @@ describe('Formation resource authorization', () => {
           project_id: projectId,
           name: 'policy-escalation-stack',
           template: policyTemplate([
-            { effect: 'Allow', action: ['*'], resource: ['*'] },
+            { effect: 'Allow', action: ['*'], resource: ['srn:project/*'] },
           ]),
         });
 

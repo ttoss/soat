@@ -529,6 +529,89 @@ describe('groups', () => {
       expect(res.status).toBe(403);
     });
 
+    test('creating a project is checked on the project group itself', async () => {
+      expect(
+        await check(
+          ownerToken,
+          'project-groups:CreateProject',
+          projectGroupSrn()
+        )
+      ).toBe(true);
+      const onProjects = await authenticatedTestClient(ownerToken)
+        .post('/api/v1/iam/check')
+        .send({
+          action: 'project-groups:CreateProject',
+          resource: projectGroupSrn('project'),
+        });
+      expect(onProjects.status).toBe(400);
+    });
+
+    const newProjectGroup = async (name: string) => {
+      const res = await admin()
+        .post('/api/v1/project-groups')
+        .send({ name, owner_id: ownerId });
+      expect(res.status).toBe(201);
+      return res.body.id as string;
+    };
+
+    const projectIdsOf = async (groupId: string) => {
+      const res = await admin().get(`/api/v1/project-groups/${groupId}`);
+      expect(res.status).toBe(200);
+      return res.body.project_ids as string[];
+    };
+
+    test('a project moves between project groups in one step', async () => {
+      const target = await newProjectGroup('Move target');
+      const moved = await admin().put(
+        `/api/v1/project-groups/${target}/projects/${projectId}`
+      );
+      expect(moved.status).toBe(204);
+      expect(await projectIdsOf(projectGroupId)).not.toContain(projectId);
+      expect(await projectIdsOf(target)).toContain(projectId);
+
+      const back = await admin().put(
+        `/api/v1/project-groups/${projectGroupId}/projects/${projectId}`
+      );
+      expect(back.status).toBe(204);
+      expect(await projectIdsOf(target)).toEqual([]);
+      expect(
+        (await admin().delete(`/api/v1/project-groups/${target}`)).status
+      ).toBe(204);
+    });
+
+    test('removing a project from a project group it is not in is 404 and leaves it', async () => {
+      const other = await newProjectGroup('Not holding it');
+      const res = await admin().delete(
+        `/api/v1/project-groups/${other}/projects/${projectId}`
+      );
+      expect(res.status).toBe(404);
+      expect(await projectIdsOf(projectGroupId)).toContain(projectId);
+      expect(
+        (await admin().delete(`/api/v1/project-groups/${other}`)).status
+      ).toBe(204);
+    });
+
+    test('a project group deleted while a project moves in never strands it', async () => {
+      const doomed = await newProjectGroup('Doomed');
+      const [deleted, moved] = await Promise.all([
+        admin().delete(`/api/v1/project-groups/${doomed}`),
+        admin().put(
+          `/api/v1/project-groups/${doomed}/projects/${otherProjectId}`
+        ),
+      ]);
+      if (moved.status === 204) {
+        expect(deleted.status).toBe(409);
+        expect(await projectIdsOf(doomed)).toContain(otherProjectId);
+        await admin().delete(
+          `/api/v1/project-groups/${doomed}/projects/${otherProjectId}`
+        );
+        await admin().delete(`/api/v1/project-groups/${doomed}`);
+      } else {
+        expect(deleted.status).toBe(204);
+        expect(moved.status).toBe(404);
+      }
+    });
+
     test('a project group holding projects is not deleted', async () => {
       const refused = await admin().delete(
         `/api/v1/project-groups/${projectGroupId}`

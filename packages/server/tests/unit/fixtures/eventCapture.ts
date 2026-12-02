@@ -1,5 +1,7 @@
 import { eventBus, type SoatEvent } from 'src/lib/eventBus';
 
+import { SETTLE_WINDOW_MS } from './poll';
+
 /** Long enough for an emit behind a retried lookup; short of the test timeout. */
 const WAIT_MS = 5000;
 
@@ -7,12 +9,15 @@ const WAIT_MS = 5000;
  * Runs `action` and answers the events of `type` it caused that `where`
  * accepts, once `count` have arrived. An emit that first reads its record
  * lands after the response, so arrival is awaited rather than assumed.
+ * `settle` keeps listening `SETTLE_WINDOW_MS` past that, so a test can assert
+ * no more than `count` arrive (`count: 0` for none).
  */
 export const captureEvents = async (args: {
   type: string;
   where: (event: SoatEvent) => boolean;
   action: () => Promise<unknown>;
   count?: number;
+  settle?: boolean;
 }): Promise<SoatEvent[]> => {
   const wanted = args.count ?? 1;
   const seen: SoatEvent[] = [];
@@ -24,8 +29,9 @@ export const captureEvents = async (args: {
     if (event.type !== args.type) return;
     if (!args.where(event)) return;
     seen.push(event);
-    if (seen.length >= wanted) arrived();
+    if (seen.length === wanted) arrived();
   };
+  if (wanted === 0) arrived();
 
   let timer: NodeJS.Timeout | undefined;
   eventBus.on('soat:event', handler);
@@ -37,6 +43,11 @@ export const captureEvents = async (args: {
         timer = setTimeout(resolve, WAIT_MS);
       }),
     ]);
+    if (args.settle) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, SETTLE_WINDOW_MS);
+      });
+    }
   } finally {
     clearTimeout(timer);
     eventBus.off('soat:event', handler);

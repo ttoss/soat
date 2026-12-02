@@ -38,7 +38,7 @@ const apiKeysRouter = new Router<Context>();
  * *credential being written*, not just a resource being read. `POST /api-keys`
  * is self-service, so a confined key could mint a brand-new **unscoped** key
  * for its owning user and be outside its boundary in one call; the item routes,
- * gated on owner-or-admin alone, then let it read, re-scope or delete that
+ * gated on owner-or-admin alone, then let it read, rename or delete that
  * owner's keys in any project. A per-tenant credential is only a
  * boundary if it cannot mint its way past it.
  *
@@ -56,9 +56,8 @@ const credentialProjectPublicId = (ctx: Context): string | undefined => {
  * Resolves a project public ID to its internal ID.
  *
  * API keys may be scoped to a single project or left unscoped:
- * - `undefined` means "not provided" — an unscoped key on create, or "leave the
- *   scope unchanged" on update.
- * - `null` explicitly clears the scope (unscoped key).
+ * - `undefined` means "not provided", an unscoped key on create.
+ * - `null` is an unscoped key.
  * - a public ID resolves to the project's internal ID, or errors if unknown.
  */
 const resolveProjectId = async (args: {
@@ -285,13 +284,8 @@ apiKeysRouter.get('/api-keys/:api_key_id', async (ctx: Context) => {
 apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
   requireAuth(ctx);
 
-  const {
-    name,
-    project_id: projectId,
-    policy_ids: policyIds,
-  } = ctx.request.body as {
+  const { name, policy_ids: policyIds } = ctx.request.body as {
     name?: string;
-    project_id?: string | null;
     policy_ids?: string[];
   };
 
@@ -300,31 +294,14 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
     throw notFound({ noun: 'API key', id: ctx.params.api_key_id });
   }
 
-  // Both ends of a re-scope are checked: the key as it stands, and the project
-  // the update would move it to. Checking only the former would let a confined
-  // credential re-scope its own key out of the boundary it is standing in.
   assertCredentialProjectScope({
     ctx,
     requestedProjectPublicId: existing.project_id,
     action: 'api-keys:UpdateApiKey',
   });
-
-  if (projectId !== undefined) {
-    assertCredentialProjectScope({
-      ctx,
-      requestedProjectPublicId: projectId,
-      action: 'api-keys:UpdateApiKey',
-    });
-    if (existing.project_group_id !== null) {
-      throw new DomainError(
-        'VALIDATION_FAILED',
-        'A project group key keeps its project group; it takes no project_id.'
-      );
-    }
-  }
   await assertCredentialProjectGroupScope({
     authUser: ctx.authUser,
-    key: { ...existing, project_id: projectId ?? existing.project_id },
+    key: existing,
     action: 'api-keys:UpdateApiKey',
   });
 
@@ -333,11 +310,6 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
     action: 'api-keys:UpdateApiKey',
   });
 
-  const projectResult = await resolveProjectId({ projectId });
-  if (projectResult.error) {
-    throw new DomainError('VALIDATION_FAILED', projectResult.error);
-  }
-
   const boundedPolicyIds = await boundKeyPolicyIds({
     narrowed: ctx.authUser.narrowing === 'beyond_key',
     keyPolicyIds: ctx.authUser.apiKeyPolicyIds,
@@ -345,11 +317,8 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
       writer: ctx.authUser,
       policyIds,
       projectId:
-        projectResult.id === undefined
-          ? ((
-              await resolveProjectId({ projectId: existing.project_id ?? null })
-            ).id ?? null)
-          : projectResult.id,
+        (await resolveProjectId({ projectId: existing.project_id ?? null }))
+          .id ?? null,
       projectGroupId: await keyProjectGroupId(existing.project_group_id),
     }),
     inheritWhenOmitted: false,
@@ -361,16 +330,11 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
     },
   });
 
-  const updated = await updateApiKey({
+  ctx.body = await updateApiKey({
     id: ctx.params.api_key_id,
     name,
-    projectId: projectResult.id,
     policyIds: boundedPolicyIds,
   });
-  // projectResult.id: `undefined` = scope unchanged (project_id omitted),
-  // `null` = scope cleared (unscoped), a number = re-scoped to that project.
-
-  ctx.body = updated;
 });
 
 apiKeysRouter.delete('/api-keys/:api_key_id', async (ctx: Context) => {

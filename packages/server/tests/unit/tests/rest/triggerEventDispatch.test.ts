@@ -1,5 +1,6 @@
 import { MAX_EVENT_CAUSATION_DEPTH } from 'src/lib/eventCausation';
 import * as quotaEnforcement from 'src/lib/quotaEnforcement';
+import * as triggerEventFirings from 'src/lib/triggerEventFirings';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor, pollUntil } from '../../fixtures/poll';
@@ -429,6 +430,45 @@ describe('Event trigger dispatch', () => {
       expect(refused.status).toBe('failed');
       expect(refused.source).toBe('event');
       expect(refused.error).toMatchObject({ code: 'TRIGGER_INPUT_INVALID' });
+    }, 60_000);
+
+    test('a trigger whose dispatch throws does not stop the others on the event', async () => {
+      // Sanctioned force-failure stub for the per-trigger `.catch()`: no real
+      // reservation write fails on demand.
+      let rejected: string | undefined;
+      const spy = jest
+        .spyOn(triggerEventFirings, 'reserveEventFiring')
+        .mockImplementationOnce(async (args) => {
+          rejected = args.triggerPublicId;
+          throw new Error('reservation unavailable');
+        });
+      try {
+        const emitter = await createEmitter();
+        const first = await createEventTrigger({
+          targetId: inertOrchestrationId,
+          eventPattern: emitter.eventName,
+        });
+        const second = await createEventTrigger({
+          targetId: inertOrchestrationId,
+          eventPattern: emitter.eventName,
+        });
+
+        await emitter.emit();
+
+        await pollUntil({
+          read: () => {
+            return rejected;
+          },
+          done: (value) => {
+            return value !== undefined;
+          },
+        });
+        const other = rejected === first ? second : first;
+        const [firing] = await waitForFirings({ triggerId: other, count: 1 });
+        expect(firing.status).toBe('completed');
+      } finally {
+        spy.mockRestore();
+      }
     }, 60_000);
   });
 

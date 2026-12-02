@@ -198,7 +198,7 @@ describe('a node executing after its project was deleted', () => {
     await project.destroy();
   });
 
-  test('an emit_event node completes, emitting under an empty project id', async () => {
+  test('an emit_event node completes, emitting nothing: the run has no name left', async () => {
     const events: SoatEvent[] = [];
     const capture = (event: SoatEvent) => {
       events.push(event);
@@ -216,11 +216,11 @@ describe('a node executing after its project was deleted', () => {
         kind: 'artifact',
         artifact: { emitted: true, eventType: 'custom.happened' },
       });
-      const emitted = events.find((event) => {
-        return event.type === 'custom.happened';
-      });
-      expect(emitted?.projectPublicId).toBe('');
-      expect(emitted?.resourceId).toBe('orch_run_gone');
+      expect(
+        events.filter((event) => {
+          return event.type === 'custom.happened';
+        })
+      ).toEqual([]);
     } finally {
       eventBus.off('soat:event', capture);
     }

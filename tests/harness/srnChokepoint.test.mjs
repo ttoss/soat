@@ -41,13 +41,17 @@ const HAND_BUILT = /srn:(?:[a-z_-]+[/:])?\$\{|['"`]srn:['"`]\s*\+/;
 
 /** A name or pattern split, sliced or matched apart outside the grammar. */
 const HAND_SPLIT =
-  /\b\w*(?:[Rr]esource|[Ss]rn|[Pp]attern)\w*\??\.split\(|\/\^srn:|'srn:'\.length/;
+  /\b\w*(?:[Rr]esource|[Ss]rn|[Pp]attern)\w*\??\.(?:split\(|(?:lastIndexOf|indexOf)\(['"`][:/]['"`]\))|\/\^srn:|'srn:'\.length/;
 
 /** A `price` or `price_book` step, which only the names module places. */
 const PRICE_STEP = /\btype:\s*['"`]price(?:_book)?['"`]/;
 
 /** A `*` id: no name holds one; a create or "every resource" names the collection. */
-const STAR_ID = /\b(?:resourceId|id)\s*(?::|\?\?)\s*['"`]\*['"`]|\?\?\s*['"`]\*['"`],|_ID\s*=\s*['"`]\*['"`]/;
+const STAR_ID =
+  /\b(?:resourceId|id)\s*(?::|\?\?)\s*['"`]\*['"`]|\?\?\s*['"`]\*['"`],|_ID\s*=\s*['"`]\*['"`]/;
+
+/** A `*` type: a builder throws on it; the project's own name reaches every resource in it. */
+const STAR_TYPE = /\btype:\s*['"`]\*['"`]/;
 
 describe('SRN chokepoint', () => {
   test('no module assembles a name by hand', () => {
@@ -66,7 +70,14 @@ describe('SRN chokepoint', () => {
     assert.deepEqual(filesMatching(STAR_ID), []);
   });
 
+  test('no module builds a name of a `*` type', () => {
+    assert.deepEqual(filesMatching(STAR_TYPE), []);
+  });
+
   test('the detectors catch the shapes they name', () => {
+    assert.match("projectSrn({ projectId, type: '*' })", STAR_TYPE);
+    assert.doesNotMatch("{ resource_type: '*' }", STAR_TYPE);
+    assert.doesNotMatch("{ resourceType: '*' }", STAR_TYPE);
     for (const sample of [
       "{ action, resourceType, resourceId: '*' }",
       "resourceId: args.physicalResourceId ?? '*',",
@@ -94,6 +105,7 @@ describe('SRN chokepoint', () => {
       "const [, p] = resource.split(':');",
       "args.srnPattern.split(':')",
       'const m = /^srn:([^:]+)/.exec(x);',
+      "entry.resource.slice(entry.resource.lastIndexOf(':') + 1)",
     ]) {
       assert.match(sample, HAND_SPLIT);
     }
