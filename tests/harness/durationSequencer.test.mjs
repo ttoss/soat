@@ -77,6 +77,22 @@ describe('partition', () => {
   });
 });
 
+describe('testDurations.json', () => {
+  test('its keys name the test files of this checkout', () => {
+    // A key that names no file weighs nothing, so a whole file of them still
+    // balances shards perfectly: only the keys themselves show it.
+    const files = new Set(testFiles());
+    const keys = Object.keys(durations);
+    const found = keys.filter((key) => {
+      return files.has(key);
+    });
+    assert.ok(
+      found.length >= keys.length * 0.9,
+      `${found.length}/${keys.length}`
+    );
+  });
+});
+
 describe('durationsFromReports', () => {
   test('keys each file by its path from the package, in seconds', () => {
     const name = path.join(SERVER, 'tests/unit/tests/rest/agents.test.ts');
@@ -87,6 +103,25 @@ describe('durationsFromReports', () => {
         ],
       }),
       { 'tests/unit/tests/rest/agents.test.ts': 12.3 }
+    );
+  });
+
+  test('keys a report from another machine by its path from the package', () => {
+    assert.deepEqual(
+      durationsFromReports({
+        reports: [
+          {
+            testResults: [
+              {
+                name: '/home/runner/work/soat/soat/packages/server/tests/unit/tests/rest/agents.test.ts',
+                startTime: 0,
+                endTime: 2000,
+              },
+            ],
+          },
+        ],
+      }),
+      { 'tests/unit/tests/rest/agents.test.ts': 2 }
     );
   });
 });

@@ -17,9 +17,19 @@ export const DURATIONS_FILE = path.join(
   'tests/unit/testDurations.json'
 );
 
-/** The key a file has in `testDurations.json`: its path from the package. */
+const PACKAGE_SEGMENT = '/packages/server/';
+
+/**
+ * The key a file has in `testDurations.json`: its path from the package, the
+ * same on every machine, since the reports it is refreshed from are CI's.
+ */
 export const durationKey = ({ testPath }) => {
-  return path.relative(SERVER, testPath).split(path.sep).join('/');
+  const normalized = testPath.split(path.sep).join('/');
+  const at = normalized.lastIndexOf(PACKAGE_SEGMENT);
+  if (at === -1) {
+    throw new Error(`${testPath} is not under packages/server`);
+  }
+  return normalized.slice(at + PACKAGE_SEGMENT.length);
 };
 
 const median = ({ values }) => {
