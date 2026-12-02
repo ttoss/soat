@@ -1668,11 +1668,15 @@ components:
   schemas:
     Agent:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the agent
           example: agent_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           type: string
           description: Public ID of the owning project

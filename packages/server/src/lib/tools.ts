@@ -10,6 +10,7 @@ import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { type ReferenceReach, toolReferences } from './resourceReferences';
 import { assertToolSecretUseAllowed } from './secretUse';
+import { rowSrn } from './srnNames';
 import type { CallerCredential } from './toolAuth';
 import type { ToolCallGuardrailMode } from './toolCallGuardrail';
 import { carriedActionsOfTool } from './toolCarriedActions';
@@ -42,6 +43,7 @@ export {
 
 export type MappedTool = {
   id: string;
+  srn: string;
   project_id: string;
   type: string;
   name: string;
@@ -84,6 +86,7 @@ export const tools = makeResourceAccessor<ToolRow>({
 const mapTool = (tool: ToolRow): MappedTool => {
   return {
     id: tool.publicId,
+    srn: rowSrn({ type: 'tool', row: tool }),
     project_id: tool.project.publicId,
     type: tool.type,
     name: tool.name,

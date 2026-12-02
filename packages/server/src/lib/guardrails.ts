@@ -14,6 +14,7 @@ import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { toolReferences } from './resourceReferences';
 import { toResourceRef } from './resourceVersions';
+import { rowSrn } from './srnNames';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import type { VersionedWrite } from './writePrecondition';
 import { assertWriterHolds, startOf, type Writer } from './writerRule';
@@ -57,6 +58,7 @@ export type MappedGuardrail = ReturnType<typeof mapGuardrail>;
 export const mapGuardrail = (guardrail: GuardrailInstance) => {
   return {
     id: guardrail.publicId,
+    srn: rowSrn({ type: 'guardrail', row: guardrail }),
     project_id: guardrail.project.publicId,
     name: guardrail.name,
     description: guardrail.description,

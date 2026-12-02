@@ -602,9 +602,13 @@ components:
   schemas:
     Webhook:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

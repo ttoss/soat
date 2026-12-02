@@ -9,6 +9,7 @@ import { isPlainObject } from './plainObject';
 import { projectScopeWhere } from './projectScope';
 import { resolveSecretRefsInString, SECRET_ID_PATTERN } from './secrets';
 import { assertSecretUseAllowed } from './secretUse';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:oauth-clients');
 
@@ -152,6 +153,7 @@ export const clientSecretIds = (
 export const mapOauthClient = (row: OauthClientRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'oauth_client', row }),
     project_id: row.project?.publicId,
     name: row.name,
     authorize_url: row.authorizeUrl,

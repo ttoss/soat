@@ -16,6 +16,7 @@ import { validateProjectGroupPolicyDocument } from './projectGroupPolicies';
 import { validateProjectPolicyDocument } from './projectPolicyValidation';
 import { projectScopeWhere } from './projectScope';
 import type { ResourceScope } from './resourceAccessor';
+import { bindingRoot, resourceSrn } from './srnNames';
 
 const log = createDebug('soat:policies');
 
@@ -84,6 +85,14 @@ const ownerOf = (
 export const mapPolicy = (policy: PolicyRow) => {
   return {
     id: policy.publicId,
+    srn: resourceSrn({
+      type: 'policy',
+      id: policy.publicId,
+      root: bindingRoot({
+        projectId: policy.project?.publicId,
+        projectGroupId: policy.projectGroup?.publicId,
+      }),
+    }),
     project_id: policy.project?.publicId ?? null,
     project_group_id: policy.projectGroup?.publicId ?? null,
     name: policy.name,

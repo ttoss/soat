@@ -18,26 +18,29 @@ import {
   type ShareProjection,
 } from './shareableTypes';
 import { parseShareCap } from './shareCapShape';
-import { projectSrn, srnChain, srnLeaf } from './srnNames';
+import {
+  type MappedShare,
+  mapShare,
+  mapShareAcceptance,
+  type ShareAcceptanceRow,
+  type ShareRow,
+} from './shareMapper';
+import { srnChain, srnLeaf } from './srnNames';
 import type { Writer } from './writerRule';
 
 const log = createDebug('soat:shares');
 
+export {
+  type MappedShare,
+  type MappedShareAcceptance,
+  mapShareAcceptance,
+  type ShareAcceptanceRow,
+  shareResourceSrn,
+  type ShareRow,
+} from './shareMapper';
+
 /** The grantee that offers a share to every project. */
 export const PUBLIC_GRANTEE = '*';
-
-type ProjectRow = InstanceType<(typeof db)['Project']>;
-
-export type ShareRow = InstanceType<(typeof db)['Share']> & {
-  project?: ProjectRow;
-};
-
-export type ShareAcceptanceRow = InstanceType<
-  (typeof db)['ShareAcceptance']
-> & {
-  project?: ProjectRow;
-  share?: ShareRow;
-};
 
 export const shares = makeResourceAccessor<ShareRow>({
   model: () => {
@@ -48,67 +51,6 @@ export const shares = makeResourceAccessor<ShareRow>({
   },
   label: 'Share',
 });
-
-export const shareResourceSrn = (share: ShareRow): string => {
-  return projectSrn({
-    projectId: share.project?.publicId as string,
-    type: share.resourceType,
-    id: share.resourceId,
-  });
-};
-
-export const mapShareAcceptance = (acceptance: ShareAcceptanceRow) => {
-  return {
-    id: acceptance.publicId,
-    share_id: acceptance.share?.publicId,
-    project_id: acceptance.project?.publicId,
-    status: acceptance.status,
-    revoked_by: acceptance.revokedBy,
-    accepted_at: acceptance.acceptedAt,
-    revoked_at: acceptance.revokedAt,
-    created_at: acceptance.createdAt,
-    updated_at: acceptance.updatedAt,
-  };
-};
-
-export type MappedShareAcceptance = ReturnType<typeof mapShareAcceptance>;
-
-/**
- * `acceptance` is set only on a grantee's read, where it is that project's
- * own row or `null`; `projection` only on a single-share read.
- */
-export const mapShare = (
-  share: ShareRow,
-  extras: {
-    acceptance?: ShareAcceptanceRow | null;
-    projection?: ShareProjection | null;
-  } = {}
-) => {
-  return {
-    id: share.publicId,
-    project_id: share.project?.publicId,
-    resource: shareResourceSrn(share),
-    actions: findShareableType(share.resourceType)?.actions ?? [],
-    grantee: share.grantee,
-    cap: share.cap ?? null,
-    suspended_at: share.suspendedAt,
-    revoked_at: share.revokedAt,
-    ...(extras.acceptance === undefined
-      ? {}
-      : {
-          acceptance: extras.acceptance
-            ? mapShareAcceptance(extras.acceptance)
-            : null,
-        }),
-    ...(extras.projection === undefined
-      ? {}
-      : { projection: extras.projection }),
-    created_at: share.createdAt,
-    updated_at: share.updatedAt,
-  };
-};
-
-export type MappedShare = ReturnType<typeof mapShare>;
 
 export const acceptanceIncludes = (): ResourceIncludes => {
   return [
@@ -314,23 +256,23 @@ export const findOwnAcceptance = async (args: {
 };
 
 /**
- * One share, as its publisher sees it — or, with `granteeProjectId`, as that
- * grantee sees it: the same record plus the grantee's own acceptance.
+ * One share, as its publisher sees it — or, with `grantee`, as that grantee
+ * sees it: its received share, with the grantee's own acceptance.
  */
 export const getShare = async (args: {
   id: string;
-  granteeProjectId?: number;
+  grantee?: { projectId: number; projectPublicId: string };
 }): Promise<MappedShare> => {
   const share = await shares.getByPublicId({ id: args.id });
-  const acceptance =
-    args.granteeProjectId === undefined
-      ? undefined
-      : await findOwnAcceptance({
-          shareId: share.id as number,
-          projectId: args.granteeProjectId,
-        });
+  const grantee = args.grantee && {
+    projectPublicId: args.grantee.projectPublicId,
+    acceptance: await findOwnAcceptance({
+      shareId: share.id as number,
+      projectId: args.grantee.projectId,
+    }),
+  };
   return mapShare(share, {
-    acceptance,
+    grantee,
     projection: await findProjection(share),
   });
 };
@@ -419,7 +361,10 @@ export const listReceivedShares = async (args: {
     ...page,
     data: page.data.map((share) => {
       return mapShare(share, {
-        acceptance: acceptanceByShare.get(share.id as number) ?? null,
+        grantee: {
+          projectPublicId: args.projectPublicId,
+          acceptance: acceptanceByShare.get(share.id as number) ?? null,
+        },
       });
     }),
   };

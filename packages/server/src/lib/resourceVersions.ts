@@ -99,7 +99,8 @@ export const toResourceRef = (row: {
  * Stated as an exclusion rather than an allowlist: a field forgotten here lands
  * in snapshots automatically so `restore` keeps working, whereas an allowlist
  * would silently stop restoring it. This direction's failure mode is loud — a
- * non-config field leaking in makes every update look like a change.
+ * non-config field leaking in makes every update look like a change. A
+ * resource's `srn` names it, so no snapshot ever holds one.
  */
 export const projectConfigSnapshot = (args: {
   resource: Record<string, unknown>;
@@ -107,7 +108,7 @@ export const projectConfigSnapshot = (args: {
 }): ConfigSnapshot => {
   const config: ConfigSnapshot = {};
   for (const [key, value] of Object.entries(args.resource)) {
-    if (!args.nonConfigFields.has(key)) {
+    if (key !== 'srn' && !args.nonConfigFields.has(key)) {
       config[key] = value;
     }
   }

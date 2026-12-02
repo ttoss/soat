@@ -16,6 +16,7 @@ import {
 import { revokeToken, type TokenSet } from './oauthTokenEndpoint';
 import { projectScopeWhere } from './projectScope';
 import { decryptValue, encryptValue } from './secrets';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:oauth-connections');
 
@@ -52,6 +53,7 @@ export const oauthConnections = makeResourceAccessor<OauthConnectionRow>({
 export const mapOauthConnection = (row: OauthConnectionRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'oauth_connection', row }),
     project_id: row.project?.publicId,
     oauth_client_id: row.oauthClient?.publicId,
     actor_id: row.actor?.publicId,

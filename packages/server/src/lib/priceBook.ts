@@ -3,9 +3,11 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import type { ResourceIncludes } from './modelIncludes';
 import { createEffectiveFromResolver } from './priceBookEffectiveFrom';
 import { type PriceRowKey, resolvePriceRowKey } from './priceBookResource';
 import { DEFAULT_METER_TYPE, validatePriceInput } from './priceCompute';
+import { priceSrn } from './srnNames';
 
 export { DEFAULT_METER_TYPE } from './priceCompute';
 
@@ -13,6 +15,7 @@ const log = createDebug('soat:priceBook');
 
 export type PersistedPrice = {
   id: string;
+  srn: string;
   ai_provider_id: string | null;
   project_id: string | null;
   meter_type: string;
@@ -27,14 +30,38 @@ export type PersistedPrice = {
   created_at: Date;
 };
 
-export const mapPrice = (
-  price: InstanceType<(typeof db)['PriceBook']> & {
-    aiProvider?: InstanceType<(typeof db)['AiProvider']> | null;
-    project?: InstanceType<(typeof db)['Project']> | null;
-  }
-): PersistedPrice => {
+/** What `mapPrice` reads a price's name from: its provider and that provider's project, else its project. */
+export const priceIncludes = (): ResourceIncludes => {
+  return [
+    {
+      model: db.AiProvider,
+      as: 'aiProvider',
+      include: [{ model: db.Project, as: 'project' }],
+    },
+    { model: db.Project, as: 'project' },
+  ];
+};
+
+type PriceRow = InstanceType<(typeof db)['PriceBook']> & {
+  aiProvider?:
+    | (InstanceType<(typeof db)['AiProvider']> & {
+        project?: InstanceType<(typeof db)['Project']>;
+      })
+    | null;
+  project?: InstanceType<(typeof db)['Project']> | null;
+};
+
+export const mapPrice = (price: PriceRow): PersistedPrice => {
   return {
     id: price.publicId,
+    srn: priceSrn({
+      id: price.publicId,
+      projectId: price.project?.publicId,
+      aiProvider: price.aiProvider && {
+        id: price.aiProvider.publicId,
+        projectId: price.aiProvider.project?.publicId,
+      },
+    }),
     ai_provider_id: price.aiProvider?.publicId ?? null,
     project_id: price.project?.publicId ?? null,
     meter_type: price.meterType,
@@ -220,10 +247,7 @@ export const persistPriceRow = async (args: {
 const loadPrices = async (ids: number[]): Promise<PersistedPrice[]> => {
   const rows = await db.PriceBook.findAll({
     where: { id: ids },
-    include: [
-      { model: db.AiProvider, as: 'aiProvider' },
-      { model: db.Project, as: 'project' },
-    ],
+    include: priceIncludes(),
   });
   return rows.map(mapPrice);
 };
@@ -304,7 +328,7 @@ export const listProviderPrices = async (args: {
   const { id } = await getProviderForPricing(args.aiProviderId);
   const rows = await db.PriceBook.findAll({
     where: { aiProviderId: id },
-    include: [{ model: db.AiProvider, as: 'aiProvider' }],
+    include: priceIncludes(),
     order: [
       ['model', 'ASC'],
       ['component', 'ASC'],
@@ -391,7 +415,7 @@ export const listProjectPrices = async (args: {
   const id = await getProjectForPricing(args.projectId);
   const rows = await db.PriceBook.findAll({
     where: { projectId: id, aiProviderId: null },
-    include: [{ model: db.Project, as: 'project' }],
+    include: priceIncludes(),
     order: [
       ['provider', 'ASC'],
       ['model', 'ASC'],

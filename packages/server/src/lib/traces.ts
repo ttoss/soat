@@ -8,6 +8,7 @@ import { emptyPage, type Page, paginatedList } from './pagination';
 import { servedPrincipal } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor, scopedWhere } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 
 // The write path lives in its own module; re-exported here so `saveTrace` and
 // friends keep their long-standing import site.
@@ -17,6 +18,7 @@ const log = createDebug('soat:traces');
 
 export type Trace = {
   id: string;
+  srn: string;
   project_id: string;
   agent_id: string;
   file_id: string | null;
@@ -62,6 +64,7 @@ export const traceRows = makeResourceAccessor<TraceRow>({
 export const mapTrace = (row: TraceRow): Trace => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'trace', row }),
     project_id: (row.project?.publicId ?? String(row.projectId)) as string,
     // The durable id outlives a shared agent its owner deleted.
     agent_id: row.agentPublicId,

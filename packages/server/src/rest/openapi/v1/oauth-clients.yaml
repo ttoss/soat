@@ -372,10 +372,14 @@ components:
         prompt: consent
     OauthClient:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: oauc_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

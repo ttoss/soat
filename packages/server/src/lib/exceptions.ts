@@ -14,6 +14,7 @@ import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { camelToSnakeKey, convertKeys } from './resource-inputs/normalizers';
 import { makeResourceAccessor } from './resourceAccessor';
 import type { SoatEventTypeFor } from './soatEvents';
+import { rowSrn } from './srnNames';
 import { isUniqueViolation } from './uniqueViolation';
 
 const log = createDebug('soat:exceptions');
@@ -115,6 +116,7 @@ const mapExceptionDetail = (
 export const mapException = (instance: ExceptionInstance) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'exception', row: instance }),
     project_id: instance.project?.publicId,
     status: instance.status,
     severity: instance.severity,

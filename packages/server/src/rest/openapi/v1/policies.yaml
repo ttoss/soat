@@ -560,11 +560,15 @@ components:
             $ref: '#/components/schemas/PolicyStatement'
     PolicyRecord:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public policy ID (pol_ prefix)
           example: pol_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           type: string
           nullable: true

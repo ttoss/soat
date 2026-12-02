@@ -9,6 +9,7 @@ import { paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
 import { hasPolicyConstraints } from './policyWhere';
 import { assertStorageQuota, jsonBytes } from './quotaStorage';
+import { projectResourceSrn } from './srnNames';
 import { timeoutFromEnv, withStatementTimeout } from './statementTimeout';
 import {
   applyFilterWhere,
@@ -21,7 +22,6 @@ import { versionConflict } from './writePrecondition';
 
 const log = createDebug('soat:collections');
 
-// An item's SRN is `srn:project/<project>/collection/<collection>/collection_item/<key>`.
 registerResourceFieldMap({
   resourceType: 'collection_item',
   parentType: 'collection',
@@ -36,9 +36,15 @@ const queryTimeoutMs = (): number => {
   return timeoutFromEnv({ env: 'COLLECTION_QUERY_TIMEOUT_MS', fallback: 5000 });
 };
 
-const mapItem = (args: { row: ItemRow; collectionPublicId: string }) => {
+const mapItem = (args: { row: ItemRow; collection: CollectionRow }) => {
   return {
-    collection_id: args.collectionPublicId,
+    srn: projectResourceSrn({
+      type: 'collection_item',
+      id: args.row.key,
+      projectId: args.collection.project?.publicId,
+      parent: { type: 'collection', id: args.collection.publicId },
+    }),
+    collection_id: args.collection.publicId,
     key: args.row.key,
     data: args.row.data,
     tags: args.row.tags ?? undefined,
@@ -67,7 +73,7 @@ export const findCollectionItem = async (args: {
 }): Promise<MappedCollectionItem | null> => {
   const row = await findRow(args);
   if (!row) return null;
-  return mapItem({ row, collectionPublicId: args.collection.publicId });
+  return mapItem({ row, collection: args.collection });
 };
 
 /**
@@ -102,10 +108,7 @@ const writeVersioned = async (args: {
       resourceId: args.row.key,
     });
   }
-  return mapItem({
-    row: args.row,
-    collectionPublicId: args.collection.publicId,
-  });
+  return mapItem({ row: args.row, collection: args.collection });
 };
 
 const assertDataStorage = async (args: {
@@ -165,7 +168,7 @@ export const putCollectionItem = async (args: {
       tags: args.tags ?? null,
     });
     return {
-      item: mapItem({ row, collectionPublicId: args.collection.publicId }),
+      item: mapItem({ row, collection: args.collection }),
       created: true,
     };
   } catch (error) {
@@ -307,7 +310,7 @@ export const listCollectionItems = async (args: {
           });
         },
         map: (row) => {
-          return mapItem({ row, collectionPublicId: args.collection.publicId });
+          return mapItem({ row, collection: args.collection });
         },
       });
     },

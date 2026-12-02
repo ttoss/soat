@@ -21,6 +21,7 @@ import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { resourceWorkAuthority } from './resourceWork';
+import { rowSrn } from './srnNames';
 import { gateStart } from './startGate';
 import type { WorkAuthority } from './workAuthority';
 
@@ -72,6 +73,7 @@ export const decisions = makeResourceAccessor<DecisionRow>({
 export const mapDecision = (row: DecisionRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'decision', row }),
     project_id: row.project.publicId,
     decider_id: row.deciderId,
     decider_version: row.deciderVersion,

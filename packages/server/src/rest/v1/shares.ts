@@ -142,7 +142,7 @@ sharesRouter.get('/shares/:share_id', async (ctx: Context) => {
   });
   ctx.body = await getShare({
     id: ctx.params.share_id,
-    granteeProjectId: party.side === 'grantee' ? party.projectId : undefined,
+    grantee: party.side === 'grantee' ? party : undefined,
   });
 });
 
@@ -294,6 +294,7 @@ sharesRouter.post('/shares/:share_id/revoke', async (ctx: Context) => {
       ? await revokeOwnAcceptance({
           id: ctx.params.share_id,
           projectId: party.projectId,
+          projectPublicId: party.projectPublicId,
           force: ctx.query.force === 'true',
         })
       : await revokeShare({ id: ctx.params.share_id });

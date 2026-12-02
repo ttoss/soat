@@ -241,6 +241,7 @@ describe('Shared AI providers', () => {
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
         id: sharedProviderId,
+        srn: `srn:project/${publisherId}/ai_provider/${sharedProviderId}`,
         name: 'Shared',
         provider: 'anthropic',
         default_model: 'claude-shared-test',
@@ -300,6 +301,7 @@ describe('Shared AI providers', () => {
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
         id: bare.body.id,
+        srn: `srn:project/${publisherId}/ai_provider/${bare.body.id}`,
         name: 'Bare',
         provider: 'anthropic',
         default_model: 'claude-shared-test',

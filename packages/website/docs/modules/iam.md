@@ -158,6 +158,21 @@ A type alone as the last step names the collection (create, list) or a singleton
 
 A formation names a resource it declares with `{ "srn": "LogicalId" }` ([SRN Expressions](./formations.md#srn-expressions)).
 
+### The `srn` field
+
+Every resource response, a read and each row of a list, carries the resource's identity name in a read-only `srn`: a policy `resource` naming that value reaches the resource and everything under it. It is never the path alias, and every caller reads the same value:
+
+| Resource                    | `srn`                                                                       |
+| --------------------------- | --------------------------------------------------------------------------- |
+| An agent                    | `srn:project/proj_ABC/agent/agent_1`                                        |
+| An eval run (a child)       | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                         |
+| A file (path-addressed)     | `srn:project/proj_ABC/file/file_1`                                          |
+| A key, under its binding    | `srn:project_group/pgrp_ABC/api_key/key_1`, `srn:user/user_1/api_key/key_2` |
+| A share, read by a grantee  | `srn:project/<grantee>/received_share/shr_1`                                |
+| A shared tool, by a grantee | the publisher's `srn:project/proj_ABC/tool/tool_1`                          |
+
+A body naming `srn` is refused with `400 VALIDATION_FAILED`, like any field the request does not take.
+
 ### Project Segment and Policy Scoping
 
 The `<project_id>` segment is the primary project restriction. A [project policy](./policies.md#project-and-global-policies) may name only its own project, and an `Allow` there without `resource` grants every resource of that project; a global policy may name any:

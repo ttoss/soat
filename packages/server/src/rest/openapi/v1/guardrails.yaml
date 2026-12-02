@@ -797,11 +797,15 @@ components:
             used.
     Guardrail:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the guardrail
           example: guard_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

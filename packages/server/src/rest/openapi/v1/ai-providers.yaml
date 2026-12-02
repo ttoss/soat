@@ -55,69 +55,7 @@ paths:
                       data:
                         type: array
                         items:
-                          type: object
-                          properties:
-                            id:
-                              type: string
-                            name:
-                              type: string
-                            provider:
-                              type: string
-                              enum:
-                                [
-                                  openai,
-                                  anthropic,
-                                  google,
-                                  xai,
-                                  groq,
-                                  ollama,
-                                  azure,
-                                  bedrock,
-                                  vertex,
-                                  gateway,
-                                  custom,
-                                ]
-                            default_model:
-                              type: string
-                            secret_id:
-                              x-soat-ref: secrets
-                              type: string
-                              nullable: true
-                              description: Secret ID containing API credentials, or null when the record links none.
-                            base_url:
-                              type: string
-                              description: Custom base URL for the provider. Absent when the record sets none.
-                            config:
-                              type: object
-                              description: 'Additional provider-specific configuration. Absent when the record sets none. Never carries a credential.'
-                            model_aliases:
-                              type: object
-                              additionalProperties:
-                                $ref: '#/components/schemas/ModelAliasTarget'
-                              description: 'Alias → the model id sent to the vendor, or `{ ai_provider_id, model }` naming another provider of the project that serves it. A model named beside this provider may be an alias; reads, usage, prices and traces answer the alias and this provider, and only the vendor call uses the target and the id. Empty when the provider has none.'
-                            model_aliases_only:
-                              type: boolean
-                              description: 'When `true`, a model that is not one of `model_aliases` is refused with `MODEL_NOT_OFFERED` (400).'
-                            model_input_modalities:
-                              description: 'Model name (or alias) → the input modalities it accepts. A message part of a modality its model lacks is refused with `INPUT_MODALITY_UNSUPPORTED` (400) before the provider is called; a model absent from the map is sent every part.'
-                              allOf:
-                                - $ref: '#/components/schemas/ModelInputModalities'
-                            model_input_limits:
-                              description: 'Model name (or alias) → the input limits it declares, each a positive integer: `max_bytes` per file part of a modality, `max_pages` per PDF, `max_parts` file parts per request. A request over one is refused with `INPUT_LIMIT_EXCEEDED` (400) before the provider is called; a model absent from the map, or a limit it omits, is not checked.'
-                              allOf:
-                                - $ref: '#/components/schemas/ModelInputLimits'
-                            require_priced_model:
-                              type: boolean
-                              description: "When `true`, a generation on this provider whose model no price-book row covers is refused with `MODEL_NOT_PRICED` (409) before the provider is called, as the project's `require_priced_model` does for every provider of the project."
-                            project_id:
-                              x-soat-ref: projects
-                              type: string
-                            created_at:
-                              type: string
-                              format: date-time
-                            updated_at:
-                              type: string
-                              format: date-time
+                          $ref: '#/components/schemas/AiProvider'
         '400':
           $ref: './errors.yaml#/components/responses/BadRequest'
         '401':
@@ -253,44 +191,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  id:
-                    type: string
-                  name:
-                    type: string
-                  provider:
-                    type: string
-                  default_model:
-                    type: string
-                  model_aliases:
-                    type: object
-                    additionalProperties:
-                      $ref: '#/components/schemas/ModelAliasTarget'
-                    description: 'Alias → the model id sent to the vendor, or `{ ai_provider_id, model }` naming another provider of the project that serves it. A model named beside this provider may be an alias; reads, usage, prices and traces answer the alias and this provider, and only the vendor call uses the target and the id. Empty when the provider has none.'
-                  model_aliases_only:
-                    type: boolean
-                    description: 'When `true`, a model that is not one of `model_aliases` is refused with `MODEL_NOT_OFFERED` (400).'
-                  model_input_modalities:
-                    description: 'Model name (or alias) → the input modalities it accepts. A message part of a modality its model lacks is refused with `INPUT_MODALITY_UNSUPPORTED` (400) before the provider is called; a model absent from the map is sent every part.'
-                    allOf:
-                      - $ref: '#/components/schemas/ModelInputModalities'
-                  model_input_limits:
-                    description: 'Model name (or alias) → the input limits it declares, each a positive integer: `max_bytes` per file part of a modality, `max_pages` per PDF, `max_parts` file parts per request. A request over one is refused with `INPUT_LIMIT_EXCEEDED` (400) before the provider is called; a model absent from the map, or a limit it omits, is not checked.'
-                    allOf:
-                      - $ref: '#/components/schemas/ModelInputLimits'
-                  require_priced_model:
-                    type: boolean
-                    description: "When `true`, a generation on this provider whose model no price-book row covers is refused with `MODEL_NOT_PRICED` (409) before the provider is called, as the project's `require_priced_model` does for every provider of the project."
-                  project_id:
-                    x-soat-ref: projects
-                    type: string
-                  created_at:
-                    type: string
-                    format: date-time
-                  updated_at:
-                    type: string
-                    format: date-time
+                $ref: '#/components/schemas/AiProvider'
         '400':
           description: Bad request (invalid provider or missing fields)
           content:
@@ -357,58 +258,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  id:
-                    type: string
-                  name:
-                    type: string
-                  provider:
-                    type: string
-                  default_model:
-                    type: string
-                  project_id:
-                    x-soat-ref: projects
-                    type: string
-                  secret_id:
-                    x-soat-ref: secrets
-                    type: string
-                    nullable: true
-                  base_url:
-                    type: string
-                  config:
-                    type: object
-                    description: 'Additional provider-specific configuration. Never carries a credential.'
-                  model_aliases:
-                    type: object
-                    additionalProperties:
-                      $ref: '#/components/schemas/ModelAliasTarget'
-                    description: 'Alias → the model id sent to the vendor, or `{ ai_provider_id, model }` naming another provider of the project that serves it. A model named beside this provider may be an alias; reads, usage, prices and traces answer the alias and this provider, and only the vendor call uses the target and the id. Empty when the provider has none.'
-                  model_alias_names:
-                    type: array
-                    items:
-                      type: string
-                    description: 'The alias names of `model_aliases`, on a shared projection only.'
-                  model_aliases_only:
-                    type: boolean
-                    description: 'When `true`, a model that is not one of `model_aliases` is refused with `MODEL_NOT_OFFERED` (400).'
-                  model_input_modalities:
-                    description: 'Model name (or alias) → the input modalities it accepts. A message part of a modality its model lacks is refused with `INPUT_MODALITY_UNSUPPORTED` (400) before the provider is called; a model absent from the map is sent every part.'
-                    allOf:
-                      - $ref: '#/components/schemas/ModelInputModalities'
-                  model_input_limits:
-                    description: 'Model name (or alias) → the input limits it declares, each a positive integer: `max_bytes` per file part of a modality, `max_pages` per PDF, `max_parts` file parts per request. A request over one is refused with `INPUT_LIMIT_EXCEEDED` (400) before the provider is called; a model absent from the map, or a limit it omits, is not checked.'
-                    allOf:
-                      - $ref: '#/components/schemas/ModelInputLimits'
-                  require_priced_model:
-                    type: boolean
-                    description: "When `true`, a generation on this provider whose model no price-book row covers is refused with `MODEL_NOT_PRICED` (409) before the provider is called, as the project's `require_priced_model` does for every provider of the project."
-                  created_at:
-                    type: string
-                    format: date-time
-                  updated_at:
-                    type: string
-                    format: date-time
+                $ref: '#/components/schemas/AiProvider'
         '400':
           $ref: './errors.yaml#/components/responses/BadRequest'
         '401':
@@ -914,6 +764,75 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
 components:
   schemas:
+    AiProvider:
+      description: 'An AI provider: a vendor endpoint, its credentials and its models.'
+      type: object
+      required:
+        - srn
+      properties:
+        id:
+          type: string
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
+        name:
+          type: string
+        provider:
+          type: string
+          enum:
+            [
+              openai,
+              anthropic,
+              google,
+              xai,
+              groq,
+              ollama,
+              azure,
+              bedrock,
+              vertex,
+              gateway,
+              custom,
+            ]
+        default_model:
+          type: string
+        secret_id:
+          x-soat-ref: secrets
+          type: string
+          nullable: true
+          description: Secret ID containing API credentials, or null when the record links none.
+        base_url:
+          type: string
+          description: Custom base URL for the provider. Absent when the record sets none.
+        config:
+          type: object
+          description: 'Additional provider-specific configuration. Absent when the record sets none. Never carries a credential.'
+        model_aliases:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ModelAliasTarget'
+          description: 'Alias → the model id sent to the vendor, or `{ ai_provider_id, model }` naming another provider of the project that serves it. A model named beside this provider may be an alias; reads, usage, prices and traces answer the alias and this provider, and only the vendor call uses the target and the id. Empty when the provider has none.'
+        model_aliases_only:
+          type: boolean
+          description: 'When `true`, a model that is not one of `model_aliases` is refused with `MODEL_NOT_OFFERED` (400).'
+        model_input_modalities:
+          description: 'Model name (or alias) → the input modalities it accepts. A message part of a modality its model lacks is refused with `INPUT_MODALITY_UNSUPPORTED` (400) before the provider is called; a model absent from the map is sent every part.'
+          allOf:
+            - $ref: '#/components/schemas/ModelInputModalities'
+        model_input_limits:
+          description: 'Model name (or alias) → the input limits it declares, each a positive integer: `max_bytes` per file part of a modality, `max_pages` per PDF, `max_parts` file parts per request. A request over one is refused with `INPUT_LIMIT_EXCEEDED` (400) before the provider is called; a model absent from the map, or a limit it omits, is not checked.'
+          allOf:
+            - $ref: '#/components/schemas/ModelInputLimits'
+        require_priced_model:
+          type: boolean
+          description: "When `true`, a generation on this provider whose model no price-book row covers is refused with `MODEL_NOT_PRICED` (409) before the provider is called, as the project's `require_priced_model` does for every provider of the project."
+        project_id:
+          x-soat-ref: projects
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     ModelInputModalities:
       type: object
       additionalProperties:
@@ -1020,11 +939,15 @@ components:
 
     ProviderPrice:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the price row
           example: price_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         ai_provider_id:
           x-soat-ref: ai-providers
           type: string

@@ -904,11 +904,15 @@ components:
   schemas:
     ProjectRecord:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public project ID (proj_ prefix)
           example: proj_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         name:
           type: string
           example: My Project
@@ -1067,11 +1071,15 @@ components:
           example: anomaly detected by the spend monitor
     ProjectPrice:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the price row
           example: price_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

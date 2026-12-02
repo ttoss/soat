@@ -1110,6 +1110,8 @@ components:
       example: I was charged twice for the same order.
     Decider:
       type: object
+      required:
+        - srn
       properties:
         policy_ids:
           description: >-
@@ -1124,6 +1126,8 @@ components:
         id:
           type: string
           example: dcd_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -1420,10 +1424,14 @@ components:
           example: 0.93
     Decision:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: dec_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

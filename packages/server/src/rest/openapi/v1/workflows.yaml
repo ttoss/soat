@@ -930,9 +930,13 @@ components:
             history note.
     Workflow:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           type: string
         name:

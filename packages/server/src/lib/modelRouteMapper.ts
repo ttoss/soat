@@ -1,6 +1,7 @@
 import type { db } from '../db';
 import type { ModelRouteErrorClass } from './modelRouteErrors';
 import type { ModelRouteTarget } from './modelRouteValidation';
+import { rowSrn } from './srnNames';
 
 export type ModelRouteInstance = InstanceType<(typeof db)['ModelRoute']>;
 
@@ -26,6 +27,7 @@ export type ModelRouteConfig = {
 };
 
 export type MappedModelRoute = ModelRouteConfig & {
+  srn: string;
   project_id: string;
   name: string;
   created_at: Date;
@@ -51,6 +53,7 @@ export const mapModelRoute = (
 ): MappedModelRoute => {
   return {
     ...mapModelRouteConfig(route),
+    srn: rowSrn({ type: 'model_route', row: route }),
     project_id: route.project.publicId,
     name: route.name,
     created_at: route.createdAt,
