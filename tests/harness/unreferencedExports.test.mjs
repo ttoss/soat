@@ -45,7 +45,6 @@ const TEST_SEAMS = [
   'packages/server/src/lib/pagination.ts DEFAULT_LIST_LIMIT',
   'packages/server/src/lib/pagination.ts MAX_LIST_LIMIT',
   'packages/server/src/lib/runStatus.ts RUN_STATUSES',
-  'packages/server/src/lib/srnRegistry.ts srnPlacementError',
   'packages/server/src/lib/projectDependents.ts PROJECT_PARENT_SCOPED_MODELS',
   'packages/server/src/lib/projectPauseActions.ts flushProjectResumes',
   'packages/server/src/lib/tasks.ts flushTaskAutomations',
