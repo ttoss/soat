@@ -453,12 +453,12 @@ describe('Evaluations', () => {
           statement: [
             {
               effect: 'Allow',
-              action: ['evaluations:ListDatasets'],
+              action: ['evaluations:ListDatasetItems'],
               resource: [`srn:project/${projectId}`],
             },
             {
               effect: 'Deny',
-              action: ['evaluations:ListDatasets'],
+              action: ['evaluations:ListDatasetItems'],
               resource: [`srn:project/${projectId}/dataset/*/dataset_item/*`],
             },
           ],

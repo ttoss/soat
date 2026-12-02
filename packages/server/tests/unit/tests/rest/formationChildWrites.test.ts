@@ -39,7 +39,7 @@ describe('Formation child writes - asked under the parent', () => {
             ? [
                 {
                   effect: 'Deny',
-                  action: ['evaluations:CreateDataset'],
+                  action: ['evaluations:CreateDatasetItem'],
                   resource: [args.deny],
                 },
               ]
@@ -138,7 +138,7 @@ describe('Formation child writes - asked under the parent', () => {
     expect(res.body.error.code).toBe('FORBIDDEN');
     expect(res.body.error.message).toMatch(
       new RegExp(
-        `evaluations:CreateDataset on srn:project/${projectId}/dataset/dset_\\w+/dataset_item`
+        `evaluations:CreateDatasetItem on srn:project/${projectId}/dataset/dset_\\w+/dataset_item`
       )
     );
   });
