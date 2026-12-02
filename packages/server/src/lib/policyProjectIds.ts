@@ -5,6 +5,7 @@ import type {
   PolicySets,
 } from './iam';
 import {
+  isSrnId,
   parseSrn,
   srnPatternCovers,
   srnPatternError,
@@ -24,6 +25,38 @@ const covers = (outer: string, inner: string): boolean => {
 };
 
 /**
+ * The project a top-level pattern names, `undefined` when it may name any
+ * project, `null` when it names none.
+ */
+const projectOfTopPattern = (pattern: string): string | undefined | null => {
+  if (pattern === '*') return undefined;
+  const [type, id] = pattern.replace(/^srn:/, '').split('/');
+  if (type === 'project') {
+    return id === undefined || /[*?%]/.test(id) ? undefined : id;
+  }
+  if (type === 'project_group' || /[*?]/.test(type)) return undefined;
+  return null;
+};
+
+/**
+ * The root an owner's reach is judged from for `pattern`; `null` for the top
+ * level. A project not known yet is the one the pattern names literally, and
+ * `undefined` when it names none, so only a shareable resource stays in reach.
+ */
+const ownerRootFor = (args: {
+  owner: PolicyOwner;
+  pattern: string;
+}): string | null | undefined => {
+  if (args.owner.kind !== 'project' || args.owner.id !== ANY_PROJECT) {
+    return policyOwnerRoot(args.owner);
+  }
+  const projectId = projectOfTopPattern(args.pattern);
+  return typeof projectId === 'string' && isSrnId(projectId)
+    ? projectSrn({ projectId })
+    : undefined;
+};
+
+/**
  * Whether an `Allow` pattern stays within its owner's reach: a project's
  * subtree or another project's shareable resource, a group's subtree or any
  * project (its members, read live), or anything for the top level.
@@ -33,9 +66,10 @@ const patternWithinReach = (args: {
   owner: PolicyOwner;
 }): boolean => {
   const { pattern, owner } = args;
-  const root = policyOwnerRoot(owner);
-  if (root === null || pattern === '*') return true;
-  if (covers(root, pattern)) return true;
+  if (pattern === '*') return true;
+  const root = ownerRootFor({ owner, pattern });
+  if (root === null) return true;
+  if (root !== undefined && covers(root, pattern)) return true;
   if (owner.kind === 'project_group') {
     return covers(EVERY_PROJECT_PATTERN, pattern);
   }
@@ -55,20 +89,6 @@ export const findAllowResourcesOutsideReach = (args: {
       return !patternWithinReach({ pattern, owner: args.owner });
     });
   });
-};
-
-/**
- * The project a top-level pattern names, `undefined` when it may name any
- * project, `null` when it names none.
- */
-const projectOfTopPattern = (pattern: string): string | undefined | null => {
-  if (pattern === '*') return undefined;
-  const [type, id] = pattern.replace(/^srn:/, '').split('/');
-  if (type === 'project') {
-    return id === undefined || /[*?%]/.test(id) ? undefined : id;
-  }
-  if (type === 'project_group' || /[*?]/.test(type)) return undefined;
-  return null;
 };
 
 /** The projects one policy's `Allow`s act in; `undefined` for any. */

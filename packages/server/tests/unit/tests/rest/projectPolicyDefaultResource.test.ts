@@ -170,8 +170,25 @@ describe('a project policy whose Allow omits resource', () => {
       };
     };
 
+    test('validation accepts an Allow on `*`, which means the project', async () => {
+      const res = await admin()
+        .post('/api/v1/formations/validate')
+        .send({
+          template: {
+            resources: {
+              Wide: {
+                type: 'policy',
+                properties: { document: allowOn(['*']) },
+              },
+            },
+          },
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ valid: true, errors: [] });
+    });
+
     test.each([
-      ['an Allow on `*`', allowOn(['*']), /outside the policy's project/],
       [
         'an Allow on every project',
         allowOn(['srn:project/*/document']),

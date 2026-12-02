@@ -160,12 +160,28 @@ describe('policies of a project group', () => {
       expect(res.status).toBe(400);
     });
 
-    test('400 for an Allow resource outside the project group', async () => {
+    test('an Allow on `*` or on project names is within reach, read live', async () => {
       for (const resource of [
         '*',
         `srn:project/${otherProjectId}/secret`,
         'srn:project/*/secret',
+      ]) {
+        const res = await createGroupPolicy({
+          document: {
+            statement: [
+              { effect: 'Allow', action: ['secrets:*'], resource: [resource] },
+            ],
+          },
+        });
+        expect(res.status).toBe(201);
+      }
+    });
+
+    test('400 for an Allow resource outside the project group', async () => {
+      for (const resource of [
         `srn:project_group/${otherProjectGroupId}`,
+        `srn:project_group/${otherProjectGroupId}/policy`,
+        'srn:user',
       ]) {
         const res = await createGroupPolicy({
           document: {
@@ -265,7 +281,7 @@ describe('policies of a project group', () => {
               {
                 effect: 'Allow',
                 action: ['secrets:*'],
-                resource: [`srn:project/${otherProjectId}/secret`],
+                resource: [`srn:project_group/${otherProjectGroupId}`],
               },
             ],
           },
