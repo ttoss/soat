@@ -246,7 +246,7 @@ const actionsCarriedBy = (args: {
         );
       }
       return keyed.map(({ action, resourceType }) => {
-        return { action, resourceType, resourceId: '*' };
+        return { action, resourceType };
       });
     }
     if (typeof value === 'string' && value.length > 0) {
@@ -279,7 +279,7 @@ export const carriedActionsOfRegisteredWrite = (args: {
   const own: CarriedAction = {
     action: writer.actions[args.request],
     resourceType: writer.resourceType,
-    resourceId: args.physicalResourceId ?? '*',
+    ...(args.physicalResourceId ? { resourceId: args.physicalResourceId } : {}),
   };
   const properties = args.properties ?? {};
   return [

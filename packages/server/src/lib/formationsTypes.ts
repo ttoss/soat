@@ -224,6 +224,18 @@ export type FormationCreatePath = {
   key: (properties: Record<string, unknown>) => string | null;
 };
 
+/**
+ * What an operation on a formation resource is asked on, below the project.
+ * A create names no `id`: it is asked on the collection, as a REST create is.
+ */
+export type FormationTarget = {
+  type: string;
+  id?: string;
+  parent?: Required<SrnParent>;
+  /** The path a path-addressed create writes, asked on its alias. */
+  path?: string;
+};
+
 export type FormationReferenceAuthorization = {
   action: string;
   srnResourceType: string;
@@ -236,11 +248,8 @@ export type FormationAuthorizationRequest = {
   resourceType: string;
   operation: FormationResourceOperation;
   action: string;
-  srnResourceType: string;
-  /** The resource's physical id, or `*` for a create — nothing exists yet. */
-  resourceId: string;
-  /** The parent the resource is named under, for a nested type. */
-  parent?: Required<SrnParent>;
+  /** What the action is asked on, below the project. */
+  target: FormationTarget;
   /**
    * The tags the resource's declaration writes, as `iam:RequestTag/<key>`
    * reads them. Only literal values: a computed one is known after resolution,
