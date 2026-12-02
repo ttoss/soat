@@ -7,8 +7,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 * feat(iam)!: every resource has one hierarchical srn (#2306), closes [#2306](https://github.com/ttoss/soat/issues/2306) [#2288](https://github.com/ttoss/soat/issues/2288) [#2309](https://github.com/ttoss/soat/issues/2309) [#2312](https://github.com/ttoss/soat/issues/2312) [#2313](https://github.com/ttoss/soat/issues/2313) [#2308](https://github.com/ttoss/soat/issues/2308) [#2310](https://github.com/ttoss/soat/issues/2310)
 
+### Features
+
+* **sdk:** buildSrn typed on the registry's srn types and parents ([#2315](https://github.com/ttoss/soat/issues/2315)) ([650fecc](https://github.com/ttoss/soat/commit/650fecce272064555b022b81977bc5102d109a5c))
+
 ### BREAKING CHANGES
 
+* **sdk:** buildSrn in @soat/sdk is typed on the registry's SRN types and parents; a step with an unknown type, a parent the registry does not allow, or a wide `SrnStep[]` no longer typechecks. `createSrnBuilder({ types })` types a deployment's own types.
 * an IAM registrations module naming a type that is not built
   in must declare it in the file's `types`; camelCase resource types are refused
   in `mcp_tools`, `builtin_actions.add` and formation writers.

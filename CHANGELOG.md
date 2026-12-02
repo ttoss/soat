@@ -9,10 +9,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **sdk:** buildSrn typed on the registry's srn types and parents ([#2315](https://github.com/ttoss/soat/issues/2315)) ([650fecc](https://github.com/ttoss/soat/commit/650fecce272064555b022b81977bc5102d109a5c))
 * **api:** every resource response carries its read-only srn ([#2314](https://github.com/ttoss/soat/issues/2314)) ([6c91bea](https://github.com/ttoss/soat/commit/6c91bea55df40f2fc0e5070ac0ea6611434e7475))
 
 ### BREAKING CHANGES
 
+* **sdk:** buildSrn in @soat/sdk is typed on the registry's SRN types and parents; a step with an unknown type, a parent the registry does not allow, or a wide `SrnStep[]` no longer typechecks. `createSrnBuilder({ types })` types a deployment's own types.
 * an IAM registrations module naming a type that is not built
   in must declare it in the file's `types`; camelCase resource types are refused
   in `mcp_tools`, `builtin_actions.add` and formation writers.
