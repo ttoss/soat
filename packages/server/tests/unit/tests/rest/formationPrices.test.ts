@@ -334,7 +334,8 @@ describe('Formations — price resources', () => {
       expect(res.body.changes).toEqual([
         expect.objectContaining({
           logical_id: 'Price',
-          action: 'update',
+          action: 'no-op',
+          drifted: true,
           diff: expect.objectContaining({ current: null }),
         }),
       ]);

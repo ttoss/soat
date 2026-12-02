@@ -2,11 +2,12 @@ import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient } from '../../testClient';
 
 /**
- * An omitted `use_previous_value` parameter reuses the field's last-applied
- * value. When the live resource has moved away from it, the plan previews
- * that same value, so a clean plan predicts what the deploy writes.
+ * A plan decides each action against the last-applied properties, as the
+ * deploy does, and flags a live resource that moved away from them as
+ * `drifted`. An omitted `use_previous_value` parameter reuses the
+ * last-applied value.
  */
-describe('A kept parameter on a resource changed out of band', () => {
+describe('A formation resource changed out of band', () => {
   let userToken: string;
   let projectId: string;
 
@@ -27,7 +28,7 @@ describe('A kept parameter on a resource changed out of band', () => {
 
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
-      prefix: 'fkeptdrift',
+      prefix: 'fdrift',
       policyActions: [
         'formations:PlanFormation',
         'formations:CreateFormation',
@@ -59,21 +60,63 @@ describe('A kept parameter on a resource changed out of band', () => {
     return { formationId: created.body.id as string, storeId };
   };
 
-  test('the plan previews the last-applied value', async () => {
-    const { formationId } = await deployDrifted('plan');
-
+  const planFor = async (args: {
+    formationId: string;
+    template: Record<string, unknown>;
+  }) => {
     const plan = await authenticatedTestClient(userToken)
       .post('/api/v1/formations/plan')
-      .send({ project_id: projectId, formation_id: formationId, template });
-
+      .send({
+        project_id: projectId,
+        formation_id: args.formationId,
+        template: args.template,
+      });
     expect(plan.status).toBe(200);
-    expect(plan.body.changes[0]).toMatchObject({
-      action: 'update',
+    return plan.body.changes[0];
+  };
+
+  test('an unchanged template plans a no-op and flags the drift', async () => {
+    const { formationId } = await deployDrifted('plan');
+
+    const change = await planFor({ formationId, template });
+
+    expect(change).toMatchObject({
+      action: 'no-op',
+      drifted: true,
       diff: {
         desired: { name: 'deployed-plan' },
         current: { name: 'edited-plan' },
       },
     });
+  });
+
+  test('a deploy of an unchanged template keeps the out-of-band edit', async () => {
+    const { formationId, storeId } = await deployDrifted('keep');
+    const client = authenticatedTestClient(userToken);
+
+    const updated = await client
+      .put(`/api/v1/formations/${formationId}`)
+      .send({ template });
+    expect(updated.status).toBe(200);
+
+    const store = await client.get(`/api/v1/memory-stores/${storeId}`);
+    expect(store.body.name).toBe('edited-keep');
+  });
+
+  test('a resource matching its last deploy is not drifted', async () => {
+    const created = await authenticatedTestClient(userToken)
+      .post('/api/v1/formations')
+      .send({
+        project_id: projectId,
+        name: 'kept-drift-clean',
+        template,
+        parameters: { StoreName: 'deployed-clean' },
+      });
+    expect(created.status).toBe(201);
+
+    const change = await planFor({ formationId: created.body.id, template });
+
+    expect(change).toMatchObject({ action: 'no-op', drifted: false });
   });
 
   /** Another field's change makes the deploy write the resource, sending the kept field too. */
@@ -82,12 +125,12 @@ describe('A kept parameter on a resource changed out of band', () => {
     const client = authenticatedTestClient(userToken);
     const changed = templateWith('second');
 
-    const plan = await client.post('/api/v1/formations/plan').send({
-      project_id: projectId,
-      formation_id: formationId,
-      template: changed,
+    const change = await planFor({ formationId, template: changed });
+    expect(change).toMatchObject({
+      action: 'update',
+      drifted: true,
+      diff: { desired: { name: 'deployed-apply' } },
     });
-    expect(plan.body.changes[0].diff.desired.name).toBe('deployed-apply');
 
     const updated = await client
       .put(`/api/v1/formations/${formationId}`)

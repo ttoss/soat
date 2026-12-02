@@ -351,6 +351,7 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
           resource_type: 'test_channel',
           action: 'no-op',
           physical_resource_id: 'chn_42',
+          drifted: false,
           diff: {
             desired: { name: 'Support', kind: 'whatsapp' },
             current: { name: 'Support', kind: 'whatsapp' },
@@ -372,7 +373,7 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
       ]);
     });
 
-    test('reports update when the live properties differ', async () => {
+    test('flags drift and plans a no-op when only the live properties differ', async () => {
       const formationId = await deployed();
       handler.replies.read = {
         status: 200,
@@ -388,10 +389,10 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
         template: channelTemplate({ name: 'Support', kind: 'whatsapp' }),
       });
 
-      expect(res.body.changes[0].action).toBe('update');
-      expect(res.body.changes[0].diff.current).toEqual({
-        name: 'Support',
-        kind: 'discord',
+      expect(res.body.changes[0]).toMatchObject({
+        action: 'no-op',
+        drifted: true,
+        diff: { current: { name: 'Support', kind: 'discord' } },
       });
     });
 
@@ -405,8 +406,11 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
       });
 
       expect(res.status).toBe(200);
-      expect(res.body.changes[0].action).toBe('update');
-      expect(res.body.changes[0].diff.current).toBeNull();
+      expect(res.body.changes[0]).toMatchObject({
+        action: 'no-op',
+        drifted: true,
+        diff: { current: null },
+      });
     });
 
     test('a read answering with a non-object properties bag reads as gone', async () => {
@@ -421,11 +425,14 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
         template: channelTemplate({ name: 'Support', kind: 'whatsapp' }),
       });
 
-      expect(res.body.changes[0].action).toBe('update');
-      expect(res.body.changes[0].diff.current).toBeNull();
+      expect(res.body.changes[0]).toMatchObject({
+        action: 'no-op',
+        drifted: true,
+        diff: { current: null },
+      });
     });
 
-    test('a handler that cannot be reached reads as drift rather than failing the plan', async () => {
+    test('a handler that cannot be reached leaves the drift unknown rather than failing the plan', async () => {
       const formationId = await deployed();
       unregister();
       register({ capabilities: ['read'] }, 'http://127.0.0.1:1/nope');
@@ -436,16 +443,17 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
       });
 
       expect(res.status).toBe(200);
-      expect(res.body.changes[0].action).toBe('update');
+      expect(res.body.changes[0]).toMatchObject({
+        action: 'no-op',
+        drifted: null,
+      });
     });
   });
 
   describe('without the `read` capability', () => {
     withRegisteredType();
 
-    test('an existing resource is reported as update, never as no-op', async () => {
-      // A type with nothing to read its live state from is exempt from drift
-      // detection, so the plan cannot claim it is unchanged.
+    test('an unchanged resource plans a no-op with its drift unknown', async () => {
       handler.replies.create = {
         status: 200,
         body: { physical_resource_id: 'chn_77' },
@@ -465,8 +473,9 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
         {
           logical_id: 'Chan',
           resource_type: 'test_channel',
-          action: 'update',
+          action: 'no-op',
           physical_resource_id: 'chn_77',
+          drifted: null,
           diff: {
             desired: { name: 'Support', kind: 'whatsapp' },
             current: null,
