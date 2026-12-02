@@ -3,7 +3,7 @@ import { DomainError } from '../errors';
 import { recordDroppedEvent, type SoatEvent } from './eventBus';
 import { eventPathAlias, eventTypeScope } from './eventPlacement';
 import { EVENT_READ_ACTIONS } from './eventReadActions';
-import { policiesAllow } from './policiesAllow';
+import { policiesAllow, policiesCoverPattern } from './policiesAllow';
 import {
   SOAT_EVENT_TYPES,
   SOAT_EVENTS,
@@ -286,8 +286,9 @@ export type UnreadEventNamespace = {
 
 /**
  * Each registered namespace the filter subscribes to whose events `policyIds`
- * cannot read, by the check {@link mayReadEventResource} makes per event. A
- * name outside every registered namespace is not checked.
+ * cannot read on every name the subscription reaches, the action
+ * {@link mayReadEventResource} checks per event. A name outside every
+ * registered namespace is not checked.
  */
 const unreadEventNamespaces = async (args: {
   projectPublicId: string;
@@ -313,11 +314,11 @@ const unreadEventNamespaces = async (args: {
       eventResources: args.eventResources,
     });
     for (const resource of srns) {
-      const allowed = await policiesAllow({
+      const allowed = await policiesCoverPattern({
         policyIds: args.policyIds,
         projectPublicId: args.projectPublicId,
         action,
-        resource,
+        pattern: resource,
       });
       if (!allowed) {
         unread.push({ namespace, action, resource });

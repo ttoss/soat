@@ -281,6 +281,33 @@ const loadGroupMembers = async (
   return members;
 };
 
+/**
+ * Whether every set allows `action` on every name the `resource` pattern
+ * reaches, read as a writer's hold on a grant is: no set allows nothing.
+ */
+export const policySetsCoverPattern = async (args: {
+  sets: PolicySets;
+  action: string;
+  resource: string;
+}): Promise<boolean> => {
+  if (args.sets.length === 0) return false;
+  const members = await loadGroupMembers(
+    args.sets.flat().map(({ owner }) => {
+      return owner;
+    })
+  );
+  const grant: PolicyGrant = {
+    policy_id: '',
+    statement: 0,
+    action: args.action,
+    resource: args.resource,
+    condition: '',
+  };
+  return args.sets.every((policies) => {
+    return setCovers({ policies, grant, members });
+  });
+};
+
 export type GetWriterPolicies = (
   projectPublicId: string
 ) => Promise<PolicySets>;
