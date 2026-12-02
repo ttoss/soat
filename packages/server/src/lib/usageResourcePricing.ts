@@ -11,7 +11,7 @@ import {
 import { RESOURCE_PROVIDER } from './priceBookResource';
 import { computeComponentCostUsd } from './priceCompute';
 import { toolReferences } from './resourceReferences';
-import { projectSrn } from './srnNames';
+import { projectSrn, srnLeaf } from './srnNames';
 
 const log = createDebug('soat:usage');
 
@@ -214,7 +214,7 @@ export const reportInvalidQuantities = async (args: {
       kind: 'usage_quantity_invalid',
       summary: `Price ${entry.priceId} of ${entry.resource} read no valid quantity for '${entry.component}'`,
       detail: { ...entry },
-      refId: entry.resource.slice(entry.resource.lastIndexOf(':') + 1),
+      refId: srnLeaf(entry.resource)?.id ?? entry.resource,
     });
   }
 };
