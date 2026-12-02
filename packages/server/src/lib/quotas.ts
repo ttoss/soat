@@ -20,6 +20,7 @@ import {
   type ResourceAccessor,
 } from './resourceAccessor';
 import { agentReferences } from './resourceReferences';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:quotas');
 
@@ -77,6 +78,7 @@ export type CurrentUsage = {
 const mapQuota = (quota: QuotaInstance, currentUsage: CurrentUsage) => {
   return {
     id: quota.publicId,
+    srn: rowSrn({ type: 'quota', row: quota }),
     project_id: quota.project.publicId,
     scope: quota.scope,
     scope_ref: quota.scopeRef,

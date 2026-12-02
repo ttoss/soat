@@ -17,6 +17,7 @@ import type { ActingPrincipalType } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { isPathAliasPattern, srnPatternError, srnPatternRegex } from './srn';
+import { bindingRoot, resourceSrn } from './srnNames';
 import { timeRangeWhere } from './timeRange';
 
 const log = createDebug('soat:audit');
@@ -52,9 +53,15 @@ const mapAuditEntry = (
   // created).
   projectPublicId?: string | null
 ) => {
+  const projectId = projectPublicId ?? instance.project?.publicId ?? null;
   return {
     id: instance.publicId,
-    project_id: projectPublicId ?? instance.project?.publicId ?? null,
+    srn: resourceSrn({
+      type: 'audit',
+      id: instance.publicId,
+      root: bindingRoot({ projectId }),
+    }),
+    project_id: projectId,
     principal_type: instance.principalType,
     principal_id: instance.principalId,
     acts_for: servedActsFor({

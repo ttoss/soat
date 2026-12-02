@@ -11,6 +11,7 @@ import {
 } from 'src/lib/tags';
 
 import { projectScopeWhere } from './projectScope';
+import { rowSrn } from './srnNames';
 
 registerResourceFieldMap({
   resourceType: 'memory_store',
@@ -37,6 +38,7 @@ export const memoryStores = makeResourceAccessor<MemoryStoreRow>({
 const mapMemoryStore = (instance: MemoryStoreRow) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'memory_store', row: instance }),
     project_id: instance.project?.publicId,
     name: instance.name,
     description: instance.description ?? undefined,

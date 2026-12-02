@@ -28,7 +28,7 @@ const listedRowProperties = (): Record<string, unknown> => {
       ? (node as Record<string, unknown>)[key]
       : undefined;
   };
-  const properties = [
+  const row = [
     'paths',
     '/api/v1/ai-providers',
     'get',
@@ -42,6 +42,12 @@ const listedRowProperties = (): Record<string, unknown> => {
     'properties',
     'data',
     'items',
+  ].reduce(at, spec);
+  expect(at(row, '$ref')).toBe('#/components/schemas/AiProvider');
+  const properties = [
+    'components',
+    'schemas',
+    'AiProvider',
     'properties',
   ].reduce(at, spec);
   return (properties as Record<string, unknown> | undefined) ?? {};

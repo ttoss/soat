@@ -496,6 +496,8 @@ components:
       example: generations.completed
     MemoryRule:
       type: object
+      required:
+        - srn
       properties:
         policy_ids:
           description: >-
@@ -510,6 +512,8 @@ components:
         id:
           type: string
           example: mrule_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         memory_store_id:
           x-soat-ref: memory-stores
           type: string

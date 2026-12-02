@@ -3,11 +3,13 @@ import type { ActsFor } from './actsFor';
 import type { CitationPointer } from './citations';
 import type { KnowledgeRetrieval } from './knowledgeRetrievalRecord';
 import { servedPrincipal } from './principals';
+import { rowSrn } from './srnNames';
 import type { UsageTotals } from './usageTotals';
 import { parseWorkAuthority } from './workAuthority';
 
 export type PersistedGeneration = {
   id: string;
+  srn: string;
   project_id: string;
   agent_id: string;
   trace_id: string;
@@ -120,6 +122,7 @@ export const mapGeneration = (
 
   return {
     id: gen.publicId,
+    srn: rowSrn({ type: 'generation', row: gen }),
     project_id: gen.project.publicId,
     // The durable id outlives a shared agent its owner deleted.
     agent_id: gen.agentPublicId,

@@ -290,6 +290,7 @@ const assertNotInUse = async (args: {
 export const revokeOwnAcceptance = async (args: {
   id: string;
   projectId: number;
+  projectPublicId: string;
   force?: boolean;
 }): Promise<MappedShare> => {
   const share = await shares.getByPublicId({ id: args.id });
@@ -312,7 +313,7 @@ export const revokeOwnAcceptance = async (args: {
       revokedAt: new Date(),
     });
   }
-  return getShare({ id: args.id, granteeProjectId: args.projectId });
+  return getShare({ id: args.id, grantee: args });
 };
 
 const getShareAcceptance = async (args: {

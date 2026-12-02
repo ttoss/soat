@@ -847,9 +847,13 @@ components:
   schemas:
     Trigger:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -1138,9 +1142,13 @@ components:
 
     TriggerFiring:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         trigger_id:
           x-soat-ref: triggers
           type: string

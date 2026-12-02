@@ -308,11 +308,15 @@ components:
   schemas:
     Trace:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the trace
           example: trace_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

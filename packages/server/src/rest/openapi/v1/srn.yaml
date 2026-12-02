@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: SOAT SRN
+  version: 1.0.0
+  description: >-
+    Shared components for the name every resource response carries. This file
+    declares no paths: it exists so the `srn` field is defined once rather
+    than once per module.
+  contact:
+    name: SOAT Team
+    url: https://github.com/ttoss/soat
+paths: {}
+components:
+  schemas:
+    ResourceSrn:
+      type: string
+      readOnly: true
+      description: >-
+        The resource's SRN: its identity name, nested under its parents. A
+        policy statement whose `resource` is this value reaches the resource
+        and everything under it. Never a path alias.
+      example: srn:project/proj_V1StGXR8Z5jdHi6B/agent/agt_V1StGXR8Z5jdHi6B

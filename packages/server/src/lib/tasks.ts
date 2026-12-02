@@ -8,6 +8,7 @@ import { claimIdempotencyKey } from './idempotencyClaim';
 import { loggableError } from './loggableError';
 import type { ResourceIncludes } from './modelIncludes';
 import type { ActingPrincipalType, RecordedPrincipal } from './principals';
+import { rowSrn } from './srnNames';
 import { gateStart } from './startGate';
 import { emitTaskEvent } from './taskEvents';
 import { appendTaskHistory } from './taskHistory';
@@ -100,6 +101,11 @@ export const mapTask = (args: {
   const instance = args.task;
   return {
     id: instance.publicId,
+    srn: rowSrn({
+      type: 'task',
+      row: instance,
+      parent: { type: 'workflow', row: instance.workflow },
+    }),
     project_id: instance.project?.publicId,
     workflow_id: instance.workflow?.publicId,
     workflow_version: instance.workflowVersion,

@@ -6,6 +6,7 @@ import type { VersionedWrite } from 'src/lib/writePrecondition';
 
 import { DomainError, notFound } from '../errors';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
+import { rowSrn } from './srnNames';
 import type { StoredError } from './storedError';
 import {
   assertDispatchTargetsValid,
@@ -43,6 +44,7 @@ export type WorkflowVersionAuthorship = VersionedWrite;
 export const mapWorkflow = (instance: WorkflowInstance) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'workflow', row: instance }),
     project_id: instance.project?.publicId,
     name: instance.name,
     description: instance.description,

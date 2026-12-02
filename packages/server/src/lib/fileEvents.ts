@@ -2,10 +2,17 @@ import type { db } from '../db';
 import { type SoatEventTypeFor } from './eventBus';
 import { filenameFromPath, prefixFromPath } from './filePaths';
 import { emitLoadedRecordEvent } from './recordEvents';
+import { projectResourceSrn } from './srnNames';
 
-export const mapFile = (file: InstanceType<(typeof db)['File']>) => {
+export const mapFile = (args: {
+  file: InstanceType<(typeof db)['File']>;
+  projectId: string | undefined;
+}) => {
+  const { file, projectId } = args;
   return {
     id: file.publicId,
+    srn: projectResourceSrn({ type: 'file', id: file.publicId, projectId }),
+    project_id: projectId,
     // `path` is the full key (read-only): `prefix` + `/` + `filename`.
     // `prefix` is its directory, `filename` its leaf / download name.
     // storageType / storagePath are system-managed internals, not exposed.
@@ -25,9 +32,8 @@ export const mapFile = (file: InstanceType<(typeof db)['File']>) => {
 };
 
 /**
- * Emits a file event whose `data` is the file as `GET` answers it, which names
- * its project where `mapFile` alone does not. Mapped from the instance in hand,
- * so a deleted file is announced as it stood.
+ * Emits a file event whose `data` is the file as `GET` answers it. Mapped from
+ * the instance in hand, so a deleted file is announced as it stood.
  */
 export const emitFileEvent = (args: {
   type: SoatEventTypeFor<'file'>;
@@ -44,7 +50,7 @@ export const emitFileEvent = (args: {
     resourceType: 'file',
     resourceId: file.publicId,
     load: ({ projectPublicId }) => {
-      return { ...mapFile(file), project_id: projectPublicId };
+      return mapFile({ file, projectId: projectPublicId });
     },
     place: () => {
       return { path: file.path, previousPath: args.previousPath };

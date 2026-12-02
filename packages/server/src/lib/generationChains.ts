@@ -26,6 +26,7 @@ import { loggableError } from './loggableError';
 import { type Page, paginatedList } from './pagination';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:generation');
 
@@ -65,6 +66,7 @@ export const chains = makeResourceAccessor<ChainInstance>({
 export const mapChain = (instance: ChainInstance) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'chain', row: instance }),
     project_id: instance.project?.publicId,
     agent_id: instance.agentId,
     status: instance.status,

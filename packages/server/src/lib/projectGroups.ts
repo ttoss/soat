@@ -6,6 +6,7 @@ import { DomainError, notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { paginatedList } from './pagination';
 import { mapProject } from './projects';
+import { resourceSrn } from './srnNames';
 import { assertWriterHolds, type Writer } from './writerRule';
 
 const log = createDebug('soat:project-groups');
@@ -23,6 +24,7 @@ const mapProjectGroup = async (group: ProjectGroupRow) => {
   ]);
   return {
     id: group.publicId,
+    srn: resourceSrn({ type: 'project_group', id: group.publicId, root: null }),
     name: group.name,
     owner_id: owner?.publicId ?? null,
     policy_ids: group.policyIds,

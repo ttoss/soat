@@ -13,6 +13,14 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import {
+  datasetIncludes,
+  datasetItemIncludes,
+  type DatasetItemRow,
+  type DatasetRow,
+  mapDataset,
+  mapDatasetItem,
+} from './evaluationDatasetMapper';
+import {
   assertValid,
   requireName,
   requireOptionalText,
@@ -20,7 +28,6 @@ import {
   validateItemMetadata,
 } from './evaluationValidation';
 import { getGenerationTurn } from './generationTurn';
-import type { ResourceIncludes } from './modelIncludes';
 import {
   type ListOrder,
   type Page,
@@ -40,55 +47,6 @@ registerResourceFieldMap({
   parentType: 'dataset',
   publicIdColumn: { column: 'publicId' },
 });
-
-export type DatasetRow = InstanceType<(typeof db)['Dataset']> & {
-  project?: InstanceType<(typeof db)['Project']>;
-};
-
-type DatasetItemRow = InstanceType<(typeof db)['DatasetItem']> & {
-  dataset?: InstanceType<(typeof db)['Dataset']>;
-  sourceGeneration?: InstanceType<(typeof db)['Generation']> | null;
-};
-
-// ── Mapping ────────────────────────────────────────────────────────────────
-
-export const mapDataset = (dataset: DatasetRow) => {
-  return {
-    id: dataset.publicId,
-    project_id: dataset.project?.publicId,
-    name: dataset.name,
-    description: dataset.description,
-    created_at: dataset.createdAt,
-    updated_at: dataset.updatedAt,
-  };
-};
-
-export const mapDatasetItem = (item: DatasetItemRow) => {
-  return {
-    id: item.publicId,
-    dataset_id: item.dataset?.publicId,
-    input: item.input,
-    expected_output: item.expectedOutput,
-    metadata: item.metadata ?? undefined,
-    // Set by the `from-generation` curation route; null for a hand-authored
-    // item, and null again if the source generation is later deleted (the FK is
-    // `SET NULL` on purpose — the fixture outlives its provenance).
-    source_generation_id: item.sourceGeneration?.publicId ?? null,
-    created_at: item.createdAt,
-    updated_at: item.updatedAt,
-  };
-};
-
-const datasetIncludes = (): ResourceIncludes => {
-  return [{ model: db.Project, as: 'project' }];
-};
-
-const datasetItemIncludes = (): ResourceIncludes => {
-  return [
-    { model: db.Dataset, as: 'dataset' },
-    { model: db.Generation, as: 'sourceGeneration' },
-  ];
-};
 
 export const datasets = makeResourceAccessor<DatasetRow>({
   model: () => {

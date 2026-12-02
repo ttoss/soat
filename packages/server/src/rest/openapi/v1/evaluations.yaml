@@ -2572,10 +2572,14 @@ components:
           example: dec_V1StGXR8Z5jdHi6B
     Dataset:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: dset_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -2592,10 +2596,14 @@ components:
           format: date-time
     DatasetItem:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: dsit_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         dataset_id:
           type: string
           example: dset_V1StGXR8Z5jdHi6B
@@ -2622,6 +2630,8 @@ components:
           format: date-time
     Eval:
       type: object
+      required:
+        - srn
       properties:
         policy_ids:
           description: >-
@@ -2636,6 +2646,8 @@ components:
         id:
           type: string
           example: eval_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -3199,10 +3211,14 @@ components:
           $ref: '#/components/schemas/BaselineGrouping'
     EvalRun:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: evrun_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         eval_id:
           type: string
           example: eval_V1StGXR8Z5jdHi6B

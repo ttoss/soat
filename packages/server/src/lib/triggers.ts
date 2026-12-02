@@ -16,6 +16,7 @@ import {
   encryptValue,
   generateSecretValue,
 } from './secrets';
+import { rowSrn } from './srnNames';
 import {
   acceptStoredToolContext,
   acceptStoredToolContextUpdate,
@@ -62,6 +63,7 @@ const mapTrigger = (
 ) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'trigger', row: instance }),
     project_id: instance.project?.publicId,
     name: instance.name,
     description: instance.description,

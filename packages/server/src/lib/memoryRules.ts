@@ -12,6 +12,7 @@ import { registerResourceFieldMap } from './policyCompiler';
 import { hasPolicyConstraints } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import { assertWriterHolds, startsOfRow, type Writer } from './writerRule';
 
@@ -31,6 +32,7 @@ export { validateMemoryRule } from './memoryRuleValidation';
 
 export type MappedMemoryRule = {
   id: string;
+  srn: string;
   memory_store_id: string;
   project_id: string | undefined;
   on: string;
@@ -89,6 +91,11 @@ const linkedPublicId = (
 export const mapMemoryRule = (rule: MemoryRuleRow): MappedMemoryRule => {
   return {
     id: rule.publicId,
+    srn: rowSrn({
+      type: 'memory_rule',
+      row: rule,
+      parent: { type: 'memory_store', row: rule.memoryStore },
+    }),
     memory_store_id: linkedPublicId(rule.memoryStore) ?? '',
     project_id: rule.memoryStore?.project?.publicId,
     on: rule.on,

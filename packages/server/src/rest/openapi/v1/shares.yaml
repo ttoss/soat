@@ -1060,10 +1060,14 @@ components:
           example: agent_V1StGXR8Z5jdHi6B
     Share:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: shr_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -1108,8 +1112,9 @@ components:
           additionalProperties: true
           description: >-
             On a single-share read only: what a grantee sees of the resource —
-            `id`, `name`, `description` and `parameters` for a tool; `id` and
-            `name` for an agent. `null` once the resource is gone.
+            `id`, `srn`, `name`, `description` and `parameters` for a tool;
+            `id`, `srn` and `name` for an agent. `null` once the resource is
+            gone.
         created_at:
           type: string
           format: date-time

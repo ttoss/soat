@@ -15,6 +15,7 @@ import {
 import { hasPolicyConstraints } from './policyWhere';
 import { makeResourceAccessor } from './resourceAccessor';
 import { agentReferences } from './resourceReferences';
+import { rowSrn } from './srnNames';
 import { applyTagFilter, mergeTags } from './tags';
 
 const log = createDebug('soat:actors');
@@ -42,6 +43,7 @@ type ActorRow = InstanceType<(typeof db)['Actor']> & {
 const mapActor = (actor: ActorRow) => {
   return {
     id: actor.publicId,
+    srn: rowSrn({ type: 'actor', row: actor }),
     project_id: actor.project?.publicId,
     name: actor.name,
     external_id: actor.externalId ?? undefined,

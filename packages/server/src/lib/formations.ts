@@ -30,6 +30,7 @@ import {
 import type { ResourceIncludes } from './modelIncludes';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:formations');
 
@@ -94,6 +95,7 @@ const mapFormation = (
 
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'formation', row: instance }),
     project_id: instance.project?.publicId ?? '',
     name: instance.name,
     template: template ? redactTemplateSecrets({ template }) : template,

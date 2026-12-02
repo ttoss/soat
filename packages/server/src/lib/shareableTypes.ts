@@ -8,6 +8,7 @@
 import { db } from '../db';
 import { type ErrorCode, notFound } from '../errors';
 import { inlineBindingSecretIds, toolSecretIds } from './secretUse';
+import { projectResourceSrn } from './srnNames';
 import { findSrnType, listShareableSrnTypes } from './srnRegistry';
 import { assertWriterHolds, type Writer } from './writerRule';
 
@@ -129,7 +130,10 @@ const assertLoadersMatchRegistry = (): void => {
 
 assertLoadersMatchRegistry();
 
-/** `undefined` for a type the registry does not share, or one with no loader. */
+/**
+ * `undefined` for a type the registry does not share, or one with no loader.
+ * A projection carries the resource's own `srn`, the one its publisher reads.
+ */
 export const findShareableType = (
   resourceType: string
 ): ShareableType | undefined => {
@@ -137,7 +141,24 @@ export const findShareableType = (
   if (actions === undefined || !Object.hasOwn(SHARE_LOADERS, resourceType)) {
     return undefined;
   }
-  return { ...SHARE_LOADERS[resourceType], actions };
+  const loader = SHARE_LOADERS[resourceType];
+  return {
+    ...loader,
+    actions,
+    findProjection: async (args) => {
+      const projection = await loader.findProjection(args);
+      if (!projection) return null;
+      const owner = await db.Project.findByPk(args.projectId, {
+        attributes: ['publicId'],
+      });
+      const srn = projectResourceSrn({
+        type: resourceType,
+        id: args.id,
+        projectId: owner?.publicId,
+      });
+      return { ...projection, srn };
+    },
+  };
 };
 
 /** A share lets the grantee perform its type's link actions, as its writer could. */

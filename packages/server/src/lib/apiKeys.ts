@@ -8,6 +8,7 @@ import { hashApiKey } from './apiKeyVerifier';
 import { credentialNarrowed } from './authorizationDenial';
 import { paginatedList } from './pagination';
 import { generateSecretValue } from './secrets';
+import { bindingRoot, resourceSrn } from './srnNames';
 import { assertWriterHolds, type Writer } from './writerRule';
 
 const log = createDebug('soat:apiKeys');
@@ -41,6 +42,15 @@ const mapApiKeyWithAssociations = (apiKey: ApiKeyWithAssociations) => {
    * project row was removed; expose null as project_id in both cases. */
   return {
     ...mapApiKey(apiKey),
+    srn: resourceSrn({
+      type: 'api_key',
+      id: apiKey.publicId,
+      root: bindingRoot({
+        projectId: apiKey.project?.publicId,
+        projectGroupId: apiKey.projectGroup?.publicId,
+        userId: apiKey.user?.publicId,
+      }),
+    }),
     user_id: apiKey.user?.publicId ?? null,
     project_id: apiKey.project?.publicId ?? null,
     project_group_id: apiKey.projectGroup?.publicId ?? null,

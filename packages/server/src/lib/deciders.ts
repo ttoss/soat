@@ -24,6 +24,7 @@ import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { toResourceRef } from './resourceVersions';
+import { rowSrn } from './srnNames';
 import type { VersionedWrite } from './writePrecondition';
 import {
   assertWriterHolds,
@@ -64,6 +65,7 @@ export const deciderQuestionsOf = (row: DeciderRow): DeciderQuestions => {
 export const mapDecider = (row: DeciderRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'decider', row }),
     project_id: row.project.publicId,
     name: row.name,
     description: row.description,

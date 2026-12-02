@@ -1,4 +1,5 @@
 import type { SessionRow } from './sessionAccessor';
+import { rowSrn } from './srnNames';
 import type { UsageTotals } from './usageTotals';
 
 /**
@@ -54,6 +55,7 @@ const extractSessionOptional = (session: SessionRow) => {
 export const mapSession = (session: SessionRow, usage?: UsageTotals) => {
   return {
     id: session.publicId,
+    srn: rowSrn({ type: 'session', row: session }),
     ...extractSessionIds(session),
     status: session.status,
     name: session.name ?? null,
