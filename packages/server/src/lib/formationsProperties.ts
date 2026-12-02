@@ -66,17 +66,18 @@ const keepUnresolved = (args: {
 };
 
 /**
- * Applies the "an undefined value reuses the previous value" rule and
- * reports whether the result differs from `previous`.
+ * Applies the "an undefined value reuses the last-applied value" rule and
+ * reports whether the result differs from `current`.
  *
  * A value resolving to `undefined`, at any depth, means its parameter was kept:
- * reuse the previous value at the same path where there is one, otherwise drop
- * the field so the underlying resource preserves what it has (a secret's
- * encrypted value is never re-applied).
+ * reuse the `lastApplied` value at the same path where there is one, otherwise
+ * drop the field so the underlying resource preserves what it has (a secret's
+ * encrypted value is never re-applied). `lastApplied` is the only source, so a
+ * plan comparing against live state previews the value its deploy writes.
  *
  * A property `lastApplied` declared that the template no longer declares is
  * removed: `null` when `clearable` names it (left out of `snapshot`, the
- * `lastAppliedProperties` to persist), else kept at its `previous` value so the
+ * `lastAppliedProperties` to persist), else kept at its `current` value so the
  * plan shows it.
  *
  * `plan-formation` and apply both need this verdict, so it is defined once: two
@@ -86,7 +87,8 @@ const keepUnresolved = (args: {
  */
 export const mergeWithPrevious = (args: {
   resolved: Record<string, unknown>;
-  previous: Record<string, unknown>;
+  /** What the result is compared with: live state for a plan, `lastApplied` for a deploy. */
+  current: Record<string, unknown>;
   lastApplied: Record<string, unknown>;
   clearable: ReadonlySet<string>;
   comparison: PropertyComparison;
@@ -95,10 +97,10 @@ export const mergeWithPrevious = (args: {
   changed: boolean;
   snapshot: Record<string, unknown>;
 } => {
-  const { resolved, previous, lastApplied, clearable } = args;
+  const { resolved, current, lastApplied, clearable } = args;
   const merged: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(resolved)) {
-    const kept = keepUnresolved({ value, previous: previous[key] });
+    const kept = keepUnresolved({ value, previous: lastApplied[key] });
     if (kept !== undefined) merged[key] = kept;
   }
   const cleared = new Set<string>();
@@ -107,15 +109,15 @@ export const mergeWithPrevious = (args: {
     if (clearable.has(key)) {
       merged[key] = null;
       cleared.add(key);
-    } else if (key in previous) {
-      merged[key] = previous[key];
+    } else if (key in current) {
+      merged[key] = current[key];
     }
   }
   const desired = args.comparison.comparable(merged);
-  const current = args.comparison.comparable(previous);
+  const compared = args.comparison.comparable(current);
   const changed = Object.keys(merged).some((key) => {
     if (args.comparison.settled.has(key)) return false;
-    return !isDeepStrictEqual(current[key], desired[key]);
+    return !isDeepStrictEqual(compared[key], desired[key]);
   });
   const snapshot = Object.fromEntries(
     Object.entries(merged).filter(([key]) => {

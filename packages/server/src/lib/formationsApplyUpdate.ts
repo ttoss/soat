@@ -254,7 +254,7 @@ const mergeWithLastApplied = (args: {
   >;
   const merge = mergeWithPrevious({
     resolved: args.resolvedProperties,
-    previous: lastApplied,
+    current: lastApplied,
     lastApplied,
     clearable: clearablePropertiesOf(args.resourceType),
     comparison: propertyComparisonFor({
