@@ -20,9 +20,9 @@ import createDebug from 'debug';
 import { DomainError } from '../../errors';
 import { normalizeDeclaredProperties } from '../formationsProperties';
 import type {
+  FormationActionAuthorization,
   FormationActor,
   FormationModule,
-  FormationModuleAuthorization,
   ValidationError,
 } from '../formationsTypes';
 import { applySchemaDefaults } from '../openapiSchemaDefaults';
@@ -76,7 +76,7 @@ export type FormationModuleDefinition<TResource> = {
    * so a new module cannot be reachable from a template without saying what
    * permission applying it needs.
    */
-  authorization: FormationModuleAuthorization;
+  authorization: FormationActionAuthorization;
   /**
    * Noun used in the "Unknown <label> field" message. Defaults to
    * `resourceType`; declare it only where the prose differs (`ingestion rule`).
@@ -444,7 +444,6 @@ const assertAuthorizationMatchesOperations = <TResource>(
   definition: FormationModuleDefinition<TResource>
 ): void => {
   const { authorization, resourceType } = definition;
-  if ('operatorRegistered' in authorization) return;
 
   const hasUpdateAction = authorization.update !== undefined;
   const hasUpdateOperation = definition.update !== undefined;

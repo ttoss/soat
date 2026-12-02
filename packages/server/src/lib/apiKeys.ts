@@ -194,11 +194,6 @@ export const getApiKey = async (args: { id: string }) => {
 export const updateApiKey = async (args: {
   id: string;
   name?: string;
-  /**
-   * `undefined` leaves the scope unchanged; `null` clears it (unscoped key); a
-   * number re-scopes the key to that project.
-   */
-  projectId?: number | null;
   policyIds?: string[];
 }) => {
   const apiKey = await db.ApiKey.findOne({
@@ -211,7 +206,6 @@ export const updateApiKey = async (args: {
 
   const updates: Record<string, unknown> = {};
   if (args.name !== undefined) updates.name = args.name;
-  if (args.projectId !== undefined) updates.projectId = args.projectId;
   if (args.policyIds !== undefined) updates.policyIds = args.policyIds;
 
   await apiKey.update(updates);

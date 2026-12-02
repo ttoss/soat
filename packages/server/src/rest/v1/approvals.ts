@@ -118,7 +118,7 @@ const underlyingEditChecks = async (args: {
       // is whether the approver may perform this action anywhere in the
       // project. A narrower grant cannot be shown to cover the edited target,
       // and is refused rather than assumed.
-      resource: projectSrn({ projectId: args.projectPublicId, type: '*' }),
+      resource: projectSrn({ projectId: args.projectPublicId }),
     };
   });
 };

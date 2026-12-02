@@ -22,6 +22,7 @@ const SETTINGS = [
     env: 'ACTOR_ISSUER_URL_TEMPLATE',
     valid: 'https://gateway.example.com/v1/projects/{project_id}/actor-issuer',
   },
+  { env: 'SOAT_BCRYPT_ROUNDS', valid: '10' },
 ];
 
 describe('loadBootConfig', () => {
@@ -70,6 +71,16 @@ describe('loadBootConfig', () => {
       return loadBootConfig();
     }).toThrow('SECRETS_ENCRYPTION_KEY');
   });
+
+  test.each(['3', '32', '10.5'])(
+    'a SOAT_BCRYPT_ROUNDS of %s fails boot, naming it',
+    (value) => {
+      process.env.SOAT_BCRYPT_ROUNDS = value;
+      expect(() => {
+        return loadBootConfig();
+      }).toThrow('SOAT_BCRYPT_ROUNDS');
+    }
+  );
 
   test.each([
     ['no {project_id}', 'https://gateway.example.com/actor-issuer'],

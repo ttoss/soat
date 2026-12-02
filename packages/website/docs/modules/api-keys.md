@@ -57,7 +57,7 @@ Scope and `policy_ids` combine as:
 - **Scoped key** (`project_id` set): hard-locked to its project; other projects are denied regardless of policy. See [Project scope is a hard boundary, even for admins](#project-scope-is-a-hard-boundary-even-for-admins).
 - **Unscoped key** (`project_id` omitted or null): operates across every project its owner can reach, bounded by the intersection of the owner's permissions and `policy_ids`. Requests on a specific project must supply `project_id` explicitly.
 
-An update may re-scope, scope, or clear scope with `project_id: null`. Example: [Permissions in Practice - Step 6 (Create API keys)](/docs/tutorials/permissions#step-6--create-api-keys).
+A key's binding (its project, its project group, or neither) is fixed at creation: [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) takes no `project_id` (`400 VALIDATION_FAILED`). Example: [Permissions in Practice - Step 6 (Create API keys)](/docs/tutorials/permissions#step-6--create-api-keys).
 
 #### Implicit project id
 
@@ -95,7 +95,6 @@ Key creation is self-service, so the binding also guards the credential being wr
 | [`POST /api-keys`](/docs/api/api-keys/create-api-key) with `project_id: proj_B`                                            | `403 API_KEY_PROJECT_SCOPE`                                                                                                         |
 | [`POST /api-keys`](/docs/api/api-keys/create-api-key) with `project_id: null`                                              | `403` — minting an **unscoped** key requires an unscoped credential                                                                 |
 | `GET` / `PUT` / [`DELETE /api-keys/{id}`](/docs/api/api-keys/delete-api-key) for a key in `proj_B`, or for an unscoped key | `403 API_KEY_PROJECT_SCOPE`                                                                                                         |
-| [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) moving a `proj_A` key to `proj_B`, or clearing its scope         | `403` — both ends of a re-scope are checked                                                                                         |
 | [`GET /api-keys`](/docs/api/api-keys/list-api-keys) (list)                                                                 | Returns the caller's own keys in `proj_A`, or every key in `proj_A` when the credential holds `api-keys:ListApiKeys` on the project |
 
 Otherwise a key confined to `proj_A` could mint an unscoped key for the same owner and operate anywhere. Rotation still works within the key's own project. A project-scoped token writes no key at all; see [A project-scoped token writes no key](#a-project-scoped-token-writes-no-key).

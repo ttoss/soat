@@ -101,14 +101,32 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm turbo run build --filter='@soat/server^...'
 
+      # See the note in pr.yml.
+      - name: Restore Jest transform cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-${{ github.run_id }}
+          restore-keys: |
+            jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-
+
       # Thresholds are enforced once over the merged coverage, in
       # `server-coverage`; no shard sees more than its slice of the source.
       - name: Run tests
         run: >
           pnpm --filter @soat/server exec jest --projects tests/unit
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --cacheDirectory=${{ runner.temp }}/jest-cache
           --coverageReporters=json
           --coverageThreshold={}
+
+      # Saved from `main` too: a merge-queue run reads only `main`'s caches.
+      - name: Save Jest transform cache
+        if: matrix.shard == 1
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/server/tests/unit/babel.config.cjs', 'packages/server/tests/unit/jest.config.ts') }}-${{ github.run_id }}
 
       - name: Upload shard coverage
         uses: actions/upload-artifact@v7

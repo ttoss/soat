@@ -10,6 +10,8 @@ import {
   splitSrnPattern,
   splitSrnSegment,
   srnPatternError,
+  srnPatternKinds,
+  type SrnSegmentKind,
 } from './srn';
 
 export type RowScope = {
@@ -38,6 +40,9 @@ export type RowMatch = 'all' | RowFragment[];
 
 const ANY_SEGMENTS = '**';
 const ID_CHARACTER = /^[A-Za-z0-9._:@-]$/;
+
+/** A pattern's segments, each with the kind of position it matches. */
+type Pattern = { segments: string[]; kinds: SrnSegmentKind[] };
 
 /** A name segment: a fixed one, or the row's id or its parent's. */
 type Slot = { fixed: string } | { holds: 'id' | 'parentId' };
@@ -87,7 +92,7 @@ const fragmentOf = (held: Held): RowFragment | null => {
  * `**` crossing whole segments: the globs an alignment sets on the id slots
  * are one fragment, and the fragments together state the rows exactly.
  */
-const matchIdentity = (pattern: string[], slots: Slot[]): RowMatch => {
+const matchIdentity = (pattern: Pattern, slots: Slot[]): RowMatch => {
   const fragments = new Map<string, RowFragment>();
   const seen = new Set<string>();
   let all = false;
@@ -95,19 +100,21 @@ const matchIdentity = (pattern: string[], slots: Slot[]): RowMatch => {
     const key = JSON.stringify([i, j, held]);
     if (all || seen.has(key)) return;
     seen.add(key);
-    if (i === pattern.length) {
+    if (i === pattern.segments.length) {
       const fragment = fragmentOf(held);
       if (fragment) fragments.set(JSON.stringify(held), fragment);
       else all = true;
       return;
     }
     if (j === slots.length) return;
-    if (pattern[i] === ANY_SEGMENTS) {
+    if (pattern.segments[i] === ANY_SEGMENTS) {
       walk(i + 1, j, held);
       walk(i, j + 1, held);
       return;
     }
-    const next = alignSegment(pattern[i], slots[j], held);
+    // Identity slots alternate a type and an id.
+    if (pattern.kinds[i] !== (j % 2 === 0 ? 'type' : 'id')) return;
+    const next = alignSegment(pattern.segments[i], slots[j], held);
     if (next) walk(i + 1, j + 1, next);
   };
   walk(0, 0, {});
@@ -170,25 +177,34 @@ const pathRegex = (segments: string[]): string | null => {
  * Against the path alias, every way the pattern's head matches the alias
  * root, or one of its ancestors, leaves the rest to the path.
  */
-const matchAlias = (pattern: string[], scope: RowScope): RowFragment[] => {
+const matchAlias = (pattern: Pattern, scope: RowScope): RowFragment[] => {
   const root = ['project', scope.projectPublicId, PATH_TYPE];
+  const rootKinds: SrnSegmentKind[] = ['type', 'id', 'path'];
+  const { segments, kinds } = pattern;
   const regexes = new Set<string>();
   const seen = new Set<string>();
   const walk = (i: number, j: number): void => {
     const key = `${i},${j}`;
     if (seen.has(key)) return;
     seen.add(key);
-    if (i === pattern.length || j === root.length) {
-      const regex = pathRegex(pattern.slice(i));
+    if (i === segments.length || j === root.length) {
+      // Past the root, only path segments match a stored path.
+      const tail = kinds.slice(i).every((kind) => {
+        return kind === 'data';
+      });
+      const regex = tail ? pathRegex(segments.slice(i)) : null;
       if (regex !== null) regexes.add(regex);
       return;
     }
-    if (pattern[i] === ANY_SEGMENTS) {
+    if (segments[i] === ANY_SEGMENTS) {
       walk(i + 1, j);
       walk(i, j + 1);
       return;
     }
-    if (matchSrnSegment({ pattern: pattern[i], segment: root[j] })) {
+    if (
+      kinds[i] === rootKinds[j] &&
+      matchSrnSegment({ pattern: segments[i], segment: root[j] })
+    ) {
       walk(i + 1, j + 1);
     }
   };
@@ -205,7 +221,10 @@ export const matchRows = (args: {
 }): RowMatch => {
   if (args.pattern === '*') return 'all';
   if (srnPatternError(args.pattern)) return [];
-  const pattern = splitSrnPattern(args.pattern);
+  const pattern = {
+    segments: splitSrnPattern(args.pattern),
+    kinds: srnPatternKinds(args.pattern),
+  };
   const identity = matchIdentity(pattern, identitySlots(args.scope));
   if (identity === 'all' || !args.scope.hasPath) return identity;
   return [...identity, ...matchAlias(pattern, args.scope)];

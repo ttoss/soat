@@ -1,15 +1,10 @@
 import { normalizeDeclaredProperties } from './formationsProperties';
 import type {
+  FormationActionAuthorization,
   FormationCreatePath,
-  FormationModuleAuthorization,
   FormationTarget,
 } from './formationsTypes';
 import { isPlainObject } from './plainObject';
-
-type SrnAuthorization = Exclude<
-  FormationModuleAuthorization,
-  { operatorRegistered: true }
->;
 
 /**
  * The path a create declares by literal values; `undefined` when it has none
@@ -40,7 +35,7 @@ const declaredCreatePath = (args: {
  * which reaches every child, and the apply asks again on the resolved name.
  */
 export const formationTarget = async (args: {
-  authorization: SrnAuthorization;
+  authorization: FormationActionAuthorization;
   /** The stored resource's physical id; `null` for a create. */
   resourceId: string | null;
   properties: unknown;

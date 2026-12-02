@@ -302,6 +302,8 @@ describe('Triggers', () => {
       expect(res.body.error.code).toBe('INVALID_CRON_EXPRESSION');
     });
 
+    // Created inactive: a live event trigger here fires an orchestration run on
+    // every later event in the file's project.
     test('creates an event trigger from event_pattern, read back as events', async () => {
       const res = await authenticatedTestClient(userToken)
         .post('/api/v1/triggers')
@@ -310,6 +312,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-ingested',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
           event_pattern: 'documents.ingested',
@@ -335,6 +338,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-documents-any',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
           events: ['documents.*'],
@@ -349,6 +353,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-any',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
           events: ['*'],
@@ -367,6 +372,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-custom',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
           events: ['orders.shipped'],
@@ -384,6 +390,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-typo',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
           events: ['documents.ingsted'],
@@ -401,6 +408,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-malformed',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
           events: ['documents.*.created'],
@@ -418,6 +426,7 @@ describe('Triggers', () => {
           project_id: projectId,
           name: 'event-nopattern',
           type: 'event',
+          active: false,
           target_type: 'orchestration',
           target_id: orchestrationId,
         });
@@ -455,6 +464,7 @@ describe('Triggers', () => {
             project_id: projectId,
             name: args.name,
             type: 'event',
+            active: false,
             target_type: 'orchestration',
             target_id: orchestrationId,
             ...args.fields,
