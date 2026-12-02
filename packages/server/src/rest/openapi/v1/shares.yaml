@@ -74,8 +74,8 @@ paths:
                   type: string
                   description: >-
                     The SRN of one resource in the publishing project,
-                    `srn:<project_id>:<type>:<id>`. No wildcard.
-                  example: srn:proj_V1StGXR8Z5jdHi6B:tool:tool_V1StGXR8Z5jdHi6B
+                    `srn:project/<project_id>/<type>/<id>`. No wildcard.
+                  example: srn:project/proj_V1StGXR8Z5jdHi6B/tool/tool_V1StGXR8Z5jdHi6B
                 actions:
                   type: array
                   description: >-
@@ -181,7 +181,7 @@ paths:
           description: Only shares of this resource SRN (`role=publisher` only)
           schema:
             type: string
-            example: srn:proj_V1StGXR8Z5jdHi6B:tool:tool_V1StGXR8Z5jdHi6B
+            example: srn:project/proj_V1StGXR8Z5jdHi6B/tool/tool_V1StGXR8Z5jdHi6B
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
@@ -1071,7 +1071,7 @@ components:
         resource:
           type: string
           description: SRN of the shared resource
-          example: srn:proj_V1StGXR8Z5jdHi6B:tool:tool_V1StGXR8Z5jdHi6B
+          example: srn:project/proj_V1StGXR8Z5jdHi6B/tool/tool_V1StGXR8Z5jdHi6B
         actions:
           type: array
           items:

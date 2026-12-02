@@ -299,7 +299,7 @@ components:
             `tool_context` key grammar and may not be a server identity key
             (`INVALID_TOOL_CONTEXT_KEY`). A key under the deployment's reserved
             prefix (`SOAT_RESERVED_TOOL_CONTEXT_PREFIX`) needs
-            `iam:PinReservedToolContext` on `srn:<project_id>:iam_token:*`,
+            `iam:PinReservedToolContext` on `srn:project/<project_id>/iam_token`,
             else `400 INVALID_TOOL_CONTEXT_KEY`.
           example:
             tenant_id: acct_42
