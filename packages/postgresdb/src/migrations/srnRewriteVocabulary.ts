@@ -25,6 +25,196 @@ export const CHILD_PARENTS: Readonly<Record<string, string>> = {
   memory_rule: 'memory_store',
 };
 
+/**
+ * Each type with children, the actions checked on it alone (`own`) and those
+ * checked on any of its children (`children`), which an `Allow` on it reaches
+ * by ancestry. `srnRewriteParents.test.mjs` derives it from the registry.
+ */
+export const PARENT_ACTIONS: Readonly<
+  Record<string, { own: readonly string[]; children: readonly string[] }>
+> = {
+  ai_provider: {
+    own: [
+      'ai-providers:CreateAiProvider',
+      'ai-providers:DeleteAiProvider',
+      'ai-providers:GetAiProvider',
+      'ai-providers:GetAiProviderPrices',
+      'ai-providers:ListAiProviderModels',
+      'ai-providers:ListAiProviders',
+      'ai-providers:ManageAiProviderPrices',
+      'ai-providers:UpdateAiProvider',
+    ],
+    children: [],
+  },
+  collection: {
+    own: [
+      'collections:CreateCollection',
+      'collections:DeleteCollection',
+      'collections:GetCollection',
+      'collections:ListCollections',
+      'collections:UpdateCollection',
+    ],
+    children: [
+      'collections:DeleteCollectionItem',
+      'collections:GetCollectionItem',
+      'collections:ListCollectionItems',
+      'collections:PutCollectionItem',
+      'collections:UpdateCollectionItem',
+    ],
+  },
+  dataset: {
+    own: ['evaluations:DeleteDataset', 'evaluations:GetDataset'],
+    children: ['evaluations:CreateDataset', 'evaluations:ListDatasets'],
+  },
+  eval: {
+    own: [
+      'evaluations:CreateEval',
+      'evaluations:DeleteEval',
+      'evaluations:RunEval',
+    ],
+    children: [
+      'evaluations:CancelEvalRun',
+      'evaluations:GetEval',
+      'evaluations:LabelEvalResult',
+      'evaluations:ListEvals',
+    ],
+  },
+  memory_store: {
+    own: [
+      'memories:CreateMemory',
+      'memories:CreateMemoryRule',
+      'memories:CreateMemoryStore',
+      'memories:DeleteMemoryStore',
+      'memories:GetMemoryStore',
+      'memories:ListMemoryStores',
+      'memories:UpdateMemoryStore',
+    ],
+    children: [
+      'knowledge:SearchKnowledge',
+      'memories:DeleteMemory',
+      'memories:DeleteMemoryRule',
+      'memories:ExportMemories',
+      'memories:GetMemory',
+      'memories:GetMemoryRule',
+      'memories:ListMemories',
+      'memories:ListMemoryAssertions',
+      'memories:ListMemoryRules',
+      'memories:RetractMemory',
+      'memories:UpdateMemory',
+      'memories:UpdateMemoryRule',
+    ],
+  },
+  orchestration: {
+    own: [
+      'orchestrations:CreateOrchestration',
+      'orchestrations:DeleteOrchestration',
+      'orchestrations:GetOrchestration',
+      'orchestrations:GetOrchestrationVersion',
+      'orchestrations:GetQueueStats',
+      'orchestrations:ListOrchestrationVersions',
+      'orchestrations:ListOrchestrations',
+      'orchestrations:RestoreOrchestrationVersion',
+      'orchestrations:StartRun',
+      'orchestrations:UpdateOrchestration',
+      'orchestrations:ValidateOrchestration',
+    ],
+    children: [
+      'orchestrations:CancelRun',
+      'orchestrations:GetRun',
+      'orchestrations:ListRuns',
+      'orchestrations:PauseRun',
+      'orchestrations:ResumeRun',
+      'orchestrations:SubmitHumanInput',
+    ],
+  },
+  playbook: {
+    own: [
+      'playbooks:CreatePlaybook',
+      'playbooks:DeletePlaybook',
+      'playbooks:GetPlaybook',
+      'playbooks:GetPlaybookVersion',
+      'playbooks:ListPlaybookVersions',
+      'playbooks:ListPlaybooks',
+      'playbooks:RestorePlaybookVersion',
+      'playbooks:UpdatePlaybook',
+      'playbooks:ValidatePlaybook',
+    ],
+    children: [
+      'playbooks:ConfirmPlaybookCaseNode',
+      'playbooks:CreatePlaybookCase',
+      'playbooks:DeletePlaybookCase',
+      'playbooks:ExportPlaybookCaseNode',
+      'playbooks:GetPlaybookCase',
+      'playbooks:GetPlaybookCaseExecution',
+      'playbooks:GetPlaybookCaseExport',
+      'playbooks:GetPlaybookCaseMissing',
+      'playbooks:ListPlaybookCaseEntries',
+      'playbooks:ListPlaybookCaseExecutions',
+      'playbooks:ListPlaybookCaseExports',
+      'playbooks:ListPlaybookCaseUpgrades',
+      'playbooks:ListPlaybookCases',
+      'playbooks:PausePlaybookCase',
+      'playbooks:ResumePlaybookCase',
+      'playbooks:RunPlaybookCaseNode',
+      'playbooks:UpgradePlaybookCase',
+      'playbooks:WritePlaybookCaseInputs',
+    ],
+  },
+  price_book: { own: [], children: [] },
+  trigger: {
+    own: [
+      'triggers:CreateTrigger',
+      'triggers:DeleteTrigger',
+      'triggers:FireTrigger',
+      'triggers:GetTrigger',
+      'triggers:GetTriggerSecret',
+      'triggers:ListTriggers',
+      'triggers:RotateTriggerSecret',
+      'triggers:UpdateTrigger',
+    ],
+    children: ['triggers:GetTriggerFiring', 'triggers:ListTriggerFirings'],
+  },
+  user: {
+    own: [],
+    children: [
+      'api-keys:CreateApiKey',
+      'api-keys:DeleteApiKey',
+      'api-keys:GetApiKey',
+      'api-keys:ListApiKeys',
+      'api-keys:UpdateApiKey',
+    ],
+  },
+  workflow: {
+    own: [
+      'workflows:CreateWorkflow',
+      'workflows:DeleteWorkflow',
+      'workflows:GetWorkflow',
+      'workflows:GetWorkflowMigration',
+      'workflows:GetWorkflowVersion',
+      'workflows:ListWorkflowVersions',
+      'workflows:ListWorkflows',
+      'workflows:MigrateWorkflowTasks',
+      'workflows:RestoreWorkflowVersion',
+      'workflows:UpdateWorkflow',
+    ],
+    children: [
+      'tasks:CreateTask',
+      'tasks:DeleteTask',
+      'tasks:GetTask',
+      'tasks:ListTasks',
+      'tasks:MigrateTask',
+      'tasks:PauseTask',
+      'tasks:ResumeTask',
+      'tasks:SetTaskHold',
+      'tasks:SetTaskPriority',
+      'tasks:TransitionTask',
+      'tasks:UpdateTask',
+      'tasks:UpdateTaskDependencies',
+      'tasks:UpdateTaskLinks',
+    ],
+  },
+};
+
 /** Project types whose type alone is the only name: never an item. */
 export const TYPE_ONLY = new Set([
   'activity',

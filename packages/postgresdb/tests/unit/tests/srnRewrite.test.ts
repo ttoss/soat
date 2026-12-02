@@ -229,11 +229,11 @@ describe('rewritePolicyDocument', () => {
         {
           effect: 'Allow',
           action: [
-            'collections:ListCollections',
             'collections:CreateCollection',
-            'collections:GetCollection',
-            'collections:UpdateCollection',
             'collections:DeleteCollection',
+            'collections:GetCollection',
+            'collections:ListCollections',
+            'collections:UpdateCollection',
           ],
           resource: ['srn:project/proj_A/collection/col_1'],
         },

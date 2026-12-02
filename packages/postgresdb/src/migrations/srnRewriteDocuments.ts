@@ -7,6 +7,7 @@ import { rewriteSrnPattern } from './srnRewritePatterns';
 import {
   type Effect,
   oldGlobMatches,
+  PARENT_ACTIONS,
   RENAMED_TYPES,
   type SrnLookups,
 } from './srnRewriteVocabulary';
@@ -22,23 +23,6 @@ type Statement = {
 };
 
 const RESOURCE_TYPE_KEY = 'iam:ResourceType';
-
-/** Collection actions that act on its items, which an `Allow` on the collection reaches by ancestry. */
-const COLLECTION_ITEM_ACTIONS = [
-  'collections:ListCollectionItems',
-  'collections:GetCollectionItem',
-  'collections:PutCollectionItem',
-  'collections:UpdateCollectionItem',
-  'collections:DeleteCollectionItem',
-];
-
-const COLLECTION_OWN_ACTIONS = [
-  'collections:ListCollections',
-  'collections:CreateCollection',
-  'collections:GetCollection',
-  'collections:UpdateCollection',
-  'collections:DeleteCollection',
-];
 
 /** Actions checked on a child, whose `iam:ResourceType` is the child's own type. */
 const CHILD_CHECKED_ACTIONS: Readonly<Record<string, readonly string[]>> = {
@@ -138,19 +122,27 @@ const actionsMatching = (
   });
 };
 
-/** The actions with every collection-item action taken off; wildcards spelled out. */
-const withoutItemActions = (actions: string[]): string[] => {
+/** The type a pattern's last step names, when it is a type with children. */
+const parentTypeOf = (pattern: string): string | undefined => {
+  if (!pattern.startsWith('srn:')) return undefined;
+  const segments = pattern.slice('srn:'.length).split('/');
+  const type =
+    segments[
+      segments.length % 2 === 0 ? segments.length - 2 : segments.length - 1
+    ];
+  return Object.hasOwn(PARENT_ACTIONS, type) ? type : undefined;
+};
+
+/** The actions with every child action of `parent` taken off; wildcards spelled out. */
+const withoutChildActions = (actions: string[], parent: string): string[] => {
+  const { own, children } = PARENT_ACTIONS[parent];
   const kept = actions.flatMap((pattern) => {
-    if (!actionsMatching([pattern], COLLECTION_ITEM_ACTIONS)) return [pattern];
-    return COLLECTION_OWN_ACTIONS.filter((action) => {
+    if (!actionsMatching([pattern], children)) return [pattern];
+    return own.filter((action) => {
       return oldGlobMatches(pattern, action);
     });
   });
   return [...new Set(kept)];
-};
-
-const namesCollection = (pattern: string): boolean => {
-  return /^srn:project\/[^/]+\/collection(?:\/[^/]+)?$/.test(pattern);
 };
 
 const reportChildConditions = (
@@ -208,30 +200,32 @@ const rewriteResources = (args: {
   return split;
 };
 
-/** An `Allow` on collections, without the item actions ancestry would add. */
-const splitCollections = (
+/** An `Allow` on parents, without the child actions ancestry would add. */
+const splitParents = (
   statement: Statement,
   actions: string[],
   reports: string[]
 ): Statement[] => {
   const resources = isStringArray(statement.resource) ? statement.resource : [];
-  const collections = resources.filter(namesCollection);
-  if (
-    collections.length === 0 ||
-    !actionsMatching(actions, COLLECTION_ITEM_ACTIONS)
-  )
-    return [statement];
-  const others = resources.filter((pattern) => {
-    return !namesCollection(pattern);
-  });
-  const narrowed = withoutItemActions(actions);
-  reports.push(`item actions taken off the Allow on ${collections.join(', ')}`);
-  return [
-    ...(others.length > 0 ? [{ ...statement, resource: others }] : []),
-    ...(narrowed.length > 0
-      ? [{ ...statement, action: narrowed, resource: collections }]
-      : []),
-  ];
+  const byParent = new Map<string, string[]>();
+  const others: string[] = [];
+  for (const pattern of resources) {
+    const parent = parentTypeOf(pattern);
+    if (!parent || !actionsMatching(actions, PARENT_ACTIONS[parent].children)) {
+      others.push(pattern);
+      continue;
+    }
+    byParent.set(parent, [...(byParent.get(parent) ?? []), pattern]);
+  }
+  if (byParent.size === 0) return [statement];
+  const out = others.length > 0 ? [{ ...statement, resource: others }] : [];
+  for (const [parent, patterns] of byParent) {
+    reports.push(`child actions taken off the Allow on ${patterns.join(', ')}`);
+    const narrowed = withoutChildActions(actions, parent);
+    if (narrowed.length > 0)
+      out.push({ ...statement, action: narrowed, resource: patterns });
+  }
+  return out;
 };
 
 /** The rewritten statement, and one per path type an `Allow` keeps to its type. */
@@ -287,7 +281,7 @@ const rewriteStatement = (args: {
   const out = assemble({ statement: renamed, split, reports });
   if (effect === 'Deny') return out;
   return out.flatMap((one) => {
-    return splitCollections(one, actions, reports);
+    return splitParents(one, actions, reports);
   });
 };
 
