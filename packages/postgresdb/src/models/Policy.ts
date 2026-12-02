@@ -8,8 +8,8 @@ import {
 } from '@ttoss/postgresdb';
 
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
+import { Organization } from './Organization';
 import { Project } from './Project';
-import { ProjectGroup } from './ProjectGroup';
 
 @Table({
   tableName: 'policies',
@@ -21,8 +21,8 @@ import { ProjectGroup } from './ProjectGroup';
     },
     { name: 'policies_project_id_idx', fields: ['project_id'] },
     {
-      name: 'policies_project_group_id_idx',
-      fields: ['project_group_id'],
+      name: 'policies_organization_id_idx',
+      fields: ['organization_id'],
     },
   ],
   hooks: {
@@ -40,7 +40,7 @@ export class Policy extends Model {
   })
   declare publicId: string;
 
-  // `null` with no `projectGroupId` is a global policy; set, the project whose
+  // `null` with no `organizationId` is a global policy; set, the project whose
   // resources alone its document may grant on.
   @ForeignKey(() => {
     return Project;
@@ -57,22 +57,22 @@ export class Policy extends Model {
   declare project: Project | null;
 
   /**
-   * The project group whose own resources and projects alone its document may
+   * The organization whose own resources and projects alone its document may
    * grant on. Set only on a policy with no `projectId`.
    */
   @ForeignKey(() => {
-    return ProjectGroup;
+    return Organization;
   })
   @Column({ type: DataType.INTEGER, allowNull: true })
-  declare projectGroupId: number | null;
+  declare organizationId: number | null;
 
   @BelongsTo(
     () => {
-      return ProjectGroup;
+      return Organization;
     },
-    { foreignKey: 'projectGroupId', as: 'projectGroup', onDelete: 'CASCADE' }
+    { foreignKey: 'organizationId', as: 'organization', onDelete: 'CASCADE' }
   )
-  declare projectGroup: ProjectGroup | null;
+  declare organization: Organization | null;
 
   @Column({
     type: DataType.STRING,

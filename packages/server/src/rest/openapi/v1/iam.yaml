@@ -199,8 +199,8 @@ components:
           type: string
           description: >-
             A `module:Operation` action the deployment registered, a built-in
-            one (`agents:DeleteAgent`) or a project group action, built-in
-            (`project-groups:CreateApiKey`) or registered
+            one (`agents:DeleteAgent`) or an organization action, built-in
+            (`organizations:CreateApiKey`) or registered
             (`billing:TopUp`); an unknown action or a wildcard is `400`.
           example: channels:GetChannel
         resource:
@@ -212,9 +212,9 @@ components:
             module's routes check it on. A type alone as the last step names
             its collection (a create or a list); `srn:project/<project_id>`
             names the whole project, where a `projects:*` action is checked. A
-            project group action is checked on a name in its project group,
-            `srn:project_group/<project_group_id>/<type>[/<id>]` or the whole
-            project group `srn:project_group/<project_group_id>`.
+            organization action is checked on a name in its organization,
+            `srn:organization/<organization_id>/<type>[/<id>]` or the whole
+            organization `srn:organization/<organization_id>`.
           example: srn:project/proj_V1StGXR8Z5jdHi6B/channel/ch_1
         context:
           type: object
@@ -252,8 +252,8 @@ components:
         project_id:
           type: string
           description: >-
-            The project the token acts in. Required from a project group key, a project
-            of its project group; a project key may name only its own project.
+            The project the token acts in. Required from an organization key, a project
+            of its organization; a project key may name only its own project.
           example: proj_V1StGXR8Z5jdHi6B
         policy:
           type: object

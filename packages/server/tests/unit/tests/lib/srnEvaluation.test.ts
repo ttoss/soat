@@ -13,12 +13,12 @@ import {
 import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 
 // A `lib/` test per the keep-list rule: ancestry, reach and per-node tags are
-// a pure algorithm whose cases cost a project, a group and a share each
+// a pure algorithm whose cases cost a project, an organization and a share each
 // through HTTP.
 
 const TOP: PolicyOwner = { kind: 'top' };
 const PROJECT_A: PolicyOwner = { kind: 'project', id: 'prj_a' };
-const GROUP_G: PolicyOwner = { kind: 'project_group', id: 'grp_g' };
+const GROUP_G: PolicyOwner = { kind: 'organization', id: 'grp_g' };
 
 const allow = (action: string[], resource?: string[]): PolicyDocument => {
   return { statement: [{ effect: 'Allow', action, resource }] };
@@ -41,7 +41,7 @@ const allowed = (args: {
   return decideOnChain(args).allowed;
 };
 
-const GROUP_LINK = { ancestor: 'srn:project_group/grp_g' };
+const GROUP_LINK = { ancestor: 'srn:organization/grp_g' };
 const SHARE_LINK = {
   ancestor: 'srn:project/prj_a',
   actions: BUILT_IN_SRN_TYPES.tool.shareActions,
@@ -188,7 +188,7 @@ describe('decideOnChain', () => {
     });
   });
 
-  describe('a group policy', () => {
+  describe('a organization policy', () => {
     const policies = [
       {
         owner: GROUP_G,
@@ -196,7 +196,7 @@ describe('decideOnChain', () => {
       },
     ];
 
-    test("reaches the agents of the group's current projects", () => {
+    test("reaches the agents of the organization's current projects", () => {
       const name = 'srn:project/prj_a/agent/agt_1';
       expect(
         allowed({
@@ -207,26 +207,26 @@ describe('decideOnChain', () => {
       ).toBe(true);
     });
 
-    test('stops when the project leaves the group', () => {
+    test('stops when the project leaves the organization', () => {
       const name = 'srn:project/prj_a/agent/agt_1';
       expect(
         allowed({ policies, chain: chain(name), action: 'agents:GetAgent' })
       ).toBe(false);
     });
 
-    test('reaches what sits under the group itself', () => {
+    test('reaches what sits under the organization itself', () => {
       const own = [{ owner: GROUP_G, document: allow(['*']) }];
       expect(
         allowed({
           policies: own,
-          chain: chain('srn:project_group/grp_g/billing'),
+          chain: chain('srn:organization/grp_g/billing'),
           action: 'b:Get',
         })
       ).toBe(true);
       expect(
         allowed({
           policies: own,
-          chain: chain('srn:project_group/grp_h/billing'),
+          chain: chain('srn:organization/grp_h/billing'),
           action: 'b:Get',
         })
       ).toBe(false);
@@ -476,7 +476,7 @@ describe('the registry', () => {
     ['srn:project/prj_a/agent/agt_1', null],
     ['srn:project/prj_a/agent', null],
     ['srn:project/prj_a/usage', null],
-    ['srn:project_group/grp_g/usage', null],
+    ['srn:organization/grp_g/usage', null],
     ['srn:project/prj_a/workflow/wfl_1/task/tsk_1', null],
     ['srn:project/prj_a/path/docs', null],
     ['srn:project', null],
@@ -500,12 +500,12 @@ describe('the registry', () => {
       types: [
         {
           type: 'billing',
-          parents: ['project_group'],
+          parents: ['organization'],
           cardinality: 'singleton',
         },
       ],
     });
-    const parsed = parseSrn('srn:project_group/grp_g/billing');
+    const parsed = parseSrn('srn:organization/grp_g/billing');
     if (!parsed.ok) throw new Error(parsed.error);
     expect(srnPlacementError(parsed.value)).toBeNull();
     expect(findSrnType('billing')?.owner).toBe('platform');
@@ -530,7 +530,7 @@ describe('the registry', () => {
   test('a registered type collides with another registration', () => {
     registerSrnTypes({
       registrant: 'naturali',
-      types: [{ type: 'billing', parents: ['project_group'] }],
+      types: [{ type: 'billing', parents: ['organization'] }],
     });
     expect(() => {
       return registerSrnTypes({
@@ -547,7 +547,7 @@ describe('the registry', () => {
         types: [
           {
             type: 'billing',
-            parents: ['project_group'],
+            parents: ['organization'],
             overridesBuiltin: true,
           },
         ],
@@ -586,7 +586,7 @@ describe('the registry', () => {
       return registerSrnTypes({
         registrant: 'naturali',
         types: [
-          { type: 'billing', parents: ['project_group'] },
+          { type: 'billing', parents: ['organization'] },
           { type: 'billing', parents: ['project'] },
         ],
       });

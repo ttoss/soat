@@ -12,10 +12,10 @@ import {
   updateApiKey,
 } from 'src/lib/apiKeys';
 import {
-  assertCredentialProjectGroupScope,
-  assertProjectGroupKeyRevocable,
-  resolveCreatedKeyProjectGroup,
-} from 'src/lib/projectGroupKeys';
+  assertCredentialOrganizationScope,
+  assertOrganizationKeyRevocable,
+  resolveCreatedKeyOrganization,
+} from 'src/lib/organizationKeys';
 import { projectSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
@@ -79,13 +79,13 @@ const resolveProjectId = async (args: {
   return { id: project.id as number };
 };
 
-/** The database id of the project group a key is of; null for none. */
-const keyProjectGroupId = async (
-  projectGroupPublicId: string | null
+/** The database id of the organization a key is of; null for none. */
+const keyOrganizationId = async (
+  organizationPublicId: string | null
 ): Promise<number | null> => {
-  if (projectGroupPublicId === null) return null;
-  const group = await db.ProjectGroup.findOne({
-    where: { publicId: projectGroupPublicId },
+  if (organizationPublicId === null) return null;
+  const group = await db.Organization.findOne({
+    where: { publicId: organizationPublicId },
     attributes: ['id'],
   });
   return (group?.id as number | undefined) ?? null;
@@ -159,10 +159,10 @@ apiKeysRouter.get('/api-keys', async (ctx: Context) => {
     return;
   }
 
-  // Anyone else sees only their own, a project group key only those of its project group.
+  // Anyone else sees only their own, an organization key only those of its organization.
   ctx.body = await listApiKeys({
     userId: ctx.authUser.id,
-    projectGroupId: ctx.authUser.apiKeyProjectGroupId,
+    organizationId: ctx.authUser.apiKeyOrganizationId,
     ...parsePagination(ctx),
   });
 });
@@ -173,12 +173,12 @@ apiKeysRouter.post('/api-keys', async (ctx: Context) => {
   const {
     name,
     project_id: projectId,
-    project_group_id: projectGroupId,
+    organization_id: organizationId,
     policy_ids: policyIds,
   } = ctx.request.body as {
     name: string;
     project_id?: string | null;
-    project_group_id?: string | null;
+    organization_id?: string | null;
     policy_ids?: string[];
   };
 
@@ -194,16 +194,16 @@ apiKeysRouter.post('/api-keys', async (ctx: Context) => {
     requestedProjectPublicId: targetProjectId ?? null,
     action: 'api-keys:CreateApiKey',
   });
-  const group = await resolveCreatedKeyProjectGroup({
+  const group = await resolveCreatedKeyOrganization({
     authUser: ctx.authUser,
-    projectGroupId,
+    organizationId,
     projectId: targetProjectId,
   });
-  await assertCredentialProjectGroupScope({
+  await assertCredentialOrganizationScope({
     authUser: ctx.authUser,
     key: {
       project_id: targetProjectId ?? null,
-      project_group_id: group.publicId,
+      organization_id: group.publicId,
     },
     action: 'api-keys:CreateApiKey',
   });
@@ -221,7 +221,7 @@ apiKeysRouter.post('/api-keys', async (ctx: Context) => {
       writer: ctx.authUser,
       policyIds,
       projectId: projectResult.id ?? null,
-      projectGroupId: group.id,
+      organizationId: group.id,
     }),
     inheritWhenOmitted: true,
     onRefused: () => {
@@ -246,7 +246,7 @@ apiKeysRouter.post('/api-keys', async (ctx: Context) => {
     userId,
     name,
     projectId: projectResult.id,
-    projectGroupId: group.id,
+    organizationId: group.id,
     policyIds: boundedPolicyIds,
   });
 
@@ -267,7 +267,7 @@ apiKeysRouter.get('/api-keys/:api_key_id', async (ctx: Context) => {
     requestedProjectPublicId: apiKey.project_id,
     action: 'api-keys:GetApiKey',
   });
-  await assertCredentialProjectGroupScope({
+  await assertCredentialOrganizationScope({
     authUser: ctx.authUser,
     key: apiKey,
     action: 'api-keys:GetApiKey',
@@ -299,7 +299,7 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
     requestedProjectPublicId: existing.project_id,
     action: 'api-keys:UpdateApiKey',
   });
-  await assertCredentialProjectGroupScope({
+  await assertCredentialOrganizationScope({
     authUser: ctx.authUser,
     key: existing,
     action: 'api-keys:UpdateApiKey',
@@ -319,7 +319,7 @@ apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
       projectId:
         (await resolveProjectId({ projectId: existing.project_id ?? null }))
           .id ?? null,
-      projectGroupId: await keyProjectGroupId(existing.project_group_id),
+      organizationId: await keyOrganizationId(existing.organization_id),
     }),
     inheritWhenOmitted: false,
     onRefused: () => {
@@ -350,7 +350,7 @@ apiKeysRouter.delete('/api-keys/:api_key_id', async (ctx: Context) => {
     requestedProjectPublicId: existing.project_id,
     action: 'api-keys:DeleteApiKey',
   });
-  await assertCredentialProjectGroupScope({
+  await assertCredentialOrganizationScope({
     authUser: ctx.authUser,
     key: existing,
     action: 'api-keys:DeleteApiKey',
@@ -360,7 +360,7 @@ apiKeysRouter.delete('/api-keys/:api_key_id', async (ctx: Context) => {
     ownerPublicId: existing.user_id,
     action: 'api-keys:DeleteApiKey',
   });
-  await assertProjectGroupKeyRevocable({
+  await assertOrganizationKeyRevocable({
     authUser: ctx.authUser,
     key: existing,
   });

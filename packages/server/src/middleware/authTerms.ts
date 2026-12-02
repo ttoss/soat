@@ -28,7 +28,7 @@ type UserRow = { publicId: string; role: string; policyIds: string[] };
 type KeyRow = {
   publicId: string;
   policyIds: string[];
-  projectGroupId: number | null;
+  organizationId: number | null;
 };
 
 /** Rows the caller already loaded, so authenticating costs no second read. */
@@ -69,13 +69,13 @@ const loadKey = async (args: {
   }
   const key = await args.db.ApiKey.findOne({
     where: { publicId: args.publicId },
-    attributes: ['publicId', 'policyIds', 'projectGroupId'],
+    attributes: ['publicId', 'policyIds', 'organizationId'],
   });
   return key
     ? {
         publicId: key.publicId as string,
         policyIds: key.policyIds,
-        projectGroupId: key.projectGroupId,
+        organizationId: key.organizationId,
       }
     : null;
 };
@@ -169,7 +169,7 @@ const keyCap = async (args: CapArgs<'key'>): Promise<Cap> => {
     kind: own ? 'key_policies' : 'other',
     bound: keyBound({
       policyIds: key ? key.policyIds : null,
-      projectGroupId: key?.projectGroupId,
+      organizationId: key?.organizationId,
     }),
   };
 };

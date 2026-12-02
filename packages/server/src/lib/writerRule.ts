@@ -42,7 +42,7 @@ type WriterRuleCarrier = {
   policiesRequired?: string;
   /** Models whose rows hold what it acts on, for a carrier without policies. */
   models?: string[];
-  /** As a project group carrier, it also names its projects' policies. */
+  /** As an organization carrier, it also names its projects' policies. */
   groupNamesItsProjects?: true;
 };
 
@@ -66,7 +66,7 @@ export const WRITER_RULE_CARRIERS = {
   },
   apiKeys: { policies: 'apiKeys' },
   users: { policies: 'users' },
-  projectGroups: { policies: 'projectGroups', groupNamesItsProjects: true },
+  organizations: { policies: 'organizations', groupNamesItsProjects: true },
   orchestrations: { models: ['Orchestration'] },
   shares: { models: ['Share'] },
   deciders: {
@@ -131,19 +131,19 @@ export const startsOfRow = async (args: {
 };
 
 /**
- * Where a carrier acts: one project, a project group, or every project.
- * `withItsProjects` lets a project group carrier also name its projects'
+ * Where a carrier acts: one project, an organization, or every project.
+ * `withItsProjects` lets an organization carrier also name its projects'
  * policies.
  */
 type PolicyScope =
   | { kind: 'project'; projectId: number }
-  | { kind: 'projectGroup'; projectGroupId: number; withItsProjects: boolean }
+  | { kind: 'organization'; organizationId: number; withItsProjects: boolean }
   | { kind: 'everyProject' };
 
 type ScopedPolicyRow = {
   projectId: number | null;
-  projectGroupId: number | null;
-  project?: { projectGroupId: number | null } | null;
+  organizationId: number | null;
+  project?: { organizationId: number | null } | null;
 };
 
 /** Why a project's policy lies outside `scope`, or `null` when inside. */
@@ -159,11 +159,11 @@ const projectPolicyOutside = (args: {
       return row.projectId === scope.projectId
         ? null
         : 'belongs to another project';
-    case 'projectGroup':
+    case 'organization':
       return scope.withItsProjects &&
-        row.project?.projectGroupId === scope.projectGroupId
+        row.project?.organizationId === scope.organizationId
         ? null
-        : 'belongs to a project, not to this project group';
+        : 'belongs to a project, not to this organization';
   }
 };
 
@@ -173,11 +173,11 @@ const outsideScope = (args: {
   scope: PolicyScope;
 }): string | null => {
   const { row, scope } = args;
-  if (row.projectGroupId !== null) {
-    return scope.kind === 'projectGroup' &&
-      row.projectGroupId === scope.projectGroupId
+  if (row.organizationId !== null) {
+    return scope.kind === 'organization' &&
+      row.organizationId === scope.organizationId
       ? null
-      : 'belongs to a project group this resource is not of';
+      : 'belongs to an organization this resource is not of';
   }
   if (row.projectId === null) return null;
   return projectPolicyOutside(args);
@@ -194,7 +194,7 @@ const resolvePolicies = async (args: {
   const rows = await db.Policy.findAll({
     where: { publicId: args.policyIds },
     include: [
-      { model: db.Project, as: 'project', attributes: ['projectGroupId'] },
+      { model: db.Project, as: 'project', attributes: ['organizationId'] },
     ],
   });
   const missing = args.policyIds.find((id) => {
@@ -273,20 +273,20 @@ const assertPoliciesHeld = async (args: {
 const scopeOf = (args: {
   carrier: WriterRuleCarrier;
   projectId: number | null;
-  projectGroupId: number | null;
+  organizationId: number | null;
 }): PolicyScope => {
-  if (args.projectId !== null && args.projectGroupId !== null) {
+  if (args.projectId !== null && args.organizationId !== null) {
     throw new Error(
-      'A carrier acts in a project or a project group, not both.'
+      'A carrier acts in a project or an organization, not both.'
     );
   }
   if (args.projectId !== null) {
     return { kind: 'project', projectId: args.projectId };
   }
-  if (args.projectGroupId !== null) {
+  if (args.organizationId !== null) {
     return {
-      kind: 'projectGroup',
-      projectGroupId: args.projectGroupId,
+      kind: 'organization',
+      organizationId: args.organizationId,
       withItsProjects: args.carrier.groupNamesItsProjects === true,
     };
   }
@@ -340,8 +340,8 @@ export const assertWriterHolds = async (args: {
   writer: Writer;
   /** The carrier's project, or `null` for one acting in every project. */
   projectId: number | null;
-  /** The project group whose policies the carrier may name; none when absent. */
-  projectGroupId?: number | null;
+  /** The organization whose policies the carrier may name; none when absent. */
+  organizationId?: number | null;
   carried: {
     policyIds?: string[] | null;
     actions?: CarriedAction[];
@@ -363,7 +363,7 @@ export const assertWriterHolds = async (args: {
     scope: scopeOf({
       carrier,
       projectId: args.projectId,
-      projectGroupId: args.projectGroupId ?? null,
+      organizationId: args.organizationId ?? null,
     }),
     actsIn: project?.publicId ?? EVERY_PROJECT,
   });

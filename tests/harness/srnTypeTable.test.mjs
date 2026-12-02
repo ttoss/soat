@@ -61,7 +61,7 @@ const isTypeTable = (text) => {
 
 /**
  * Each SRN type's facts (placement, tags, share actions, the modules and
- * project group actions checked on it) live on its registry entry; a second
+ * organization actions checked on it) live on its registry entry; a second
  * table relating types to lists drifts from it.
  */
 describe('one SRN type table', () => {
@@ -98,10 +98,10 @@ describe('one SRN type table', () => {
     ].join('\n');
     const typesByAction = [
       'export const GROUP_ACTIONS = {',
-      "  'project-groups:GetProjectGroup': ['*'],",
-      "  'project-groups:CreateApiKey': ['api_key'],",
-      "  'project-groups:ListMembers': ['member'],",
-      "  'project-groups:GetUsage': ['usage'],",
+      "  'organizations:GetOrganization': ['*'],",
+      "  'organizations:CreateApiKey': ['api_key'],",
+      "  'organizations:ListMembers': ['member'],",
+      "  'organizations:GetUsage': ['usage'],",
       '};',
     ].join('\n');
     const modulesByType = [

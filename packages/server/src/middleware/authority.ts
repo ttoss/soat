@@ -8,6 +8,11 @@ import {
   type PolicySets,
 } from '../lib/iam';
 import {
+  type CheckScope,
+  loadOrganizationCap,
+  loadSrnLinks,
+} from '../lib/organizationAuthority';
+import {
   createPolicySetsIsAllowed,
   type LabeledPolicySets,
   type LoadSrnLinks,
@@ -15,11 +20,6 @@ import {
   unlabelPolicySets,
   wrapIsAllowed,
 } from '../lib/permissions';
-import {
-  type CheckScope,
-  loadProjectGroupCap,
-  loadSrnLinks,
-} from '../lib/projectGroupAuthority';
 import { loadShareLinks } from '../lib/shareLinks';
 import type { SrnLink } from '../lib/srnEvaluation';
 import { buildRequestTagContext } from '../lib/tags';
@@ -99,8 +99,8 @@ export type Authority = Pick<
   | 'operator'
   | 'narrowing'
   | 'declareRequestTags'
-  | 'isAllowedOnProjectGroup'
-  | 'getProjectGroupPolicies'
+  | 'isAllowedOnOrganization'
+  | 'getOrganizationPolicies'
   | 'getSrnLinks'
 >;
 
@@ -163,29 +163,29 @@ const narrowingOf = (terms: AuthorityTerms): AuthUser['narrowing'] => {
 };
 
 /**
- * The attached policies of the project group a check lands in, as one more set every
- * check there must satisfy; none for the operator, whose grant no project group caps.
+ * The attached policies of the organization a check lands in, as one more set every
+ * check there must satisfy; none for the operator, whose grant no organization caps.
  * Read once per request and scope.
  */
-const createProjectGroupCaps = (args: {
+const createOrganizationCaps = (args: {
   operator: boolean;
 }): ((scope: CheckScope) => Promise<LabeledPolicySets>) => {
   const loaded = new Map<string, Promise<LabeledPolicySets>>();
   return (scope) => {
     if (args.operator) return Promise.resolve([]);
     const key =
-      'projectGroup' in scope
-        ? `project-group:${scope.projectGroup}`
+      'organization' in scope
+        ? `organization:${scope.organization}`
         : scope.project;
     let sets = loaded.get(key);
     if (!sets) {
-      sets = loadProjectGroupCap({ scope }).then((cap) => {
+      sets = loadOrganizationCap({ scope }).then((cap) => {
         return cap
           ? [
               {
                 principal: {
-                  type: 'project_group' as const,
-                  id: cap.projectGroup,
+                  type: 'organization' as const,
+                  id: cap.organization,
                 },
                 sets: [cap.policies],
               },
@@ -244,24 +244,24 @@ const createLinkLoaders = (): {
 };
 
 /**
- * What a caller holds on a project group's own resources: the sets every check
+ * What a caller holds on an organization's own resources: the sets every check
  * there reads, none for a credential pinned to a project.
  */
-const buildProjectGroupChecks = (args: {
+const buildOrganizationChecks = (args: {
   pinned: string | null;
   getSets: (scope: CheckScope) => Promise<LabeledPolicySets>;
   requestTagContext: Record<string, string>;
-}): Pick<Authority, 'getProjectGroupPolicies' | 'isAllowedOnProjectGroup'> => {
-  const groupSets = async (projectGroup: string) => {
-    return args.pinned === null ? args.getSets({ projectGroup }) : null;
+}): Pick<Authority, 'getOrganizationPolicies' | 'isAllowedOnOrganization'> => {
+  const groupSets = async (organization: string) => {
+    return args.pinned === null ? args.getSets({ organization }) : null;
   };
   return {
-    getProjectGroupPolicies: async (projectGroupPublicId) => {
-      const sets = await groupSets(projectGroupPublicId);
+    getOrganizationPolicies: async (organizationPublicId) => {
+      const sets = await groupSets(organizationPublicId);
       return sets ? unlabelPolicySets(sets) : NOTHING_SETS;
     },
-    isAllowedOnProjectGroup: async (check) => {
-      const groups = await groupSets(check.projectGroupPublicId);
+    isAllowedOnOrganization: async (check) => {
+      const groups = await groupSets(check.organizationPublicId);
       if (!groups) return false;
       return policyGroupsAllow({
         groups,
@@ -275,7 +275,7 @@ const buildProjectGroupChecks = (args: {
 
 /**
  * A request's effective authority: its grant ∩ every cap, inside the pinned
- * project, ∩ the attached policies of the project group the check lands in. Each credential kind and each narrowing states its terms here, and
+ * project, ∩ the attached policies of the organization the check lands in. Each credential kind and each narrowing states its terms here, and
  * checks, list filters, project resolution and key creation read one answer.
  */
 export const buildAuthority = (args: {
@@ -285,11 +285,11 @@ export const buildAuthority = (args: {
   const { terms, db } = args;
   const operator = terms.grant.bound.allows === 'everything';
   const unrestricted = operator && terms.pinned === null && uncapped(terms);
-  const projectGroupCaps = createProjectGroupCaps({ operator });
+  const organizationCaps = createOrganizationCaps({ operator });
   const getSets = async (scope: CheckScope) => {
     const [own, group] = await Promise.all([
       termsSets(terms),
-      projectGroupCaps(scope),
+      organizationCaps(scope),
     ]);
     return [...own, ...group];
   };
@@ -343,7 +343,7 @@ export const buildAuthority = (args: {
         db,
       });
     },
-    ...buildProjectGroupChecks({
+    ...buildOrganizationChecks({
       pinned: terms.pinned,
       getSets,
       requestTagContext,

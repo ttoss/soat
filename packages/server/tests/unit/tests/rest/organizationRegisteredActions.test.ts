@@ -8,13 +8,13 @@ import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient } from '../../testClient';
 
 const TYPES = [
-  { type: 'top_up', parents: ['project_group'] },
+  { type: 'top_up', parents: ['organization'] },
   { type: 'channel', parents: ['project'] },
 ];
 
 const BILLING = {
   module: 'billing',
-  project_group_actions: [
+  organization_actions: [
     { action: 'billing:TopUp', resource_types: ['top_up'] },
     { action: 'billing:GetPlan', resource_types: ['*'] },
   ],
@@ -26,12 +26,12 @@ const CHANNELS = {
   actions: [{ action: 'channels:GetChannel' }],
 };
 
-describe('project group actions a deployment registers', () => {
+describe('organization actions a deployment registers', () => {
   let adminToken: string;
   let ownerToken: string;
   let noPermToken: string;
   let projectId: string;
-  let projectGroupId: string;
+  let organizationId: string;
 
   const createPolicy = (args: {
     token?: string;
@@ -60,8 +60,8 @@ describe('project group actions a deployment registers', () => {
 
   const groupSrn = (type?: string) => {
     return type
-      ? `srn:project_group/${projectGroupId}/${type}`
-      : `srn:project_group/${projectGroupId}`;
+      ? `srn:organization/${organizationId}/${type}`
+      : `srn:organization/${organizationId}`;
   };
 
   beforeAll(async () => {
@@ -80,12 +80,12 @@ describe('project group actions a deployment registers', () => {
     noPermToken = setup.noPermToken!;
     projectId = setup.projectId;
     const group = await authenticatedTestClient(adminToken)
-      .post('/api/v1/project-groups')
+      .post('/api/v1/organizations')
       .send({ name: 'Billing', owner_id: setup.userId });
     expect(group.status).toBe(201);
-    projectGroupId = group.body.id;
+    organizationId = group.body.id;
     const added = await authenticatedTestClient(adminToken).put(
-      `/api/v1/project-groups/${projectGroupId}/projects/${projectId}`
+      `/api/v1/organizations/${organizationId}/projects/${projectId}`
     );
     expect(added.status).toBe(204);
   });
@@ -122,7 +122,7 @@ describe('project group actions a deployment registers', () => {
   });
 
   describe('POST /api/v1/iam/check', () => {
-    test('the owner holds them on its project group', async () => {
+    test('the owner holds them on its organization', async () => {
       expect(
         await allowed(ownerToken, 'billing:TopUp', groupSrn('top_up'))
       ).toBe(true);
@@ -137,17 +137,17 @@ describe('project group actions a deployment registers', () => {
       ).toBe(false);
     });
 
-    test('the owner holds none on another project group', async () => {
+    test('the owner holds none on another organization', async () => {
       expect(
         await allowed(
           ownerToken,
           'billing:TopUp',
-          'srn:project_group/pgrp_other/top_up'
+          'srn:organization/org_other/top_up'
         )
       ).toBe(false);
     });
 
-    test('a deny the project group attaches denies them', async () => {
+    test('a deny the organization attaches denies them', async () => {
       const cap = await createPolicy({
         statement: [
           { effect: 'Allow', action: ['*'], resource: ['*'] },
@@ -157,7 +157,7 @@ describe('project group actions a deployment registers', () => {
       expect(cap.status).toBe(201);
       const attach = (controlPolicyIds: string[]) => {
         return authenticatedTestClient(adminToken)
-          .patch(`/api/v1/project-groups/${projectGroupId}`)
+          .patch(`/api/v1/organizations/${organizationId}`)
           .send({ control_policy_ids: controlPolicyIds });
       };
       expect((await attach([cap.body.id])).status).toBe(200);
@@ -173,7 +173,7 @@ describe('project group actions a deployment registers', () => {
       }
     });
 
-    test('a project group key narrowed by policy_ids reaches only what they allow', async () => {
+    test('an organization key narrowed by policy_ids reaches only what they allow', async () => {
       const narrow = await createPolicy({
         statement: [{ effect: 'Allow', action: ['billing:GetPlan'] }],
       });
@@ -182,7 +182,7 @@ describe('project group actions a deployment registers', () => {
         .post('/api/v1/api-keys')
         .send({
           name: 'billing key',
-          project_group_id: projectGroupId,
+          organization_id: organizationId,
           policy_ids: [narrow.body.id],
         });
       expect(key.status).toBe(201);
@@ -220,7 +220,7 @@ describe('project group actions a deployment registers', () => {
         },
       ],
       [
-        'a registered project action on a project group SRN',
+        'a registered project action on an organization SRN',
         'channels:GetChannel',
         () => {
           return groupSrn('channel');

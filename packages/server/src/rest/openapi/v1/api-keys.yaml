@@ -81,7 +81,7 @@ paths:
         - Otherwise the key inherits the user's permissions (confined to the key's project when scoped).
         - When the request is narrowed beyond its credential's own grant (an OAuth access token, an IAM token, an `On-Behalf-Of` assertion, or a call durable work makes under its stored authority), it returns `403 CREDENTIAL_NARROWED`: a key would outlive that narrowing.
         - When the request is authenticated with a **project-scoped API key**, the new key is confined to that same project: omitting `project_id` defaults to it, naming a different project returns `403 API_KEY_PROJECT_SCOPE`, and `project_id: null` (an unscoped key) is likewise refused. Minting an unscoped key requires an unscoped credential.
-        - With `project_group_id`, the key is a **group key**: it acts on the project group's own resources and its projects, nowhere else, and manages only keys of the project group or of a project in it. Revoking one needs `project-groups:RevokeApiKey` on `srn:project_group/<project_group_id>/api_key/<api_key_id>`.
+        - With `organization_id`, the key is a **organization key**: it acts on the organization's own resources and its projects, nowhere else, and manages only keys of the organization or of a project in it. Revoking one needs `organizations:RevokeApiKey` on `srn:organization/<organization_id>/api_key/<api_key_id>`.
         - When the request is authenticated with an **API key narrowed by `policy_ids`**, the new key stays inside that boundary: omitting `policy_ids` inherits the caller's own, a non-empty subset of them is accepted, and an empty list or any other policy returns `403 API_KEY_POLICY_BOUNDARY`.
       operationId: createApiKey
       x-raises:
@@ -118,15 +118,15 @@ paths:
                   description: Optional project ID to scope the key to. Omit or set null to create an unscoped key that spans projects.
                   example: proj_V1StGXR8Z5jdHi6B
                   x-soat-ref: projects
-                project_group_id:
+                organization_id:
                   type: string
                   nullable: true
                   description: >-
-                    A project group to scope the key to, in place of `project_id`: the
-                    key acts on the project group's own resources and its projects
-                    only. Needs `project-groups:CreateApiKey` on
-                    `srn:project_group/<project_group_id>/api_key`.
-                  example: pgrp_V1StGXR8Z5jdHi6B
+                    An organization to scope the key to, in place of `project_id`: the
+                    key acts on the organization's own resources and its projects
+                    only. Needs `organizations:CreateApiKey` on
+                    `srn:organization/<organization_id>/api_key`.
+                  example: org_V1StGXR8Z5jdHi6B
                 policy_ids:
                   x-soat-ref: policies
                   type: array
@@ -227,7 +227,7 @@ paths:
       tags:
         - API Keys
       summary: Update an API key
-      description: Updates an API key's name or policies. A key's project or project group binding is fixed at creation; a body naming `project_id` is `400 VALIDATION_FAILED`. Only the owner or an unrestricted admin (a login, or a key bound to no project and narrowed by no policy) can update it. A project-scoped credential can only update keys in its own project. An API key narrowed by `policy_ids` can only set `policy_ids` to a non-empty subset of its own (`403 API_KEY_POLICY_BOUNDARY` otherwise). A request narrowed beyond its credential's own grant (an OAuth or IAM token, `On-Behalf-Of`, or a call durable work makes under its stored authority) never updates a key (`403 CREDENTIAL_NARROWED`).
+      description: Updates an API key's name or policies. A key's project or organization binding is fixed at creation; a body naming `project_id` is `400 VALIDATION_FAILED`. Only the owner or an unrestricted admin (a login, or a key bound to no project and narrowed by no policy) can update it. A project-scoped credential can only update keys in its own project. An API key narrowed by `policy_ids` can only set `policy_ids` to a non-empty subset of its own (`403 API_KEY_POLICY_BOUNDARY` otherwise). A request narrowed beyond its credential's own grant (an OAuth or IAM token, `On-Behalf-Of`, or a call durable work makes under its stored authority) never updates a key (`403 CREDENTIAL_NARROWED`).
       operationId: updateApiKey
       x-raises:
         - ACTION_NOT_HELD
@@ -400,11 +400,11 @@ components:
           nullable: true
           description: The project this key is scoped to, or null for an unscoped key that spans projects
           example: proj_V1StGXR8Z5jdHi6B
-        project_group_id:
+        organization_id:
           type: string
           nullable: true
-          description: The project group a project group key acts in, or null for any other key
-          example: pgrp_V1StGXR8Z5jdHi6B
+          description: The organization an organization key acts in, or null for any other key
+          example: org_V1StGXR8Z5jdHi6B
         policy_ids:
           x-soat-ref: policies
           type: array

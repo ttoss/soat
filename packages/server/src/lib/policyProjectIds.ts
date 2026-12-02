@@ -12,7 +12,7 @@ import {
   srnPatternsOverlap,
 } from './srn';
 import { policyOwnerRoot, type SrnLink, withinReach } from './srnEvaluation';
-import { projectGroupSrn, projectSrn } from './srnNames';
+import { organizationSrn, projectSrn } from './srnNames';
 import { listShareableSrnTypes } from './srnRegistry';
 
 /** Every project, as a validation of a policy whose project is not known yet names it. */
@@ -34,7 +34,7 @@ const projectOfTopPattern = (pattern: string): string | undefined | null => {
   if (type === 'project') {
     return id === undefined || /[*?%]/.test(id) ? undefined : id;
   }
-  if (type === 'project_group' || /[*?]/.test(type)) return undefined;
+  if (type === 'organization' || /[*?]/.test(type)) return undefined;
   return null;
 };
 
@@ -58,7 +58,7 @@ const ownerRootFor = (args: {
 
 /**
  * Whether an `Allow` pattern stays within its owner's reach: a project's
- * subtree or another project's shareable resource, a group's subtree or any
+ * subtree or another project's shareable resource, a organization's subtree or any
  * project (its members, read live), or anything for the top level.
  */
 const patternWithinReach = (args: {
@@ -70,7 +70,7 @@ const patternWithinReach = (args: {
   const root = ownerRootFor({ owner, pattern });
   if (root === null) return true;
   if (root !== undefined && covers(root, pattern)) return true;
-  if (owner.kind === 'project_group') {
+  if (owner.kind === 'organization') {
     return covers(EVERY_PROJECT_PATTERN, pattern);
   }
   return listShareableSrnTypes().some((type) => {
@@ -99,7 +99,7 @@ const projectsOfPolicy = (policy: OwnedPolicy): string[] | undefined => {
   if (allows.length === 0) return [];
   const { owner } = policy;
   if (owner.kind === 'project') return [owner.id];
-  if (owner.kind === 'project_group') return undefined;
+  if (owner.kind === 'organization') return undefined;
   const ids: string[] = [];
   for (const statement of allows) {
     for (const pattern of statement.resource ?? ['*']) {
@@ -180,14 +180,14 @@ export const policySetsConcernProject = (args: {
   });
 };
 
-/** Whether every set has an `Allow` reaching into the project group. */
-export const policySetsConcernProjectGroup = (args: {
+/** Whether every set has an `Allow` reaching into the organization. */
+export const policySetsConcernOrganization = (args: {
   sets: PolicySets;
-  projectGroupPublicId: string;
+  organizationPublicId: string;
 }): boolean => {
   return policySetsReach({
     sets: args.sets,
-    name: projectGroupSrn({ projectGroupId: args.projectGroupPublicId }),
+    name: organizationSrn({ organizationId: args.organizationPublicId }),
     links: [],
   });
 };

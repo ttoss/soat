@@ -22,7 +22,7 @@ const NOT_PROJECT_SCOPED = {
   'actorIssuer.ts /actor-issuer/.well-known/openid-configuration':
     "public: one project's issuer discovery document",
   'apiKeys.ts /api-keys': 'owner-scoped: a user administers their own keys',
-  'projectGroups.ts /project-groups': 'the project groups the caller owns',
+  'organizations.ts /organizations': 'the organizations the caller owns',
   'memories.ts /memories':
     'scoped by the memory store `?memory_store_id` names',
   'oauth.ts /oauth/consent-info': 'consent screen, not a list',

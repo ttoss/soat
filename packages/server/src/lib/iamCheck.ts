@@ -4,7 +4,7 @@ import type { AuthUser } from '../Context';
 import { DomainError } from '../errors';
 import {
   findActionResourceTypes,
-  findProjectGroupActionResourceTypes,
+  findOrganizationActionResourceTypes,
 } from './iamRegistrations';
 import { parseSrn, type SrnStep } from './srn';
 import { findSrnType, srnPlacementError, WHOLE_ROOT } from './srnRegistry';
@@ -84,24 +84,24 @@ const parseCheckedName = (resource: unknown): CheckedName => {
   const parsed = parseSrn(resource);
   if (!parsed.ok || parsed.value.kind !== 'name') {
     throw invalid(
-      `resource '${resource}' must be srn:project/<project_id>[/<type>[/<id>]...] or srn:project_group/<project_group_id>[/<type>[/<id>]]`
+      `resource '${resource}' must be srn:project/<project_id>[/<type>[/<id>]...] or srn:organization/<organization_id>[/<type>[/<id>]]`
     );
   }
   const [root] = parsed.value.steps;
   if (
-    (root.type !== 'project' && root.type !== 'project_group') ||
+    (root.type !== 'project' && root.type !== 'organization') ||
     root.id === undefined
   ) {
-    throw invalid(`resource '${resource}' is in no project or project group`);
+    throw invalid(`resource '${resource}' is in no project or organization`);
   }
   const misplaced = srnPlacementError(parsed.value);
   if (misplaced) throw invalid(`resource '${resource}': ${misplaced}`);
   return { resource, steps: parsed.value.steps, rootId: root.id };
 };
 
-/** A project group action on its project group's name, through `isAllowedOnProjectGroup`. */
-const checkProjectGroupPermission = async (args: {
-  isAllowedOnProjectGroup: AuthUser['isAllowedOnProjectGroup'];
+/** An organization action on its organization's name, through `isAllowedOnOrganization`. */
+const checkOrganizationPermission = async (args: {
+  isAllowedOnOrganization: AuthUser['isAllowedOnOrganization'];
   action: string;
   types: ReadonlySet<string>;
   name: CheckedName;
@@ -109,16 +109,16 @@ const checkProjectGroupPermission = async (args: {
   const type = checkedType(args.name);
   if (!args.types.has(type)) {
     throw invalid(
-      `resource type '${type}' is not one project group action '${args.action}' is checked on`
+      `resource type '${type}' is not one organization action '${args.action}' is checked on`
     );
   }
-  const allowed = await args.isAllowedOnProjectGroup({
-    projectGroupPublicId: args.name.rootId,
+  const allowed = await args.isAllowedOnOrganization({
+    organizationPublicId: args.name.rootId,
     action: args.action,
     resource: args.name.resource,
   });
   log(
-    'checkProjectGroupPermission: action=%s resource=%s allowed=%s',
+    'checkOrganizationPermission: action=%s resource=%s allowed=%s',
     args.action,
     args.name.resource,
     allowed
@@ -134,7 +134,7 @@ const checkProjectGroupPermission = async (args: {
  */
 export const checkIamPermission = async (args: {
   isAllowed: AuthUser['isAllowed'];
-  isAllowedOnProjectGroup: AuthUser['isAllowedOnProjectGroup'];
+  isAllowedOnOrganization: AuthUser['isAllowedOnOrganization'];
   action: unknown;
   resource: unknown;
   tags: unknown;
@@ -142,16 +142,16 @@ export const checkIamPermission = async (args: {
   if (typeof args.action !== 'string') throw invalid('action is required');
   const name = parseCheckedName(args.resource);
   const { resource } = name;
-  const groupTypes = findProjectGroupActionResourceTypes(args.action);
-  const onProjectGroup = name.steps[0].type === 'project_group';
-  if (onProjectGroup !== (groupTypes !== undefined)) {
+  const groupTypes = findOrganizationActionResourceTypes(args.action);
+  const onOrganization = name.steps[0].type === 'organization';
+  if (onOrganization !== (groupTypes !== undefined)) {
     throw invalid(
-      `action '${args.action}' and resource must both be a project group's, srn:project_group/<project_group_id>/..., or neither`
+      `action '${args.action}' and resource must both be an organization's, srn:organization/<organization_id>/..., or neither`
     );
   }
   const tagBags = readTagBags({ name, tags: args.tags });
   if (groupTypes) {
-    return checkProjectGroupPermission({
+    return checkOrganizationPermission({
       ...args,
       action: args.action,
       types: groupTypes,

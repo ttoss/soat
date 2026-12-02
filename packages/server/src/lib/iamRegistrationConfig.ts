@@ -16,8 +16,8 @@ import {
 const MODULE_PATTERN = /^[a-z][a-z0-9-]*$/;
 const OPERATION_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 
-export type IamProjectGroupAction = {
-  /** Types on `srn:project_group/<project_group_id>/<type>/<id|*>`; `*` is the whole project group. */
+export type IamOrganizationAction = {
+  /** Types on `srn:organization/<organization_id>/<type>/<id|*>`; `*` is the whole organization. */
   resourceTypes: ReadonlySet<string>;
   description: string;
 };
@@ -29,8 +29,8 @@ export type IamModuleRegistration = {
   resourceTypes: ReadonlySet<string>;
   /** Action → description, each checked on a project's SRN. */
   actions: ReadonlyMap<string, string>;
-  /** Action → what it is checked on, a project group's SRN. */
-  projectGroupActions: ReadonlyMap<string, IamProjectGroupAction>;
+  /** Action → what it is checked on, an organization's SRN. */
+  organizationActions: ReadonlyMap<string, IamOrganizationAction>;
 };
 
 /** The file's `types`, registered in the SRN registry, and its `modules`. */
@@ -39,7 +39,7 @@ export type IamRegistrations = {
   modules: IamModuleRegistration[];
 };
 
-const BUILT_IN_PROJECT_GROUP_TYPES: ReadonlySet<string> = new Set(
+const BUILT_IN_ORGANIZATION_TYPES: ReadonlySet<string> = new Set(
   listBuiltInGroupTypes()
 );
 
@@ -169,11 +169,11 @@ const parseActions = (args: {
 };
 
 /**
- * Why `type` cannot be a registered project group type: a built-in project
+ * Why `type` cannot be a registered organization type: a built-in project
  * group type stays the built-in actions', and each other type belongs to one
  * module. `null` when it can.
  */
-const projectGroupTypeRefusal = (args: {
+const organizationTypeRefusal = (args: {
   type: unknown;
   claimed: ReadonlyMap<string, string>;
   declaredTypes: ReadonlySet<string>;
@@ -184,17 +184,17 @@ const projectGroupTypeRefusal = (args: {
   const unknown = unknownTypeRefusal(args);
   if (unknown) return unknown;
   const name = String(type);
-  if (BUILT_IN_PROJECT_GROUP_TYPES.has(name)) {
-    return `resource type '${name}' is a built-in project group type`;
+  if (BUILT_IN_ORGANIZATION_TYPES.has(name)) {
+    return `resource type '${name}' is a built-in organization type`;
   }
   const owner = claimed.get(name);
   if (owner !== undefined && owner !== module) {
-    return `project group resource type '${name}' is already registered by '${owner}'`;
+    return `organization resource type '${name}' is already registered by '${owner}'`;
   }
   return null;
 };
 
-const parseProjectGroupTypes = (args: {
+const parseOrganizationTypes = (args: {
   value: unknown;
   claimed: Map<string, string>;
   declaredTypes: ReadonlySet<string>;
@@ -211,7 +211,7 @@ const parseProjectGroupTypes = (args: {
   }
   const parsed = new Set<string>();
   for (const type of value) {
-    const refusal = projectGroupTypeRefusal({
+    const refusal = organizationTypeRefusal({
       type,
       claimed,
       declaredTypes: args.declaredTypes,
@@ -224,7 +224,7 @@ const parseProjectGroupTypes = (args: {
   return parsed;
 };
 
-const parseProjectGroupActions = (args: {
+const parseOrganizationActions = (args: {
   value: unknown;
   module: string;
   declared: Set<string>;
@@ -232,18 +232,18 @@ const parseProjectGroupActions = (args: {
   claimed: Map<string, string>;
   source: string;
   at: string;
-}): Map<string, IamProjectGroupAction> => {
+}): Map<string, IamOrganizationAction> => {
   const { value, module, source, at } = args;
   if (!Array.isArray(value) || value.length === 0) {
     return fail({
       source,
-      message: `${at}\`project_group_actions\` must be a non-empty array`,
+      message: `${at}\`organization_actions\` must be a non-empty array`,
     });
   }
-  const parsed = new Map<string, IamProjectGroupAction>();
+  const parsed = new Map<string, IamOrganizationAction>();
   for (const entry of value) {
     const action = readDeclaredAction({ ...args, entry });
-    const resourceTypes = parseProjectGroupTypes({
+    const resourceTypes = parseOrganizationTypes({
       value: isObjectRecord(entry) ? entry.resource_types : undefined,
       claimed: args.claimed,
       declaredTypes: args.declaredTypes,
@@ -256,7 +256,7 @@ const parseProjectGroupActions = (args: {
   return parsed;
 };
 
-/** A module declares project actions, project group actions, or both. */
+/** A module declares project actions, organization actions, or both. */
 const parseModuleScopes = (args: {
   record: Record<string, unknown>;
   module: string;
@@ -270,11 +270,11 @@ const parseModuleScopes = (args: {
   const declared = new Set<string>();
   const onProject =
     record.actions !== undefined || record.resource_types !== undefined;
-  const onProjectGroup = record.project_group_actions !== undefined;
-  if (!onProject && !onProjectGroup) {
+  const onOrganization = record.organization_actions !== undefined;
+  if (!onProject && !onOrganization) {
     return fail({
       source,
-      message: `${at}module '${module}' must declare \`actions\` or \`project_group_actions\``,
+      message: `${at}module '${module}' must declare \`actions\` or \`organization_actions\``,
     });
   }
   return {
@@ -291,9 +291,9 @@ const parseModuleScopes = (args: {
     actions: onProject
       ? parseActions({ value: record.actions, module, declared, source, at })
       : new Map(),
-    projectGroupActions: onProjectGroup
-      ? parseProjectGroupActions({
-          value: record.project_group_actions,
+    organizationActions: onOrganization
+      ? parseOrganizationActions({
+          value: record.organization_actions,
           module,
           declared,
           declaredTypes,

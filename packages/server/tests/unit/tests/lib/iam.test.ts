@@ -594,10 +594,10 @@ describe('IAM', () => {
       ).toEqual(['proj_A']);
     });
 
-    test('a group policy may act in any of its current projects', () => {
+    test('a organization policy may act in any of its current projects', () => {
       expect(
         extractProjectIdsFromPolicies([
-          allowOn({ kind: 'project_group', id: 'grp_G' }),
+          allowOn({ kind: 'organization', id: 'grp_G' }),
         ])
       ).toBeUndefined();
     });
@@ -618,7 +618,7 @@ describe('IAM', () => {
       '*',
       'srn:project/proj_?',
       'srn:**/file/*',
-      'srn:project_group/grp_G',
+      'srn:organization/grp_G',
     ])('a top-level %s may act in any project', (pattern) => {
       expect(
         extractProjectIdsFromPolicies([allowOn({ kind: 'top' }, [pattern])])
@@ -707,14 +707,14 @@ describe('IAM', () => {
       expect(concerns([own], 'proj_B')).toBe(false);
     });
 
-    test("a group policy concerns the group's current projects", () => {
+    test("a organization policy concerns the organization's current projects", () => {
       const group: OwnedPolicy[] = [
         {
-          owner: { kind: 'project_group', id: 'grp_G' },
+          owner: { kind: 'organization', id: 'grp_G' },
           document: { statement: [{ effect: 'Allow', action: ['*'] }] },
         },
       ];
-      const link = { ancestor: 'srn:project_group/grp_G' };
+      const link = { ancestor: 'srn:organization/grp_G' };
       expect(concerns([group], 'proj_A', [link])).toBe(true);
       expect(concerns([group], 'proj_A')).toBe(false);
     });

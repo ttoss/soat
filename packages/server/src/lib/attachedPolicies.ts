@@ -8,9 +8,9 @@ import {
   type PolicyOwner,
   type PolicySets,
 } from './iam';
+import { ownedPolicies } from './organizationPolicies';
 import { bindPolicyVariables } from './policyVariables';
 import type { PrincipalBound } from './principalBound';
-import { ownedPolicies } from './projectGroupPolicies';
 
 const log = createDebug('soat:attachedPolicies');
 
@@ -25,7 +25,7 @@ const loadPolicies = async (publicIds: string[]) => {
     where: { publicId: publicIds },
     include: [
       { model: db.Project, as: 'project', attributes: ['publicId'] },
-      { model: db.ProjectGroup, as: 'projectGroup', attributes: ['publicId'] },
+      { model: db.Organization, as: 'organization', attributes: ['publicId'] },
     ],
   });
 };

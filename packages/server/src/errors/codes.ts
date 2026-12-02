@@ -72,7 +72,7 @@ export const ERROR_CODES = {
   POLICY_OUTSIDE_PROJECT: {
     httpStatus: 400,
     description:
-      "A `policy_ids` entry names a policy of another project or project group. A resource may carry only its own project's policies and global ones; only a project group and its keys carry that project group's policies. `meta.policy_id` names it.",
+      "A `policy_ids` entry names a policy of another project or organization. A resource may carry only its own project's policies and global ones; only an organization and its keys carry that organization's policies. `meta.policy_id` names it.",
   },
   AI_PROVIDER_ERROR: {
     httpStatus: 502,
@@ -327,12 +327,12 @@ export const ERROR_CODES = {
   POLICY_HAS_DEPENDENTS: {
     httpStatus: 409,
     description:
-      'The policy is in the `policy_ids` of one or more triggers, agents, webhooks, users, project groups, API keys, evals, deciders, ingestion rules, memory rules or playbooks, and cannot be deleted. `meta.triggers` counts the triggers and `meta.sample` lists up to five trigger IDs; `meta.<carrier>s` and `meta.<carrier>_sample` do the same for each other carrier (`agents`, `webhooks`, `users`, `project_groups`, `api_keys`, `evals`, `deciders`, `ingestion_rules`, `memory_rules`, `playbooks`).',
+      'The policy is in the `policy_ids` of one or more triggers, agents, webhooks, users, organizations, API keys, evals, deciders, ingestion rules, memory rules or playbooks, and cannot be deleted. `meta.triggers` counts the triggers and `meta.sample` lists up to five trigger IDs; `meta.<carrier>s` and `meta.<carrier>_sample` do the same for each other carrier (`agents`, `webhooks`, `users`, `organizations`, `api_keys`, `evals`, `deciders`, `ingestion_rules`, `memory_rules`, `playbooks`).',
   },
-  PROJECT_GROUP_HAS_PROJECTS: {
+  ORGANIZATION_HAS_PROJECTS: {
     httpStatus: 409,
     description:
-      'The project group holds one or more projects and cannot be deleted. `meta.projects` counts them.',
+      'The organization holds one or more projects and cannot be deleted. `meta.projects` counts them.',
   },
   PROJECT_PAUSED: {
     httpStatus: 409,
@@ -395,7 +395,7 @@ export const ERROR_CODES = {
   IAM_TOKEN_ISSUER_NOT_ALLOWED: {
     httpStatus: 403,
     description:
-      'Only an API key scoped to one project, or a project group key for `project_id` in its project group, issues an IAM token. A user token, an unscoped key, a project-scoped token (OAuth or IAM), a project key naming another project and a request carrying `On-Behalf-Of` are refused.',
+      'Only an API key scoped to one project, or an organization key for `project_id` in its organization, issues an IAM token. A user token, an unscoped key, a project-scoped token (OAuth or IAM), a project key naming another project and a request carrying `On-Behalf-Of` are refused.',
   },
   CREDENTIAL_NARROWED: {
     httpStatus: 403,

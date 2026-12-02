@@ -4,28 +4,28 @@
  * (`srnEvaluation.test.ts`).
  */
 import type { PolicyDocument } from 'src/lib/iam';
+import { validateOrganizationPolicyDocument } from 'src/lib/organizationPolicies';
 import { findAllowResourcesOutsideReach } from 'src/lib/policyProjectIds';
-import { validateProjectGroupPolicyDocument } from 'src/lib/projectGroupPolicies';
 
 const allowOn = (resource: string[]): PolicyDocument => {
   return { statement: [{ effect: 'Allow', action: ['*'], resource }] };
 };
 
 describe('findAllowResourcesOutsideReach', () => {
-  test('a group policy reaches its own subtree and any project, never another group', () => {
+  test('a organization policy reaches its own subtree and any project, never another organization', () => {
     expect(
       findAllowResourcesOutsideReach({
-        owner: { kind: 'project_group', id: 'pgrp_a' },
+        owner: { kind: 'organization', id: 'org_a' },
         document: allowOn([
           '*',
-          'srn:project_group/pgrp_a/billing',
+          'srn:organization/org_a/billing',
           'srn:project/*/agent/*',
           'srn:project/proj_in/secret/*',
-          'srn:project_group/pgrp_b',
+          'srn:organization/org_b',
           'srn:user/usr_1',
         ]),
       })
-    ).toEqual(['srn:project_group/pgrp_b', 'srn:user/usr_1']);
+    ).toEqual(['srn:organization/org_b', 'srn:user/usr_1']);
   });
 
   test("a project policy reaches its subtree and another project's shareable resource", () => {
@@ -63,20 +63,20 @@ describe('findAllowResourcesOutsideReach', () => {
   });
 });
 
-describe('validateProjectGroupPolicyDocument', () => {
-  test('names each Allow resource beyond the group', () => {
-    const errors = validateProjectGroupPolicyDocument({
-      projectGroupPublicId: 'pgrp_a',
-      document: allowOn(['srn:project_group/pgrp_b/api_key/*']),
+describe('validateOrganizationPolicyDocument', () => {
+  test('names each Allow resource beyond the organization', () => {
+    const errors = validateOrganizationPolicyDocument({
+      organizationPublicId: 'org_a',
+      document: allowOn(['srn:organization/org_b/api_key/*']),
     });
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain("'srn:project_group/pgrp_b/api_key/*'");
+    expect(errors[0]).toContain("'srn:organization/org_b/api_key/*'");
   });
 
-  test('accepts a policy on the agents of every project in the group', () => {
+  test('accepts a policy on the agents of every project in the organization', () => {
     expect(
-      validateProjectGroupPolicyDocument({
-        projectGroupPublicId: 'pgrp_a',
+      validateOrganizationPolicyDocument({
+        organizationPublicId: 'org_a',
         document: allowOn(['srn:project/*/agent/*']),
       })
     ).toEqual([]);

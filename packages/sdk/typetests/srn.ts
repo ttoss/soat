@@ -29,7 +29,7 @@ export const built = [
   buildSrn({ steps: [{ type: 'policy', id: 'pol_1' }] }),
   buildSrn({
     steps: [
-      { type: 'project_group', id: 'grp_1' },
+      { type: 'organization', id: 'grp_1' },
       { type: 'policy', id: 'pol_1' },
     ],
   }),

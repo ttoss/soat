@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { load } from 'js-yaml';
 import {
   findActionResourceTypes,
-  findProjectGroupActionResourceTypes,
+  findOrganizationActionResourceTypes,
 } from 'src/lib/iamRegistrations';
 import { listAllActions } from 'src/lib/permissionCatalog';
 import { soatTools } from 'src/lib/soatTools';
@@ -300,27 +300,27 @@ describe('a project price book', () => {
   });
 });
 
-describe('project group actions on registry types', () => {
+describe('organization actions on registry types', () => {
   test('each built-in one is checked on the types declaring it', () => {
     expect(
-      findProjectGroupActionResourceTypes('project-groups:GetProjectGroup')
+      findOrganizationActionResourceTypes('organizations:GetOrganization')
     ).toEqual(new Set(['*']));
     expect(
-      findProjectGroupActionResourceTypes('project-groups:CreateApiKey')
+      findOrganizationActionResourceTypes('organizations:CreateApiKey')
     ).toEqual(new Set(['api_key']));
     expect(
-      findProjectGroupActionResourceTypes('project-groups:ListStatements')
+      findOrganizationActionResourceTypes('organizations:ListStatements')
     ).toEqual(new Set(['statement']));
     expect(
-      findProjectGroupActionResourceTypes('project-groups:GetStatement')
+      findOrganizationActionResourceTypes('organizations:GetStatement')
     ).toEqual(new Set(['statement']));
   });
 
   test('GetBalance is no action and balance no type', () => {
     expect(
-      findProjectGroupActionResourceTypes('project-groups:GetBalance')
+      findOrganizationActionResourceTypes('organizations:GetBalance')
     ).toBeUndefined();
-    expect(listAllActions().has('project-groups:GetBalance')).toBe(false);
+    expect(listAllActions().has('organizations:GetBalance')).toBe(false);
     expect(findSrnType('balance')).toBeUndefined();
   });
 });

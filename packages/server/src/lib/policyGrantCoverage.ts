@@ -11,20 +11,20 @@ import type {
   PolicySets,
   Statement,
 } from './iam';
+import { type StoredPolicy, storedPolicyOwner } from './organizationPolicies';
 import {
   EVERY_PROJECT,
   POLICY_CARRIERS,
   type PolicyCarrier,
   type PolicyCarrierName,
 } from './policyCarriers';
-import { type StoredPolicy, storedPolicyOwner } from './projectGroupPolicies';
 import { srnPatternCovers, srnPatternError, srnPatternsOverlap } from './srn';
 import { policyOwnerRoot } from './srnEvaluation';
 import { projectSrn } from './srnNames';
 
 const log = createDebug('soat:policyGrantCoverage');
 
-/** Each project group's member projects, read when the policy is written. */
+/** Each organization's member projects, read when the policy is written. */
 export type GroupMembers = ReadonlyMap<string, readonly string[]>;
 
 const PROJECT_PREFIX = 'srn:project/';
@@ -246,14 +246,14 @@ export const findUncoveredGrants = (args: {
     });
 };
 
-/** The member projects of every project group owning one of `owners`. */
+/** The member projects of every organization owning one of `owners`. */
 const loadGroupMembers = async (
   owners: readonly PolicyOwner[]
 ): Promise<GroupMembers> => {
   const groups = [
     ...new Set(
       owners.flatMap((owner) => {
-        return owner.kind === 'project_group' ? [owner.id] : [];
+        return owner.kind === 'organization' ? [owner.id] : [];
       })
     ),
   ];
@@ -262,8 +262,8 @@ const loadGroupMembers = async (
     attributes: ['publicId'],
     include: [
       {
-        model: db.ProjectGroup,
-        as: 'projectGroup',
+        model: db.Organization,
+        as: 'organization',
         attributes: ['publicId'],
         where: { publicId: groups },
       },
@@ -272,7 +272,7 @@ const loadGroupMembers = async (
   });
   const members = new Map<string, string[]>();
   for (const project of projects) {
-    const group = project.projectGroup?.publicId as string;
+    const group = project.organization?.publicId as string;
     members.set(group, [
       ...(members.get(group) ?? []),
       project.publicId as string,
@@ -379,7 +379,7 @@ const loadGrantedPolicies = async (
     where: { id: policyIds },
     include: [
       { model: db.Project, as: 'project', attributes: ['publicId'] },
-      { model: db.ProjectGroup, as: 'projectGroup', attributes: ['publicId'] },
+      { model: db.Organization, as: 'organization', attributes: ['publicId'] },
     ],
   });
   return rows.map((row) => {
@@ -429,7 +429,7 @@ export const assertWriterHoldsAttachedEdit = async (args: {
     id: number;
     publicId: string;
     projectPublicId: string | null;
-    projectGroupPublicId: string | null;
+    organizationPublicId: string | null;
   };
   document: PolicyDocument;
 }): Promise<void> => {
@@ -440,7 +440,7 @@ export const assertWriterHoldsAttachedEdit = async (args: {
       return carrier.actsIn(args.policy);
     })
   );
-  const { projectPublicId, projectGroupPublicId } = args.policy;
+  const { projectPublicId, organizationPublicId } = args.policy;
   await assertCoveredIn({
     getPolicies: args.getPolicies,
     actsIn: [...new Set(actsIn.flat())],
@@ -450,8 +450,8 @@ export const assertWriterHoldsAttachedEdit = async (args: {
         owner: storedPolicyOwner({
           document: args.document,
           project: projectPublicId ? { publicId: projectPublicId } : null,
-          projectGroup: projectGroupPublicId
-            ? { publicId: projectGroupPublicId }
+          organization: organizationPublicId
+            ? { publicId: organizationPublicId }
             : null,
         }),
         document: args.document,

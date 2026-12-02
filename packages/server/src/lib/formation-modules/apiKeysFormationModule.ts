@@ -45,7 +45,7 @@ export const apiKeysFormationModule = defineFormationModule({
         policyIds: policyPublicIds,
         writer: actor,
         projectId,
-        projectGroupId: null,
+        organizationId: null,
       }),
       inheritWhenOmitted: true,
       onRefused: () => {
@@ -70,7 +70,7 @@ export const apiKeysFormationModule = defineFormationModule({
         policyIds: policyPublicIds,
         writer: actor,
         projectId,
-        projectGroupId: null,
+        organizationId: null,
       }),
       inheritWhenOmitted: false,
       onRefused: () => {

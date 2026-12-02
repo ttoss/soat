@@ -12,7 +12,7 @@ import { loadFormationResourceTypeConfig } from 'src/lib/formationResourceTypeCo
 import { builtInResourceTypes } from 'src/lib/formationsRegistry';
 import {
   findActionResourceTypes,
-  findProjectGroupActionResourceTypes,
+  findOrganizationActionResourceTypes,
   IAM_REGISTRATIONS_CONFIG_ENV,
   initIamRegistrations,
   isRegisteredIamModule,
@@ -35,7 +35,7 @@ const CHANNELS = {
 
 const TYPES = [
   { type: 'channel', parents: ['project'], tagged: true },
-  { type: 'top_up', parents: ['project_group'] },
+  { type: 'top_up', parents: ['organization'] },
 ];
 
 const parseConfig = (config: Record<string, unknown>) => {
@@ -132,10 +132,10 @@ describe('parseIamRegistrationConfig', () => {
   });
 });
 
-describe('project_group_actions', () => {
+describe('organization_actions', () => {
   const BILLING = {
     module: 'billing',
-    project_group_actions: [
+    organization_actions: [
       {
         action: 'billing:TopUp',
         resource_types: ['top_up'],
@@ -145,17 +145,17 @@ describe('project_group_actions', () => {
     ],
   };
 
-  test('a module may declare project group actions alone', () => {
+  test('a module may declare organization actions alone', () => {
     const [registration] = parse([BILLING]);
 
     expect(registration.actions.size).toBe(0);
     expect(registration.resourceTypes.size).toBe(0);
-    expect(registration.projectGroupActions.get('billing:TopUp')).toEqual({
+    expect(registration.organizationActions.get('billing:TopUp')).toEqual({
       resourceTypes: new Set(['top_up']),
       description: 'Top up the balance',
     });
     expect(
-      registration.projectGroupActions.get('billing:GetPlan')?.resourceTypes
+      registration.organizationActions.get('billing:GetPlan')?.resourceTypes
     ).toEqual(new Set(['*']));
   });
 
@@ -163,7 +163,7 @@ describe('project_group_actions', () => {
     const [registration] = parse([
       {
         ...CHANNELS,
-        project_group_actions: [
+        organization_actions: [
           { action: 'channels:ListGroupChannels', resource_types: ['channel'] },
         ],
       },
@@ -171,7 +171,7 @@ describe('project_group_actions', () => {
 
     expect(registration.actions.has('channels:CreateChannel')).toBe(true);
     expect(
-      registration.projectGroupActions.has('channels:ListGroupChannels')
+      registration.organizationActions.has('channels:ListGroupChannels')
     ).toBe(true);
   });
 
@@ -179,16 +179,16 @@ describe('project_group_actions', () => {
     [
       'a module declaring no action at all',
       [{ module: 'billing' }],
-      '`actions` or `project_group_actions`',
+      '`actions` or `organization_actions`',
     ],
     [
-      'project group actions not an array',
-      [{ ...BILLING, project_group_actions: {} }],
-      '`project_group_actions` must be a non-empty array',
+      'organization actions not an array',
+      [{ ...BILLING, organization_actions: {} }],
+      '`organization_actions` must be a non-empty array',
     ],
     [
-      'the project group module',
-      [{ ...BILLING, module: 'project-groups' }],
+      'the organization module',
+      [{ ...BILLING, module: 'organizations' }],
       'a built-in module',
     ],
     [
@@ -196,9 +196,9 @@ describe('project_group_actions', () => {
       [
         {
           ...BILLING,
-          project_group_actions: [
+          organization_actions: [
             {
-              action: 'project-groups:CreateApiKey',
+              action: 'organizations:CreateApiKey',
               resource_types: ['api_key'],
             },
           ],
@@ -211,7 +211,7 @@ describe('project_group_actions', () => {
       [
         {
           ...BILLING,
-          project_group_actions: [{ action: 'billing:TopUp' }],
+          organization_actions: [{ action: 'billing:TopUp' }],
         },
       ],
       "action 'billing:TopUp': `resource_types` must be a non-empty array",
@@ -221,7 +221,7 @@ describe('project_group_actions', () => {
       [
         {
           ...BILLING,
-          project_group_actions: [
+          organization_actions: [
             { action: 'billing:TopUp', resource_types: ['TopUp'] },
           ],
         },
@@ -229,36 +229,36 @@ describe('project_group_actions', () => {
       "resource type 'TopUp' must be an SRN type name",
     ],
     [
-      'a resource type a built-in project group action is checked on',
+      'a resource type a built-in organization action is checked on',
       [
         {
           ...BILLING,
-          project_group_actions: [
+          organization_actions: [
             { action: 'billing:TopUp', resource_types: ['statement'] },
           ],
         },
       ],
-      "resource type 'statement' is a built-in project group type",
+      "resource type 'statement' is a built-in organization type",
     ],
     [
-      'a project group resource type another module registered',
+      'an organization resource type another module registered',
       [
         BILLING,
         {
           module: 'assistant',
-          project_group_actions: [
+          organization_actions: [
             { action: 'assistant:CreateSession', resource_types: ['top_up'] },
           ],
         },
       ],
-      "project group resource type 'top_up' is already registered by 'billing'",
+      "organization resource type 'top_up' is already registered by 'billing'",
     ],
     [
       'an action declared on both scopes',
       [
         {
           ...CHANNELS,
-          project_group_actions: [
+          organization_actions: [
             { action: 'channels:CreateChannel', resource_types: ['channel'] },
           ],
         },
@@ -282,7 +282,7 @@ describe('types', () => {
           parents: ['channel'],
           cardinality: 'collection',
         },
-        { type: 'plan', parents: ['project_group'], cardinality: 'singleton' },
+        { type: 'plan', parents: ['organization'], cardinality: 'singleton' },
       ],
       modules: [],
     });
@@ -294,7 +294,7 @@ describe('types', () => {
         parents: ['channel'],
         cardinality: 'collection',
       },
-      { type: 'plan', parents: ['project_group'], cardinality: 'singleton' },
+      { type: 'plan', parents: ['organization'], cardinality: 'singleton' },
     ]);
   });
 
@@ -366,7 +366,7 @@ describe('registerIamRegistrations', () => {
           CHANNELS,
           {
             module: 'billing',
-            project_group_actions: [
+            organization_actions: [
               { action: 'billing:TopUp', resource_types: ['top_up'] },
             ],
           },
@@ -387,7 +387,7 @@ describe('registerIamRegistrations', () => {
       registered: true,
       types: new Set(['channel']),
     });
-    expect(findProjectGroupActionResourceTypes('billing:TopUp')).toEqual(
+    expect(findOrganizationActionResourceTypes('billing:TopUp')).toEqual(
       new Set(['top_up'])
     );
   });
