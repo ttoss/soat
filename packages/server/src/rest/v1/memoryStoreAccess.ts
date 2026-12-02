@@ -36,7 +36,7 @@ export const authorizeMemoryStore = async (args: {
       action: args.action,
       resource: child
         ? projectSrn({ projectId, parent: store, type: child })
-        : projectSrn({ projectId, ...store }),
+        : projectSrn({ projectId, type: 'memory_store', id: memoryStore.id }),
       context: buildResourceTagContext({
         resourceType: child ?? 'memory_store',
         tags: memoryStore.tags,
