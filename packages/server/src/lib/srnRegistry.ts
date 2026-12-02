@@ -150,7 +150,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
     tagged: true,
     checkedBy: ['knowledge', 'memories'],
   }),
-  memory_rule: def(['memory_store']),
+  memory_rule: def(['memory_store'], { checkedBy: ['memories'] }),
   collection_item: def(['collection'], {
     tagged: true,
     checkedBy: ['collections'],

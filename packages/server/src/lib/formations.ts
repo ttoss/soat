@@ -186,7 +186,7 @@ export const createFormation = async (args: {
   // `failed` stack the caller then has to clean up.
   await assertResourceActionsAuthorized({
     authorize: args.authorize,
-    requests: collectApplyAuthorizationRequests({
+    requests: await collectApplyAuthorizationRequests({
       template: args.template,
       existingResources: [],
     }),
@@ -310,7 +310,7 @@ export const updateFormation = async (args: {
   // leaves the stack exactly as it was.
   await assertResourceActionsAuthorized({
     authorize: args.authorize,
-    requests: collectApplyAuthorizationRequests({
+    requests: await collectApplyAuthorizationRequests({
       template: args.template,
       existingResources,
     }),

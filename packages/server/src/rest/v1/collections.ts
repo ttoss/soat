@@ -2,7 +2,6 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import {
   deleteCollectionItem,
-  findCollectionItem,
   listCollectionItems,
   patchCollectionItem,
   putCollectionItem,
@@ -31,6 +30,7 @@ import {
   collectionAccess,
   type ItemAccess,
   requireCollectionItem,
+  requireItemAccess,
   requireItemCollection,
 } from './collectionItemAccess';
 import {
@@ -177,27 +177,20 @@ collectionsRouter.put(
     const action = 'collections:PutCollectionItem';
     const body = ctx.request.body as ItemBody;
     const tags = assertNoSystemTagKeys(readNullableTagBag(body.tags));
-    const { collection, access } = await requireItemCollection({
+    const { collection } = await requireItemAccess({
       ctx,
       action,
       access: 'write',
-    });
-    const key: string = ctx.params.key;
-    const existing = await findCollectionItem({ collection, key });
-    await assertItemAllowed({
-      ctx,
-      projectPublicId: access.projectPublicId,
-      action,
-      access: 'write',
-      key,
-      tagBags: [
-        ...(existing ? [existing.tags] : []),
-        ...(tags !== undefined || !existing ? [tags] : []),
-      ],
+      tagBags: (existing) => {
+        return [
+          ...(existing ? [existing.tags] : []),
+          ...(tags !== undefined || !existing ? [tags] : []),
+        ];
+      },
     });
     const result = await putCollectionItem({
       collection,
-      key,
+      key: ctx.params.key,
       data: body.data,
       tags,
       expectedVersion: writePreconditionOf(ctx),
@@ -273,6 +266,7 @@ registerTagRoutes({
     await assertItemAllowed({
       ctx: resource.ctx,
       projectPublicId: resource.access.projectPublicId,
+      collectionPublicId: resource.collection.publicId,
       action: 'collections:UpdateCollectionItem',
       access: 'write',
       key: resource.item.key,

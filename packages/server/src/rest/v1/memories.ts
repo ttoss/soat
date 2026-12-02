@@ -8,7 +8,6 @@ import {
   findMemoryRowId,
   findMemoryStoreRowId,
   findThresholdOrderError,
-  getMemory,
   listMemories,
   resolveMemoryOwner,
   resolveMemoryThresholds,
@@ -42,10 +41,11 @@ import {
   readThreshold,
   validateTagsBag,
 } from './memoriesRequestBody';
+import { resolveEntryForAction } from './memoryEntryAccess';
 import { memoryPins } from './memoryPins';
 import { sendNdjson } from './ndjsonResponse';
 import { compileReadPolicy } from './readPolicy';
-import { requireAllowed, resourceRefusal } from './resourceAccess';
+import { requireAllowed } from './resourceAccess';
 import {
   declareBodyTags,
   registerTagRoutes,
@@ -133,77 +133,6 @@ const resolveMemoryStoreForAction = async (
     where: { publicId: memoryStorePublicId },
   });
   return { memoryStore, memoryStoreRowId: memoryStoreRow!.id as number };
-};
-
-/**
- * Resolves an entry by its (globally unique) id and verifies access via the
- * owning memory store's project. Every by-id route resolves through here, so
- * the `memory_store_id` and `actor_id` pins confine all of them: another
- * store's or another actor's memory is `404`. Returns the mapped entry.
- */
-const resolveEntryForAction = async (
-  ctx: Context,
-  entryId: string,
-  action: string
-): Promise<NonNullable<Awaited<ReturnType<typeof getMemory>>>> => {
-  const entry = memoryPins.assertItem({
-    ctx,
-    item: await getMemory({ id: entryId }),
-    notFound: () => {
-      return notFound({ noun: 'Memory', id: entryId });
-    },
-  });
-  const memoryStore = await getMemoryStore({ id: entry.memory_store_id! });
-  if (!memoryStore) {
-    throw notFound({ noun: 'Memory', id: entryId });
-  }
-
-  // Two tag bags govern an entry, so the action is evaluated once against each.
-  // An entry carries its own tags, and it is never more visible than the memory store
-  // holding it: a condition that hides the memory store hides its entries too. Both
-  // passes offer the same SRNs — a policy scoped to either level still matches,
-  // and only the condition context differs.
-  const resources = [
-    projectSrn({
-      projectId: memoryStore.project_id!,
-      type: 'memory',
-      id: entry.id,
-    }),
-    projectSrn({
-      projectId: memoryStore.project_id!,
-      type: 'memory_store',
-      id: memoryStore.id,
-    }),
-  ];
-  const contexts = [
-    buildResourceTagContext({
-      resourceType: 'memory',
-      tags: entry.tags,
-    }),
-    buildResourceTagContext({
-      resourceType: 'memory_store',
-      tags: memoryStore.tags,
-    }),
-  ];
-  for (const context of contexts) {
-    const allowed = await ctx.authUser!.isAllowed({
-      projectPublicId: memoryStore.project_id!,
-      action,
-      resources,
-      context,
-    });
-    if (!allowed) {
-      throw await resourceRefusal({
-        ctx,
-        projectPublicId: memoryStore.project_id!,
-        notFound: notFound({ noun: 'Memory', id: entryId }),
-        action,
-        resource: resources[0],
-      });
-    }
-  }
-
-  return entry;
 };
 
 memoriesRouter.get('/memories', async (ctx: Context) => {
@@ -313,7 +242,11 @@ memoriesRouter.post('/memories', async (ctx: Context) => {
   // all.
   const supersedes = readSupersedes(body.supersedes);
   if (supersedes) {
-    await resolveEntryForAction(ctx, supersedes, 'memories:UpdateMemory');
+    await resolveEntryForAction({
+      ctx,
+      entryId: supersedes,
+      action: 'memories:UpdateMemory',
+    });
   }
 
   const duplicateThreshold = readThreshold({
@@ -368,11 +301,11 @@ memoriesRouter.post('/memories', async (ctx: Context) => {
 memoriesRouter.get('/memories/:memory_id', async (ctx: Context) => {
   requireAuth(ctx);
 
-  const entry = await resolveEntryForAction(
+  const entry = await resolveEntryForAction({
     ctx,
-    ctx.params.memory_id,
-    'memories:GetMemory'
-  );
+    entryId: ctx.params.memory_id,
+    action: 'memories:GetMemory',
+  });
 
   ctx.body = entry;
 });
@@ -391,11 +324,11 @@ memoriesRouter.get('/memories/:memory_id/assertions', async (ctx: Context) => {
 
   // Gated on the store's SRN like every other item read, through the same
   // two-bag check the memory's own routes use.
-  await resolveEntryForAction(
+  await resolveEntryForAction({
     ctx,
-    ctx.params.memory_id,
-    'memories:ListMemoryAssertions'
-  );
+    entryId: ctx.params.memory_id,
+    action: 'memories:ListMemoryAssertions',
+  });
 
   ctx.body = await listMemoryAssertions({
     memoryId: (await findMemoryRowId({ id: ctx.params.memory_id }))!,
@@ -407,11 +340,11 @@ memoriesRouter.put('/memories/:memory_id', async (ctx: Context) => {
   declareBodyTags(ctx);
   requireAuth(ctx);
 
-  await resolveEntryForAction(
+  await resolveEntryForAction({
     ctx,
-    ctx.params.memory_id,
-    'memories:UpdateMemory'
-  );
+    entryId: ctx.params.memory_id,
+    action: 'memories:UpdateMemory',
+  });
 
   const body = ctx.request.body as {
     content?: string;
@@ -457,11 +390,11 @@ memoriesRouter.put('/memories/:memory_id', async (ctx: Context) => {
 memoriesRouter.post('/memories/:memory_id/retract', async (ctx: Context) => {
   requireAuth(ctx);
 
-  await resolveEntryForAction(
+  await resolveEntryForAction({
     ctx,
-    ctx.params.memory_id,
-    'memories:RetractMemory'
-  );
+    entryId: ctx.params.memory_id,
+    action: 'memories:RetractMemory',
+  });
 
   ctx.body = await retractMemory({
     id: ctx.params.memory_id,
@@ -477,11 +410,12 @@ const resolveEntry = async (args: {
   ctx: AuthenticatedContext;
   access: TagAccess;
 }) => {
-  return resolveEntryForAction(
-    args.ctx,
-    args.ctx.params.memory_id,
-    args.access === 'read' ? 'memories:GetMemory' : 'memories:UpdateMemory'
-  );
+  return resolveEntryForAction({
+    ctx: args.ctx,
+    entryId: args.ctx.params.memory_id,
+    action:
+      args.access === 'read' ? 'memories:GetMemory' : 'memories:UpdateMemory',
+  });
 };
 
 registerTagRoutes({
@@ -499,11 +433,11 @@ registerTagRoutes({
 memoriesRouter.delete('/memories/:memory_id', async (ctx: Context) => {
   requireAuth(ctx);
 
-  await resolveEntryForAction(
+  await resolveEntryForAction({
     ctx,
-    ctx.params.memory_id,
-    'memories:DeleteMemory'
-  );
+    entryId: ctx.params.memory_id,
+    action: 'memories:DeleteMemory',
+  });
 
   await deleteMemory({ id: ctx.params.memory_id });
   ctx.status = 204;

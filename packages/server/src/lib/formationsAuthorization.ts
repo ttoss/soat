@@ -27,6 +27,7 @@ import {
   type FormationAuthorizationRequest,
   type FormationAuthorizer,
   type FormationCreatePath,
+  type FormationParent,
   type FormationResourceOperation,
   type FormationTemplate,
 } from './formationsTypes';
@@ -70,39 +71,91 @@ const declaredCreatePath = (args: {
  * all — the apply refuses that itself, and inventing a denial for it would
  * report the wrong reason.
  */
-const buildAuthorizationRequest = (args: {
+type RequestName = Pick<
+  FormationAuthorizationRequest,
+  'srnResourceType' | 'resourceId' | 'parent'
+>;
+
+/**
+ * The names a nested type's request is asked on: a create on its parent, an
+ * edit on its own nested name and on its parent, as its REST routes ask.
+ */
+const nestedRequestNames = async (args: {
+  parent: FormationParent;
+  srnResourceType: string;
+  physicalResourceId?: string | null;
+  properties?: unknown;
+}): Promise<RequestName[]> => {
+  const { parent } = args;
+  if (!args.physicalResourceId) {
+    const declared = isPlainObject(args.properties)
+      ? parent.declared(normalizeDeclaredProperties(args.properties))
+      : undefined;
+    return [
+      { srnResourceType: parent.type, resourceId: declared ?? NEW_RESOURCE_ID },
+    ];
+  }
+  const parentId = await parent.stored(args.physicalResourceId);
+  if (!parentId) {
+    return [{ srnResourceType: parent.type, resourceId: NEW_RESOURCE_ID }];
+  }
+  return [
+    {
+      srnResourceType: args.srnResourceType,
+      resourceId: args.physicalResourceId,
+      parent: { type: parent.type, id: parentId },
+    },
+    { srnResourceType: parent.type, resourceId: parentId },
+  ];
+};
+
+const buildAuthorizationRequests = async (args: {
   logicalId: string;
   resourceType: string;
   operation: FormationResourceOperation;
   physicalResourceId?: string | null;
   properties?: unknown;
-}): FormationAuthorizationRequest | null => {
+}): Promise<FormationAuthorizationRequest[]> => {
   const formationModule = getFormationModule({
     resourceType: args.resourceType,
   });
-  if (!formationModule) return null;
+  if (!formationModule) return [];
 
   const { authorization } = formationModule;
-  if ('operatorRegistered' in authorization) return null;
+  if ('operatorRegistered' in authorization) return [];
 
   const action = authorization[args.operation];
   // A type with no update operation mutates nothing on an update, so there is
   // no permission to demand — see `FormationModuleAuthorization`.
-  if (!action) return null;
+  if (!action) return [];
 
-  return {
-    logicalId: args.logicalId,
-    resourceType: args.resourceType,
-    operation: args.operation,
-    action,
-    srnResourceType: authorization.srnResourceType,
-    resourceId:
-      args.physicalResourceId ??
-      declaredCreatePath({
-        createPath: authorization.createPath,
+  const names: RequestName[] = authorization.parent
+    ? await nestedRequestNames({
+        parent: authorization.parent,
+        srnResourceType: authorization.srnResourceType,
+        physicalResourceId: args.physicalResourceId,
         properties: args.properties,
-      }),
-  };
+      })
+    : [
+        {
+          srnResourceType: authorization.srnResourceType,
+          resourceId:
+            args.physicalResourceId ??
+            declaredCreatePath({
+              createPath: authorization.createPath,
+              properties: args.properties,
+            }),
+        },
+      ];
+  return names.map((name) => {
+    return {
+      logicalId: args.logicalId,
+      resourceType: args.resourceType,
+      operation: args.operation,
+      action,
+      ...name,
+    };
+  });
 };
 
 /** The tags `decl` writes: literal values, and the keys whose value is computed. */
@@ -140,9 +193,10 @@ const buildReferenceRequests = (args: {
     resourceType: args.request.resourceType,
   })?.authorization;
   if (!authorization || 'operatorRegistered' in authorization) return [];
+  const { parent: _parent, ...request } = args.request;
   return (authorization.references?.(args.decl.properties) ?? []).map(
     (reference) => {
-      return { ...args.request, ...reference };
+      return { ...request, ...reference };
     }
   );
 };
@@ -166,10 +220,10 @@ const isDeletable = (resource: ResourceRow): boolean => {
  * a create or an update per declared resource, plus a delete per resource the
  * new template no longer declares.
  */
-export const collectApplyAuthorizationRequests = (args: {
+export const collectApplyAuthorizationRequests = async (args: {
   template: FormationTemplate;
   existingResources: ResourceRow[];
-}): FormationAuthorizationRequest[] => {
+}): Promise<FormationAuthorizationRequest[]> => {
   const existingMap = new Map(
     args.existingResources.map((resource) => {
       return [resource.logicalId, resource];
@@ -181,47 +235,55 @@ export const collectApplyAuthorizationRequests = (args: {
   for (const [logicalId, decl] of Object.entries(args.template.resources)) {
     const existing = existingMap.get(logicalId);
     const creating = isCreateChange(existing);
-    const built = buildAuthorizationRequest({
+    const built = await buildAuthorizationRequests({
       logicalId,
       resourceType: decl.type,
       operation: creating ? 'create' : 'update',
       physicalResourceId: creating ? null : existing?.physicalResourceId,
       properties: decl.properties,
     });
-    if (!built) continue;
-    const request = { ...built, ...declaredRequestTags(decl) };
-    requests.push(request, ...buildReferenceRequests({ request, decl }));
+    const [first] = built;
+    if (!first) continue;
+    const tags = declaredRequestTags(decl);
+    requests.push(
+      ...built.map((request) => {
+        return { ...request, ...tags };
+      }),
+      ...buildReferenceRequests({ request: { ...first, ...tags }, decl })
+    );
   }
 
   for (const resource of args.existingResources) {
     if (args.template.resources[resource.logicalId]) continue;
     if (!isDeletable(resource)) continue;
-    const request = buildAuthorizationRequest({
-      logicalId: resource.logicalId,
-      resourceType: resource.resourceType,
-      operation: 'delete',
-      physicalResourceId: resource.physicalResourceId,
-    });
-    if (request) requests.push(request);
+    requests.push(
+      ...(await buildAuthorizationRequests({
+        logicalId: resource.logicalId,
+        resourceType: resource.resourceType,
+        operation: 'delete',
+        physicalResourceId: resource.physicalResourceId,
+      }))
+    );
   }
 
   return requests;
 };
 
 /** Every delete a full teardown would perform. */
-export const collectTeardownAuthorizationRequests = (args: {
+export const collectTeardownAuthorizationRequests = async (args: {
   existingResources: ResourceRow[];
-}): FormationAuthorizationRequest[] => {
+}): Promise<FormationAuthorizationRequest[]> => {
   const requests: FormationAuthorizationRequest[] = [];
   for (const resource of args.existingResources) {
     if (!isDeletable(resource)) continue;
-    const request = buildAuthorizationRequest({
-      logicalId: resource.logicalId,
-      resourceType: resource.resourceType,
-      operation: 'delete',
-      physicalResourceId: resource.physicalResourceId,
-    });
-    if (request) requests.push(request);
+    requests.push(
+      ...(await buildAuthorizationRequests({
+        logicalId: resource.logicalId,
+        resourceType: resource.resourceType,
+        operation: 'delete',
+        physicalResourceId: resource.physicalResourceId,
+      }))
+    );
   }
   return requests;
 };

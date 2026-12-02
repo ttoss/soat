@@ -1,6 +1,7 @@
 import type { MemoryRuleEvent } from '@soat/postgresdb';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
+import { notFound } from 'src/errors';
 import {
   assertSourceAgentIds,
   resolveMemoryRuleRefs,
@@ -12,13 +13,16 @@ import {
   listMemoryRules,
   updateMemoryRule,
 } from 'src/lib/memoryRules';
-import { findMemoryStoreScope } from 'src/lib/memoryStores';
+import { findMemoryStoreScope, getMemoryStore } from 'src/lib/memoryStores';
+import { emptyPage } from 'src/lib/pagination';
 import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth } from './helpers';
 import { resolveListScope } from './listScope';
 import { requireMemoryStore } from './memoryStoreAccess';
+import { compileReadPolicy } from './readPolicy';
+import { resourceRefusal } from './resourceAccess';
 
 const memoryRulesRouter = new Router<Context>();
 
@@ -49,15 +53,12 @@ type StoreScope = {
   projectId: number;
   publicId: string;
   projectPublicId: string;
+  tags: Record<string, string> | null;
 };
 
 /**
- * Authorizes `action` against the memory store and returns its internal scope.
- *
- * A rule is a store's ingestion policy, so it is governed by the store's SRN —
- * the resource `memories:UpdateMemoryStore` already names, with the store's tags
- * as the condition context. It has no SRN of its own precisely because "who may
- * change what feeds this corpus?" is a question about the corpus.
+ * Authorizes `action` against the memory store, with the store's tags as the
+ * condition context, and returns its internal scope.
  */
 const authorizeStore = async (args: {
   ctx: Context;
@@ -74,21 +75,48 @@ const authorizeStore = async (args: {
     ...scope!,
     publicId: args.memoryStorePublicId,
     projectPublicId: store.project_id!,
+    tags: store.tags ?? null,
   };
 };
 
 /**
- * Loads the rule a request names and authorizes it through its store. The rule
- * is read unscoped first because its project *is* its store's — there is
- * nothing to scope the read by until the store is in hand, and the store's own
- * check is what converges "elsewhere" and "absent" into one refusal.
+ * Loads the rule a request names and authorizes `action` on
+ * `srn:project/<pid>/memory_store/<sid>/memory_rule/<id>`, then on its store,
+ * as the rule list does. The rule's own name is asked first, so admission
+ * sees it. The rule is read unscoped: its project is its store's.
  */
 const authorizeRule = async (args: {
   ctx: Context;
   ruleId: string;
   action: string;
 }): Promise<StoreScope> => {
+  requireAuth(args.ctx);
   const rule = await getMemoryRule({ id: args.ruleId });
+  const store = await getMemoryStore({ id: rule.memory_store_id });
+  if (store) {
+    const projectPublicId = store.project_id!;
+    const resource = projectSrn({
+      projectId: projectPublicId,
+      parent: { type: 'memory_store', id: store.id },
+      type: 'memory_rule',
+      id: rule.id,
+    });
+    const allowed = await args.ctx.authUser.isAllowed({
+      projectPublicId,
+      action: args.action,
+      resource,
+      tagBags: [store.tags ?? {}],
+    });
+    if (!allowed) {
+      throw await resourceRefusal({
+        ctx: args.ctx,
+        projectPublicId,
+        notFound: notFound({ noun: 'MemoryRule', id: args.ruleId }),
+        action: args.action,
+        resource,
+      });
+    }
+  }
   return authorizeStore({
     ctx: args.ctx,
     memoryStorePublicId: rule.memory_store_id,
@@ -130,32 +158,53 @@ memoryRulesRouter.get('/memory-rules', async (ctx: Context) => {
 
   const memoryStorePublicId = ctx.query.memory_store_id as string | undefined;
 
-  // Scoped to one store, the store itself authorizes and the listing is a read
-  // of that store's policy. Unscoped, it falls back to the project scope every
-  // listing uses, where no access yields an empty page rather than an error.
+  // Scoped to one store, the store authorizes; unscoped, the project scope
+  // every listing uses does. Either way each rule is narrowed by the compiled
+  // clause, and no access yields an empty page rather than an error.
+  const action = 'memories:ListMemoryRules';
   if (memoryStorePublicId) {
-    const store = await authorizeStore({
+    const store = await authorizeStore({ ctx, memoryStorePublicId, action });
+    const { where: policyWhere, hasAccess } = await compileReadPolicy({
       ctx,
-      memoryStorePublicId,
-      action: 'memories:ListMemoryRules',
+      projectPublicId: store.projectPublicId,
+      projectIds: undefined,
+      action,
+      resourceType: 'memory_rule',
+      parent: { id: store.publicId, tags: store.tags },
     });
-    ctx.body = await listMemoryRules({
-      memoryStoreId: store.id,
-      ...parsePagination(ctx),
-    });
+    ctx.body = hasAccess
+      ? await listMemoryRules({
+          memoryStoreId: store.id,
+          policyWhere,
+          ...parsePagination(ctx),
+        })
+      : emptyPage(parsePagination(ctx));
     return;
   }
 
   // Passed through, never defaulted to `[]`: `undefined` is an unrestricted
   // (admin) scope, and collapsing it into an empty array would answer an
   // empty page instead of everything.
-  const { projectIds } = await resolveListScope({
+  const { projectIds, projectPublicId } = await resolveListScope({
     ctx,
     action: 'memories:ListMemoryRules',
     resourceType: 'memory_store',
     projectSelector: 'optional',
   });
-  ctx.body = await listMemoryRules({ projectIds, ...parsePagination(ctx) });
+  const { where: policyWhere, hasAccess } = await compileReadPolicy({
+    ctx,
+    projectPublicId,
+    projectIds,
+    action,
+    resourceType: 'memory_rule',
+  });
+  ctx.body = hasAccess
+    ? await listMemoryRules({
+        projectIds,
+        policyWhere,
+        ...parsePagination(ctx),
+      })
+    : emptyPage(parsePagination(ctx));
 });
 
 memoryRulesRouter.get('/memory-rules/:memory_rule_id', async (ctx: Context) => {
@@ -226,14 +275,14 @@ memoryRulesRouter.delete(
     });
 
     // `204 No Content` leaves the audit middleware no body to backfill the
-    // project and SRN from, so it is handed the resolved resource first. The
-    // SRN is the store's, which is what the request was authorized against.
+    // project and SRN from, so it is handed the resolved resource first.
     setAuditResourceHint(ctx, {
       projectPublicId: store.projectPublicId,
       resourceSrn: projectSrn({
         projectId: store.projectPublicId,
-        type: 'memory_store',
-        id: store.publicId,
+        parent: { type: 'memory_store', id: store.publicId },
+        type: 'memory_rule',
+        id: ctx.params.memory_rule_id,
       }),
       resourcePublicId: ctx.params.memory_rule_id,
     });

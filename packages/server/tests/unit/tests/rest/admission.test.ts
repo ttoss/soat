@@ -296,6 +296,35 @@ describe('admission — a declared write is asked about before it executes', () 
     });
   });
 
+  describe('PUT /api/v1/collections/{collection_id}/items/{key}', () => {
+    test('names the item under its collection', async () => {
+      const collection = await turn
+        .api()
+        .post('/api/v1/collections')
+        .send({ project_id: turn.projectId, name: 'admitted-items' });
+      expect(collection.status).toBe(201);
+      service.declare({ actions: ['collections:PutCollectionItem'] });
+      service.reply = REFUSAL;
+
+      const res = await turn
+        .api()
+        .put(`/api/v1/collections/${collection.body.id}/items/k1`)
+        .send({ data: {} });
+
+      expect(res.body.error.code).toBe('PLAN_LIMIT_REACHED');
+      expect(service.asked).toHaveLength(1);
+      expect(service.asked[0].body).toMatchObject({
+        action: 'collections:PutCollectionItem',
+        resource_id: 'k1',
+        resource_chain: [
+          { type: 'project', id: turn.projectId },
+          { type: 'collection', id: collection.body.id },
+          { type: 'collection_item', id: 'k1' },
+        ],
+      });
+    });
+  });
+
   describe('POST /api/v1/projects — authorized by the admin gate', () => {
     test('is asked too', async () => {
       service.declare({ actions: ['projects:CreateProject'] });

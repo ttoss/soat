@@ -10,11 +10,18 @@ import {
   type SrnStep,
 } from './srn';
 
-type ProjectTarget = { projectId: string; type?: string; id?: string };
+type ProjectTarget = {
+  projectId: string;
+  /** The parent a child type is named under (`memory_store/<id>` for a `memory`). */
+  parent?: { type: string; id: string };
+  type?: string;
+  id?: string;
+};
 
 /** The chain of a project, a collection or singleton in it, or one of its items. */
 export const projectSteps = (args: ProjectTarget): SrnStep[] => {
   const steps: SrnStep[] = [{ type: 'project', id: args.projectId }];
+  if (args.parent) steps.push({ type: args.parent.type, id: args.parent.id });
   if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
   return steps;
 };

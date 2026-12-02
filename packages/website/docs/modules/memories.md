@@ -347,6 +347,10 @@ The split is on the **first** colon, so a value may contain colons of its own (`
 
 The tag map is also its own sub-resource — [`GET /api/v1/memory-stores/:id/tags`](/docs/api/memory-stores/get-memory-store-tags), [`PUT /api/v1/memory-stores/:id/tags`](/docs/api/memory-stores/replace-memory-store-tags) (replace) and [`PATCH /api/v1/memory-stores/:id/tags`](/docs/api/memory-stores/merge-memory-store-tags) (merge) — the same three routes every tagged resource exposes. All three return the tag map, not the store. See [IAM — Tags](./iam.md#tags).
 
+### Names
+
+A memory is `srn:project/<project_id>/memory_store/<memory_store_id>/memory/<memory_id>` and a rule `srn:project/<project_id>/memory_store/<memory_store_id>/memory_rule/<memory_rule_id>`, so a grant or `Deny` on a store reaches its memories and rules. A route on one memory or rule checks the action on its name, then on its store, as the store's listing does: a memory is read by id exactly when [`GET /api/v1/memories`](/docs/api/memories/list-memories) shows it. A create is checked on the store.
+
 ### Tag Conditions
 
 A policy condition on `iam:ResourceTag/<key>` reads these tags, so access can be granted by attribute rather than by id. Both bags take part, at the level that owns them:
@@ -473,7 +477,7 @@ A rule starts its handler on every event it reads, under the rule's own `policy_
 | `created_at` | `string` | ISO 8601 creation timestamp |
 | `updated_at` | `string` | ISO 8601 last-updated timestamp |
 
-Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). Every one is authorized against the **store's** SRN, with `memories:{Create,Get,List,Update,Delete}MemoryRule`.
+Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). They are authorized with `memories:{Create,Get,List,Update,Delete}MemoryRule` on the rule's [name](#names) and its store; a listing drops the rules the caller may not read.
 
 #### Events
 

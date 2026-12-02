@@ -249,3 +249,66 @@ describe("a compiled list across stores decides each row's store bag as evaluati
     }
   });
 });
+
+describe('compilePolicy on an untagged child of a tagged parent', () => {
+  // A memory rule carries no bag; only its store's decides a tag condition.
+  registerResourceFieldMap({
+    resourceType: 'memory_rule',
+    parentType: 'memory_store',
+    publicIdColumn: { column: 'publicId' },
+    parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
+  });
+  const denyRed: PolicyDocument['statement'] = [
+    { effect: 'Allow', action: ['test:Do'] },
+    {
+      effect: 'Deny',
+      action: ['test:Do'],
+      condition: { StringEquals: { 'iam:ResourceTag/team': 'red' } },
+    },
+  ];
+  const compile = (parent?: { id: string; tags: Record<string, string> }) => {
+    return compilePolicy({
+      policies: [owned(denyRed)],
+      links: [],
+      action: 'test:Do',
+      resourceType: 'memory_rule',
+      projectPublicId: 'prj_1',
+      parent,
+    });
+  };
+
+  test('across stores, a tag Deny reads each rule store bag only', () => {
+    expect(compile()).toEqual({
+      hasAccess: true,
+      where: {
+        [Op.and]: [
+          {
+            [Op.not]: {
+              [Op.or]: [
+                {
+                  [Op.and]: [
+                    {
+                      '$memoryStore.tags$': {
+                        [Op.contains]: JSON.stringify({ team: 'red' }),
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  test('in one store, its bag alone decides', () => {
+    expect(compile({ id: 'mst_1', tags: { team: 'blue' } })).toEqual({
+      hasAccess: true,
+      where: {},
+    });
+    expect(compile({ id: 'mst_1', tags: { team: 'red' } }).hasAccess).toBe(
+      false
+    );
+  });
+});

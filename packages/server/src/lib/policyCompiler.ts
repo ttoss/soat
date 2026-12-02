@@ -367,7 +367,8 @@ const andWheres = (compiled: CompiledPolicy[]): Record<string, any> => {
 /**
  * Evaluation decides each tagged node of a row's chain with its own bag: one
  * listed parent's bag is decided once, before each row's own; across parents,
- * each row's parent bag is read from the parent's tags column.
+ * each row's parent bag is read from the parent's tags column. An untagged
+ * row under a tagged parent has no bag of its own to decide.
  */
 const tagPassesOf = (args: {
   registered: ResourceFieldMap;
@@ -375,13 +376,14 @@ const tagPassesOf = (args: {
 }): TagPass[] => {
   const { parentType, resourceType, parentTagsColumn } = args.registered;
   if (!parentType || !findSrnType(parentType)?.tagged) return ['row'];
-  if (args.parent) return [args.parent.tags ?? {}, 'row'];
+  const own: TagPass[] = findSrnType(resourceType)?.tagged ? ['row'] : [];
+  if (args.parent) return [args.parent.tags ?? {}, ...own];
   if (!parentTagsColumn) {
     throw new Error(
       `ResourceFieldMap '${resourceType}' lists across tagged '${parentType}' parents with no parentTagsColumn`
     );
   }
-  return ['parent', 'row'];
+  return ['parent', ...own];
 };
 
 /**

@@ -3,7 +3,7 @@ import {
   setupProjectWithUsers,
   testGrant,
 } from '../../fixtures/bootstrap';
-import { authenticatedTestClient, testClient } from '../../testClient';
+import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 describe('Memory Rules API', () => {
   let adminToken: string;
@@ -373,6 +373,80 @@ describe('Memory Rules API', () => {
         `/api/v1/memory-rules?memory_store_id=${otherStoreId}`
       );
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe('a rule is named under its store', () => {
+    let deniedId: string;
+    let keptId: string;
+    let denyingToken: string;
+
+    beforeAll(async () => {
+      deniedId = (await createRule({ on: 'generations.completed' })).body.id;
+      keptId = (await createRule({ on: 'generations.completed' })).body.id;
+      const admin = authenticatedTestClient(adminToken);
+      const policy = await admin.post('/api/v1/policies').send({
+        document: {
+          statement: [
+            {
+              effect: 'Allow',
+              action: ['memories:*'],
+              resource: [`srn:project/${projectId}`],
+            },
+            {
+              effect: 'Deny',
+              action: ['memories:*'],
+              resource: [
+                `srn:project/${projectId}/memory_store/${memoryStoreId}/memory_rule/${deniedId}`,
+              ],
+            },
+          ],
+        },
+      });
+      expect(policy.status).toBe(201);
+      const user = await admin
+        .post('/api/v1/users')
+        .send({ username: 'memoryrulesdeny', password: 'memoryrulesdenypass' });
+      await admin
+        .put(`/api/v1/users/${user.body.id}/policies`)
+        .send({ policy_ids: [policy.body.id] });
+      denyingToken = await loginAs('memoryrulesdeny', 'memoryrulesdenypass');
+    });
+
+    const listedIds = async (query: string) => {
+      const res = await authenticatedTestClient(denyingToken).get(
+        `/api/v1/memory-rules?${query}`
+      );
+      expect(res.status).toBe(200);
+      return res.body.data.map((rule: { id: string }) => {
+        return rule.id;
+      });
+    };
+
+    test('a Deny on its name refuses it by id', async () => {
+      const denied = await authenticatedTestClient(denyingToken).get(
+        `/api/v1/memory-rules/${deniedId}`
+      );
+      const kept = await authenticatedTestClient(denyingToken).get(
+        `/api/v1/memory-rules/${keptId}`
+      );
+
+      expect(denied.status).toBe(403);
+      expect(kept.status).toBe(200);
+    });
+
+    test('and drops it from its store’s list', async () => {
+      const ids = await listedIds(`memory_store_id=${memoryStoreId}`);
+
+      expect(ids).toContain(keptId);
+      expect(ids).not.toContain(deniedId);
+    });
+
+    test('and from the list across stores', async () => {
+      const ids = await listedIds(`project_id=${projectId}`);
+
+      expect(ids).toContain(keptId);
+      expect(ids).not.toContain(deniedId);
     });
   });
 
