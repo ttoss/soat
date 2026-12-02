@@ -3,6 +3,33 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.145.0](https://github.com/ttoss/soat/compare/v0.144.0...v0.145.0) (2026-12-02)
+
+* feat(iam)!: every resource has one hierarchical srn (#2306), closes [#2306](https://github.com/ttoss/soat/issues/2306) [#2288](https://github.com/ttoss/soat/issues/2288) [#2309](https://github.com/ttoss/soat/issues/2309) [#2312](https://github.com/ttoss/soat/issues/2312) [#2313](https://github.com/ttoss/soat/issues/2313) [#2308](https://github.com/ttoss/soat/issues/2308) [#2310](https://github.com/ttoss/soat/issues/2310)
+
+### BREAKING CHANGES
+
+* an IAM registrations module naming a type that is not built
+  in must declare it in the file's `types`; camelCase resource types are refused
+  in `mcp_tools`, `builtin_actions.add` and formation writers.
+
+  https://flow.ttoss.dev/app/tasks/task_nvfzmzbjfw
+  https://flow.ttoss.dev/app/tasks/task_g2nfvtq3nq
+* evaluations run, result and dataset item routes check their own actions (GetEvalRun, ListEvalRuns, ListEvalResults, UpdateEval, UpdateDataset, ListDatasetItems, CreateDatasetItem, UpdateDatasetItem, DeleteDatasetItem); stored grants gain them where their old action reached the route.
+
+  ---------
+* resource_srn takes a resource pattern, not a prefix; a create
+  entry names the created resource.
+* SRNs take the form srn:project/<id>/<type>/<id>; the types
+  aiProvider, apiKey, ingestionRule and triggerFiring are snake_case.
+* stored policies, bounds, subscriptions, price rows and
+  audit rows are rewritten to srn:project/<id>/<type>/<id>; children nest
+  under their parent; aiProvider shares become ai_provider; the formation
+  type project_price is price. A lossy rewrite (a Deny widened, an Allow
+  narrowed, a statement naming a gone type dropped) files a manual
+  exception on its project; a pattern nothing maps fails the migration
+  naming its row. Tokens minted before it stop working.
+
 # [0.144.0](https://github.com/ttoss/soat/compare/v0.143.0...v0.144.0) (2026-12-02)
 
 **Note:** Version bump only for package @soat/postgresdb
