@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { db } from 'src/db';
-import { DomainError, notFound } from 'src/errors';
+import { DomainError } from 'src/errors';
 import {
   assertMemoryWriteQuotas,
   deleteMemory,
@@ -17,13 +17,10 @@ import {
 import { listMemoryAssertions } from 'src/lib/memoryAssertions';
 import { streamMemoriesNdjson } from 'src/lib/memoryExport';
 import { retractMemory } from 'src/lib/memoryRetraction';
-import { getMemoryStore } from 'src/lib/memoryStores';
 import { getMemoryTags, updateMemoryTags } from 'src/lib/memoryTags';
 import { parseMetadataBag, readNullableMetadataBag } from 'src/lib/metadataBag';
-import { projectSrn } from 'src/lib/srnNames';
 import {
   assertNoSystemTagKeys,
-  buildResourceTagContext,
   isStringRecord,
   readTagQuery,
 } from 'src/lib/tags';
@@ -41,11 +38,13 @@ import {
   readThreshold,
   validateTagsBag,
 } from './memoriesRequestBody';
-import { resolveEntryForAction } from './memoryEntryAccess';
+import {
+  resolveEntryForAction,
+  resolveMemoryListing,
+  resolveMemoryStoreForAction,
+} from './memoryEntryAccess';
 import { memoryPins } from './memoryPins';
 import { sendNdjson } from './ndjsonResponse';
-import { compileReadPolicy } from './readPolicy';
-import { requireAllowed } from './resourceAccess';
 import {
   declareBodyTags,
   registerTagRoutes,
@@ -53,13 +52,6 @@ import {
 } from './tagRoutes';
 
 export const memoriesRouter = new Router<Context>();
-
-/**
- * A memory store id no row can carry, so the entry listing matches nothing. Used when
- * the caller holds no Allow for the action in this project: a list route
- * answers with an empty page, never an error.
- */
-const NO_MEMORY = -1;
 
 /**
  * Rejects a threshold pair that would make one of the three outcomes
@@ -88,76 +80,17 @@ const assertThresholdOrder = async (args: {
   }
 };
 
-// Memories are a top-level resource (/memories) but every memory
-// belongs to a memory store; access is governed by the owning memory store's project.
-
-type LoadedMemoryStore = NonNullable<
-  Awaited<ReturnType<typeof getMemoryStore>>
->;
-
-/**
- * Resolves the memory store a request targets (by public id) and verifies the caller
- * may perform `action` on it, with the memory store's own tags as the condition
- * context. Returns the memory store and its internal id.
- */
-const resolveMemoryStoreForAction = async (
-  ctx: Context,
-  memoryStorePublicId: string | undefined,
-  action: string
-): Promise<{ memoryStore: LoadedMemoryStore; memoryStoreRowId: number }> => {
-  if (!memoryStorePublicId) {
-    throw new DomainError('VALIDATION_FAILED', 'memory_store_id is required');
-  }
-  const memoryStore = await getMemoryStore({ id: memoryStorePublicId });
-  if (!memoryStore) {
-    throw notFound({ noun: 'Memory store', id: memoryStorePublicId });
-  }
-  await requireAllowed({
-    ctx,
-    check: {
-      projectPublicId: memoryStore.project_id!,
-      action,
-      resource: projectSrn({
-        projectId: memoryStore.project_id!,
-        type: 'memory_store',
-        id: memoryStore.id,
-      }),
-      context: buildResourceTagContext({
-        resourceType: 'memory_store',
-        tags: memoryStore.tags,
-      }),
-    },
-    notFound: notFound({ noun: 'Memory store', id: memoryStorePublicId }),
-  });
-  const memoryStoreRow = await db.MemoryStore.findOne({
-    where: { publicId: memoryStorePublicId },
-  });
-  return { memoryStore, memoryStoreRowId: memoryStoreRow!.id as number };
-};
-
 memoriesRouter.get('/memories', async (ctx: Context) => {
   requireAuth(ctx);
 
-  const { memoryStore, memoryStoreRowId } = await resolveMemoryStoreForAction(
+  const { memoryStoreRowId, policyWhere } = await resolveMemoryListing({
     ctx,
-    ctx.query.memory_store_id as string | undefined,
-    'memories:ListMemories'
-  );
-
-  // The memory store itself already passed the check above; this narrows the
-  // listing as each entry's chain decides it: the store's tags, then its own.
-  const projectPublicId = memoryStore.project_id!;
-  const { where: policyWhere, hasAccess } = await compileReadPolicy({
-    ctx,
-    projectPublicId,
-    projectIds: undefined,
+    memoryStorePublicId: ctx.query.memory_store_id as string | undefined,
     action: 'memories:ListMemories',
-    resourceType: 'memory',
-    parent: { id: memoryStore.id, tags: memoryStore.tags ?? null },
   });
 
   ctx.body = await listMemories({
-    memoryStoreId: hasAccess ? memoryStoreRowId : NO_MEMORY,
+    memoryStoreId: memoryStoreRowId,
     actorId: memoryPins.read(ctx, 'actor_id'),
     includeInvalidated: ctx.query.include_invalidated === 'true',
     tags: readTagQuery(ctx.query.tags),
@@ -174,27 +107,18 @@ memoriesRouter.get(
   async (ctx: Context) => {
     requireAuth(ctx);
 
-    const { memoryStore, memoryStoreRowId } = await resolveMemoryStoreForAction(
-      ctx,
-      ctx.params.memory_store_id,
-      'memories:ExportMemories'
-    );
-
-    const projectPublicId = memoryStore.project_id!;
-    const { where: policyWhere, hasAccess } = await compileReadPolicy({
-      ctx,
-      projectPublicId,
-      projectIds: undefined,
-      action: 'memories:ExportMemories',
-      resourceType: 'memory',
-      parent: { id: memoryStore.id, tags: memoryStore.tags ?? null },
-    });
+    const { memoryStore, memoryStoreRowId, policyWhere } =
+      await resolveMemoryListing({
+        ctx,
+        memoryStorePublicId: ctx.params.memory_store_id,
+        action: 'memories:ExportMemories',
+      });
 
     sendNdjson({
       ctx,
       filename: `memories-${memoryStore.id}.ndjson`,
       lines: await streamMemoriesNdjson({
-        memoryStoreId: hasAccess ? memoryStoreRowId : NO_MEMORY,
+        memoryStoreId: memoryStoreRowId,
         actorId: memoryPins.read(ctx, 'actor_id'),
         includeInvalidated: ctx.query.include_invalidated === 'true',
         tags: readTagQuery(ctx.query.tags),
@@ -228,11 +152,11 @@ memoriesRouter.post('/memories', async (ctx: Context) => {
 
   const sourceType = readSourcePair(body);
 
-  const { memoryStoreRowId } = await resolveMemoryStoreForAction(
+  const { memoryStoreRowId } = await resolveMemoryStoreForAction({
     ctx,
-    body.memory_store_id,
-    'memories:CreateMemory'
-  );
+    memoryStorePublicId: body.memory_store_id,
+    action: 'memories:CreateMemory',
+  });
 
   // A declared supersede retires a memory the write grant alone does not
   // authorize touching, so the target is resolved through the same two-bag

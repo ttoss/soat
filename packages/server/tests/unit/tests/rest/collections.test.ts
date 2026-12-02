@@ -597,7 +597,7 @@ describe('Collections', () => {
         code: 'FORBIDDEN',
         meta: {
           action: 'collections:GetCollectionItem',
-          resource: `srn:project/${projectId}/collection/${id}`,
+          resource: `srn:project/${projectId}/collection/${id}/collection_item/k`,
           denied_by: { type: 'user' },
         },
       });

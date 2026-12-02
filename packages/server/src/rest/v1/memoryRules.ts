@@ -56,6 +56,22 @@ type StoreScope = {
   tags: Record<string, string> | null;
 };
 
+/** A store's internal scope, read before any check; `404` when it is gone. */
+const findStore = async (args: {
+  memoryStorePublicId: string;
+}): Promise<StoreScope> => {
+  const id = args.memoryStorePublicId;
+  const store = await getMemoryStore({ id });
+  const scope = await findMemoryStoreScope({ id });
+  if (!store || !scope) throw notFound({ noun: 'Memory store', id });
+  return {
+    ...scope,
+    publicId: id,
+    projectPublicId: store.project_id!,
+    tags: store.tags ?? null,
+  };
+};
+
 /**
  * Authorizes `action` against the memory store, with the store's tags as the
  * condition context, and returns its internal scope.
@@ -65,25 +81,19 @@ const authorizeStore = async (args: {
   memoryStorePublicId: string;
   action: string;
 }): Promise<StoreScope> => {
-  const store = await requireMemoryStore({
+  await requireMemoryStore({
     ctx: args.ctx,
     memoryStorePublicId: args.memoryStorePublicId,
     action: args.action,
   });
-  const scope = await findMemoryStoreScope({ id: args.memoryStorePublicId });
-  return {
-    ...scope!,
-    publicId: args.memoryStorePublicId,
-    projectPublicId: store.project_id!,
-    tags: store.tags ?? null,
-  };
+  return findStore(args);
 };
 
 /**
  * Loads the rule a request names and authorizes `action` on
- * `srn:project/<pid>/memory_store/<sid>/memory_rule/<id>`, then on its store,
- * as the rule list does. The rule's own name is asked first, so admission
- * sees it. The rule is read unscoped: its project is its store's.
+ * `srn:project/<pid>/memory_store/<sid>/memory_rule/<id>`, with its store's
+ * tags: a grant or `Deny` on the store reaches it. The rule is read unscoped:
+ * its project is its store's.
  */
 const authorizeRule = async (args: {
   ctx: Context;
@@ -92,36 +102,29 @@ const authorizeRule = async (args: {
 }): Promise<StoreScope> => {
   requireAuth(args.ctx);
   const rule = await getMemoryRule({ id: args.ruleId });
-  const store = await getMemoryStore({ id: rule.memory_store_id });
-  if (store) {
-    const projectPublicId = store.project_id!;
-    const resource = projectSrn({
-      projectId: projectPublicId,
-      parent: { type: 'memory_store', id: store.id },
-      type: 'memory_rule',
-      id: rule.id,
-    });
-    const allowed = await args.ctx.authUser.isAllowed({
-      projectPublicId,
+  const store = await findStore({ memoryStorePublicId: rule.memory_store_id });
+  const resource = projectSrn({
+    projectId: store.projectPublicId,
+    parent: { type: 'memory_store', id: store.publicId },
+    type: 'memory_rule',
+    id: rule.id,
+  });
+  const allowed = await args.ctx.authUser.isAllowed({
+    projectPublicId: store.projectPublicId,
+    action: args.action,
+    resource,
+    tagBags: [store.tags ?? {}],
+  });
+  if (!allowed) {
+    throw await resourceRefusal({
+      ctx: args.ctx,
+      projectPublicId: store.projectPublicId,
+      notFound: notFound({ noun: 'MemoryRule', id: args.ruleId }),
       action: args.action,
       resource,
-      tagBags: [store.tags ?? {}],
     });
-    if (!allowed) {
-      throw await resourceRefusal({
-        ctx: args.ctx,
-        projectPublicId,
-        notFound: notFound({ noun: 'MemoryRule', id: args.ruleId }),
-        action: args.action,
-        resource,
-      });
-    }
   }
-  return authorizeStore({
-    ctx: args.ctx,
-    memoryStorePublicId: rule.memory_store_id,
-    action: args.action,
-  });
+  return store;
 };
 
 const resolveWriteRefs = async (args: {
@@ -158,12 +161,12 @@ memoryRulesRouter.get('/memory-rules', async (ctx: Context) => {
 
   const memoryStorePublicId = ctx.query.memory_store_id as string | undefined;
 
-  // Scoped to one store, the store authorizes; unscoped, the project scope
-  // every listing uses does. Either way each rule is narrowed by the compiled
-  // clause, and no access yields an empty page rather than an error.
+  // Each rule is narrowed by the compiled clause, as its by-id read decides
+  // it. Scoped to one store reaching no rule, the store gate answers the
+  // refusal; unscoped, no access yields an empty page rather than an error.
   const action = 'memories:ListMemoryRules';
   if (memoryStorePublicId) {
-    const store = await authorizeStore({ ctx, memoryStorePublicId, action });
+    const store = await findStore({ memoryStorePublicId });
     const { where: policyWhere, hasAccess } = await compileReadPolicy({
       ctx,
       projectPublicId: store.projectPublicId,
@@ -172,13 +175,16 @@ memoryRulesRouter.get('/memory-rules', async (ctx: Context) => {
       resourceType: 'memory_rule',
       parent: { id: store.publicId, tags: store.tags },
     });
-    ctx.body = hasAccess
-      ? await listMemoryRules({
-          memoryStoreId: store.id,
-          policyWhere,
-          ...parsePagination(ctx),
-        })
-      : emptyPage(parsePagination(ctx));
+    if (!hasAccess) {
+      await authorizeStore({ ctx, memoryStorePublicId, action });
+      ctx.body = emptyPage(parsePagination(ctx));
+      return;
+    }
+    ctx.body = await listMemoryRules({
+      memoryStoreId: store.id,
+      policyWhere,
+      ...parsePagination(ctx),
+    });
     return;
   }
 

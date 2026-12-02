@@ -31,7 +31,7 @@ import {
   type ItemAccess,
   requireCollectionItem,
   requireItemAccess,
-  requireItemCollection,
+  requireItemListing,
 } from './collectionItemAccess';
 import {
   type AuthenticatedContext,
@@ -41,7 +41,6 @@ import {
   writePreconditionOf,
 } from './helpers';
 import { resolveListScope } from './listScope';
-import { compileReadPolicy } from './readPolicy';
 import { declareBodyTags, registerTagRoutes } from './tagRoutes';
 
 const collectionsRouter = new Router<Context>();
@@ -128,22 +127,13 @@ collectionsRouter.get(
   async (ctx: Context) => {
     requireAuth(ctx);
     const action = 'collections:ListCollectionItems';
-    const { collection, access } = await requireItemCollection({
+    const { collection, policyWhere } = await requireItemListing({
       ctx,
       action,
-      access: 'read',
     });
     const data = readStructuredQuery({ name: 'data', query: ctx.query });
     const tags = readTagQuery(ctx.query.tags);
-    const { where: policyWhere, hasAccess } = await compileReadPolicy({
-      ctx,
-      projectPublicId: access.projectPublicId,
-      projectIds: undefined,
-      action,
-      resourceType: 'collection_item',
-      parent: { id: ctx.params.collection_id, tags: null },
-    });
-    if (!hasAccess) {
+    if (!policyWhere) {
       ctx.body = emptyPage(parsePagination(ctx));
       return;
     }
@@ -265,7 +255,7 @@ registerTagRoutes({
     });
     await assertItemAllowed({
       ctx: resource.ctx,
-      projectPublicId: resource.access.projectPublicId,
+      projectPublicId: resource.projectPublicId,
       collectionPublicId: resource.collection.publicId,
       action: 'collections:UpdateCollectionItem',
       access: 'write',

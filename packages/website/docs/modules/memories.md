@@ -349,7 +349,7 @@ The tag map is also its own sub-resource — [`GET /api/v1/memory-stores/:id/tag
 
 ### Names
 
-A memory is `srn:project/<project_id>/memory_store/<memory_store_id>/memory/<memory_id>` and a rule `srn:project/<project_id>/memory_store/<memory_store_id>/memory_rule/<memory_rule_id>`, so a grant or `Deny` on a store reaches its memories and rules. A route on one memory or rule checks the action on its name, then on its store, as the store's listing does: a memory is read by id exactly when [`GET /api/v1/memories`](/docs/api/memories/list-memories) shows it. A create is checked on the store.
+A memory is `srn:project/<project_id>/memory_store/<memory_store_id>/memory/<memory_id>` and a rule `srn:project/<project_id>/memory_store/<memory_store_id>/memory_rule/<memory_rule_id>`, so a grant or `Deny` on a store reaches its memories and rules. A route on one memory or rule checks the action on its name; a listing compiles the same check, so a memory is read by id exactly when [`GET /api/v1/memories`](/docs/api/memories/list-memories) shows it. A store listing reaching nothing answers as a read of the store: `404` or `403`, or an empty page to a caller who may read the store. A create is checked on the store.
 
 ### Tag Conditions
 
@@ -358,7 +358,7 @@ A policy condition on `iam:ResourceTag/<key>` reads these tags, so access can be
 | Surface | What the condition reads |
 |---|---|
 | [`GET /api/v1/memory-stores`](/docs/api/memory-stores/list-memory-stores), and every single-store route | the store's own tags |
-| [`GET /api/v1/memories`](/docs/api/memories/list-memories), and the store's [export](/docs/api/memory-stores/export-memories) | the owning store's tags to reach the listing at all, then each memory as a single memory reads it: its store's tags and its own, both permitting |
+| [`GET /api/v1/memories`](/docs/api/memories/list-memories), and the store's [export](/docs/api/memory-stores/export-memories) | each memory as a single memory reads it: its store's tags and its own, both permitting |
 | A single memory, and the memory tag sub-routes | the memory's own tags **and** its store's — both must permit |
 | [Knowledge search](./knowledge.md) and `similar_to_memory_id` | the same pair, compiled into the query and read per memory across stores: a memory is returned only when its store's tags and its own both permit |
 
@@ -477,7 +477,7 @@ A rule starts its handler on every event it reads, under the rule's own `policy_
 | `created_at` | `string` | ISO 8601 creation timestamp |
 | `updated_at` | `string` | ISO 8601 last-updated timestamp |
 
-Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). They are authorized with `memories:{Create,Get,List,Update,Delete}MemoryRule` on the rule's [name](#names) and its store; a listing drops the rules the caller may not read.
+Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). They are authorized with `memories:{Create,Get,List,Update,Delete}MemoryRule` on the rule's [name](#names) (a create on its store); a listing drops the rules the caller may not read.
 
 #### Events
 

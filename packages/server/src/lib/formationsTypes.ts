@@ -171,7 +171,7 @@ export type FormationModuleAuthorization =
       /**
        * For a type named under a parent (`memory` under `memory_store`): a
        * create is asked on the parent, as its REST create is; an edit on the
-       * resource's nested name and on the parent, as its REST routes are.
+       * resource's name under the parent, as its REST routes are.
        */
       parent?: FormationParent;
       create: string;

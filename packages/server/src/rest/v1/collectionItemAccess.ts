@@ -10,10 +10,10 @@ import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 import { requireAuth } from './helpers';
+import { compileReadPolicy } from './readPolicy';
 import {
   makeItemRouteAuthorizer,
   readRefusal,
-  type ResourceAccess,
   resourceRefusal,
 } from './resourceAccess';
 
@@ -35,31 +35,12 @@ export const collectionAccess = makeItemRouteAuthorizer({
 });
 
 /**
- * The collection gate every item route passes: `action` against the
- * collection's SRN. Returns the row the item lib functions take.
- */
-export const requireItemCollection = async (args: {
-  ctx: Context;
-  action: string;
-  access: ItemAccess;
-}): Promise<{ collection: CollectionRow; access: ResourceAccess }> => {
-  const access =
-    args.access === 'read'
-      ? await collectionAccess.authorizeRead(args)
-      : await collectionAccess.authorizeWrite(args);
-  const collection = await collections.getByPublicId({
-    id: args.ctx.params.collection_id,
-    projectIds: access.projectIds,
-  });
-  return { collection, access };
-};
-
-/**
  * The item gate: `action` against
  * `srn:project/<project>/collection/<collection>/collection_item/<key>`, once
  * per tag bag the write touches, so a `iam:ResourceTag/<key>` condition
  * judges both the item as stored and the item as written — a caller cannot
- * move an item into or out of a scope it does not hold.
+ * move an item into or out of a scope it does not hold. A grant or `Deny` on
+ * the collection reaches the item by ancestry.
  */
 export const assertItemAllowed = async (args: {
   ctx: Context;
@@ -112,63 +93,51 @@ export const assertItemAllowed = async (args: {
   }
 };
 
-/** The item's refusal, or `undefined` when it is allowed. */
-const itemRefusal = async (
-  args: Parameters<typeof assertItemAllowed>[0]
-): Promise<unknown> => {
-  try {
-    await assertItemAllowed(args);
-    return undefined;
-  } catch (error) {
-    return error;
-  }
+/** The collection a route names, read before any check: its row and project. */
+const findItemCollection = async (args: {
+  ctx: Context;
+}): Promise<{ collection: CollectionRow; projectPublicId: string }> => {
+  const id: string = args.ctx.params.collection_id;
+  const scope = await collections.findScope({ id });
+  if (!scope) throw notFound({ noun: 'Collection', id });
+  const collection = await collections.getByPublicId({
+    id,
+    projectIds: [scope.projectId],
+  });
+  return { collection, projectPublicId: scope.projectPublicId };
 };
 
 /**
- * The item gate, then the collection gate. The item's own name is asked
- * first, so admission sees it; the collection's refusal is thrown before the
- * item's, so a caller the collection refuses learns nothing of the key.
- * `tagBags` answers `null` when there is no item to act on.
+ * The item gate on the item a route names, stored or not, before its absence
+ * is told. `tagBags` takes the stored item.
  */
 export const requireItemAccess = async (args: {
   ctx: Context;
   action: string;
   access: ItemAccess;
-  tagBags: (item: MappedCollectionItem | null) => TagBag[] | null;
+  tagBags: (item: MappedCollectionItem | null) => TagBag[];
 }): Promise<{
   collection: CollectionRow;
-  access: ResourceAccess;
+  projectPublicId: string;
   item: MappedCollectionItem | null;
 }> => {
-  const id: string = args.ctx.params.collection_id;
+  const { collection, projectPublicId } = await findItemCollection(args);
   const key: string = args.ctx.params.key;
-  const scope = await collections.findScope({ id });
-  const found = scope
-    ? await collections.getByPublicId({ id, projectIds: [scope.projectId] })
-    : null;
-  const item = found
-    ? await findCollectionItem({ collection: found, key })
-    : null;
-  const tagBags = found ? args.tagBags(item) : null;
-  const refused =
-    scope && found && tagBags
-      ? await itemRefusal({
-          ctx: args.ctx,
-          projectPublicId: scope.projectPublicId,
-          collectionPublicId: found.publicId,
-          action: args.action,
-          access: args.access,
-          key,
-          tagBags,
-        })
-      : undefined;
-  const { collection, access } = await requireItemCollection(args);
-  if (refused !== undefined) throw refused;
-  return { collection, access, item };
+  const item = await findCollectionItem({ collection, key });
+  await assertItemAllowed({
+    ctx: args.ctx,
+    projectPublicId,
+    collectionPublicId: collection.publicId,
+    action: args.action,
+    access: args.access,
+    key,
+    tagBags: args.tagBags(item),
+  });
+  return { collection, projectPublicId, item };
 };
 
 /**
- * Both gates for a route on one existing item, plus the bag a write would
+ * The item gate for a route on one existing item, plus the bag a write would
  * leave on it. Answers `404` for an item the collection does not hold.
  */
 export const requireCollectionItem = async (args: {
@@ -178,10 +147,10 @@ export const requireCollectionItem = async (args: {
   /** The bag the write leaves, when it sets one. */
   nextTags?: Record<string, string> | null;
 }) => {
-  const { collection, access, item } = await requireItemAccess({
+  const { collection, projectPublicId, item } = await requireItemAccess({
     ...args,
     tagBags: (stored) => {
-      if (!stored) return null;
+      if (!stored) return [null];
       return args.nextTags === undefined
         ? [stored.tags]
         : [stored.tags, args.nextTags];
@@ -190,5 +159,32 @@ export const requireCollectionItem = async (args: {
   if (!item) {
     throw notFound({ noun: 'Item', id: args.ctx.params.key });
   }
-  return { collection, access, item };
+  return { collection, projectPublicId, item };
+};
+
+/**
+ * A listing's collection and compiled item clause, which decides each item as
+ * its by-key read does. With no item reachable, the collection gate answers
+ * the refusal; a caller it allows gets an empty page (`policyWhere: null`).
+ */
+export const requireItemListing = async (args: {
+  ctx: Context;
+  action: string;
+}): Promise<{
+  collection: CollectionRow;
+  policyWhere: Record<string, unknown> | null;
+}> => {
+  const { collection, projectPublicId } = await findItemCollection(args);
+  requireAuth(args.ctx);
+  const { where, hasAccess } = await compileReadPolicy({
+    ctx: args.ctx,
+    projectPublicId,
+    projectIds: undefined,
+    action: args.action,
+    resourceType: 'collection_item',
+    parent: { id: collection.publicId, tags: null },
+  });
+  if (hasAccess) return { collection, policyWhere: where };
+  await collectionAccess.authorizeRead(args);
+  return { collection, policyWhere: null };
 };
