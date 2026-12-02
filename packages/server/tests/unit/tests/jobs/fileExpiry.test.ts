@@ -91,10 +91,17 @@ describe('expired file sweep', () => {
   test('a file whose deletion fails is left for the next sweep', async () => {
     const fileId = await upload({ filename: 'retry.txt', expires_in: 60 });
     const later = new Date(Date.now() + 120 * 1000);
-    // Drives the per-file failure branch; the rest of the sweep runs for real.
+    // Fails this file only: the sweep is global, so other suites' expired
+    // files are removed in the same pass, in no fixed order.
+    const realRemoveFile = fileRemoval.removeFile;
     const removal = jest
       .spyOn(fileRemoval, 'removeFile')
-      .mockRejectedValueOnce(new Error('storage unavailable'));
+      .mockImplementation(async (args) => {
+        if (args.file.publicId === fileId) {
+          throw new Error('storage unavailable');
+        }
+        return realRemoveFile(args);
+      });
     try {
       await sweepExpiredFiles({ now: later });
     } finally {
