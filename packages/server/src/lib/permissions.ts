@@ -68,6 +68,8 @@ type PolicySetsCheck = {
   action: string;
   resource?: string;
   resources?: string[];
+  /** The resource's type, required when its first name is a path alias. */
+  resourceType?: string;
   /** One bag per tagged node of the resource's chain. */
   tagBags?: readonly Record<string, string>[];
   context?: Record<string, string>;
@@ -113,6 +115,7 @@ const checkChain = async (args: {
   return {
     name,
     aliases,
+    resourceType: args.check.resourceType,
     links: await args.loadLinks({
       name,
       actingProjectPublicId: args.check.projectPublicId,

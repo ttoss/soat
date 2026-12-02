@@ -9,6 +9,7 @@ export type IsAllowedFn = ((args: {
   projectPublicId: string;
   action: string;
   resource?: string;
+  resourceType?: string;
 }) => Promise<boolean>) & { refusedBy?: RefusedBy };
 
 /**
@@ -75,6 +76,7 @@ const filterAccessibleProjects = async (args: {
     const allowed = await args.isAllowed({
       projectPublicId: proj.publicId as string,
       action: args.action,
+      resourceType: args.resourceType,
       resource: scopingSrn({
         projectPublicId: proj.publicId as string,
         resourceType: args.resourceType,

@@ -1,6 +1,5 @@
 import { Op } from '@ttoss/postgresdb';
 
-import { decodePathSegment } from './srn';
 import type { RowFragment } from './srnRowPattern';
 
 /**
@@ -63,29 +62,6 @@ const isGlob = (s: string): boolean => {
   return /[*?]/.test(s);
 };
 
-const escapeRegex = (text: string): string => {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
-
-/**
- * One encoded segment glob as a regex over the raw segment: `*` any run
- * within it, `?` one ASCII character (one unit), `%XX` runs the bytes they
- * encode.
- */
-const segmentRegex = (segment: string): string => {
-  return segment
-    .split(/(\*|\?|(?:%[0-9A-F]{2})+)/)
-    .map((part) => {
-      if (part === '*') return '[^/]*';
-      if (part === '?') return '[ -.0-~]';
-      if (part.startsWith('%')) {
-        return escapeRegex(decodePathSegment(part) ?? part);
-      }
-      return escapeRegex(part);
-    })
-    .join('');
-};
-
 const idCondition = (spec: ColumnSpec, id: string) => {
   const col = colRef(spec);
   return isGlob(id) ? { [col]: { [Op.like]: globToLike(id) } } : { [col]: id };
@@ -97,7 +73,7 @@ export const buildRowFragment = (
   fieldMap: ResourceFieldMap
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Record<string, any> => {
-  if (!('path' in fragment)) {
+  if (!('pathRegex' in fragment)) {
     const parts = [
       ...(fragment.parentId === undefined
         ? []
@@ -109,10 +85,5 @@ export const buildRowFragment = (
     return parts.length === 1 ? parts[0] : { [Op.and]: parts };
   }
   const col = colRef(fieldMap.pathColumn!);
-  const under = fragment.path.map(segmentRegex).join('/');
-  return {
-    [col]: {
-      [Op.regexp]: under === '' ? '^/' : `^/${under}(/|$)`,
-    },
-  };
+  return { [col]: { [Op.regexp]: fragment.pathRegex } };
 };
