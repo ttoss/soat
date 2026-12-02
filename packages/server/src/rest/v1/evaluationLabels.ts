@@ -7,7 +7,7 @@ import {
   labelEvalResult,
 } from 'src/lib/evaluationLabels';
 
-import { evalAccess } from './evaluations';
+import { evalRunAccess } from './evaluations';
 import { requestPrincipalFromCtx } from './helpers';
 
 const evaluationLabelsRouter = new Router();
@@ -21,7 +21,7 @@ const evaluationLabelsRouter = new Router();
 evaluationLabelsRouter.put(
   '/evals/:eval_id/runs/:eval_run_id/results/:eval_result_id/label',
   async (ctx: Context) => {
-    const { projectIds } = await evalAccess.authorizeWrite({
+    const { projectIds } = await evalRunAccess.authorizeWrite({
       ctx,
       action: 'evaluations:LabelEvalResult',
     });
@@ -54,7 +54,7 @@ evaluationLabelsRouter.put(
 evaluationLabelsRouter.delete(
   '/evals/:eval_id/runs/:eval_run_id/results/:eval_result_id/label',
   async (ctx: Context) => {
-    const { projectIds } = await evalAccess.authorizeWrite({
+    const { projectIds } = await evalRunAccess.authorizeWrite({
       ctx,
       action: 'evaluations:LabelEvalResult',
     });
@@ -78,7 +78,7 @@ evaluationLabelsRouter.delete(
 evaluationLabelsRouter.get(
   '/evals/:eval_id/runs/:eval_run_id/calibration',
   async (ctx: Context) => {
-    const { projectIds } = await evalAccess.authorizeRead({
+    const { projectIds } = await evalRunAccess.authorizeRead({
       ctx,
       action: 'evaluations:GetEval',
     });

@@ -13,10 +13,17 @@ import { notFound } from '../errors';
 import { getEvalRow } from './evaluations';
 import type { ResourceIncludes } from './modelIncludes';
 import { type Page, paginatedList } from './pagination';
+import { registerResourceFieldMap } from './policyCompiler';
 import { servedPrincipal } from './principals';
 import { makeResourceAccessor } from './resourceAccessor';
 
 const log = createDebug('soat:evaluations');
+
+registerResourceFieldMap({
+  resourceType: 'eval_run',
+  parentType: 'eval',
+  publicIdColumn: { column: 'publicId' },
+});
 
 /** Terminal statuses — the only ones a baseline may be taken from. */
 export const TERMINAL_EVAL_RUN_STATUSES: readonly string[] = [
@@ -170,6 +177,8 @@ export const findEvalResult = async (args: {
 export const listEvalRuns = async (args: {
   projectIds?: number[];
   evalId: string;
+  /** The compiled read policy: only the runs evaluation allows. */
+  policyWhere?: Record<string, unknown>;
   limit?: number;
   cursor?: string;
 }): Promise<Page<ReturnType<typeof mapEvalRun>>> => {
@@ -187,7 +196,7 @@ export const listEvalRuns = async (args: {
       projectIds: args.projectIds,
       evalId: args.evalId,
     },
-    where: { evalId: evaluation.id as number },
+    where: { evalId: evaluation.id as number, ...args.policyWhere },
     order: [['createdAt', 'DESC']],
     query: ({ where: pageWhere, limit, order }) => {
       return db.EvalRun.findAll({

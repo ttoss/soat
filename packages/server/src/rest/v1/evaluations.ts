@@ -2,16 +2,11 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import {
   createDataset,
-  createDatasetItem,
-  createDatasetItemFromGeneration,
   datasets,
   deleteDataset,
-  deleteDatasetItem,
   getDataset,
-  listDatasetItems,
   listDatasets,
   updateDataset,
-  updateDatasetItem,
 } from 'src/lib/evaluationDatasets';
 import { dryRunProbes } from 'src/lib/evaluationProbeDryRun';
 import {
@@ -28,8 +23,8 @@ import {
   listEvals,
   updateEval,
 } from 'src/lib/evaluations';
-import { generations } from 'src/lib/generations';
 import { parseMetadataBag } from 'src/lib/metadataBag';
+import { emptyPage } from 'src/lib/pagination';
 import { readsShowing } from 'src/lib/permissionCatalog';
 import { projectSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
@@ -42,7 +37,8 @@ import {
   resolveWriteProjectId,
 } from './helpers';
 import { resolveListScope } from './listScope';
-import { authorizeResource, makeItemRouteAuthorizer } from './resourceAccess';
+import { compileChildList } from './readPolicy';
+import { makeItemRouteAuthorizer } from './resourceAccess';
 
 const evaluationsRouter = new Router<Context>();
 
@@ -70,6 +66,16 @@ const datasetAccess = makeItemRouteAuthorizer({
 export const evalAccess = makeItemRouteAuthorizer({
   findScope: evals.findScope,
   resourceType: 'eval',
+  shownBy: readsShowing({ module: 'evaluations', noun: 'Eval' }),
+  param: 'eval_id',
+  label: 'Eval',
+});
+
+export const evalRunAccess = makeItemRouteAuthorizer({
+  findScope: evals.findScope,
+  resourceType: 'eval_run',
+  parentType: 'eval',
+  childParam: 'eval_run_id',
   shownBy: readsShowing({ module: 'evaluations', noun: 'Eval' }),
   param: 'eval_id',
   label: 'Eval',
@@ -186,163 +192,6 @@ evaluationsRouter.delete('/datasets/:dataset_id', async (ctx: Context) => {
   await deleteDataset({ projectIds, id: ctx.params.dataset_id });
   ctx.status = 204;
 });
-
-// ── Dataset items ──────────────────────────────────────────────────────────
-
-/**
- * @openapi
- * /api/v1/datasets/{dataset_id}/items:
- *   post:
- *     $ref: 'openapi/v1/evaluations.yaml#/paths/~1api~1v1~1datasets~1{dataset_id}~1items/post'
- */
-evaluationsRouter.post('/datasets/:dataset_id/items', async (ctx: Context) => {
-  const { projectIds } = await datasetAccess.authorizeWrite({
-    ctx,
-    action: 'evaluations:CreateDataset',
-  });
-  const body = ctx.request.body as Record<string, unknown>;
-
-  ctx.status = 201;
-  ctx.body = await createDatasetItem({
-    projectIds,
-    datasetId: ctx.params.dataset_id,
-    input: body.input,
-    expectedOutput: body.expected_output,
-    metadata: body.metadata,
-  });
-});
-
-/**
- * @openapi
- * /api/v1/datasets/{dataset_id}/items/from-generation:
- *   post:
- *     $ref: 'openapi/v1/evaluations.yaml#/paths/~1api~1v1~1datasets~1{dataset_id}~1items~1from-generation/post'
- */
-evaluationsRouter.post(
-  '/datasets/:dataset_id/items/from-generation',
-  async (ctx: Context) => {
-    const { projectIds } = await datasetAccess.authorizeWrite({
-      ctx,
-      action: 'evaluations:CreateDataset',
-    });
-
-    const body = ctx.request.body as Record<string, unknown>;
-
-    // Curating copies a generation's content into an item, so without the read
-    // check `evaluations:CreateDataset` alone would be a way to read turns a
-    // principal cannot fetch through `GET /generations/{id}`. It names the
-    // generation's own SRN, as that route does.
-    //
-    // A body carrying no usable id authorizes nothing because it reads nothing:
-    // `createDatasetItemFromGeneration` rejects it before a generation is
-    // loaded.
-    const generationId = body.generation_id;
-    const generationAccess =
-      typeof generationId === 'string' && generationId.trim() !== ''
-        ? await authorizeResource({
-            ctx,
-            scope: await generations.findScope({ id: generationId }),
-            resourceType: 'generation',
-            shownBy: readsShowing({
-              module: 'generations',
-              noun: 'Generation',
-            }),
-            resourceId: generationId,
-            label: 'Generation',
-            // The generation is a *referenced* entity here, not the route's
-            // subject, so it keeps the module's referenced-entity code rather
-            // than the plain `RESOURCE_NOT_FOUND` its own routes answer.
-            errorCode: 'GENERATION_NOT_FOUND',
-            action: 'generations:GetGeneration',
-            onDenied: 'refuse',
-          })
-        : undefined;
-
-    ctx.status = 201;
-    ctx.body = await createDatasetItemFromGeneration({
-      // Both projects, because the two lookups behind this call are scoped by
-      // one filter: the dataset's and the generation's, each already authorized
-      // above. Narrowing to the dataset's alone would make a generation in
-      // another project read as missing, where the lib has a `400` naming the
-      // mismatch — the far more useful answer for a caller who can see both.
-      projectIds: [
-        ...new Set([...projectIds, ...(generationAccess?.projectIds ?? [])]),
-      ],
-      datasetId: ctx.params.dataset_id,
-      generationId,
-      expectedOutput: body.expected_output,
-      metadata: body.metadata,
-    });
-  }
-);
-
-/**
- * @openapi
- * /api/v1/datasets/{dataset_id}/items:
- *   get:
- *     $ref: 'openapi/v1/evaluations.yaml#/paths/~1api~1v1~1datasets~1{dataset_id}~1items/get'
- */
-evaluationsRouter.get('/datasets/:dataset_id/items', async (ctx: Context) => {
-  const { projectIds } = await datasetAccess.authorizeRead({
-    ctx,
-    action: 'evaluations:ListDatasets',
-  });
-
-  ctx.body = await listDatasetItems({
-    projectIds,
-    datasetId: ctx.params.dataset_id,
-    ...parsePagination(ctx),
-  });
-});
-
-/**
- * @openapi
- * /api/v1/datasets/{dataset_id}/items/{item_id}:
- *   put:
- *     $ref: 'openapi/v1/evaluations.yaml#/paths/~1api~1v1~1datasets~1{dataset_id}~1items~1{item_id}/put'
- */
-evaluationsRouter.put(
-  '/datasets/:dataset_id/items/:item_id',
-  async (ctx: Context) => {
-    const { projectIds } = await datasetAccess.authorizeWrite({
-      ctx,
-      action: 'evaluations:CreateDataset',
-    });
-    const body = ctx.request.body as Record<string, unknown>;
-
-    ctx.body = await updateDatasetItem({
-      projectIds,
-      datasetId: ctx.params.dataset_id,
-      itemId: ctx.params.item_id,
-      input: body.input,
-      expectedOutput: body.expected_output,
-      metadata: body.metadata,
-    });
-  }
-);
-
-/**
- * @openapi
- * /api/v1/datasets/{dataset_id}/items/{item_id}:
- *   delete:
- *     $ref: 'openapi/v1/evaluations.yaml#/paths/~1api~1v1~1datasets~1{dataset_id}~1items~1{item_id}/delete'
- */
-evaluationsRouter.delete(
-  '/datasets/:dataset_id/items/:item_id',
-  async (ctx: Context) => {
-    const { projectIds } = await datasetAccess.authorizeWrite({
-      ctx,
-      action: 'evaluations:CreateDataset',
-    });
-
-    await deleteDatasetItem({
-      projectIds,
-      datasetId: ctx.params.dataset_id,
-      itemId: ctx.params.item_id,
-    });
-    ctx.status = 204;
-  }
-);
 
 // ── Evals ──────────────────────────────────────────────────────────────────
 
@@ -527,16 +376,27 @@ evaluationsRouter.post('/evals/:eval_id/runs', async (ctx: Context) => {
  *     $ref: 'openapi/v1/evaluations.yaml#/paths/~1api~1v1~1evals~1{eval_id}~1runs/get'
  */
 evaluationsRouter.get('/evals/:eval_id/runs', async (ctx: Context) => {
-  const { projectIds } = await evalAccess.authorizeRead({
+  const { projectIds, projectPublicId } = await evalRunAccess.authorizeRead({
     ctx,
     action: 'evaluations:ListEvals',
   });
-
-  ctx.body = await listEvalRuns({
-    projectIds,
-    evalId: ctx.params.eval_id,
-    ...parsePagination(ctx),
+  const policyWhere = await compileChildList({
+    ctx,
+    projectPublicId,
+    action: 'evaluations:ListEvals',
+    resourceType: 'eval_run',
+    parentId: ctx.params.eval_id,
   });
+
+  ctx.body =
+    policyWhere === null
+      ? emptyPage(parsePagination(ctx))
+      : await listEvalRuns({
+          projectIds,
+          evalId: ctx.params.eval_id,
+          policyWhere,
+          ...parsePagination(ctx),
+        });
 });
 
 /**
@@ -548,7 +408,7 @@ evaluationsRouter.get('/evals/:eval_id/runs', async (ctx: Context) => {
 evaluationsRouter.get(
   '/evals/:eval_id/runs/:eval_run_id',
   async (ctx: Context) => {
-    const { projectIds } = await evalAccess.authorizeRead({
+    const { projectIds } = await evalRunAccess.authorizeRead({
       ctx,
       action: 'evaluations:GetEval',
     });
@@ -570,7 +430,7 @@ evaluationsRouter.get(
 evaluationsRouter.get(
   '/evals/:eval_id/runs/:eval_run_id/results',
   async (ctx: Context) => {
-    const { projectIds } = await evalAccess.authorizeRead({
+    const { projectIds } = await evalRunAccess.authorizeRead({
       ctx,
       action: 'evaluations:ListEvals',
     });
@@ -593,7 +453,7 @@ evaluationsRouter.get(
 evaluationsRouter.post(
   '/evals/:eval_id/runs/:eval_run_id/cancel',
   async (ctx: Context) => {
-    const { projectIds } = await evalAccess.authorizeWrite({
+    const { projectIds } = await evalRunAccess.authorizeWrite({
       ctx,
       action: 'evaluations:CancelEvalRun',
     });

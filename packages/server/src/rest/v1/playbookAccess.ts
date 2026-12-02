@@ -1,10 +1,18 @@
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
 import { readsShowing } from 'src/lib/permissionCatalog';
-import { findCasePinnedFields, playbookCases } from 'src/lib/playbookCases';
+import {
+  findCasePinnedFields,
+  findCasePlaybookId,
+  playbookCases,
+} from 'src/lib/playbookCases';
 import { playbooks } from 'src/lib/playbooks';
 
-import { authorizeResource, makeItemRouteAuthorizer } from './resourceAccess';
+import {
+  authorizeResource,
+  makeItemRouteAuthorizer,
+  type ResourceAccess,
+} from './resourceAccess';
 import { resourcePins } from './resourcePins';
 
 /** Every `/playbooks/:playbook_id` route authorizes against the playbook's SRN. */
@@ -16,15 +24,64 @@ export const playbookAccess = makeItemRouteAuthorizer({
   label: 'Playbook',
 });
 
-const caseAuthorizer = makeItemRouteAuthorizer({
-  findScope: playbookCases.findScope,
+/** A playbook's cases: `…/playbook/<playbook_id>/playbook_case`. */
+export const playbookCaseCollectionAccess = makeItemRouteAuthorizer({
+  findScope: playbooks.findScope,
   resourceType: 'playbook_case',
-  shownBy: readsShowing({ module: 'playbooks', noun: 'PlaybookCase' }),
-  param: 'case_id',
-  label: 'Playbook case',
+  parentType: 'playbook',
+  shownBy: readsShowing({ module: 'playbooks', noun: 'Playbook' }),
+  param: 'playbook_id',
+  label: 'Playbook',
 });
 
-type CaseAuthorize = typeof caseAuthorizer.authorizeRead;
+/**
+ * A case's own name under its playbook, which carries the project:
+ * `…/playbook/<playbook_id>/playbook_case/<case_id>`.
+ */
+const authorizeCaseById = async (args: {
+  ctx: Context;
+  id: string;
+  action: string;
+  onDenied: 'hide' | 'refuse';
+}): Promise<ResourceAccess> => {
+  const playbookId = await findCasePlaybookId({ id: args.id });
+  return authorizeResource({
+    ctx: args.ctx,
+    scope: playbookId ? await playbooks.findScope({ id: playbookId }) : null,
+    resourceType: 'playbook_case',
+    parent: playbookId ? { type: 'playbook', id: playbookId } : undefined,
+    shownBy: readsShowing({ module: 'playbooks', noun: 'PlaybookCase' }),
+    resourceId: args.id,
+    label: 'Playbook case',
+    action: args.action,
+    onDenied: args.onDenied,
+  });
+};
+
+type CaseAuthorize = (args: {
+  ctx: Context;
+  action: string;
+}) => Promise<ResourceAccess>;
+
+const caseAuthorizer: Record<
+  'authorizeRead' | 'authorizeWrite',
+  CaseAuthorize
+> = {
+  authorizeRead: (args) => {
+    return authorizeCaseById({
+      ...args,
+      id: args.ctx.params.case_id,
+      onDenied: 'hide',
+    });
+  },
+  authorizeWrite: (args) => {
+    return authorizeCaseById({
+      ...args,
+      id: args.ctx.params.case_id,
+      onDenied: 'refuse',
+    });
+  },
+};
 
 const playbookCasePins = resourcePins({
   listOperation: 'listPlaybookCases',
@@ -128,15 +185,11 @@ export const caseReadableBy = (ctx: Context) => {
     ) {
       return false;
     }
-    return authorizeResource({
+    return authorizeCaseById({
       ctx,
-      scope: await playbookCases.findScope({ id: casePublicId }),
-      resourceType: 'playbook_case',
-      shownBy: readsShowing({ module: 'playbooks', noun: 'PlaybookCase' }),
-      resourceId: casePublicId,
+      id: casePublicId,
       action: 'playbooks:GetPlaybookCase',
       onDenied: 'hide',
-      label: 'Playbook case',
     }).then(
       () => {
         return true;

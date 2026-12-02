@@ -3,7 +3,7 @@ import type { RefusedBy } from '../lib/authorizationDenial';
 import type { PolicySets } from '../lib/iam';
 import { extractProjectIdsFromPolicies } from '../lib/policyProjectIds';
 import { isSrnId } from '../lib/srn';
-import { projectPathSrn, projectSrn } from '../lib/srnNames';
+import { projectPathSrn, projectSrn, type SrnParent } from '../lib/srnNames';
 
 export type IsAllowedFn = ((args: {
   projectPublicId: string;
@@ -16,14 +16,21 @@ export type IsAllowedFn = ((args: {
  * SRN a project probe asks on: the path or the resource a write names, else
  * the type's collection so resource-scoped policies are enforced, else the
  * project, used only where the project itself is the target. A named id no
- * name can hold is probed on its collection, which allows no more.
+ * name can hold is probed on its collection, and such a parent id on every
+ * parent's, which allows no more.
  */
 export type ScopingTarget = {
   resourceType?: string;
+  /** The parent a nested `resourceType` sits under; with no `id`, every parent. */
+  resourceParent?: SrnParent;
   /** The resource a write names, when its SRN is known before it exists. */
   resourceId?: string;
   /** The path a path-addressed write names. */
   resourcePath?: string;
+};
+
+const namedId = (id: unknown): string | undefined => {
+  return typeof id === 'string' && isSrnId(id) ? id : undefined;
 };
 
 export const scopingSrn = (
@@ -40,10 +47,11 @@ export const scopingSrn = (
     projectSrn({
       projectId: args.projectPublicId,
       type: args.resourceType,
-      id:
-        args.resourceId !== undefined && isSrnId(args.resourceId)
-          ? args.resourceId
-          : undefined,
+      parent: args.resourceParent && {
+        type: args.resourceParent.type,
+        id: namedId(args.resourceParent.id),
+      },
+      id: namedId(args.resourceId),
     })
   );
 };
@@ -53,6 +61,7 @@ const filterAccessibleProjects = async (args: {
   projectPublicIds: string[] | null;
   action: string;
   resourceType?: string;
+  resourceParent?: SrnParent;
   resourceId?: string;
   resourcePath?: string;
   isAllowed: IsAllowedFn;
@@ -71,6 +80,7 @@ const filterAccessibleProjects = async (args: {
       resource: scopingSrn({
         projectPublicId: proj.publicId as string,
         resourceType: args.resourceType,
+        resourceParent: args.resourceParent,
         resourceId: args.resourceId,
         resourcePath: args.resourcePath,
       }),
@@ -105,6 +115,7 @@ export const resolveReachableProjectIds = async (args: {
   projectPublicId?: string;
   action: string;
   resourceType?: string;
+  resourceParent?: SrnParent;
   resourceId?: string;
   resourcePath?: string;
   pinned: string | null;

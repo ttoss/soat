@@ -15,8 +15,8 @@ import {
   type GetWriterPolicies,
 } from './policyGrantCoverage';
 import { assertSecretUseAllowed } from './secretUse';
-import { projectSrn } from './srnNames';
-import { START_ACTIONS, type StartableType } from './startActions';
+import { projectSrn, type SrnParent } from './srnNames';
+import { type StartableType, startTarget } from './startActions';
 
 const log = createDebug('soat:writerRule');
 
@@ -27,7 +27,10 @@ export type Writer = { isAllowed: IsAllowedFn; getPolicies: GetWriterPolicies };
 export type CarriedAction = {
   action: string;
   resourceType: string;
-  resourceId: string;
+  /** The parent a nested `resourceType` sits under. */
+  parent?: SrnParent;
+  /** Absent for the collection, as a start creating in it names. */
+  resourceId?: string;
 };
 
 type WriterRuleCarrier = {
@@ -102,12 +105,8 @@ export const startOf = (args: {
   type: StartableType;
   id: string;
 }): CarriedAction => {
-  const start = START_ACTIONS[args.type];
-  return {
-    action: start.action,
-    resourceType: start.resourceType,
-    resourceId: start.byId ? args.id : '*',
-  };
+  const { action, type, parent, id } = startTarget(args);
+  return { action, resourceType: type, parent, resourceId: id };
 };
 
 /** What starting the agent and the tool a row names by database id performs. */
@@ -305,6 +304,7 @@ export const assertActionsHeld = async (args: {
     const resource = projectSrn({
       projectId: args.projectPublicId,
       type: carried.resourceType,
+      parent: carried.parent,
       id: carried.resourceId,
     });
     const allowed = await args.isAllowed({

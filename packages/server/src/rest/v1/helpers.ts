@@ -354,6 +354,7 @@ export const resolveReadProjectIds = async (args: {
   projectPublicId?: string;
   action: string;
   resourceType?: string;
+  resourceParent?: ScopingTarget['resourceParent'];
 }): Promise<number[] | undefined> => {
   const { ctx } = args;
   requireAuth(ctx);
@@ -372,6 +373,7 @@ export const resolveReadProjectIds = async (args: {
     projectPublicId: args.projectPublicId,
     action: args.action,
     resourceType: args.resourceType,
+    resourceParent: args.resourceParent,
   });
 
   if (projectIds === null) {
@@ -404,6 +406,7 @@ export const requireProjectAccess = async (args: {
   projectPublicId?: string;
   action: string;
   resourceType?: string;
+  resourceParent?: ScopingTarget['resourceParent'];
 }): Promise<number[] | undefined> => {
   const projectIds = await resolveReadProjectIds(args);
 

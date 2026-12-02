@@ -3,6 +3,7 @@
  * no other module assembles or splits an SRN (`srnChokepoint.test.mjs`).
  */
 import {
+  ANY_PARENT_ID,
   buildPathAlias,
   buildSrn,
   isSrnId,
@@ -10,12 +11,27 @@ import {
   type SrnStep,
 } from './srn';
 
-type ProjectTarget = { projectId: string; type?: string; id?: string };
+/** The parent a nested type sits under; with no `id`, every parent of its type. */
+export type SrnParent = { type: string; id?: string };
+
+type ProjectTarget = {
+  projectId: string;
+  type?: string;
+  id?: string;
+  parent?: SrnParent;
+};
 
 /** The chain of a project, a collection or singleton in it, or one of its items. */
 export const projectSteps = (args: ProjectTarget): SrnStep[] => {
   const steps: SrnStep[] = [{ type: 'project', id: args.projectId }];
-  if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
+  if (args.type === undefined) return steps;
+  if (args.parent) {
+    steps.push({
+      type: args.parent.type,
+      id: args.parent.id ?? ANY_PARENT_ID,
+    });
+  }
+  steps.push({ type: args.type, id: args.id });
   return steps;
 };
 

@@ -133,6 +133,10 @@ One row per dataset item per run.
 
 ## Key Concepts
 
+### Runs and items are named under their parent
+
+An eval run is `srn:project/<project_id>/eval/<eval_id>/eval_run/<eval_run_id>` and a dataset item `srn:project/<project_id>/dataset/<dataset_id>/dataset_item/<item_id>` ([child resources](./iam.md#resource-types)): a statement on the eval or the dataset reaches them. A run's routes, its results and labels are checked on the run; listing runs on `…/eval/<eval_id>/eval_run`, and listing or creating items on `…/dataset/<dataset_id>/dataset_item`. A list shows only the rows evaluation allows. Starting a run stays `evaluations:RunEval` on the eval.
+
 ### The engine and the scorers
 
 | Layer | What it covers here | Where it is documented |

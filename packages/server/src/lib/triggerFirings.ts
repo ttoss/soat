@@ -3,6 +3,7 @@ import { db } from 'src/db';
 
 import { notFound } from '../errors';
 import { paginatedList } from './pagination';
+import { registerResourceFieldMap } from './policyCompiler';
 import {
   INTERNAL_FAILURE,
   type StoredError,
@@ -17,6 +18,12 @@ import {
 } from './workAuthority';
 
 const log = createDebug('soat:triggers');
+
+registerResourceFieldMap({
+  resourceType: 'trigger_firing',
+  parentType: 'trigger',
+  publicIdColumn: { column: 'publicId' },
+});
 
 type TriggerFiringInstance = InstanceType<(typeof db)['TriggerFiring']> & {
   trigger?: InstanceType<(typeof db)['Trigger']>;
@@ -155,6 +162,8 @@ export const reloadFiring = async (args: {
  */
 export const listTriggerFirings = async (args: {
   triggerPublicId: string;
+  /** The compiled read policy: only the firings evaluation allows. */
+  policyWhere?: Record<string, unknown>;
   limit?: number;
   cursor?: string;
 }) => {
@@ -162,7 +171,7 @@ export const listTriggerFirings = async (args: {
     limit: args.limit,
     cursor: args.cursor,
     filters: { triggerPublicId: args.triggerPublicId },
-    where: undefined,
+    where: args.policyWhere,
     order: [['createdAt', 'DESC']],
     query: ({ where, limit, order }) => {
       return db.TriggerFiring.findAll({

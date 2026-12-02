@@ -73,6 +73,7 @@ workflowMigrationsRouter.post(
           resource: projectSrn({
             projectId: workflow.project_id!,
             type: 'task',
+            parent: { type: 'workflow', id: workflow.id },
             id: task.publicId,
           }),
         };
