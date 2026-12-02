@@ -208,6 +208,33 @@ export const SRN_PATTERN_CASES: readonly {
     name: 'srn:project/prj_a/path/caf%C3%A9',
     matches: true,
   },
+  // `?` is one character, however many bytes encode it.
+  {
+    pattern: 'srn:project/prj_a/path/caf?',
+    name: 'srn:project/prj_a/path/caf%C3%A9',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/caf??',
+    name: 'srn:project/prj_a/path/caf%C3%A9',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/%F0%9F%98%80?',
+    name: 'srn:project/prj_a/path/%F0%9F%98%80%09',
+    matches: true,
+  },
+  // An escape that is not a whole character names nothing.
+  {
+    pattern: 'srn:project/prj_a/path/caf%C3?',
+    name: 'srn:project/prj_a/path/caf%C3%A9',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/caf*%A9',
+    name: 'srn:project/prj_a/path/caf%C3%A9',
+    matches: false,
+  },
   // Paths are case-sensitive.
   {
     pattern: 'srn:project/prj_a/path/Reports',

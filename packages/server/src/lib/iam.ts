@@ -1,3 +1,4 @@
+import { matchGlob } from './globUnits';
 import {
   findProjectGroupActionResourceTypes,
   isRegisteredIamAction,
@@ -6,7 +7,6 @@ import {
 import { listAllActions, listModuleNames } from './permissionCatalog';
 import { collectUndeclaredDenialCodeErrors } from './policyDenial';
 import { hasUnboundPolicyVariable } from './policyVariables';
-import { matchGlob } from './srn';
 
 export type Effect = 'Allow' | 'Deny';
 

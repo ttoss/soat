@@ -1,6 +1,6 @@
+import { globCovers, globOverlaps } from 'src/lib/globUnits';
 import type { OwnedPolicy, PolicyDocument, PolicyOwner } from 'src/lib/iam';
 import { findUncoveredGrants } from 'src/lib/policyGrantCoverage';
-import { globCovers, globOverlaps } from 'src/lib/srn';
 
 const allow = (
   action: string[],
