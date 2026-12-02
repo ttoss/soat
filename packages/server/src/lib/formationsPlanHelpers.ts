@@ -79,7 +79,7 @@ const buildComparedChange = (args: {
   // decides "changed" differently from the apply it previews is a lie.
   const { merged: desired, changed } = mergeWithPrevious({
     resolved: resolvedProperties,
-    previous: current,
+    current,
     lastApplied,
     clearable: clearablePropertiesOf(decl.type),
     comparison: propertyComparisonFor({

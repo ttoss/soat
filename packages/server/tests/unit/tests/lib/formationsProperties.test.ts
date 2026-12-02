@@ -34,7 +34,8 @@ describe('formationsProperties', () => {
 
     const merge = (args: {
       resolved: Record<string, unknown>;
-      previous: Record<string, unknown>;
+      /** Defaults to `lastApplied`, as a deploy compares. */
+      current?: Record<string, unknown>;
       lastApplied?: Record<string, unknown>;
       clearable?: string[];
       settled?: string[];
@@ -42,7 +43,7 @@ describe('formationsProperties', () => {
     }) => {
       return mergeWithPrevious({
         resolved: args.resolved,
-        previous: args.previous,
+        current: args.current ?? args.lastApplied ?? {},
         lastApplied: args.lastApplied ?? {},
         clearable: new Set(args.clearable),
         comparison: buildPropertyComparison({
@@ -68,7 +69,7 @@ describe('formationsProperties', () => {
               allowlist: [{ email: undefined, role: 'admin' }],
             },
           },
-          previous: {
+          lastApplied: {
             auth: {
               mode: 'open',
               allowlist: [{ email: 'a@x.test', role: 'member' }],
@@ -86,7 +87,7 @@ describe('formationsProperties', () => {
     test('a nested value left unresolved with no previous value is dropped', () => {
       const { merged } = merge({
         resolved: { auth: { tags: ['a', undefined], email: undefined } },
-        previous: { auth: { tags: ['a'] } },
+        lastApplied: { auth: { tags: ['a'] } },
       });
       expect(merged).toEqual({ auth: { tags: ['a'] } });
       expect(merged.auth).not.toHaveProperty('email');
@@ -96,7 +97,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { auth: { allowlist: [{ email: undefined }] } },
-          previous: { auth: { allowlist: [{ email: 'a@x.test' }] } },
+          lastApplied: { auth: { allowlist: [{ email: 'a@x.test' }] } },
         }).changed
       ).toBe(false);
     });
@@ -105,7 +106,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { definition: { nodes: [{ id: 'a' }] } },
-          previous: { definition: { nodes: [{ id: 'a', final: false }] } },
+          current: { definition: { nodes: [{ id: 'a', final: false }] } },
         })
       ).toEqual({
         merged: { definition: { nodes: [{ id: 'a' }] } },
@@ -118,7 +119,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { definition: { nodes: [{ id: 'a' }] } },
-          previous: { definition: { nodes: [{ id: 'a', final: true }] } },
+          current: { definition: { nodes: [{ id: 'a', final: true }] } },
         }).changed
       ).toBe(true);
     });
@@ -127,7 +128,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { definition: { param: 'Definition' } },
-          previous: { definition: { param: 'Definition' } },
+          current: { definition: { param: 'Definition' } },
         }).changed
       ).toBe(false);
     });
@@ -136,7 +137,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', metadata: null },
-          previous: { name: 'a' },
+          current: { name: 'a' },
         }).changed
       ).toBe(false);
     });
@@ -145,7 +146,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', metadata: null },
-          previous: { name: 'a', metadata: { topic: 'x' } },
+          current: { name: 'a', metadata: { topic: 'x' } },
         }).changed
       ).toBe(true);
     });
@@ -155,14 +156,14 @@ describe('formationsProperties', () => {
       [[{ id: 'a' }], [{ id: 'a', text: null }], false],
       [{ text: null }, { text: 'hi' }, true],
     ])('a nested null field compares as absent: %j against %j', (d, p, c) => {
-      expect(merge({ resolved: { d }, previous: { d: p } }).changed).toBe(c);
+      expect(merge({ resolved: { d }, current: { d: p } }).changed).toBe(c);
     });
 
     test('a write-only property declared null is a change unless settled', () => {
       expect(
         merge({
           resolved: { name: 'a', auth: null },
-          previous: { name: 'a' },
+          current: { name: 'a' },
           writeOnly: ['auth'],
         }).changed
       ).toBe(true);
@@ -172,7 +173,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', auth: { type: 'oauth' } },
-          previous: { name: 'a' },
+          current: { name: 'a' },
           settled: ['auth'],
         })
       ).toEqual({
@@ -186,7 +187,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', auth: { type: 'oauth' } },
-          previous: { name: 'a' },
+          current: { name: 'a' },
         }).changed
       ).toBe(true);
     });
@@ -195,7 +196,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'kept' },
-          previous: { name: 'kept', description: 'set out of band' },
+          current: { name: 'kept', description: 'set out of band' },
         })
       ).toEqual({
         merged: { name: 'kept' },
@@ -208,7 +209,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', description: 'b' },
-          previous: { description: 'b', name: 'a' },
+          current: { description: 'b', name: 'a' },
         }).changed
       ).toBe(false);
     });
@@ -217,7 +218,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', value: undefined },
-          previous: { name: 'a', value: 'kept' },
+          lastApplied: { name: 'a', value: 'kept' },
         })
       ).toEqual({
         merged: { name: 'a', value: 'kept' },
@@ -230,7 +231,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', value: undefined },
-          previous: { name: 'a' },
+          lastApplied: { name: 'a' },
         })
       ).toEqual({
         merged: { name: 'a' },
@@ -243,7 +244,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'new' },
-          previous: { name: 'old' },
+          current: { name: 'old' },
         })
       ).toEqual({
         merged: { name: 'new' },
@@ -256,7 +257,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', description: 'added' },
-          previous: { name: 'a' },
+          current: { name: 'a' },
         }).changed
       ).toBe(true);
     });
@@ -265,7 +266,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { document: { statement: [{ effect: 'allow' }] } },
-          previous: { document: { statement: [{ effect: 'allow' }] } },
+          current: { document: { statement: [{ effect: 'allow' }] } },
         }).changed
       ).toBe(false);
     });
@@ -274,7 +275,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a' },
-          previous: { name: 'a', guardrail_ids: ['guard_1'] },
+          current: { name: 'a', guardrail_ids: ['guard_1'] },
           lastApplied: { name: 'a', guardrail_ids: ['guard_1'] },
           clearable: ['guardrail_ids'],
         })
@@ -289,7 +290,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a' },
-          previous: { name: 'a', trusted_output: true },
+          current: { name: 'a', trusted_output: true },
           lastApplied: { name: 'a', trusted_output: true },
         })
       ).toEqual({
@@ -303,7 +304,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a' },
-          previous: { name: 'a', guardrail_ids: ['guard_1'] },
+          current: { name: 'a', guardrail_ids: ['guard_1'] },
           lastApplied: { name: 'a' },
           clearable: ['guardrail_ids'],
         })
