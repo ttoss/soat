@@ -24,6 +24,11 @@ export type ResourceFieldMap = {
   /** The type every row sits under, for a type nested in a parent. */
   parentType?: string;
   publicIdColumn: ColumnSpec;
+  /**
+   * The parent's public id, on the join a list spanning several parents
+   * carries, so a pattern naming one parent reaches that parent's rows.
+   */
+  parentIdColumn?: ColumnSpec;
   pathColumn?: ColumnSpec;
   tagsColumn?: ColumnSpec;
   /**
@@ -81,17 +86,27 @@ const segmentRegex = (segment: string): string => {
     .join('');
 };
 
+const idCondition = (spec: ColumnSpec, id: string) => {
+  const col = colRef(spec);
+  return isGlob(id) ? { [col]: { [Op.like]: globToLike(id) } } : { [col]: id };
+};
+
 /** A WHERE fragment for the rows one pattern fragment matches. */
 export const buildRowFragment = (
   fragment: RowFragment,
   fieldMap: ResourceFieldMap
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Record<string, any> => {
-  if ('id' in fragment) {
-    const col = colRef(fieldMap.publicIdColumn);
-    return isGlob(fragment.id)
-      ? { [col]: { [Op.like]: globToLike(fragment.id) } }
-      : { [col]: fragment.id };
+  if (!('path' in fragment)) {
+    const parts = [
+      ...(fragment.parentId === undefined
+        ? []
+        : [idCondition(fieldMap.parentIdColumn!, fragment.parentId)]),
+      ...(fragment.id === undefined
+        ? []
+        : [idCondition(fieldMap.publicIdColumn, fragment.id)]),
+    ];
+    return parts.length === 1 ? parts[0] : { [Op.and]: parts };
   }
   const col = colRef(fieldMap.pathColumn!);
   const under = fragment.path.map(segmentRegex).join('/');

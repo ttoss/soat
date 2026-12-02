@@ -75,6 +75,29 @@ describe('buildSrn', () => {
       })
     ).toBe('srn:project/p/devanity.report/r1');
   });
+
+  test("a collection's parent id `*` names it across every parent", () => {
+    const name = 'srn:project/p/workflow/*/task';
+    expect(
+      buildSrn({
+        steps: [
+          { type: 'project', id: 'p' },
+          { type: 'workflow', id: '*' },
+          { type: 'task' },
+        ],
+      })
+    ).toBe(name);
+    expect(parseSrn(name).ok).toBe(true);
+  });
+
+  test.each([
+    'srn:project/p/workflow/*/task/t1',
+    'srn:project/*/agent',
+    'srn:project/p/workflow/*',
+    'srn:project/p/workflow/w*/task',
+  ])('refuses `*` as any other id: %s', (name) => {
+    expect(parseSrn(name).ok).toBe(false);
+  });
 });
 
 describe('parseSrn', () => {

@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { START_ACTIONS, type StartableType, startCheck } from './startActions';
+import { type StartableType, startCheck, startTarget } from './startActions';
 import { buildResourceTagContext } from './tags';
 import { assertAllowedUnder } from './turnAuthority';
 import { requireWorkAuthority, type WorkAuthority } from './workAuthority';
@@ -34,7 +34,7 @@ export const gateStart = async (args: {
         projectPublicId,
         ...startCheck({ projectPublicId, type: args.type, id: args.id }),
         context: buildResourceTagContext({
-          resourceType: START_ACTIONS[args.type].resourceType,
+          resourceType: startTarget(args).type,
           tags: null,
         }),
       },

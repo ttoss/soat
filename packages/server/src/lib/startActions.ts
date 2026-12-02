@@ -1,11 +1,12 @@
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
-import { projectSrn } from './srnNames';
+import { projectSrn, type SrnParent } from './srnNames';
 
 type StartAction = {
   action: string;
+  /** The type of the resource started, named by the start's id. */
   resourceType: string;
-  /** False when the start creates the resource, which no id names yet. */
-  byId: boolean;
+  /** The child type a start creates under it, checked on that collection. */
+  creates?: string;
 };
 
 /**
@@ -18,36 +19,47 @@ export const START_ACTIONS = {
   agent: {
     action: 'agents:CreateAgentGeneration',
     resourceType: 'agent',
-    byId: true,
   },
   tool: {
     action: 'tools:CallTool',
     resourceType: 'tool',
-    byId: true,
   },
   decider: {
     action: 'deciders:CreateDecision',
     resourceType: 'decider',
-    byId: true,
   },
   workflow: {
     action: 'tasks:CreateTask',
-    resourceType: 'task',
-    byId: false,
+    resourceType: 'workflow',
+    creates: 'task',
   },
   orchestration: {
     action: 'orchestrations:StartRun',
     resourceType: 'orchestration',
-    byId: true,
   },
   eval: {
     action: 'evaluations:RunEval',
     resourceType: 'eval',
-    byId: true,
   },
 } as const satisfies Record<string, StartAction>;
 
 export type StartableType = keyof typeof START_ACTIONS;
+
+/** What starting the work of `type` named `id` acts on: the resource, or the collection it creates in. */
+export const startTarget = (args: {
+  type: StartableType;
+  id: string;
+}): { action: string; type: string; parent?: SrnParent; id?: string } => {
+  const start: StartAction = START_ACTIONS[args.type];
+  if (start.creates === undefined) {
+    return { action: start.action, type: start.resourceType, id: args.id };
+  }
+  return {
+    action: start.action,
+    type: start.creates,
+    parent: { type: start.resourceType, id: args.id },
+  };
+};
 
 /** Whether `isAllowed` may start the work of `type` named `id`. */
 export const startCheck = (args: {
@@ -55,14 +67,10 @@ export const startCheck = (args: {
   type: StartableType;
   id: string;
 }): { action: string; resource: string } => {
-  const start: StartAction = START_ACTIONS[args.type];
+  const { action, ...target } = startTarget(args);
   return {
-    action: start.action,
-    resource: projectSrn({
-      projectId: args.projectPublicId,
-      type: start.resourceType,
-      id: start.byId ? args.id : undefined,
-    }),
+    action,
+    resource: projectSrn({ projectId: args.projectPublicId, ...target }),
   };
 };
 

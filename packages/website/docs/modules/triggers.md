@@ -82,6 +82,10 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ## Key Concepts
 
+### Who may read a firing
+
+A firing is named under its trigger, `srn:project/<project_id>/trigger/<trigger_id>/trigger_firing/<trigger_firing_id>` ([child resources](./iam.md#resource-types)): a statement on the trigger reaches its firings. [`GET /api/v1/trigger-firings`](/docs/api/triggers/list-trigger-firings) is checked on the trigger's firings, `…/trigger/<trigger_id>/trigger_firing`, and shows only the firings evaluation allows.
+
 ### Trigger Types
 
 | Type       | Started by                                                           | Notes                                                     |

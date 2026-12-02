@@ -149,6 +149,10 @@ Every move appends one `TaskTransition` record; [`GET /tasks/{id}/history`](/doc
 - **Delete is guarded.** A workflow with **open** tasks cannot be deleted (`WORKFLOW_HAS_OPEN_TASKS`); once every task is closed, deleting it removes those tasks and their history.
 - **Payload is working data.** [`PATCH /tasks/{id}`](/docs/api/tasks/update-task) updates `payload`, `title`, `assignee` or `metadata`. `payload` is **shallow-merged** (omitted keys kept) and validated against `payload_schema`. No patch reaches read-only `last_result`, so a guard on `task.last_result` is satisfied only by a value an automation wrote. Payload writes are not versioned.
 
+### Who may act on a task
+
+A task is named under its workflow, `srn:project/<project_id>/workflow/<workflow_id>/task/<task_id>` ([child resources](./iam.md#resource-types)): a statement on the workflow reaches its tasks, and `…/workflow/<workflow_id>/task/*` that workflow's tasks only. [`POST /tasks`](/docs/api/tasks/create-task) is checked on its workflow's tasks, `…/workflow/<workflow_id>/task`. [`GET /tasks`](/docs/api/tasks/list-tasks) and [`GET /tasks/graph`](/docs/api/tasks/get-task-graph) are checked on that collection with `workflow_id`, else on every workflow's, `…/workflow/*/task`, and show only the tasks evaluation allows.
+
 ### Pinning a call to a workflow
 
 `workflow_id` in the query string, the filter of [`GET /api/v1/tasks`](/docs/api/tasks/list-tasks), also pins every `/tasks/{task_id}` route: get, history, update, delete, transitions, migrate, priority, hold, pause, resume and dependencies. A task of another workflow is `404 TASK_NOT_FOUND`, as if it did not exist; adding or removing a dependency holds both ends to the pin. A [builtin tool](./tools.md#builtin) presetting `workflow_id` therefore confines every task action it binds to that workflow, so one project can serve one workflow per team or end user.
@@ -372,7 +376,7 @@ curl -s -X PUT "$SOAT_URL/api/v1/tasks/$TASK_ID/hold" \
 
 ### Task dependencies
 
-A task can depend on other tasks in its project: it is **blocked** while any of them is open. Needs `tasks:UpdateTaskDependencies` to add or remove, `tasks:GetTask` to list.
+A task can depend on other tasks in its project: it is **blocked** while any of them is open. Needs `tasks:UpdateTaskDependencies` to add or remove, `tasks:GetTask` to list; a listed edge shows only when the caller may also read (`tasks:GetTask`) the task at its other end.
 
 The pair of tasks is a dependency's identity; it has no id of its own. Edges cross workflows within a project.
 

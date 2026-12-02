@@ -45,9 +45,10 @@ import {
   caseCreateActor,
   caseListActor,
   caseReadableBy,
-  playbookAccess,
   playbookCaseAccess,
+  playbookCaseCollectionAccess,
 } from './playbookAccess';
+import { compileReadPolicy, namedListParent } from './readPolicy';
 
 const playbookCasesRouter = new Router<Context>();
 
@@ -64,7 +65,7 @@ const parseString = (value: unknown): string | undefined => {
 playbookCasesRouter.post(
   '/playbooks/:playbook_id/cases',
   async (ctx: Context) => {
-    const { projectIds } = await playbookAccess.authorizeWrite({
+    const { projectIds } = await playbookCaseCollectionAccess.authorizeWrite({
       ctx,
       action: 'playbooks:CreatePlaybookCase',
     });
@@ -92,16 +93,27 @@ playbookCasesRouter.post(
  */
 playbookCasesRouter.get('/playbook-cases', async (ctx: Context) => {
   requireAuth(ctx);
-  const { projectIds } = await resolveListScope({
+  const playbookId = parseString(ctx.query.playbook_id);
+  const { projectIds, projectPublicId } = await resolveListScope({
     ctx,
     action: 'playbooks:ListPlaybookCases',
     resourceType: 'playbook_case',
+    resourceParent: { type: 'playbook', id: playbookId },
     projectSelector: 'optional',
+  });
+  const { where: policyWhere, hasAccess } = await compileReadPolicy({
+    ctx,
+    projectPublicId,
+    projectIds,
+    action: 'playbooks:ListPlaybookCases',
+    resourceType: 'playbook_case',
+    parent: namedListParent(playbookId),
   });
 
   ctx.body = await listPlaybookCases({
-    projectIds,
-    playbookId: parseString(ctx.query.playbook_id),
+    projectIds: hasAccess ? projectIds : [],
+    policyWhere,
+    playbookId,
     actorId: caseListActor(ctx),
     subject: parseString(ctx.query.subject),
     automationStatuses: parseEnumListQuery({

@@ -18,15 +18,21 @@ export type RowScope = {
    * `id`, rows of every parent of that type.
    */
   parent?: { type: string; id?: string };
+  /** Across parents, whether a fragment may state the parent's id. */
+  parentIds?: boolean;
   resourceType: string;
   hasPath: boolean;
 };
 
 /**
- * A row matches when its id matches `id` (a glob), or its path sits at or
- * under `path` (encoded segment globs, `[]` for any path).
+ * A row matches when its id matches `id` and its parent's id `parentId`
+ * (globs, each absent for any), or its path sits at or under `path` (encoded
+ * segment globs, `[]` for any path).
  */
-export type RowFragment = { id: string } | { path: string[] };
+export type RowFragment =
+  | { id: string; parentId?: string }
+  | { id?: undefined; parentId: string }
+  | { path: string[] };
 
 /**
  * `all`: every row; `uncertain`: no fragment states the rows exactly; else
@@ -38,6 +44,10 @@ const ANY_SEGMENTS = '**';
 const PROBE = 'srn_row_probe';
 /** A parent id no pattern names, standing for any parent. */
 const ANY_PARENT = 'srn_row_any_parent';
+/** The parent id a pattern's own parent glob is set aside for. */
+const PARENT_PROBE = 'srn_row_parent_probe';
+/** Where a parent's id sits: `project/<pid>/<parent type>/<parent id>`. */
+const PARENT_ID_INDEX = 3;
 
 const segmentsOf = (pattern: string): string[] => {
   return pattern.slice('srn:'.length).split('/');
@@ -96,6 +106,45 @@ const matchIdentity = (pattern: string[], scope: RowScope): RowMatch => {
 };
 
 /**
+ * Rows of every parent, stated per parent: with no `**` before it, the
+ * pattern's parent segment aligns with the parent's id, so its glob is a
+ * fragment of its own and the rest matches as under one parent.
+ */
+const matchParentIds = (
+  pattern: string[],
+  scope: RowScope & { parent: { type: string } }
+): RowMatch | null => {
+  const head = pattern.slice(0, PARENT_ID_INDEX + 1);
+  if (pattern.length <= PARENT_ID_INDEX || head.includes(ANY_SEGMENTS)) {
+    return null;
+  }
+  const parentId = pattern[PARENT_ID_INDEX];
+  const probed = [...pattern];
+  probed[PARENT_ID_INDEX] = PARENT_PROBE;
+  const match = matchIdentity(probed, {
+    ...scope,
+    parent: { type: scope.parent.type, id: PARENT_PROBE },
+  });
+  if (match === 'all') return [{ parentId }];
+  if (match === 'uncertain') return match;
+  return match.map((fragment) => {
+    return 'id' in fragment && fragment.id !== undefined
+      ? { id: fragment.id, parentId }
+      : fragment;
+  });
+};
+
+/** Rows of every parent: by parent id where the scope states it. */
+const matchAnyParent = (
+  pattern: string[],
+  raw: string,
+  scope: RowScope & { parent: { type: string } }
+): RowMatch => {
+  const perParent = scope.parentIds ? matchParentIds(pattern, scope) : null;
+  return perParent ?? anyParentMatch(raw, matchIdentity(pattern, scope), scope);
+};
+
+/**
  * Against the path alias, a pattern matches the alias root (every row with a
  * path) or a run of path segments once a head matches the root exactly; a
  * `**` may straddle the root and the path, which no fragment states.
@@ -129,13 +178,10 @@ export const matchRows = (args: {
   if (args.pattern === '*') return 'all';
   if (srnPatternError(args.pattern)) return [];
   const pattern = segmentsOf(args.pattern);
+  const { parent } = args.scope;
   const identity =
-    args.scope.parent && args.scope.parent.id === undefined
-      ? anyParentMatch(
-          args.pattern,
-          matchIdentity(pattern, args.scope),
-          args.scope
-        )
+    parent && parent.id === undefined
+      ? matchAnyParent(pattern, args.pattern, { ...args.scope, parent })
       : matchIdentity(pattern, args.scope);
   if (!args.scope.hasPath) return identity;
   return combine(identity, matchAlias(pattern, args.scope));

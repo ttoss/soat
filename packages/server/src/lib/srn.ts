@@ -3,7 +3,8 @@
  *
  * ```
  * srn   = "srn:" step *("/" step)
- * step  = type "/" id            ; the last step may be a type alone
+ * step  = type "/" id            ; the last step may be a type alone, and
+ *                                ; its parent's id "*" (every parent)
  * type  = [product "."] name     ; name [a-z][a-z0-9_]*
  * alias = "srn:project/" pid "/path" 1*("/" segment)
  * ```
@@ -97,6 +98,19 @@ export const decodePathSegment = (encoded: string): string | null => {
   return encodePathSegment(raw) === encoded ? raw : null;
 };
 
+/** The parent id of a collection that spans every parent of its type. */
+export const ANY_PARENT_ID = '*';
+
+/** Only the parent of a collection leaf, below the root, may be every parent. */
+const isAnyParent = (steps: SrnStep[], index: number): boolean => {
+  return (
+    steps[index].id === ANY_PARENT_ID &&
+    index > 0 &&
+    index === steps.length - 2 &&
+    steps[index + 1].id === undefined
+  );
+};
+
 const stepsError = (steps: SrnStep[]): string | null => {
   if (steps.length === 0) return 'an SRN has at least one step';
   for (const [index, step] of steps.entries()) {
@@ -108,6 +122,7 @@ const stepsError = (steps: SrnStep[]): string | null => {
       if (index < steps.length - 1) return 'only the last step may omit its id';
       continue;
     }
+    if (isAnyParent(steps, index)) continue;
     const error = idError(step.id);
     if (error) return error;
   }
