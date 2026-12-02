@@ -3,24 +3,20 @@
  * pattern by pattern through `srnRewritePatterns.ts`. Every lossy rewrite is
  * returned as a report line; a pattern nothing can map throws, naming where.
  */
+import {
+  actionsMatching,
+  isStringArray,
+  splitParents,
+  type Statement,
+} from './srnRewriteParents';
 import { rewriteSrnPattern } from './srnRewritePatterns';
 import {
   type Effect,
-  oldGlobMatches,
-  PARENT_ACTIONS,
   RENAMED_TYPES,
   type SrnLookups,
 } from './srnRewriteVocabulary';
 
 type Condition = Record<string, Record<string, unknown>>;
-
-type Statement = {
-  effect?: unknown;
-  action?: unknown;
-  resource?: unknown;
-  condition?: unknown;
-  [key: string]: unknown;
-};
 
 const RESOURCE_TYPE_KEY = 'iam:ResourceType';
 
@@ -53,15 +49,6 @@ export type RewriteResult<T> = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-};
-
-const isStringArray = (value: unknown): value is string[] => {
-  return (
-    Array.isArray(value) &&
-    value.every((item) => {
-      return typeof item === 'string';
-    })
-  );
 };
 
 const renameTypeValue = (value: unknown): unknown => {
@@ -109,40 +96,6 @@ const withLeafType = (condition: unknown, type: string): Condition | null => {
   const present = equals[RESOURCE_TYPE_KEY];
   if (present !== undefined && present !== type) return null;
   return { ...base, StringEquals: { ...equals, [RESOURCE_TYPE_KEY]: type } };
-};
-
-const actionsMatching = (
-  actions: string[],
-  candidates: readonly string[]
-): boolean => {
-  return actions.some((pattern) => {
-    return candidates.some((action) => {
-      return oldGlobMatches(pattern, action);
-    });
-  });
-};
-
-/** The type a pattern's last step names, when it is a type with children. */
-const parentTypeOf = (pattern: string): string | undefined => {
-  if (!pattern.startsWith('srn:')) return undefined;
-  const segments = pattern.slice('srn:'.length).split('/');
-  const type =
-    segments[
-      segments.length % 2 === 0 ? segments.length - 2 : segments.length - 1
-    ];
-  return Object.hasOwn(PARENT_ACTIONS, type) ? type : undefined;
-};
-
-/** The actions with every child action of `parent` taken off; wildcards spelled out. */
-const withoutChildActions = (actions: string[], parent: string): string[] => {
-  const { own, children } = PARENT_ACTIONS[parent];
-  const kept = actions.flatMap((pattern) => {
-    if (!actionsMatching([pattern], children)) return [pattern];
-    return own.filter((action) => {
-      return oldGlobMatches(pattern, action);
-    });
-  });
-  return [...new Set(kept)];
 };
 
 const reportChildConditions = (
@@ -198,34 +151,6 @@ const rewriteResources = (args: {
     split.resources.push(...result.patterns);
   }
   return split;
-};
-
-/** An `Allow` on parents, without the child actions ancestry would add. */
-const splitParents = (
-  statement: Statement,
-  actions: string[],
-  reports: string[]
-): Statement[] => {
-  const resources = isStringArray(statement.resource) ? statement.resource : [];
-  const byParent = new Map<string, string[]>();
-  const others: string[] = [];
-  for (const pattern of resources) {
-    const parent = parentTypeOf(pattern);
-    if (!parent || !actionsMatching(actions, PARENT_ACTIONS[parent].children)) {
-      others.push(pattern);
-      continue;
-    }
-    byParent.set(parent, [...(byParent.get(parent) ?? []), pattern]);
-  }
-  if (byParent.size === 0) return [statement];
-  const out = others.length > 0 ? [{ ...statement, resource: others }] : [];
-  for (const [parent, patterns] of byParent) {
-    reports.push(`child actions taken off the Allow on ${patterns.join(', ')}`);
-    const narrowed = withoutChildActions(actions, parent);
-    if (narrowed.length > 0)
-      out.push({ ...statement, action: narrowed, resource: patterns });
-  }
-  return out;
 };
 
 /** The rewritten statement, and one per path type an `Allow` keeps to its type. */
