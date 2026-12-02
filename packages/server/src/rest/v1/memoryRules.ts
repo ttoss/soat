@@ -20,7 +20,7 @@ import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth } from './helpers';
 import { resolveListScope } from './listScope';
-import { requireMemoryStore } from './memoryStoreAccess';
+import { type MemoryStoreChild, requireMemoryStore } from './memoryStoreAccess';
 import { compileReadPolicy } from './readPolicy';
 import { resourceRefusal } from './resourceAccess';
 
@@ -73,19 +73,16 @@ const findStore = async (args: {
 };
 
 /**
- * Authorizes `action` against the memory store, with the store's tags as the
- * condition context, and returns its internal scope.
+ * Authorizes `action` on the memory store, or on its `child` collection
+ * (`requireMemoryStore`), and returns its internal scope.
  */
 const authorizeStore = async (args: {
   ctx: Context;
   memoryStorePublicId: string;
   action: string;
+  child: MemoryStoreChild | null;
 }): Promise<StoreScope> => {
-  await requireMemoryStore({
-    ctx: args.ctx,
-    memoryStorePublicId: args.memoryStorePublicId,
-    action: args.action,
-  });
+  await requireMemoryStore(args);
   return findStore(args);
 };
 
@@ -176,7 +173,7 @@ memoryRulesRouter.get('/memory-rules', async (ctx: Context) => {
       parent: { id: store.publicId, tags: store.tags },
     });
     if (!hasAccess) {
-      await authorizeStore({ ctx, memoryStorePublicId, action });
+      await authorizeStore({ ctx, memoryStorePublicId, action, child: null });
       ctx.body = emptyPage(parsePagination(ctx));
       return;
     }
@@ -233,6 +230,7 @@ memoryRulesRouter.post('/memory-rules', async (ctx: Context) => {
     ctx,
     memoryStorePublicId: body.memory_store_id,
     action: 'memories:CreateMemoryRule',
+    child: 'memory_rule',
   });
 
   const refs = await resolveWriteRefs({ body, projectId: store.projectId });

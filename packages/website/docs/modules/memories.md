@@ -150,7 +150,7 @@ The bands retire a contradiction only when the two texts are near-identical. *Th
 | A memory already superseded | `400 VALIDATION_FAILED` — no chaining; supersede the replacement instead |
 | No memory with that id | `404 RESOURCE_NOT_FOUND` |
 
-Authorization is the write grant **plus** the target's: `memories:CreateMemory` on the store, and `memories:UpdateMemory` on the memory named — evaluated through the same two tag bags [`PUT /api/v1/memories/{memory_id}`](/docs/api/memories/update-memory) uses, so `iam:ResourceTag` conditions apply to the target as on any update. A declaration therefore says no more, and does no more, than updating that memory directly would.
+Authorization is the write grant **plus** the target's: `memories:CreateMemory` on the store's memory collection, and `memories:UpdateMemory` on the memory named — evaluated through the same two tag bags [`PUT /api/v1/memories/{memory_id}`](/docs/api/memories/update-memory) uses, so `iam:ResourceTag` conditions apply to the target as on any update. A declaration therefore says no more, and does no more, than updating that memory directly would.
 
 The replacement inherits the retired memory's `tags` and `metadata` exactly as a threshold supersede does, and the [assertion](#assertions) records `declared: true` with the cosine to the target — which decides nothing here, and is the number that says how far apart the two statements were.
 
@@ -349,7 +349,7 @@ The tag map is also its own sub-resource — [`GET /api/v1/memory-stores/:id/tag
 
 ### Names
 
-A memory is `srn:project/<project_id>/memory_store/<memory_store_id>/memory/<memory_id>` and a rule `srn:project/<project_id>/memory_store/<memory_store_id>/memory_rule/<memory_rule_id>`, so a grant or `Deny` on a store reaches its memories and rules. A route on one memory or rule checks the action on its name; a listing compiles the same check, so a memory is read by id exactly when [`GET /api/v1/memories`](/docs/api/memories/list-memories) shows it. A store listing reaching nothing answers as a read of the store: `404` or `403`, or an empty page to a caller who may read the store. A create is checked on the store.
+A memory is `srn:project/<project_id>/memory_store/<memory_store_id>/memory/<memory_id>` and a rule `srn:project/<project_id>/memory_store/<memory_store_id>/memory_rule/<memory_rule_id>`, so a grant or `Deny` on a store reaches its memories and rules. A route on one memory or rule checks the action on its name; a listing compiles the same check, so a memory is read by id exactly when [`GET /api/v1/memories`](/docs/api/memories/list-memories) shows it. A store listing reaching nothing answers as a read of the store: `404` or `403`, or an empty page to a caller who may read the store. A create is checked on the collection under its store, `…/memory_store/<memory_store_id>/memory` or `…/memory_rule`, the name a formation create asks on; a grant or `Deny` on the store reaches it.
 
 ### Tag Conditions
 
@@ -477,7 +477,7 @@ A rule starts its handler on every event it reads, under the rule's own `policy_
 | `created_at` | `string` | ISO 8601 creation timestamp |
 | `updated_at` | `string` | ISO 8601 last-updated timestamp |
 
-Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). They are authorized with `memories:{Create,Get,List,Update,Delete}MemoryRule` on the rule's [name](#names) (a create on its store); a listing drops the rules the caller may not read.
+Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). They are authorized with `memories:{Create,Get,List,Update,Delete}MemoryRule` on the rule's [name](#names) (a create on its store's `memory_rule` collection); a listing drops the rules the caller may not read.
 
 #### Events
 
