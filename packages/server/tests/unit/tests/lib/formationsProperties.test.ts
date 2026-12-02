@@ -43,6 +43,7 @@ describe('formationsProperties', () => {
         resolved: args.resolved,
         lastApplied: args.lastApplied ?? {},
         clearable: new Set(args.clearable),
+        uncleared: 'keep',
         comparison: buildPropertyComparison({
           withSchemaDefaults: (properties) => {
             return applySchemaDefaults({

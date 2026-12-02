@@ -90,7 +90,8 @@ const differs = (args: {
  *
  * A property `lastApplied` declared that the template no longer declares is
  * removed: `null` when `clearable` names it (left out of `snapshot`, the
- * `lastAppliedProperties` to persist), else kept at its last-applied value.
+ * `lastAppliedProperties` to persist), else kept at its last-applied value, or
+ * left out when `uncleared` is `omit` (a rollback restores only what it held).
  *
  * `plan-formation` and apply both take this verdict, and neither passes live
  * state: a plan deciding against what it read would preview an action its
@@ -101,6 +102,7 @@ export const mergeWithPrevious = (args: {
   resolved: Record<string, unknown>;
   lastApplied: Record<string, unknown>;
   clearable: ReadonlySet<string>;
+  uncleared: 'keep' | 'omit';
   comparison: PropertyComparison;
 }): {
   merged: Record<string, unknown>;
@@ -119,7 +121,7 @@ export const mergeWithPrevious = (args: {
     if (clearable.has(key)) {
       merged[key] = null;
       cleared.add(key);
-    } else {
+    } else if (args.uncleared === 'keep') {
       merged[key] = lastApplied[key];
     }
   }

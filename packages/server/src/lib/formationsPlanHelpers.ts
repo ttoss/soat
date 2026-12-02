@@ -117,6 +117,7 @@ export const planResourceChange = async (args: {
     resolved: resolvedProperties,
     lastApplied,
     clearable: clearablePropertiesOf(decl.type),
+    uncleared: 'keep',
     comparison,
   });
   const live = await readLive({

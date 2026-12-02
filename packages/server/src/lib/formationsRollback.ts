@@ -123,6 +123,7 @@ const restoreProperties = (args: {
     },
     lastApplied: args.resourceRow.lastAppliedProperties ?? {},
     clearable: clearablePropertiesOf(args.resourceRow.resourceType),
+    uncleared: 'omit',
     comparison: propertyComparisonFor({
       declared: {
         type: args.resourceRow.resourceType,
