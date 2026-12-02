@@ -7,8 +7,8 @@ import {
 import { toOptionalString } from '../resource-inputs/normalizers';
 import { defineFormationModule } from './defineFormationModule';
 
-export const projectPricesFormationModule = defineFormationModule({
-  resourceType: 'project_price',
+export const pricesFormationModule = defineFormationModule({
+  resourceType: 'price',
   // Prices are the project's own resource, so the probe is the project
   // wildcard SRN the price routes use rather than a per-price one.
   authorization: {
@@ -17,7 +17,7 @@ export const projectPricesFormationModule = defineFormationModule({
     update: 'projects:ManageProjectPrices',
     delete: 'projects:ManageProjectPrices',
   },
-  resourceLabel: 'project price',
+  resourceLabel: 'price',
 
   create: ({ properties, projectId }) => {
     return createFormationProjectPrice({

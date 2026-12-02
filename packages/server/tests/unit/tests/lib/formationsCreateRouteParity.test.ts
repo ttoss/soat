@@ -24,7 +24,7 @@ const CREATE_ROUTES: Record<string, string | null> = {
   dataset_item: '/api/v1/datasets/{dataset_id}/items',
   session: '/api/v1/sessions',
   // Prices are written through `PUT`, which takes no enum field.
-  project_price: null,
+  price: null,
 };
 
 const createRouteFor = (resourceType: string): string | null => {
