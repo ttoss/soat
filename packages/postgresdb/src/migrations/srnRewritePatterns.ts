@@ -265,6 +265,17 @@ const hierarchicalRewrite = (args: {
   const flat = /^srn:project\/([^/]+)\/([a-z][a-z0-9_]*)(?:\/([^/]+))?$/.exec(
     pattern
   );
+  // A flat name holds a child as an item of its own, which a `*` type reaches by id.
+  const anyType = /^srn:project\/([^/]+)\/\*\/([^/]+)$/.exec(pattern);
+  if (anyType && anyType[2] !== '*') {
+    return anyTypeRewrite({
+      project: anyType[1],
+      type: '*',
+      id: anyType[2],
+      effect: args.effect,
+      lookups: args.lookups,
+    });
+  }
   if (flat) {
     const [, project, type, id] = flat;
     if (type === 'price') {
