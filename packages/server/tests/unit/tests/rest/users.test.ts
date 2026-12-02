@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { db } from 'src/db';
-import { BCRYPT_SALT_ROUNDS } from 'src/middleware/auth';
+import { readBcryptRounds } from 'src/lib/bcryptRounds';
 
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
@@ -60,7 +60,7 @@ describe('POST /api/v1/users/login', () => {
 
     expect(response.status).toBe(401);
     expect(compare).toHaveBeenCalledTimes(1);
-    expect(bcrypt.getRounds(compare.mock.calls[0][1])).toBe(BCRYPT_SALT_ROUNDS);
+    expect(bcrypt.getRounds(compare.mock.calls[0][1])).toBe(readBcryptRounds());
     compare.mockRestore();
   });
 });

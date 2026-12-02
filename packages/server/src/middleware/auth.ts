@@ -1,8 +1,11 @@
+import { randomBytes } from 'node:crypto';
+
 import { API_KEY_RAW_PREFIX } from '@soat/postgresdb';
 import bcrypt from 'bcryptjs';
 
 import type { AuthUser, Context } from '../Context';
 import { AUTH_USER_ATTRIBUTES, verifyApiKey } from '../lib/apiKeyVerifier';
+import { readBcryptRounds } from '../lib/bcryptRounds';
 import { attachedWork } from '../lib/inProcessAuthority';
 import { parseBound } from '../lib/principalBound';
 import { isPrincipalRevoked } from '../lib/principalRevocations';
@@ -28,18 +31,26 @@ import { type ResolvedCredential, withOnBehalfOf } from './authOnBehalfOf';
 import { buildAuthority } from './authority';
 import { type PreloadedRows, resolveTerms, workTerms } from './authTerms';
 
-export const BCRYPT_SALT_ROUNDS = 12;
-
 export const hashPassword = (password: string) => {
-  return bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+  return bcrypt.hash(password, readBcryptRounds());
 };
+
+const dummyHashes = new Map<number, Promise<string>>();
 
 /**
  * Compared against when no user matches, so an unknown username costs the
- * same bcrypt work as a wrong password. Its preimage is discarded random.
+ * same bcrypt work as a wrong password: hashed once per cost, from random
+ * bytes that are discarded.
  */
-export const DUMMY_PASSWORD_HASH =
-  '$2b$12$jKOsRv.DkYnzzOeUH1.Uj.dfC5.cJJqZpvjSx9DwlgNH.ekQW5cQK';
+export const dummyPasswordHash = (): Promise<string> => {
+  const rounds = readBcryptRounds();
+  let hash = dummyHashes.get(rounds);
+  if (!hash) {
+    hash = bcrypt.hash(randomBytes(32).toString('hex'), rounds);
+    dummyHashes.set(rounds, hash);
+  }
+  return hash;
+};
 
 export const comparePassword = (password: string, hash: string) => {
   return bcrypt.compare(password, hash);

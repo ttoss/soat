@@ -1,5 +1,5 @@
 ---
-description: "Human identities within a SOAT instance, authenticated via username and password."
+description: 'Human identities within a SOAT instance, authenticated via username and password.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -25,13 +25,13 @@ Attached [Policies](./policies.md) control access; see [IAM](./iam.md).
 
 ## Data Model
 
-| Field        | Type   | Description                                         |
-| ------------ | ------ | --------------------------------------------------- |
-| `id`         | string | Public identifier prefixed with `user_`              |
-| `username`   | string | Unique login name                                   |
-| `role`       | string | `"admin"` or `"user"` — see [Roles](#roles)         |
-| `created_at` | string | ISO 8601 creation timestamp                         |
-| `updated_at` | string | ISO 8601 last-updated timestamp                     |
+| Field        | Type   | Description                                 |
+| ------------ | ------ | ------------------------------------------- |
+| `id`         | string | Public identifier prefixed with `user_`     |
+| `username`   | string | Unique login name                           |
+| `role`       | string | `"admin"` or `"user"` — see [Roles](#roles) |
+| `created_at` | string | ISO 8601 creation timestamp                 |
+| `updated_at` | string | ISO 8601 last-updated timestamp             |
 
 Sensitive fields (`passwordHash`, internal numeric ID) are never exposed in responses.
 
@@ -39,9 +39,9 @@ Sensitive fields (`passwordHash`, internal numeric ID) are never exposed in resp
 
 ### Roles
 
-| Role    | Description                                                              |
-| ------- | ------------------------------------------------------------------------ |
-| `admin` | Full access to all resources and operations. Bypasses policy evaluation. |
+| Role    | Description                                                                 |
+| ------- | --------------------------------------------------------------------------- |
+| `admin` | Full access to all resources and operations. Bypasses policy evaluation.    |
 | `user`  | Access determined by the [policies](./policies.md) attached to the account. |
 
 Managing users, policies and the price book, and creating projects, take an admin credential with no boundary of its own: a login token, or an admin's key with no `project_id` and no `policy_ids` — see [Project scope is a hard boundary, even for admins](./api-keys.md#project-scope-is-a-hard-boundary-even-for-admins).
@@ -64,6 +64,12 @@ With both set and no users, the server creates the admin before accepting reques
 ### Policy Attachment
 
 The user-policies endpoint replaces the user's full policy list. User create/delete require the `admin` role and bypass the policy engine.
+
+## Configuration
+
+| Environment Variable | Required | Description                                                                                                                                               |
+| -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SOAT_BCRYPT_ROUNDS` | No       | bcrypt cost passwords are hashed at, an integer from 4 to 31; defaults to `12`. A login for an unknown username compares against a hash of the same cost. |
 
 ## Examples
 
@@ -146,7 +152,10 @@ soat create-user --username alice --password alicepass
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const authedSoat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+const authedSoat = new SoatClient({
+  baseUrl: 'https://api.example.com',
+  token: 'sk_...',
+});
 
 const { data, error } = await authedSoat.users.createUser({
   body: { username: 'alice', password: 'alicepass' },
