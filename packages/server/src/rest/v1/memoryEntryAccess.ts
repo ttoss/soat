@@ -2,7 +2,7 @@ import type { Context } from 'src/Context';
 import { db } from 'src/db';
 import { DomainError, notFound } from 'src/errors';
 import { getMemory } from 'src/lib/memories';
-import { getMemoryStore } from 'src/lib/memoryStores';
+import { getMemoryStore, type MemoryStoreChild } from 'src/lib/memoryStores';
 import { projectSrn } from 'src/lib/srnNames';
 
 import { requireAuth } from './helpers';
@@ -10,7 +10,6 @@ import { memoryPins } from './memoryPins';
 import {
   authorizeMemoryStore,
   type LoadedMemoryStore,
-  type MemoryStoreChild,
 } from './memoryStoreAccess';
 import { compileReadPolicy } from './readPolicy';
 import { resourceRefusal } from './resourceAccess';

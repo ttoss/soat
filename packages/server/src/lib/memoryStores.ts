@@ -3,7 +3,12 @@ import { emptyPage, paginatedList } from 'src/lib/pagination';
 import { registerResourceFieldMap } from 'src/lib/policyCompiler';
 import { hasPolicyConstraints } from 'src/lib/policyWhere';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
-import { applyTagFilter, mergeTags } from 'src/lib/tags';
+import { projectSrn } from 'src/lib/srnNames';
+import {
+  applyTagFilter,
+  buildResourceTagContext,
+  mergeTags,
+} from 'src/lib/tags';
 
 import { projectScopeWhere } from './projectScope';
 
@@ -171,6 +176,38 @@ export const findMemoryStoreIamScope = async (args: {
     id: store.id as number,
     projectPublicId: store.project!.publicId,
     tags: store.tags ?? null,
+  };
+};
+
+/** A collection named under a store: `…/memory_store/<id>/<child>`. */
+export type MemoryStoreChild = 'memory' | 'memory_rule';
+
+/**
+ * The name and tag context a check on a store, or on its `child` collection,
+ * asks with. A create names its `child`, the name a formation create asks on
+ * (`formationTarget`); a grant on the store reaches it. The store's tags are
+ * always the context: without them every `iam:ResourceTag/<key>` condition
+ * evaluates against nothing, which silently drops a `Deny`.
+ */
+export const memoryStoreTarget = (args: {
+  projectPublicId: string;
+  memoryStoreId: string;
+  tags: Record<string, string> | null | undefined;
+  child: MemoryStoreChild | null;
+}): { resource: string; context: Record<string, string> } => {
+  const { projectPublicId: projectId, memoryStoreId: id, child } = args;
+  return {
+    resource: child
+      ? projectSrn({
+          projectId,
+          parent: { type: 'memory_store', id },
+          type: child,
+        })
+      : projectSrn({ projectId, type: 'memory_store', id }),
+    context: buildResourceTagContext({
+      resourceType: child ?? 'memory_store',
+      tags: args.tags,
+    }),
   };
 };
 

@@ -13,14 +13,18 @@ import {
   listMemoryRules,
   updateMemoryRule,
 } from 'src/lib/memoryRules';
-import { findMemoryStoreScope, getMemoryStore } from 'src/lib/memoryStores';
+import {
+  findMemoryStoreScope,
+  getMemoryStore,
+  type MemoryStoreChild,
+} from 'src/lib/memoryStores';
 import { emptyPage } from 'src/lib/pagination';
 import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth } from './helpers';
 import { resolveListScope } from './listScope';
-import { type MemoryStoreChild, requireMemoryStore } from './memoryStoreAccess';
+import { requireMemoryStore } from './memoryStoreAccess';
 import { compileReadPolicy } from './readPolicy';
 import { resourceRefusal } from './resourceAccess';
 

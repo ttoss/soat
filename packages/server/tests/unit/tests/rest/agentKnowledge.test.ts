@@ -753,6 +753,61 @@ describe('Agent knowledge', () => {
         expect(JSON.parse(result).action).toBe('created');
       });
 
+      // The name `POST /memories` and a formation create ask a create on.
+      test("a boundary naming the store's memory collection permits the write", async () => {
+        const targetStoreId = await freshStore();
+        const agentId = await boundaryAgent({
+          writeStoreId: targetStoreId,
+          statement: [
+            {
+              effect: 'Allow',
+              action: ['memories:*'],
+              resource: [
+                `srn:project/${scope.projectId}/memory_store/${targetStoreId}/memory`,
+              ],
+            },
+          ],
+        });
+
+        const { result } = await remember({
+          agentId,
+          content: 'A fact the collection boundary reaches.',
+        });
+
+        expect(JSON.parse(result).action).toBe('created');
+      });
+
+      test('a deny on the memory collection blocks the write under a store allow', async () => {
+        const agentId = await boundaryAgent({
+          writeStoreId: storeId,
+          statement: [
+            {
+              effect: 'Allow',
+              action: ['memories:*'],
+              resource: [
+                `srn:project/${scope.projectId}/memory_store/${storeId}`,
+              ],
+            },
+            {
+              effect: 'Deny',
+              action: ['memories:CreateMemory'],
+              resource: [
+                `srn:project/${scope.projectId}/memory_store/${storeId}/memory`,
+              ],
+            },
+          ],
+        });
+
+        const { result } = await remember({
+          agentId,
+          content: 'A denied fact.',
+        });
+
+        expect(JSON.parse(result)).toEqual(
+          agentRefusal({ agentId, action: 'memories:CreateMemory' })
+        );
+      });
+
       test.each([
         ['permits a store carrying the tag', 'prod', 'created'],
         ['denies a store without it', 'untagged', 'denied'],
