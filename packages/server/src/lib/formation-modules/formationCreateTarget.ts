@@ -1,7 +1,7 @@
 import { authorizationDenied } from '../authorizationDenial';
 import type {
+  FormationActionAuthorization,
   FormationActor,
-  FormationModuleAuthorization,
 } from '../formationsTypes';
 import { formationTarget } from '../formationTarget';
 import {
@@ -18,13 +18,12 @@ import { buildRequestTagContext, readNullableTagBag } from '../tags';
  * collection, which a narrower grant does not reach.
  */
 export const checkCreateTarget = async (args: {
-  authorization: FormationModuleAuthorization;
+  authorization: FormationActionAuthorization;
   properties: Record<string, unknown>;
   projectId: number;
   actor: FormationActor;
 }): Promise<void> => {
   const { authorization, properties, actor } = args;
-  if ('operatorRegistered' in authorization) return;
   const { createPath, parent } = authorization;
   if (!createPath && !parent) return;
   const projectPublicId = await findProjectPublicId({ id: args.projectId });
