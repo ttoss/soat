@@ -287,7 +287,17 @@ SOAT ships **no default prices**. Prices are managed where their scope lives:
 - **Project + provider-slug** — project members via [`PUT /api/v1/projects/{project_id}/prices`](./projects.md).
 - **Per-provider override** — project members via [`PUT /api/v1/ai-providers/{ai_provider_id}/prices`](./ai-providers.md#price-overrides).
 
-Past-effective prices are immutable; corrections ship as future-dated rows. A **first** price is the exception: when nothing prices a `(provider, model, component)` in the scope being written or any broader one it resolves through, `effective_from` may be now or earlier (a forced future date would charge `null` until it lands). Prices can also be **declared in a formation** with the `project_price` resource type, keyed on `(provider, model, component, effective_from)`, where `effective_from` is optional and defaults to deploy time. See [Formations Types → Project Price](/docs/formations-types/project-price).
+Each scope holds one price book, id `default`, and each row is named in its book or under its provider ([SRNs](./iam.md#price-books)):
+
+| Scope | A row | Checked on |
+| --- | --- | --- |
+| Global | `srn:price_book/default/price/<price_id>` | `usage:ManagePriceBook` on `srn:price_book/default` |
+| Project + provider-slug | `srn:project/<project_id>/price_book/default/price/<price_id>` | `projects:GetProjectPrices` / `projects:ManageProjectPrices` on `srn:project/<project_id>/price_book/default` |
+| Per-provider override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` | the provider, `srn:project/<project_id>/ai_provider/<ai_provider_id>` |
+
+A formation's `price` is checked on its project's book, as the project price routes are.
+
+Past-effective prices are immutable; corrections ship as future-dated rows. A **first** price is the exception: when nothing prices a `(provider, model, component)` in the scope being written or any broader one it resolves through, `effective_from` may be now or earlier (a forced future date would charge `null` until it lands). Prices can also be **declared in a formation** with the `price` resource type, keyed on `(provider, model, component, effective_from)`, where `effective_from` is optional and defaults to deploy time. See [Formations Types → Price](/docs/formations-types/price).
 
 Each `PUT` takes a batch and stops at the first refused row. Both refusals, an unparseable `effective_from` and a now-or-past-dated write onto an already priced `(provider, model, component)`, return `400 VALIDATION_FAILED` with the failing row in `error.meta` as `provider`, `model`, `component` and `effective_from`.
 

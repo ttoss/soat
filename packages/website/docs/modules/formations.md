@@ -307,7 +307,7 @@ Rules:
 }
 ```
 
-- **`type`** — a built-in type (`ai_provider`, `tool`, `agent`, `actor`, `api_key`, `chat`, `conversation`, `dataset`, `dataset_item`, `decider`, `document`, `file`, `guardrail`, `ingestion_rule`, `memory_store`, `memory`, `model_route`, `eval`, `oauth_client`, `orchestration`, `playbook`, `policy`, `project_price`, `quota`, `secret`, `session`, `webhook`, `trigger`, `workflow`) or a [custom resource type](#custom-resource-types) the deployment registered. Properties reference for the built-in ones: [Formations Types](/docs/formations-types).
+- **`type`** — a built-in type (`ai_provider`, `tool`, `agent`, `actor`, `api_key`, `chat`, `conversation`, `dataset`, `dataset_item`, `decider`, `document`, `file`, `guardrail`, `ingestion_rule`, `memory_store`, `memory`, `model_route`, `eval`, `oauth_client`, `orchestration`, `playbook`, `policy`, `price`, `quota`, `secret`, `session`, `webhook`, `trigger`, `workflow`) or a [custom resource type](#custom-resource-types) the deployment registered. Properties reference for the built-in ones: [Formations Types](/docs/formations-types).
 - **`properties`** — resource-specific properties (snake_case, matching the REST API body fields)
 - **`depends_on`** — explicit dependencies in addition to implicit `ref` dependencies
 - **`deletion_policy`** — what happens to the physical resource when it is removed from the stack: `delete` (default) deletes it; `retain` keeps it alive and only removes the formation record
@@ -554,6 +554,8 @@ Plan and apply share one change rule:
 
 A formation is authorized twice: for the request (`formations:CreateFormation`, `formations:UpdateFormation`, `formations:DeleteFormation`, `formations:PlanFormation`) and **once per declared resource**, as the action a direct call would need: declaring a guardrail needs `guardrails:CreateGuardrail`, removing one needs `guardrails:DeleteGuardrail`. A `Deny` on a resource action applies to the formation path as to the route.
 
+Each action is asked on the name the route asks it on: a create on the type's collection (`srn:project/<project_id>/guardrail`), or on the path a document or file writes; an update or delete on the resource; a [child](./iam.md#resource-types) under its parent (a `dataset_item` on `…/dataset/<dataset_id>/dataset_item`, a `memory` on `…/memory_store/<memory_store_id>/memory`). A child whose parent the template creates, or a path a `ref` or `sub` builds, is asked on the parent's collection (or the type's) first, and again on the resolved name when it is applied.
+
 The check runs over the whole template **before anything is applied**: no formation is created, and a refused update or teardown leaves the stack `active`. The `403` names every missing action at once:
 
 ```json
@@ -626,7 +628,7 @@ Registration is **deployment configuration, not an API**: the handler URL and si
 
 A registration declares:
 
-- **`name`** — the type a template writes; `^[a-z][a-z0-9_]*$`. A built-in name requires `overrides_builtin`.
+- **`name`** — the type a template writes: an SRN type, built in or one the deployment registers in its [IAM registrations](./iam.md#deployment-registered-actions)' `types`, which load first; `^[a-z][a-z0-9_]*$`. A built-in name requires `overrides_builtin`.
 - **`overrides_builtin`** — `true` replaces the built-in type of the same name. See [Overriding a built-in type](#overriding-a-built-in-type).
 - **`handler`** — URL, the environment variable holding the signing secret, and the timeout.
 - **`capabilities`** — the **optional** operations the handler implements (below). `create`, `update` and `delete` are always required and never listed.
@@ -792,7 +794,7 @@ The un-deleted id stays on the record as pending cleanup; the next deploy and th
 
 The secret is referenced by variable **name**, never inlined, so the file carries nothing confidential. It is read **once, at boot**; changes take effect on the next restart.
 
-Every problem with the file is a **hard boot failure** naming the file and the offending entry: a built-in name without `overrides_builtin: true`, an `overrides_builtin` on a name that is not a built-in or that is not a boolean, a name that repeats within the file, a handler URL that is not `http(s)`, a `secret_env` naming a variable that is unset or empty, a non-positive timeout, an unknown capability, a `write_only_properties` entry the schema does not declare, a missing or malformed `writer`, a `carries` property whose root the schema does not declare, a `writer` action `iam/check` does not answer on its type (IAM registrations load first), a `schema` that is not an object schema, or a `disabled_resource_types` entry that is not a built-in, repeats, or is also registered in `resource_types`.
+Every problem with the file is a **hard boot failure** naming the file and the offending entry: a built-in name without `overrides_builtin: true`, an `overrides_builtin` on a name that is not a built-in or that is not a boolean, a name that repeats within the file, a handler URL that is not `http(s)`, a `secret_env` naming a variable that is unset or empty, a non-positive timeout, an unknown capability, a `write_only_properties` entry the schema does not declare, a missing or malformed `writer`, a `carries` property whose root the schema does not declare, a `name` that is no SRN type, a `writer` action `iam/check` does not answer on its type (IAM registrations load first), a `schema` that is not an object schema, or a `disabled_resource_types` entry that is not a built-in, repeats, or is also registered in `resource_types`.
 
 ## Examples
 

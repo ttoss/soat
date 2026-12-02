@@ -5971,21 +5971,21 @@ if ! printf '%s\n' "$FORMATION_LIST_RESP" | jq -e '.data | type == "array"' >/de
 fi
 echo "Formations listed."
 
-# Project price resource — a formation seeds a project + provider-slug price so
+# Price resource — a formation seeds a project + provider-slug price so
 # a deployed stack produces billing-grade cost with no out-of-band pricing step.
-echo "--- Creating formation with a project_price resource ---"
+echo "--- Creating formation with a price resource ---"
 PRICE_FORMATION_RESP=$($SOAT_CLI create-formation \
   --project_id "$PROJECT_PUBLIC_ID" \
   --name "smoke-price-formation" \
-  --template '{"resources":{"outputPrice":{"type":"project_price","properties":{"provider":"ollama","model":"smoke-formation-model","component":"output_tokens","unit":"token","unit_price":0.000004}}}}')
+  --template '{"resources":{"outputPrice":{"type":"price","properties":{"provider":"ollama","model":"smoke-formation-model","component":"output_tokens","unit":"token","unit_price":0.000004}}}}')
 PRICE_FORMATION_ID=$(printf '%s\n' "$PRICE_FORMATION_RESP" | jq -r '.id')
 PRICE_PHYS_ID=$(printf '%s\n' "$PRICE_FORMATION_RESP" | jq -r '.resources[0].physical_resource_id')
 if ! printf '%s\n' "$PRICE_PHYS_ID" | grep -q '^price_'; then
-  echo "ERROR: create-formation did not create a project_price row" >&2
+  echo "ERROR: create-formation did not create a price row" >&2
   echo "$PRICE_FORMATION_RESP" >&2
   exit 1
 fi
-echo "Formation project_price created: $PRICE_PHYS_ID"
+echo "Formation price created: $PRICE_PHYS_ID"
 
 echo "--- Verifying the formation-seeded project price is queryable ---"
 SEEDED_PRICE_RESP=$($SOAT_CLI get-project-prices --project_id "$PROJECT_PUBLIC_ID" | sanitize_json)
@@ -5997,9 +5997,9 @@ if [ "$SEEDED_PRICE_OK" != "true" ]; then
 fi
 echo "Formation-seeded project price verified."
 
-echo "--- Deleting project_price formation ---"
+echo "--- Deleting price formation ---"
 $SOAT_CLI delete-formation --formation_id "$PRICE_FORMATION_ID"
-echo "Project_price formation deleted."
+echo "Price formation deleted."
 
 echo "--- Creating a formation with a custom resource type ---"
 # `access_token` is declared write-only in the registration, so the engine must
