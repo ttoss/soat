@@ -277,8 +277,12 @@ retry policy is needed for an in-process hop:
 ```
 
 A trigger fires when the event's type matches any `events` item, **and** its
-resource matches any `event_resources` item (IAM wildcard rules, absent = any
-resource in the project), **and** its `data` matches `event_data`. `event_data`
+resource matches any `event_resources` item (absent = any resource in the
+project), **and** its `data` matches `event_data`. An `event_resources` item
+matches the event's `srn`, its ancestors, a document's or file's path alias and,
+on a move, the path it left, so `srn:project/proj_ABC/path/reports/**/*` fires
+when a document enters `/reports/` and when one leaves it
+([webhook event filter](./webhooks.md#event-filter)). `event_data`
 is the [structured filter](./documents.md#metadata-filters) grammar: a top-level field to a
 value, or to `in`, `gt`, `gte`, `lt`, `lte`, `prefix`, ANDed across fields; an absent
 field never matches. A different combination per type (X only from A, Y only
@@ -315,6 +319,8 @@ A pattern whose first segment is a **platform namespace** must resolve to a
   "project_id": "proj_ABC",
   "resource_type": "document",
   "resource_id": "doc_XYZ",
+  "srn": "srn:project/proj_ABC/document/doc_XYZ",
+  "path": "/reports/q1.pdf",
   "data": { "...": "..." },
   "timestamp": "2026-08-25T12:00:00.000Z"
 }
@@ -327,8 +333,8 @@ Static `input` adds fields; fire-time keys win.
 **Scope and read guard.** Only the trigger's own project's events match, and
 an event is delivered only when the trigger's `policy_ids` allow reading its
 resource (the resource's `Get` action, such as `documents:GetDocument`, on the
-event's SRN), so a trigger never receives events about resources its identity
-cannot see. A custom event from an orchestration
+event's `srn` and current path), so a trigger never receives events about
+resources its identity cannot see. A custom event from an orchestration
 [`emit_event` node](./orchestrations.md) is about its run
 (`orchestrations:GetRun`).
 
@@ -338,8 +344,8 @@ subscribed to a platform namespace its `policy_ids` cannot read is refused
 with `400 EVENTS_UNREADABLE`; `meta.unread` lists each such namespace with its
 read `action` and the `resource` checked. An update is checked against the
 filter and policies it leaves. The check is the read guard's, on
-`srn:project/<project>/<type>`, or on each `event_resources` item reaching into that
-type, so a policy reading one resource covers a subscriber whose
+`srn:project/<project>/<type>` (`srn:project/<project>/<parent>/*/<type>` for a
+child type), or on each `event_resources` item reaching into that type, so a policy reading one resource covers a subscriber whose
 `event_resources` names only it. `*` needs a read on every namespace. A name
 outside every platform namespace is not checked.
 

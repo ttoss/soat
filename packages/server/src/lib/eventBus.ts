@@ -3,6 +3,11 @@ import { EventEmitter } from 'node:events';
 
 import { db } from '../db';
 import { currentCausationChain } from './eventCausation';
+import {
+  type EventPlacement,
+  eventResourceName,
+  readEventPlacement,
+} from './eventPlacement';
 import { loggableError } from './loggableError';
 import type {
   SoatEventName,
@@ -45,7 +50,8 @@ export type EventDropStage =
   | 'memory_rule_dispatch'
   | 'playbook_execution_settle'
   | 'generation_lookup'
-  | 'record_lookup';
+  | 'record_lookup'
+  | 'placement';
 
 const droppedEvents = new Map<EventDropStage, number>();
 
@@ -120,6 +126,11 @@ export interface SoatEvent {
   projectPublicId: string;
   resourceType: SoatResourceType;
   resourceId: string;
+  /** The resource's identity name, nested under its parent for a child. */
+  name: string;
+  /** A path-addressed resource's path, and on a move the path it left. */
+  path?: string;
+  previousPath?: string;
   /**
    * The resource payload, carried as an opaque value: the bus never reads a key
    * of it, and neither does {@link emitResourceEvent}.
@@ -199,12 +210,9 @@ export const onEvent = (args: {
  * {@link emitCustomEvent}: the `timestamp`, the project public-id lookup, and
  * the `.catch()` on it.
  *
- * Seventeen sites resolved the public id through a floating promise, so
- * a transient DB failure became an unhandled rejection that killed the process
- * after the write had committed. A bare `.catch()` fixed the crash by dropping
- * the event, which lost events on a single blip — so the lookup is
- * retried and only a failure outliving the retries drops, through
- * {@link recordDroppedEvent}. An emit never fails the operation behind it.
+ * The lookup runs after the write committed, so it is retried and only a
+ * failure outliving the retries drops, through {@link recordDroppedEvent}:
+ * an emit never fails the operation behind it, nor crashes the process.
  *
  * `data` is forwarded as an opaque value, so no key-walking surface is added
  * (`case-convention.md`).
@@ -215,6 +223,9 @@ const emitEnvelope = (args: {
   projectPublicId?: string;
   resourceType: SoatResourceType;
   resourceId: string;
+  parentId?: string;
+  path?: string | null;
+  previousPath?: string | null;
   data: object;
   /**
    * The moment the event describes, when that is not the moment it is emitted.
@@ -234,6 +245,18 @@ const emitEnvelope = (args: {
   // carry the id this emission had at its site, not one per resolution.
   const id = randomUUID();
 
+  // A child without its parent has no name to match or check: never emitted.
+  const placement = readEventPlacement(args);
+  if (placement === null) {
+    recordDroppedEvent({
+      stage: 'placement',
+      type: args.type,
+      resourceId: args.resourceId,
+      error: new Error(`${args.resourceType} event carries no parent id`),
+    });
+    return;
+  }
+
   const emit = (projectPublicId: string) => {
     emitEvent({
       id,
@@ -242,6 +265,16 @@ const emitEnvelope = (args: {
       projectPublicId,
       resourceType: args.resourceType,
       resourceId: args.resourceId,
+      name: eventResourceName({
+        projectPublicId,
+        resourceType: args.resourceType,
+        resourceId: args.resourceId,
+        parentId: placement.parentId,
+      }),
+      ...(placement.path === undefined ? {} : { path: placement.path }),
+      ...(placement.previousPath === undefined
+        ? {}
+        : { previousPath: placement.previousPath }),
       // TypeScript will not assign a mapper's return type to an index
       // signature even though every key is a string. Asserted once here so the
       // call sites carry no `as unknown` double casts; nothing reads a key.
@@ -285,9 +318,17 @@ const emitEnvelope = (args: {
  * `type` is drawn from the registry entry for the `resourceType` given, so an
  * event name that does not belong to that resource — a typo, a rename that
  * missed a site, an event attached to the wrong resource — is a type error here
- * rather than a subscription that silently never matches again.
+ * rather than a subscription that silently never matches again. A child's
+ * parent and a path-addressed resource's path are required the same way
+ * ({@link EventPlacement}).
  */
-export const emitResourceEvent = <R extends SoatResourceType>(args: {
+export const emitResourceEvent = <R extends SoatResourceType>(
+  args: EmitResourceEventArgs<R>
+): void => {
+  emitEnvelope(args);
+};
+
+export type EmitResourceEventArgs<R extends SoatResourceType> = {
   type: SoatEventTypeFor<R>;
   projectId: number;
   /** Pass when already loaded, to skip the lookup. */
@@ -299,9 +340,7 @@ export const emitResourceEvent = <R extends SoatResourceType>(args: {
   timestamp?: string;
   /** See {@link SoatEvent.assistantContent}. */
   assistantContent?: string;
-}): void => {
-  emitEnvelope(args);
-};
+} & EventPlacement<R>;
 
 /**
  * Emits an event whose name SOAT does not own: an orchestration `emit_event`
@@ -314,14 +353,16 @@ export const emitResourceEvent = <R extends SoatResourceType>(args: {
  * row in the generated webhook reference, so
  * `tests/unit/tests/lib/eventTypeContract.test.ts` pins the single call site.
  */
-export const emitCustomEvent = (args: {
-  type: string;
-  projectId: number;
-  projectPublicId?: string;
-  resourceType: SoatResourceType;
-  resourceId: string;
-  data: object;
-}): void => {
+export const emitCustomEvent = <R extends SoatResourceType>(
+  args: {
+    type: string;
+    projectId: number;
+    projectPublicId?: string;
+    resourceType: R;
+    resourceId: string;
+    data: object;
+  } & EventPlacement<R>
+): void => {
   emitEnvelope({ ...args, type: asCustomEventName({ name: args.type }) });
 };
 

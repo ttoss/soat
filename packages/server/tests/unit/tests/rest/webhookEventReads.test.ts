@@ -77,7 +77,7 @@ describe('Webhook reads its events', () => {
       {
         effect: 'Allow',
         action: ['memories:GetMemory'],
-        resource: [`srn:project/${projectId}/memory/mem_one`],
+        resource: [`srn:project/${projectId}/memory_store/*/memory/mem_one`],
       },
     ]);
   });
@@ -95,7 +95,7 @@ describe('Webhook reads its events', () => {
         {
           namespace: 'memories',
           action: 'memories:GetMemory',
-          resource: `srn:project/${projectId}/memory`,
+          resource: `srn:project/${projectId}/memory_store/*/memory`,
         },
       ]);
     });
@@ -144,7 +144,9 @@ describe('Webhook reads its events', () => {
         policyId: readsOneMemoryId,
         fields: {
           events: ['memories.*'],
-          event_resources: [`srn:project/${projectId}/memory/mem_one`],
+          event_resources: [
+            `srn:project/${projectId}/memory_store/*/memory/mem_one`,
+          ],
         },
       });
       expect(narrowed.status).toBe(201);
@@ -198,7 +200,9 @@ describe('Webhook reads its events', () => {
         policyId: readsOneMemoryId,
         fields: {
           events: ['memories.created'],
-          event_resources: [`srn:project/${projectId}/memory/mem_one`],
+          event_resources: [
+            `srn:project/${projectId}/memory_store/*/memory/mem_one`,
+          ],
         },
       });
       expect(created.status).toBe(201);

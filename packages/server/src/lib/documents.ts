@@ -376,14 +376,9 @@ export const updateDocument = async (
   const doc = await fetchDocumentWithContext(args.id);
 
   if (!doc) return null;
+  const previousPath = doc.file?.path;
 
-  await assertDocumentUpdatable({
-    doc,
-    path: args.path,
-    pathWrite: args.pathWrite,
-    metadata: args.metadata,
-    expectedVersion: args.expectedVersion,
-  });
+  await assertDocumentUpdatable({ ...args, doc });
 
   const currentContent = await readFileContent(doc.file);
   // Compared against the tombstone, not the content it hid: restoring the
@@ -447,6 +442,7 @@ export const updateDocument = async (
     type: 'documents.updated',
     doc: refreshed,
     data: mapped,
+    previousPath,
   });
 
   return mapped;

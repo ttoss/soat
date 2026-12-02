@@ -107,6 +107,7 @@ export const withdrawDocument = async (
     projectPublicId: doc.file?.project?.publicId,
     resourceType: 'document',
     resourceId: doc.publicId,
+    path: doc.file?.path,
     data: mapped,
   });
 
@@ -138,6 +139,7 @@ export const emitDocumentRestored = async (args: {
     projectPublicId: doc.file?.project?.publicId,
     resourceType: 'document',
     resourceId: doc.publicId,
+    path: doc.file?.path,
     data: mapDocument(doc),
   });
 };

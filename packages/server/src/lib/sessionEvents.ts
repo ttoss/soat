@@ -37,5 +37,8 @@ export const emitSessionEvent = (args: {
     load: async () => {
       return readSessionRecord(await sessions.reload(args.session));
     },
+    place: () => {
+      return {};
+    },
   });
 };

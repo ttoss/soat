@@ -1,3 +1,4 @@
+import { db } from '../db';
 import { emitCustomEvent, resolveProjectPublicId } from './eventBus';
 import { applyInputMapping } from './jsonLogicMapping';
 import { requireNodeField } from './orchestrationNodeFields';
@@ -27,7 +28,20 @@ export const executeEmitEventNode = async (args: {
 
   const data = applyInputMapping(node.inputMapping, state);
 
-  const projectPublicId = await resolveProjectPublicId({ projectId });
+  const [projectPublicId, run] = await Promise.all([
+    resolveProjectPublicId({ projectId }),
+    db.OrchestrationRun.findOne({
+      where: { publicId: runPublicId },
+      attributes: ['id'],
+      include: [
+        {
+          model: db.Orchestration,
+          as: 'orchestration',
+          attributes: ['publicId'],
+        },
+      ],
+    }),
+  ]);
   // The name is the template author's, not SOAT's, so this is the one emit
   // site that cannot draw from the event registry (`soatEvents.ts`).
   emitCustomEvent({
@@ -36,6 +50,7 @@ export const executeEmitEventNode = async (args: {
     projectPublicId,
     resourceType: 'orchestration_run',
     resourceId: runPublicId,
+    parentId: run?.orchestration?.publicId,
     data,
   });
 

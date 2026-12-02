@@ -16,6 +16,7 @@ const event = (overrides: Partial<SoatEvent>): SoatEvent => {
     projectPublicId: 'proj_1',
     resourceType: 'file',
     resourceId: 'file_1',
+    name: 'srn:project/proj_1/file/file_1',
     data: { id: 'file_1', project_id: 'proj_1' },
     timestamp: new Date(0).toISOString(),
     ...overrides,
@@ -23,6 +24,41 @@ const event = (overrides: Partial<SoatEvent>): SoatEvent => {
 };
 
 describe('eventRecordFindings', () => {
+  test.each<[string, Partial<SoatEvent>, string]>([
+    [
+      'a child named flat',
+      {
+        type: 'tasks.created',
+        resourceType: 'task',
+        resourceId: 'task_1',
+        name: 'srn:project/proj_1/task/task_1',
+        data: { id: 'task_1' },
+      },
+      "tasks.created (task_1): name 'srn:project/proj_1/task/task_1' type 'task' does not sit under project",
+    ],
+    [
+      'a name of another resource',
+      { name: 'srn:project/proj_1/file/file_2' },
+      "files.created (file_1): name 'srn:project/proj_1/file/file_2' does not end in the resource",
+    ],
+  ])('%s is a finding', (_label, overrides, finding) => {
+    expect(eventRecordFindings(event(overrides))).toEqual([finding]);
+  });
+
+  test('a child named under its parent holds the contract', () => {
+    expect(
+      eventRecordFindings(
+        event({
+          type: 'tasks.created',
+          resourceType: 'task',
+          resourceId: 'task_1',
+          name: 'srn:project/proj_1/workflow/wf_1/task/task_1',
+          data: { id: 'task_1' },
+        })
+      )
+    ).toEqual([]);
+  });
+
   test('a record named by resource_id, all snake_case, holds the contract', () => {
     expect(eventRecordFindings(event({}))).toEqual([]);
   });

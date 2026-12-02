@@ -367,7 +367,11 @@ export const updateFileMetadata = async (args: {
   }
   const mapped = mapFile(file);
 
-  void emitFileEvent({ type: 'files.updated', file });
+  void emitFileEvent({
+    type: 'files.updated',
+    file,
+    previousPath: movedFrom,
+  });
 
   return mapped;
 };

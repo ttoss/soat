@@ -34,6 +34,7 @@ export const emitTaskEvent = async (args: {
     projectPublicId,
     resourceType: 'task',
     resourceId: args.task.id,
+    parentId: args.task.workflow_id,
     data: { ...args.task, ...args.facts },
   });
 };

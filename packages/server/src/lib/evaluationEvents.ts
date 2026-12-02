@@ -45,5 +45,8 @@ export const emitEvalRunEvent = async (args: {
     load: async () => {
       return mapEvalRun(await reloadEvalRun(args.run));
     },
+    place: (run) => {
+      return { parentId: run.eval_id };
+    },
   });
 };
