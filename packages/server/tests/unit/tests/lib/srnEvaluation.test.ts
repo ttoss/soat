@@ -51,11 +51,14 @@ describe('decideOnChain', () => {
   test.each(SRN_PATTERN_CASES)(
     'agrees with the pattern table: $pattern on $name',
     ({ pattern, name, matches }) => {
-      if (!parseSrn(name).ok) return;
+      const parsed = parseSrn(name);
+      if (!parsed.ok) return;
       const policies = [{ owner: TOP, document: allow(['*'], [pattern]) }];
-      expect(allowed({ policies, chain: chain(name), action: 'x:Y' })).toBe(
-        matches
+      const named = chain(
+        name,
+        parsed.value.kind === 'alias' ? { resourceType: 'file' } : {}
       );
+      expect(allowed({ policies, chain: named, action: 'x:Y' })).toBe(matches);
     }
   );
 
@@ -295,6 +298,53 @@ describe('decideOnChain', () => {
           chain: chain('srn:project/prj_a/memory_store/mst_1'),
           action: 'm:G',
         })
+      ).toBe(false);
+    });
+  });
+
+  describe('iam:ResourceType on a path pattern', () => {
+    const DOCUMENTS_UNDER_REPORTS = [
+      {
+        owner: TOP,
+        document: {
+          statement: [
+            {
+              effect: 'Allow' as const,
+              action: ['*'],
+              resource: ['srn:project/prj_a/path/reports/**/*.pdf'],
+              condition: { StringEquals: { 'iam:ResourceType': 'document' } },
+            },
+          ],
+        },
+      },
+    ];
+    const ALIAS = 'srn:project/prj_a/path/reports/q1.pdf';
+    const decide = (named: SrnChain): boolean => {
+      return allowed({
+        policies: DOCUMENTS_UNDER_REPORTS,
+        chain: named,
+        action: 'x:Y',
+      });
+    };
+
+    test('reaches a document at the path and not a file', () => {
+      expect(
+        decide(chain('srn:project/prj_a/document/doc_1', { aliases: [ALIAS] }))
+      ).toBe(true);
+      expect(
+        decide(chain('srn:project/prj_a/file/fil_1', { aliases: [ALIAS] }))
+      ).toBe(false);
+    });
+
+    test('a write named by its path alone is decided on the type it states', () => {
+      expect(decide(chain(ALIAS, { resourceType: 'document' }))).toBe(true);
+      expect(decide(chain(ALIAS, { resourceType: 'file' }))).toBe(false);
+    });
+
+    test('a chain named by a path alone with no type is refused', () => {
+      const everything = [{ owner: TOP, document: allow(['*']) }];
+      expect(
+        allowed({ policies: everything, chain: chain(ALIAS), action: 'x:Y' })
       ).toBe(false);
     });
   });

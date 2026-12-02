@@ -3,6 +3,7 @@ import {
   buildPath,
   filenameFromPath,
   isSystemPath,
+  normalizeCallerPath,
   normalizePath,
   prefixFromPath,
   rebuildKey,
@@ -31,6 +32,24 @@ describe('filePaths', () => {
 
     test('normalizes the bare root to /', () => {
       expect(normalizePath('/')).toBe('/');
+    });
+  });
+
+  describe('normalizeCallerPath', () => {
+    test('keeps case, resolves `.` and strips a trailing slash', () => {
+      expect(normalizeCallerPath('Reports/./Q1.pdf/')).toBe('/Reports/Q1.pdf');
+    });
+
+    test('refuses a `..` segment rather than resolving it', () => {
+      expect(() => {
+        return normalizeCallerPath('/a/b/../c.txt');
+      }).toThrow(/'\.\.' path segment is not allowed/);
+    });
+
+    test('keeps a percent sign and a `?` as literal characters', () => {
+      expect(normalizeCallerPath('/drafts/what?%3F.md')).toBe(
+        '/drafts/what?%3F.md'
+      );
     });
   });
 

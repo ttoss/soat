@@ -24,6 +24,8 @@ export type AuthUser = {
     resource?: string;
     /** Other names of the resource (its path alias): any Allow wins, any Deny loses. */
     resources?: string[];
+    /** The resource's type, required when its first name is a path alias. */
+    resourceType?: string;
     /** One tag bag per tagged node of the resource's chain. */
     tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;

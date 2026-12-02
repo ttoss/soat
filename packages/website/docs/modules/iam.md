@@ -580,7 +580,11 @@ A statement matches a request when **all** of the following are true:
 - `module:*` matches all actions in a module.
 - `srn:project/proj_ABC/document` matches all documents in a project.
 - `*` and `?` glob within any segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
-- **Path-based patterns**: when a resource has a `path` field, the resource ID segment of the SRN may be a logical path. Both the resource's `id` and its `path` are tested when evaluating a single-resource check. Glob patterns (`/reports/*`) are expanded to SQL `LIKE` for list queries.
+- **Path-based patterns**: a file or document with a `path` is reached by its id and by its path alias, `srn:project/<project_id>/path/<segments>`; a check tests both and a list filters on both, alike.
+  - A path is stored normalized: case-sensitive, `.` resolved, a trailing slash stripped; a `..` segment is `400 VALIDATION_FAILED`.
+  - `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
+  - Each segment is percent-encoded: `%XX` is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only. A non-canonical escape (`%41`, `%2F`) names nothing.
+  - A path names a place, not a type: `iam:ResourceType` is the resource's own type, so `document` on a path pattern reaches documents and no file, on a read, a list and a write at that path.
 
 ## Tags
 

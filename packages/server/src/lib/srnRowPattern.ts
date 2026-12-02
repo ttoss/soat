@@ -5,6 +5,7 @@
  */
 import {
   buildSrn,
+  decodePathSegment,
   matchSrnPattern,
   PATH_TYPE,
   srnPatternError,
@@ -23,10 +24,10 @@ export type RowScope = {
 };
 
 /**
- * A row matches when its id matches `id` (a glob), or its path sits at or
- * under `path` (encoded segment globs, `[]` for any path).
+ * A row matches when its id matches `id` (a glob), or its stored path
+ * (`/a/b.txt`) matches `pathRegex`, anchored.
  */
-export type RowFragment = { id: string } | { path: string[] };
+export type RowFragment = { id: string } | { pathRegex: string };
 
 /**
  * `all`: every row; `uncertain`: no fragment states the rows exactly; else
@@ -95,22 +96,81 @@ const matchIdentity = (pattern: string[], scope: RowScope): RowMatch => {
   return last === '*' ? 'all' : [{ id: last }];
 };
 
+const escapeRegex = (text: string): string => {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
+
 /**
- * Against the path alias, a pattern matches the alias root (every row with a
- * path) or a run of path segments once a head matches the root exactly; a
- * `**` may straddle the root and the path, which no fragment states.
+ * A regex over the stored path; `none` for a run no name holds (`%41`, `%2F`:
+ * not a canonical encoding of a segment); `uncertain` for a run that is not
+ * whole UTF-8 (`%C3?`), which pairs with a glob over bytes the raw path hides.
+ */
+type PathMatch = string | 'none' | 'uncertain';
+
+const encodedRunRegex = (run: string): PathMatch => {
+  let raw: string;
+  try {
+    raw = decodeURIComponent(run);
+  } catch {
+    return 'uncertain';
+  }
+  if (raw.includes('/') || decodePathSegment(run) !== raw) return 'none';
+  return escapeRegex(raw);
+};
+
+/** One encoded segment glob over the raw segment: `*` any run, `?` one ASCII unit. */
+const segmentRegex = (segment: string): PathMatch => {
+  let out = '';
+  for (const part of segment.split(/(\*|\?|(?:%[0-9A-F]{2})+)/)) {
+    if (part === '*') out += '[^/]*';
+    else if (part === '?') out += '[ -.0-~]';
+    else if (part.startsWith('%')) {
+      const run = encodedRunRegex(part);
+      if (run === 'none' || run === 'uncertain') return run;
+      out += run;
+    } else out += escapeRegex(part);
+  }
+  return out;
+};
+
+/**
+ * The stored paths at or under the alias tail `segments`, `**` crossing whole
+ * segments; JavaScript and PostgreSQL (`~`) read it alike.
+ */
+const pathRegex = (segments: string[]): PathMatch => {
+  let body = '';
+  for (const segment of segments) {
+    if (segment === ANY_SEGMENTS) {
+      body += '(?:/[^/]+)*';
+      continue;
+    }
+    const source = segmentRegex(segment);
+    if (source === 'none' || source === 'uncertain') return source;
+    body += `/${source}`;
+  }
+  return body === '' ? '^/' : `^${body}(/|$)`;
+};
+
+/**
+ * Against the path alias, a head matching the root exactly leaves the rest to
+ * the path; a head ending in `**` lets it run on into the path. Every split
+ * is a way the alias can match, so the fragments together state it exactly.
  */
 const matchAlias = (pattern: string[], scope: RowScope): RowMatch => {
   const root = `srn:project/${scope.projectPublicId}/${PATH_TYPE}`;
   if (matchSrnPattern({ pattern: joinSegments(pattern), name: root })) {
-    return [{ path: [] }];
+    return [{ pathRegex: '^/' }];
   }
-  if (pattern.includes(ANY_SEGMENTS)) return 'uncertain';
   const fragments: RowFragment[] = [];
   for (let split = 1; split < pattern.length; split += 1) {
-    if (matchesExactly(pattern.slice(0, split), root)) {
-      fragments.push({ path: pattern.slice(split) });
-    }
+    const head = pattern.slice(0, split);
+    if (!matchesExactly(head, root)) continue;
+    const tail = pattern.slice(split);
+    const regex = pathRegex(
+      head[split - 1] === ANY_SEGMENTS ? [ANY_SEGMENTS, ...tail] : tail
+    );
+    if (regex === 'uncertain') return 'uncertain';
+    if (regex !== 'none') fragments.push({ pathRegex: regex });
   }
   return fragments;
 };
