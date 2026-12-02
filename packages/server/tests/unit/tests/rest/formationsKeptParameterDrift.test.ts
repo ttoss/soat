@@ -10,17 +10,20 @@ describe('A kept parameter on a resource changed out of band', () => {
   let userToken: string;
   let projectId: string;
 
-  const template = {
-    parameters: {
-      StoreName: { type: 'string', use_previous_value: true },
-    },
-    resources: {
-      Store: {
-        type: 'memory_store',
-        properties: { name: { param: 'StoreName' } },
+  const templateWith = (description: string) => {
+    return {
+      parameters: {
+        StoreName: { type: 'string', use_previous_value: true },
       },
-    },
+      resources: {
+        Store: {
+          type: 'memory_store',
+          properties: { name: { param: 'StoreName' }, description },
+        },
+      },
+    };
   };
+  const template = templateWith('first');
 
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
@@ -73,13 +76,22 @@ describe('A kept parameter on a resource changed out of band', () => {
     });
   });
 
-  test('the deploy writes the value the plan previewed', async () => {
+  /** Another field's change makes the deploy write the resource, sending the kept field too. */
+  test('a deploy that writes the resource sends the value the plan previewed', async () => {
     const { formationId, storeId } = await deployDrifted('apply');
     const client = authenticatedTestClient(userToken);
+    const changed = templateWith('second');
+
+    const plan = await client.post('/api/v1/formations/plan').send({
+      project_id: projectId,
+      formation_id: formationId,
+      template: changed,
+    });
+    expect(plan.body.changes[0].diff.desired.name).toBe('deployed-apply');
 
     const updated = await client
       .put(`/api/v1/formations/${formationId}`)
-      .send({ template });
+      .send({ template: changed });
     expect(updated.status).toBe(200);
     expect(updated.body.status).toBe('active');
 
