@@ -26,9 +26,10 @@ export const CHILD_PARENTS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Each type with children, the actions checked on it alone (`own`) and those
- * checked on any of its children (`children`), which an `Allow` on it reaches
- * by ancestry. `srnRewriteParents.test.mjs` derives it from the registry.
+ * Each type with children, the actions a check on its name alone allowed
+ * before the migration (`own`), and those a check on a child's own name gated
+ * (`children`), which an `Allow` on it would reach by ancestry.
+ * `srnRewriteParents.test.mjs` derives it from the pre-migration annotations.
  */
 export const PARENT_ACTIONS: Readonly<
   Record<string, { own: readonly string[]; children: readonly string[] }>
@@ -63,73 +64,77 @@ export const PARENT_ACTIONS: Readonly<
     ],
   },
   dataset: {
-    own: ['evaluations:DeleteDataset', 'evaluations:GetDataset'],
-    children: ['evaluations:CreateDataset', 'evaluations:ListDatasets'],
+    own: [
+      'evaluations:CreateDataset',
+      'evaluations:DeleteDataset',
+      'evaluations:GetDataset',
+      'evaluations:ListDatasets',
+    ],
+    children: [],
   },
   eval: {
     own: [
+      'evaluations:CancelEvalRun',
       'evaluations:CreateEval',
       'evaluations:DeleteEval',
-      'evaluations:RunEval',
-    ],
-    children: [
-      'evaluations:CancelEvalRun',
       'evaluations:GetEval',
       'evaluations:LabelEvalResult',
       'evaluations:ListEvals',
+      'evaluations:RunEval',
     ],
+    children: [],
   },
   memory_store: {
     own: [
       'memories:CreateMemory',
       'memories:CreateMemoryRule',
       'memories:CreateMemoryStore',
+      'memories:DeleteMemory',
+      'memories:DeleteMemoryRule',
       'memories:DeleteMemoryStore',
+      'memories:GetMemory',
+      'memories:GetMemoryRule',
       'memories:GetMemoryStore',
+      'memories:ListMemoryAssertions',
+      'memories:ListMemoryRules',
       'memories:ListMemoryStores',
+      'memories:RetractMemory',
+      'memories:UpdateMemory',
+      'memories:UpdateMemoryRule',
       'memories:UpdateMemoryStore',
     ],
     children: [
       'knowledge:SearchKnowledge',
-      'memories:DeleteMemory',
-      'memories:DeleteMemoryRule',
       'memories:ExportMemories',
-      'memories:GetMemory',
-      'memories:GetMemoryRule',
       'memories:ListMemories',
-      'memories:ListMemoryAssertions',
-      'memories:ListMemoryRules',
-      'memories:RetractMemory',
-      'memories:UpdateMemory',
-      'memories:UpdateMemoryRule',
     ],
   },
   orchestration: {
     own: [
+      'orchestrations:CancelRun',
       'orchestrations:CreateOrchestration',
       'orchestrations:DeleteOrchestration',
       'orchestrations:GetOrchestration',
       'orchestrations:GetOrchestrationVersion',
       'orchestrations:GetQueueStats',
+      'orchestrations:GetRun',
       'orchestrations:ListOrchestrationVersions',
       'orchestrations:ListOrchestrations',
+      'orchestrations:ListRuns',
+      'orchestrations:PauseRun',
       'orchestrations:RestoreOrchestrationVersion',
+      'orchestrations:ResumeRun',
       'orchestrations:StartRun',
+      'orchestrations:SubmitHumanInput',
       'orchestrations:UpdateOrchestration',
       'orchestrations:ValidateOrchestration',
     ],
-    children: [
-      'orchestrations:CancelRun',
-      'orchestrations:GetRun',
-      'orchestrations:ListRuns',
-      'orchestrations:PauseRun',
-      'orchestrations:ResumeRun',
-      'orchestrations:SubmitHumanInput',
-    ],
+    children: [],
   },
   playbook: {
     own: [
       'playbooks:CreatePlaybook',
+      'playbooks:CreatePlaybookCase',
       'playbooks:DeletePlaybook',
       'playbooks:GetPlaybook',
       'playbooks:GetPlaybookVersion',
@@ -141,7 +146,6 @@ export const PARENT_ACTIONS: Readonly<
     ],
     children: [
       'playbooks:ConfirmPlaybookCaseNode',
-      'playbooks:CreatePlaybookCase',
       'playbooks:DeletePlaybookCase',
       'playbooks:ExportPlaybookCaseNode',
       'playbooks:GetPlaybookCase',
@@ -168,11 +172,12 @@ export const PARENT_ACTIONS: Readonly<
       'triggers:FireTrigger',
       'triggers:GetTrigger',
       'triggers:GetTriggerSecret',
+      'triggers:ListTriggerFirings',
       'triggers:ListTriggers',
       'triggers:RotateTriggerSecret',
       'triggers:UpdateTrigger',
     ],
-    children: ['triggers:GetTriggerFiring', 'triggers:ListTriggerFirings'],
+    children: ['triggers:GetTriggerFiring'],
   },
   user: {
     own: [],

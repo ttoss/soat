@@ -1,94 +1,38 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
+import {
+  CHILD_TYPE_ACTIONS,
+  EVALUATION_ACTION_SPLIT,
+} from '../../packages/postgresdb/src/migrations/srnRewriteMovedActions.ts';
 import { PARENT_ACTIONS } from '../../packages/postgresdb/src/migrations/srnRewriteVocabulary.ts';
-import { stripComments } from './sourceText.mjs';
 
 /**
- * The migration takes child actions off every stored `Allow` on a parent, so
- * its `PARENT_ACTIONS` must equal what the registry places under each parent
- * and the specs check on each type.
+ * An `Allow` on a parent loses only the actions a check on a child's own name
+ * gated before the migration; the rest it reached already. Read from the
+ * pre-migration annotations in `srnRewritePreMigrationChecks.json`, never the
+ * current specs, which check parent-reached actions on the child too.
  */
 
-const serverRoot = fileURLToPath(
-  new URL('../../packages/server', import.meta.url)
+const { children: TREE, checked: CHECKED } = JSON.parse(
+  fs.readFileSync(
+    new URL('./srnRewritePreMigrationChecks.json', import.meta.url),
+    'utf8'
+  )
 );
-const { load } = createRequire(path.join(serverRoot, 'package.json'))(
-  'js-yaml'
-);
-const specDir = path.join(serverRoot, 'src/rest/openapi/v1');
-const ROOTS = new Set(['project', 'project_group']);
-
-/** Each type and the actions an operation checks on it. */
-const operations = () => {
-  return fs
-    .readdirSync(specDir)
-    .filter((file) => {
-      return file.endsWith('.yaml');
-    })
-    .flatMap((file) => {
-      const spec = load(fs.readFileSync(path.join(specDir, file), 'utf8'));
-      return Object.values(spec?.paths ?? {}).flatMap((item) => {
-        return Object.values(item ?? {});
-      });
-    })
-    .filter((op) => {
-      return typeof op?.['x-iam-action'] === 'string';
-    });
-};
-
-const checkedActions = () => {
-  const checked = new Map();
-  for (const op of operations()) {
-    const types = [
-      op['x-iam-resource-type'],
-      ...(op['x-iam-also-checked-on'] ?? []).map((entry) => {
-        return entry.resource_type;
-      }),
-    ];
-    for (const type of types) {
-      checked.set(
-        type,
-        new Set([...(checked.get(type) ?? []), op['x-iam-action']])
-      );
-    }
-  }
-  return checked;
-};
-
-/** Each non-root parent in the registry and the types it holds. */
-const registryChildren = () => {
-  const source = stripComments(
-    fs.readFileSync(path.join(serverRoot, 'src/lib/srnRegistry.ts'), 'utf-8')
-  );
-  const children = new Map();
-  for (const [, type, list] of source.matchAll(
-    /^ {2}([a-z][a-z0-9_]*): def\(\[([^\]]*)\]/gm
-  )) {
-    for (const [, parent] of list.matchAll(/'([^']*)'/g)) {
-      if (ROOTS.has(parent)) continue;
-      children.set(parent, [...(children.get(parent) ?? []), type]);
-    }
-  }
-  return children;
-};
 
 const derived = () => {
-  const checked = checkedActions();
   return Object.fromEntries(
-    [...registryChildren()].map(([parent, types]) => {
+    Object.entries(TREE).map(([parent, types]) => {
       const children = [
         ...new Set(
           types.flatMap((type) => {
-            return [...(checked.get(type) ?? [])];
+            return CHECKED[type];
           })
         ),
       ].sort();
-      const own = [...(checked.get(parent) ?? [])]
+      const own = CHECKED[parent]
         .filter((action) => {
           return !children.includes(action);
         })
@@ -113,6 +57,42 @@ const sorted = (table) => {
   );
 };
 
-test('the migration takes off the child actions of every parent the registry holds', () => {
+test('the migration takes off a parent only the actions its child gated', () => {
   assert.deepEqual(sorted(PARENT_ACTIONS), sorted(derived()));
+});
+
+/** A split evaluations action reached what the action it splits reached. */
+const reachedBefore = (parent, action) => {
+  const own = derived()[parent].own;
+  const [module, name] = action.split(':');
+  return (
+    own.includes(action) ||
+    Object.entries(EVALUATION_ACTION_SPLIT).some(([old, split]) => {
+      return split.includes(name) && own.includes(`${module}:${old}`);
+    })
+  );
+};
+
+test('a split evaluations action is never taken off its parent', () => {
+  for (const [parent, { children }] of Object.entries(PARENT_ACTIONS)) {
+    for (const split of Object.values(EVALUATION_ACTION_SPLIT).flat()) {
+      const action = `evaluations:${split}`;
+      if (reachedBefore(parent, action))
+        assert.ok(!children.includes(action), `${action} on ${parent}`);
+    }
+  }
+});
+
+test('a type condition on a parent follows onto a child only actions the parent reached', () => {
+  for (const [parent, byChild] of Object.entries(CHILD_TYPE_ACTIONS)) {
+    for (const [child, actions] of Object.entries(byChild)) {
+      assert.ok(TREE[parent].includes(child), `${child} under ${parent}`);
+      for (const action of actions) {
+        assert.ok(
+          reachedBefore(parent, action),
+          `${action} checked on ${parent} alone before the migration`
+        );
+      }
+    }
+  }
 });

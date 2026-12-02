@@ -1,5 +1,6 @@
 import { defineMigration, type MigrationContext } from '@ttoss/postgresdb';
 
+import { EVALUATION_ACTION_SPLIT } from './srnRewriteMovedActions';
 import { AUTHORITY_TABLES } from './srnRewriteRows';
 import { oldGlobMatches } from './srnRewriteVocabulary';
 
@@ -11,20 +12,7 @@ import { oldGlobMatches } from './srnRewriteVocabulary';
  * and the documents a work authority carries. Runs before the hierarchical
  * SRN rewrite, which takes child actions off an Allow on a parent.
  */
-const SPLIT_NAMES: Readonly<Record<string, readonly string[]>> = {
-  GetEval: ['GetEvalRun'],
-  ListEvals: ['ListEvalRuns', 'ListEvalResults'],
-  CreateEval: ['UpdateEval'],
-  CreateDataset: [
-    'UpdateDataset',
-    'CreateDatasetItem',
-    'UpdateDatasetItem',
-    'DeleteDatasetItem',
-  ],
-  ListDatasets: ['ListDatasetItems'],
-};
-
-const SPLIT = Object.entries(SPLIT_NAMES).map(([old, added]) => {
+const SPLIT = Object.entries(EVALUATION_ACTION_SPLIT).map(([old, added]) => {
   return {
     old: `evaluations:${old}`,
     added: added.map((name) => {

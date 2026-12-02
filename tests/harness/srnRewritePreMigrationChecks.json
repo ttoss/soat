@@ -1,0 +1,215 @@
+{
+  "children": {
+    "ai_provider": [
+      "price"
+    ],
+    "collection": [
+      "collection_item"
+    ],
+    "dataset": [
+      "dataset_item"
+    ],
+    "eval": [
+      "eval_run"
+    ],
+    "memory_store": [
+      "memory",
+      "memory_rule"
+    ],
+    "orchestration": [
+      "orchestration_run"
+    ],
+    "playbook": [
+      "playbook_case"
+    ],
+    "price_book": [
+      "price"
+    ],
+    "trigger": [
+      "trigger_firing"
+    ],
+    "user": [
+      "api_key"
+    ],
+    "workflow": [
+      "task"
+    ]
+  },
+  "checked": {
+    "ai_provider": [
+      "ai-providers:CreateAiProvider",
+      "ai-providers:DeleteAiProvider",
+      "ai-providers:GetAiProvider",
+      "ai-providers:GetAiProviderPrices",
+      "ai-providers:ListAiProviderModels",
+      "ai-providers:ListAiProviders",
+      "ai-providers:ManageAiProviderPrices",
+      "ai-providers:UpdateAiProvider"
+    ],
+    "api_key": [
+      "api-keys:CreateApiKey",
+      "api-keys:DeleteApiKey",
+      "api-keys:GetApiKey",
+      "api-keys:ListApiKeys",
+      "api-keys:UpdateApiKey"
+    ],
+    "collection": [
+      "collections:CreateCollection",
+      "collections:DeleteCollection",
+      "collections:DeleteCollectionItem",
+      "collections:GetCollection",
+      "collections:GetCollectionItem",
+      "collections:ListCollectionItems",
+      "collections:ListCollections",
+      "collections:PutCollectionItem",
+      "collections:UpdateCollection",
+      "collections:UpdateCollectionItem"
+    ],
+    "collection_item": [
+      "collections:DeleteCollectionItem",
+      "collections:GetCollectionItem",
+      "collections:ListCollectionItems",
+      "collections:PutCollectionItem",
+      "collections:UpdateCollectionItem"
+    ],
+    "dataset": [
+      "evaluations:CreateDataset",
+      "evaluations:DeleteDataset",
+      "evaluations:GetDataset",
+      "evaluations:ListDatasets"
+    ],
+    "dataset_item": [],
+    "eval": [
+      "evaluations:CancelEvalRun",
+      "evaluations:CreateEval",
+      "evaluations:DeleteEval",
+      "evaluations:GetEval",
+      "evaluations:LabelEvalResult",
+      "evaluations:ListEvals",
+      "evaluations:RunEval"
+    ],
+    "eval_run": [],
+    "memory": [
+      "knowledge:SearchKnowledge",
+      "memories:ExportMemories",
+      "memories:ListMemories"
+    ],
+    "memory_rule": [],
+    "memory_store": [
+      "knowledge:SearchKnowledge",
+      "memories:CreateMemory",
+      "memories:CreateMemoryRule",
+      "memories:CreateMemoryStore",
+      "memories:DeleteMemory",
+      "memories:DeleteMemoryRule",
+      "memories:DeleteMemoryStore",
+      "memories:ExportMemories",
+      "memories:GetMemory",
+      "memories:GetMemoryRule",
+      "memories:GetMemoryStore",
+      "memories:ListMemories",
+      "memories:ListMemoryAssertions",
+      "memories:ListMemoryRules",
+      "memories:ListMemoryStores",
+      "memories:RetractMemory",
+      "memories:UpdateMemory",
+      "memories:UpdateMemoryRule",
+      "memories:UpdateMemoryStore"
+    ],
+    "orchestration": [
+      "orchestrations:CancelRun",
+      "orchestrations:CreateOrchestration",
+      "orchestrations:DeleteOrchestration",
+      "orchestrations:GetOrchestration",
+      "orchestrations:GetOrchestrationVersion",
+      "orchestrations:GetQueueStats",
+      "orchestrations:GetRun",
+      "orchestrations:ListOrchestrationVersions",
+      "orchestrations:ListOrchestrations",
+      "orchestrations:ListRuns",
+      "orchestrations:PauseRun",
+      "orchestrations:RestoreOrchestrationVersion",
+      "orchestrations:ResumeRun",
+      "orchestrations:StartRun",
+      "orchestrations:SubmitHumanInput",
+      "orchestrations:UpdateOrchestration",
+      "orchestrations:ValidateOrchestration"
+    ],
+    "orchestration_run": [],
+    "playbook": [
+      "playbooks:CreatePlaybook",
+      "playbooks:CreatePlaybookCase",
+      "playbooks:DeletePlaybook",
+      "playbooks:GetPlaybook",
+      "playbooks:GetPlaybookVersion",
+      "playbooks:ListPlaybookVersions",
+      "playbooks:ListPlaybooks",
+      "playbooks:RestorePlaybookVersion",
+      "playbooks:UpdatePlaybook",
+      "playbooks:ValidatePlaybook"
+    ],
+    "playbook_case": [
+      "playbooks:ConfirmPlaybookCaseNode",
+      "playbooks:DeletePlaybookCase",
+      "playbooks:ExportPlaybookCaseNode",
+      "playbooks:GetPlaybookCase",
+      "playbooks:GetPlaybookCaseExecution",
+      "playbooks:GetPlaybookCaseExport",
+      "playbooks:GetPlaybookCaseMissing",
+      "playbooks:ListPlaybookCaseEntries",
+      "playbooks:ListPlaybookCaseExecutions",
+      "playbooks:ListPlaybookCaseExports",
+      "playbooks:ListPlaybookCaseUpgrades",
+      "playbooks:ListPlaybookCases",
+      "playbooks:PausePlaybookCase",
+      "playbooks:ResumePlaybookCase",
+      "playbooks:RunPlaybookCaseNode",
+      "playbooks:UpgradePlaybookCase",
+      "playbooks:WritePlaybookCaseInputs"
+    ],
+    "price": [],
+    "price_book": [],
+    "task": [
+      "tasks:CreateTask",
+      "tasks:DeleteTask",
+      "tasks:GetTask",
+      "tasks:ListTasks",
+      "tasks:MigrateTask",
+      "tasks:PauseTask",
+      "tasks:ResumeTask",
+      "tasks:SetTaskHold",
+      "tasks:SetTaskPriority",
+      "tasks:TransitionTask",
+      "tasks:UpdateTask",
+      "tasks:UpdateTaskDependencies",
+      "tasks:UpdateTaskLinks"
+    ],
+    "trigger": [
+      "triggers:CreateTrigger",
+      "triggers:DeleteTrigger",
+      "triggers:FireTrigger",
+      "triggers:GetTrigger",
+      "triggers:GetTriggerSecret",
+      "triggers:ListTriggerFirings",
+      "triggers:ListTriggers",
+      "triggers:RotateTriggerSecret",
+      "triggers:UpdateTrigger"
+    ],
+    "trigger_firing": [
+      "triggers:GetTriggerFiring"
+    ],
+    "user": [],
+    "workflow": [
+      "workflows:CreateWorkflow",
+      "workflows:DeleteWorkflow",
+      "workflows:GetWorkflow",
+      "workflows:GetWorkflowMigration",
+      "workflows:GetWorkflowVersion",
+      "workflows:ListWorkflowVersions",
+      "workflows:ListWorkflows",
+      "workflows:MigrateWorkflowTasks",
+      "workflows:RestoreWorkflowVersion",
+      "workflows:UpdateWorkflow"
+    ]
+  }
+}

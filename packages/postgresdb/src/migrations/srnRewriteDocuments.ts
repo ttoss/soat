@@ -4,89 +4,25 @@
  * returned as a report line; a pattern nothing can map throws, naming where.
  */
 import {
-  actionsMatching,
+  followChildTypes,
+  isRecord,
+  renameConditionTypes,
+  RESOURCE_TYPE_KEY,
+} from './srnRewriteConditions';
+import {
   isStringArray,
   splitParents,
   type Statement,
 } from './srnRewriteParents';
 import { rewriteSrnPattern } from './srnRewritePatterns';
-import {
-  type Effect,
-  RENAMED_TYPES,
-  type SrnLookups,
-} from './srnRewriteVocabulary';
+import { type Effect, type SrnLookups } from './srnRewriteVocabulary';
 
 type Condition = Record<string, Record<string, unknown>>;
-
-const RESOURCE_TYPE_KEY = 'iam:ResourceType';
-
-/** Actions checked on a child, whose `iam:ResourceType` is the child's own type. */
-const CHILD_CHECKED_ACTIONS: Readonly<Record<string, readonly string[]>> = {
-  orchestration: [
-    'orchestrations:GetRun',
-    'orchestrations:ListRuns',
-    'orchestrations:CancelRun',
-    'orchestrations:PauseRun',
-    'orchestrations:ResumeRun',
-    'orchestrations:SubmitHumanInput',
-  ],
-  eval: [
-    'evaluations:GetEval',
-    'evaluations:ListEvals',
-    'evaluations:CancelEvalRun',
-    'evaluations:LabelEvalResult',
-  ],
-  dataset: ['evaluations:CreateDataset', 'evaluations:ListDatasets'],
-  trigger: ['triggers:ListTriggerFirings'],
-  playbook: ['playbooks:CreatePlaybookCase'],
-};
 
 export type RewriteResult<T> = {
   value: T;
   reports: string[];
   changed: boolean;
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-};
-
-const renameTypeValue = (value: unknown): unknown => {
-  if (typeof value === 'string') return RENAMED_TYPES[value] ?? value;
-  if (isStringArray(value)) {
-    return value.map((item) => {
-      return RENAMED_TYPES[item] ?? item;
-    });
-  }
-  return value;
-};
-
-/** `iam:ResourceType` values renamed to snake_case. */
-const renameConditionTypes = (condition: unknown): unknown => {
-  if (!isRecord(condition)) return condition;
-  return Object.fromEntries(
-    Object.entries(condition).map(([operator, block]) => {
-      if (!isRecord(block) || !(RESOURCE_TYPE_KEY in block))
-        return [operator, block];
-      return [
-        operator,
-        {
-          ...block,
-          [RESOURCE_TYPE_KEY]: renameTypeValue(block[RESOURCE_TYPE_KEY]),
-        },
-      ];
-    })
-  );
-};
-
-const conditionTypes = (condition: unknown): string[] => {
-  if (!isRecord(condition)) return [];
-  return Object.values(condition).flatMap((block) => {
-    if (!isRecord(block)) return [];
-    const value = block[RESOURCE_TYPE_KEY];
-    if (typeof value === 'string') return [value];
-    return isStringArray(value) ? value : [];
-  });
 };
 
 /** The condition narrowed to one leaf type, or `null` when it already names another. */
@@ -96,21 +32,6 @@ const withLeafType = (condition: unknown, type: string): Condition | null => {
   const present = equals[RESOURCE_TYPE_KEY];
   if (present !== undefined && present !== type) return null;
   return { ...base, StringEquals: { ...equals, [RESOURCE_TYPE_KEY]: type } };
-};
-
-const reportChildConditions = (
-  statement: Statement,
-  actions: string[],
-  reports: string[]
-) => {
-  for (const type of conditionTypes(statement.condition)) {
-    const childActions = CHILD_CHECKED_ACTIONS[type];
-    if (childActions && actionsMatching(actions, childActions)) {
-      reports.push(
-        `statement's ${RESOURCE_TYPE_KEY} '${type}' no longer matches its child-checked actions`
-      );
-    }
-  }
 };
 
 type Split = { resources: string[]; byLeafType: Map<string, string[]> };
@@ -178,7 +99,7 @@ const assemble = (args: {
   return out;
 };
 
-const rewriteStatement = (args: {
+const rewriteResourcesOf = (args: {
   statement: Statement;
   lookups: SrnLookups;
   where: string;
@@ -187,14 +108,9 @@ const rewriteStatement = (args: {
   const { statement, reports } = args;
   const effect: Effect = statement.effect === 'Deny' ? 'Deny' : 'Allow';
   const actions = isStringArray(statement.action) ? statement.action : [];
-  const renamed: Statement =
-    statement.condition === undefined
-      ? { ...statement }
-      : { ...statement, condition: renameConditionTypes(statement.condition) };
-  reportChildConditions(renamed, actions, reports);
-  if (statement.resource === undefined) return [renamed];
+  if (statement.resource === undefined) return [statement];
   // A template's intrinsic (`{ "Ref": … }`) resolves at deploy, through the current grammar.
-  if (!isStringArray(statement.resource)) return [renamed];
+  if (!isStringArray(statement.resource)) return [statement];
   const split = rewriteResources({
     resources: statement.resource,
     effect,
@@ -203,10 +119,26 @@ const rewriteStatement = (args: {
     reports,
   });
   if (split === null) return [];
-  const out = assemble({ statement: renamed, split, reports });
+  const out = assemble({ statement, split, reports });
   if (effect === 'Deny') return out;
   return out.flatMap((one) => {
     return splitParents(one, actions, reports);
+  });
+};
+
+const rewriteStatement = (args: {
+  statement: Statement;
+  lookups: SrnLookups;
+  where: string;
+  reports: string[];
+}): Statement[] => {
+  const { statement, reports } = args;
+  const renamed: Statement =
+    statement.condition === undefined
+      ? { ...statement }
+      : { ...statement, condition: renameConditionTypes(statement.condition) };
+  return followChildTypes({ statement: renamed, reports }).flatMap((one) => {
+    return rewriteResourcesOf({ ...args, statement: one });
   });
 };
 
