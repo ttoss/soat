@@ -352,12 +352,8 @@ paths:
       description: Returns the item at `key`.
       operationId: getCollectionItem
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: collections:GetCollectionItem
@@ -400,16 +396,12 @@ paths:
         `404` for a free key.
       operationId: putCollectionItem
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - QUOTA_EXCEEDED
         - QUOTA_STORAGE_EXCEEDED
         - QUOTA_UNENFORCEABLE
         - RESERVED_TAG_KEY
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
         - VERSION_CONFLICT
@@ -493,16 +485,12 @@ paths:
         replaces it. The merged `data` is judged as a put's is.
       operationId: updateCollectionItem
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - QUOTA_EXCEEDED
         - QUOTA_STORAGE_EXCEEDED
         - QUOTA_UNENFORCEABLE
         - RESERVED_TAG_KEY
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
         - VERSION_CONFLICT
@@ -577,12 +565,8 @@ paths:
       description: Deletes the item at `key`.
       operationId: deleteCollectionItem
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: collections:DeleteCollectionItem
@@ -620,12 +604,8 @@ paths:
       description: Returns the item's tags.
       operationId: getCollectionItemTags
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
         - VERSION_CONFLICT
@@ -663,12 +643,8 @@ paths:
       description: Replaces every tag on the item. Bumps the item's `version`.
       operationId: replaceCollectionItemTags
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
         - VERSION_CONFLICT
@@ -730,12 +706,8 @@ paths:
         the item's `version`.
       operationId: mergeCollectionItemTags
       x-raises:
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
-        - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
         - VERSION_CONFLICT

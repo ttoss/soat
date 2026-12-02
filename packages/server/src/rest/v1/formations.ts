@@ -81,6 +81,7 @@ const formationAuthorizer = (args: {
     check: async (request) => {
       const resource = projectSrn({
         projectId: args.projectPublicId,
+        parent: request.parent,
         type: request.srnResourceType,
         id: request.resourceId,
       });

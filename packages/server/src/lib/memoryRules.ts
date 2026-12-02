@@ -8,12 +8,23 @@ import {
   validateMemoryRule,
 } from './memoryRuleValidation';
 import { type Page, paginatedList } from './pagination';
+import { registerResourceFieldMap } from './policyCompiler';
+import { hasPolicyConstraints } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import { assertWriterHolds, startsOfRow, type Writer } from './writerRule';
 
 const log = createDebug('soat:memoryRules');
+
+// A list spanning stores decides each rule's store bag from its `memoryStore`
+// join; a rule carries no bag of its own.
+registerResourceFieldMap({
+  resourceType: 'memory_rule',
+  parentType: 'memory_store',
+  publicIdColumn: { column: 'publicId' },
+  parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
+});
 
 export { validateMemoryRule } from './memoryRuleValidation';
 
@@ -241,6 +252,8 @@ export const createMemoryRule = async (
 export const listMemoryRules = async (args: {
   projectIds?: number[];
   memoryStoreId?: number;
+  /** The caller's compiled read clause for `memory_rule`. */
+  policyWhere: Record<string, unknown>;
   limit?: number;
   cursor?: string;
 }): Promise<Page<MappedMemoryRule>> => {
@@ -253,6 +266,9 @@ export const listMemoryRules = async (args: {
   const where: Record<string, unknown> = {};
   if (args.memoryStoreId !== undefined) {
     where.memoryStoreId = args.memoryStoreId;
+  }
+  if (hasPolicyConstraints(args.policyWhere)) {
+    Object.assign(where, args.policyWhere);
   }
 
   return paginatedList({
@@ -273,6 +289,17 @@ export const listMemoryRules = async (args: {
       return mapMemoryRule(rule as MemoryRuleRow);
     },
   });
+};
+
+/** The public id of the store a rule belongs to; `null` for no rule. */
+export const findMemoryRuleStoreId = async (args: {
+  id: string;
+}): Promise<string | null> => {
+  const rule = (await db.MemoryRule.findOne({
+    where: { publicId: args.id },
+    include: [{ model: db.MemoryStore, as: 'memoryStore' }],
+  })) as MemoryRuleRow | null;
+  return rule?.memoryStore?.publicId ?? null;
 };
 
 export const getMemoryRule = async (args: {

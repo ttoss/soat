@@ -3,6 +3,7 @@ import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import type { SenderCredential } from './assertionSender';
 import type { Refusal } from './authorizationDenial';
 import type { RequestPrincipal } from './principals';
+import type { SrnParent } from './srnNames';
 import {
   INTERNAL_FAILURE,
   type StoredError,
@@ -165,11 +166,15 @@ export type FormationModuleAuthorization =
        * The SRN resource type the module's resources are addressed by — the
        * segment the REST routes pass as `resourceType`, verbatim, so a
        * resource-scoped policy statement grants a formation exactly what it
-       * grants a direct call. Deliberately not derived from `resourceType`:
-       * the two differ (`memory` → `memory_store`, `memory_rule` →
-       * `memory_store`) and a derivation would silently probe the wrong SRN.
+       * grants a direct call.
        */
       srnResourceType: string;
+      /**
+       * For a type named under a parent (`memory` under `memory_store`): a
+       * create is asked on the parent, as its REST create is; an edit on the
+       * resource's name under the parent, as its REST routes are.
+       */
+      parent?: FormationParent;
       /**
        * The one resource of `srnResourceType` every operation is checked on,
        * as the REST routes check it, when the module's resources are checked
@@ -204,6 +209,14 @@ export type FormationModuleAuthorization =
 
 export type FormationResourceOperation = 'create' | 'update' | 'delete';
 
+export type FormationParent = {
+  type: string;
+  /** The parent's public id a declaration names; `undefined` until deploy resolves it. */
+  declared: (properties: Record<string, unknown>) => string | undefined;
+  /** The parent's public id of a stored resource; `null` when it is gone. */
+  stored: (physicalResourceId: string) => Promise<string | null>;
+};
+
 export type FormationCreatePath = {
   /** The properties the path derives from. */
   fields: readonly string[];
@@ -226,6 +239,8 @@ export type FormationAuthorizationRequest = {
   srnResourceType: string;
   /** The resource's physical id, or `*` for a create — nothing exists yet. */
   resourceId: string;
+  /** The parent the resource is named under, for a nested type. */
+  parent?: Required<SrnParent>;
   /**
    * The tags the resource's declaration writes, as `iam:RequestTag/<key>`
    * reads them. Only literal values: a computed one is known after resolution,

@@ -21,7 +21,16 @@ import { isObjectRecord } from './formationSpecLoader';
 export const memoriesFormationModule = defineFormationModule({
   resourceType: 'memory',
   authorization: {
-    srnResourceType: 'memory_store',
+    srnResourceType: 'memory',
+    parent: {
+      type: 'memory_store',
+      declared: (properties) => {
+        return toOptionalString(properties.memory_store_id);
+      },
+      stored: async (id) => {
+        return (await getMemory({ id }))?.memory_store_id ?? null;
+      },
+    },
     create: 'memories:CreateMemory',
     update: 'memories:UpdateMemory',
     delete: 'memories:DeleteMemory',

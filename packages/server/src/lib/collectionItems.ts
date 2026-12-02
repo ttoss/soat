@@ -21,9 +21,7 @@ import { versionConflict } from './writePrecondition';
 
 const log = createDebug('soat:collections');
 
-// An item's SRN is `srn:project/<project>/collection_item/<key>`: a policy names items
-// by key, and the collection check beside it confines the key to one
-// collection.
+// An item's SRN is `srn:project/<project>/collection/<collection>/collection_item/<key>`.
 registerResourceFieldMap({
   resourceType: 'collection_item',
   parentType: 'collection',

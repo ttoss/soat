@@ -2,7 +2,7 @@ import {
   createScopedPrincipal,
   setupProjectWithUsers,
 } from '../../fixtures/bootstrap';
-import { authenticatedTestClient, testClient } from '../../testClient';
+import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 const ACTIONS = [
   'collections:ListCollections',
@@ -597,7 +597,7 @@ describe('Collections', () => {
         code: 'FORBIDDEN',
         meta: {
           action: 'collections:GetCollectionItem',
-          resource: `srn:project/${projectId}/collection/${id}`,
+          resource: `srn:project/${projectId}/collection/${id}/collection_item/k`,
           denied_by: { type: 'user' },
         },
       });
@@ -644,6 +644,74 @@ describe('Collections', () => {
         itemPath(id, 'k')
       );
       expect(response.status).toBe(403);
+    });
+  });
+
+  describe('an item is named under its collection', () => {
+    let scopedToken: string;
+    let grantedId: string;
+    let otherId: string;
+
+    beforeAll(async () => {
+      ({ id: grantedId } = await createCollection());
+      ({ id: otherId } = await createCollection());
+      for (const collectionId of [grantedId, otherId]) {
+        const put = await putItem({
+          collectionId,
+          key: 'k',
+          body: { data: {} },
+        });
+        expect(put.status).toBe(201);
+      }
+      const policy = await authenticatedTestClient(adminToken)
+        .post('/api/v1/policies')
+        .send({
+          document: {
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['collections:*'],
+                resource: [`srn:project/${projectId}/collection/${grantedId}`],
+              },
+            ],
+          },
+        });
+      expect(policy.status).toBe(201);
+      const user = await authenticatedTestClient(adminToken)
+        .post('/api/v1/users')
+        .send({ username: 'collectionsoneonly', password: 'oneonlypass' });
+      await authenticatedTestClient(adminToken)
+        .put(`/api/v1/users/${user.body.id}/policies`)
+        .send({ policy_ids: [policy.body.id] });
+      scopedToken = await loginAs('collectionsoneonly', 'oneonlypass');
+    });
+
+    test('a policy on the collection allows its item', async () => {
+      const read = await authenticatedTestClient(scopedToken).get(
+        itemPath(grantedId, 'k')
+      );
+      expect(read.status).toBe(200);
+      const write = await putItem({
+        collectionId: grantedId,
+        key: 'k',
+        body: { data: { n: 2 } },
+        token: scopedToken,
+      });
+      expect(write.status).toBe(200);
+    });
+
+    test('and not the same key in another collection', async () => {
+      const read = await authenticatedTestClient(scopedToken).get(
+        itemPath(otherId, 'k')
+      );
+      expect(read.status).toBe(404);
+      const write = await putItem({
+        collectionId: otherId,
+        key: 'k',
+        body: { data: { n: 2 } },
+        token: scopedToken,
+      });
+      expect(write.status).toBe(403);
     });
   });
 
