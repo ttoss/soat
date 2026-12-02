@@ -524,6 +524,60 @@ describe('policies of a project group', () => {
     });
   });
 
+  describe('project-groups:GetStatement on one statement', () => {
+    const statementSrn = (id: string) => {
+      return groupSrn(`statement/${id}`);
+    };
+
+    const narrowedKey = async (statement: unknown[]) => {
+      const policyId = await groupPolicy({ statement });
+      const res = await mintKey({
+        project_group_id: projectGroupId,
+        policy_ids: [policyId],
+      });
+      expect(res.status).toBe(201);
+      return res.body.key as string;
+    };
+
+    test('a policy granting it allows it on any statement', async () => {
+      const key = await narrowedKey([
+        {
+          effect: 'Allow',
+          action: ['project-groups:GetStatement'],
+          resource: [statementSrn('*')],
+        },
+      ]);
+      expect(
+        await check(key, 'project-groups:GetStatement', statementSrn('stmt_a'))
+      ).toBe(true);
+    });
+
+    test('a policy without it refuses it', async () => {
+      const key = await narrowedKey([
+        { effect: 'Allow', action: ['project-groups:ListStatements'] },
+      ]);
+      expect(
+        await check(key, 'project-groups:GetStatement', statementSrn('stmt_a'))
+      ).toBe(false);
+    });
+
+    test('a grant on one statement id reaches only that statement', async () => {
+      const key = await narrowedKey([
+        {
+          effect: 'Allow',
+          action: ['project-groups:GetStatement'],
+          resource: [statementSrn('stmt_a')],
+        },
+      ]);
+      expect(
+        await check(key, 'project-groups:GetStatement', statementSrn('stmt_a'))
+      ).toBe(true);
+      expect(
+        await check(key, 'project-groups:GetStatement', statementSrn('stmt_b'))
+      ).toBe(false);
+    });
+  });
+
   describe('a refusal on a project group', () => {
     let groupKey: string;
     let otherGroupKey: string;

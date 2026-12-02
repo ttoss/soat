@@ -103,7 +103,9 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
       'RemoveMember'
     ),
   }),
-  statement: def(GROUP, { groupActions: groupActions('ListStatements') }),
+  statement: def(GROUP, {
+    groupActions: groupActions('ListStatements', 'GetStatement'),
+  }),
   project_transfer: def(PROJECT, { cardinality: 'singleton' }),
   activity: flat('activity', { cardinality: 'collection_only' }),
   embedding: flat('embeddings', { cardinality: 'collection_only' }),

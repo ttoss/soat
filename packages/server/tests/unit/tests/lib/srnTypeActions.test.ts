@@ -311,6 +311,9 @@ describe('project group actions on registry types', () => {
     expect(
       findProjectGroupActionResourceTypes('project-groups:ListStatements')
     ).toEqual(new Set(['statement']));
+    expect(
+      findProjectGroupActionResourceTypes('project-groups:GetStatement')
+    ).toEqual(new Set(['statement']));
   });
 
   test('GetBalance is no action and balance no type', () => {
