@@ -42,6 +42,16 @@ import { checkReferenceLinks } from './docs-lint/referenceLinks.mjs';
 
 const DOCS_DIR = join(ROOT, 'packages/website/docs');
 
+/** Scripts that call the API with names, held to the same name grammar. */
+const NAME_SCRIPTS = [join(ROOT, 'tests/smoke-tests.sh')];
+
+// A name is `srn:project/<project_id>/...`; a colon after the project id is
+// a pattern that matches nothing, so a policy built from it grants nothing.
+const COLON_FORM_SRN = {
+  label: "colon-form SRN (use 'srn:project/<project_id>/...')",
+  re: /\bsrn:(?:'"\$[A-Z_]+"'|\$\{?[A-Za-z_]+\}?|proj_[A-Za-z0-9]+|<[a-z_]+>):/,
+};
+
 /** Recursively collect markdown/MDX files under a directory. */
 const collectDocs = (dir) => {
   const out = [];
@@ -83,12 +93,7 @@ const CHECKS = [
     label: 'camelCase path param (use snake_case)',
     re: /(?<!\{\{(?:context|secret)|\bsrn:[A-Za-z0-9_*<>{}-]{1,64}):[a-z]+[A-Z][a-zA-Z]*/,
   },
-  // A name is `srn:project/<project_id>/...`; a colon after the project id is
-  // a pattern that matches nothing, so a policy built from it grants nothing.
-  {
-    label: "colon-form SRN (use 'srn:project/<project_id>/...')",
-    re: /\bsrn:(?:'"\$[A-Z_]+"'|\$\{?[A-Za-z_]+\}?|proj_[A-Za-z0-9]+|<[a-z_]+>):/,
-  },
+  COLON_FORM_SRN,
   {
     label: 'stale action: documents:SearchDocuments',
     re: /documents:SearchDocuments|\bSearchDocuments\b/,
@@ -222,6 +227,17 @@ const runChecks = () => {
         if (check.re.test(line)) {
           violations.push(`${rel}:${i + 1}  [${check.label}]  ${line.trim()}`);
         }
+      }
+    }
+  }
+
+  for (const file of NAME_SCRIPTS) {
+    const rel = file.slice(ROOT.length);
+    for (const [i, line] of readFileSync(file, 'utf-8').split('\n').entries()) {
+      if (COLON_FORM_SRN.re.test(line)) {
+        violations.push(
+          `${rel}:${i + 1}  [${COLON_FORM_SRN.label}]  ${line.trim()}`
+        );
       }
     }
   }
