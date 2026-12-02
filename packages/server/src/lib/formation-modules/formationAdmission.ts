@@ -1,7 +1,7 @@
 import { assertAdmitted, isAdmissionDeclared } from '../admission';
 import type {
+  FormationActionAuthorization,
   FormationActor,
-  FormationModuleAuthorization,
 } from '../formationsTypes';
 import { formationTarget } from '../formationTarget';
 import { findProjectPublicId } from '../projects';
@@ -12,7 +12,7 @@ import { projectSteps } from '../srnNames';
  * properties as resolved for this apply, so a deferred value is seen resolved.
  */
 export const admitWrite = async (args: {
-  authorization: FormationModuleAuthorization;
+  authorization: FormationActionAuthorization;
   operation: 'create' | 'update';
   properties: Record<string, unknown>;
   projectId: number;
@@ -20,7 +20,6 @@ export const admitWrite = async (args: {
   actor: FormationActor;
 }): Promise<void> => {
   const { authorization } = args;
-  if ('operatorRegistered' in authorization) return;
   const action = authorization[args.operation];
   if (action === undefined || !isAdmissionDeclared(action)) return;
   const projectPublicId = await findProjectPublicId({ id: args.projectId });

@@ -119,7 +119,7 @@ export const buildConsentPolicyFromScopeClaim = (args: {
     .filter(Boolean)
     .filter(isActionScope);
 
-  const resource = projectSrn({ projectId: args.projectPublicId, type: '*' });
+  const resource = projectSrn({ projectId: args.projectPublicId });
 
   return {
     statement: [{ effect: 'Allow', action, resource: [resource] }],
@@ -142,7 +142,7 @@ export const buildConsentPolicy = (args: {
   );
 
   const action = buildConsentScopes(args.selection);
-  const resource = projectSrn({ projectId: args.projectPublicId, type: '*' });
+  const resource = projectSrn({ projectId: args.projectPublicId });
 
   return {
     statement: [{ effect: 'Allow', action, resource: [resource] }],

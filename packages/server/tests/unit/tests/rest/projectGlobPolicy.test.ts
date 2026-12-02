@@ -46,7 +46,7 @@ describe('a user whose policy names projects by glob', () => {
             {
               effect: 'Allow',
               action: ['documents:ListDocuments', 'documents:GetDocument'],
-              resource: [`srn:${projectId.slice(0, -1)}*:document:*`],
+              resource: [`srn:project/${projectId.slice(0, -1)}*/document`],
             },
           ],
         },

@@ -438,13 +438,21 @@ describe('Tag conditions on memoryStores and memories', () => {
           .post('/api/v1/policies')
           .send({
             document: {
-              statement: statements.map((statement) => {
-                return {
-                  ...statement,
-                  action: ['knowledge:SearchKnowledge', 'memories:GetMemory'],
-                  resource: [`srn:project/${searchProjectId}`],
-                };
-              }),
+              statement: [
+                ...statements.map((statement) => {
+                  return {
+                    ...statement,
+                    action: ['knowledge:SearchKnowledge', 'memories:GetMemory'],
+                    resource: [`srn:project/${searchProjectId}`],
+                  };
+                }),
+                // A search reads documents too.
+                {
+                  effect: 'Allow',
+                  action: ['knowledge:SearchKnowledge'],
+                  resource: [`srn:project/${searchProjectId}/document`],
+                },
+              ],
             },
           });
         expect(policy.status).toBe(201);
@@ -490,7 +498,7 @@ describe('Tag conditions on memoryStores and memories', () => {
       });
 
       test('the search returns exactly the memories GET allows', async () => {
-        const res = await searched({ query: 'notes' });
+        const res = await searched({ tags: { team: 'ops' } });
         expect(res.status).toBe(200);
         expect(namesOf(res.body.results)).toEqual(await gettable());
       });
