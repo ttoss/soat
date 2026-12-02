@@ -243,7 +243,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:CreateDataset
+      x-iam-action: evaluations:UpdateDataset
       x-iam-resource-type: dataset
       parameters:
         - name: dataset_id
@@ -390,8 +390,8 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:ListDatasets
-      x-iam-resource-type: dataset
+      x-iam-action: evaluations:ListDatasetItems
+      x-iam-resource-type: dataset_item
       parameters:
         - name: dataset_id
           in: path
@@ -459,8 +459,8 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:CreateDataset
-      x-iam-resource-type: dataset
+      x-iam-action: evaluations:CreateDatasetItem
+      x-iam-resource-type: dataset_item
       parameters:
         - name: dataset_id
           in: path
@@ -562,7 +562,7 @@ paths:
         being runnable.
 
 
-        Requires both `evaluations:CreateDataset` and
+        Requires both `evaluations:CreateDatasetItem` and
         `generations:GetGeneration`: the call copies content out of a generation,
         so a principal that may not read that generation may not curate it
         either.
@@ -595,8 +595,8 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:CreateDataset
-      x-iam-resource-type: dataset
+      x-iam-action: evaluations:CreateDatasetItem
+      x-iam-resource-type: dataset_item
       parameters:
         - name: dataset_id
           in: path
@@ -706,8 +706,8 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:CreateDataset
-      x-iam-resource-type: dataset
+      x-iam-action: evaluations:UpdateDatasetItem
+      x-iam-resource-type: dataset_item
       parameters:
         - name: dataset_id
           in: path
@@ -799,8 +799,8 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
-      x-iam-action: evaluations:CreateDataset
-      x-iam-resource-type: dataset
+      x-iam-action: evaluations:DeleteDatasetItem
+      x-iam-resource-type: dataset_item
       parameters:
         - name: dataset_id
           in: path
@@ -925,7 +925,6 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - NAME_CONFLICT
@@ -1124,7 +1123,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:CreateEval
+      x-iam-action: evaluations:UpdateEval
       x-iam-resource-type: eval
       parameters:
         - name: eval_id
@@ -1303,8 +1302,8 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:ListEvals
-      x-iam-resource-type: eval
+      x-iam-action: evaluations:ListEvalRuns
+      x-iam-resource-type: eval_run
       parameters:
         - name: eval_id
           in: path
@@ -1776,8 +1775,8 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
-      x-iam-action: evaluations:GetEval
-      x-iam-resource-type: eval
+      x-iam-action: evaluations:GetEvalRun
+      x-iam-resource-type: eval_run
       parameters:
         - name: eval_id
           in: path
@@ -1841,8 +1840,8 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
-      x-iam-action: evaluations:ListEvals
-      x-iam-resource-type: eval
+      x-iam-action: evaluations:ListEvalResults
+      x-iam-resource-type: eval_run
       parameters:
         - name: eval_id
           in: path
@@ -1918,7 +1917,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: evaluations:LabelEvalResult
-      x-iam-resource-type: eval
+      x-iam-resource-type: eval_run
       x-soat-agent-exclude: true
       parameters:
         - name: eval_id
@@ -2012,7 +2011,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: evaluations:LabelEvalResult
-      x-iam-resource-type: eval
+      x-iam-resource-type: eval_run
       x-soat-agent-exclude: true
       parameters:
         - name: eval_id
@@ -2087,8 +2086,8 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
-      x-iam-action: evaluations:GetEval
-      x-iam-resource-type: eval
+      x-iam-action: evaluations:GetEvalRun
+      x-iam-resource-type: eval_run
       parameters:
         - name: eval_id
           in: path
@@ -2164,7 +2163,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: evaluations:CancelEvalRun
-      x-iam-resource-type: eval
+      x-iam-resource-type: eval_run
       parameters:
         - name: eval_id
           in: path

@@ -1,15 +1,20 @@
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { recordDroppedEvent, type SoatEvent } from './eventBus';
+import { eventPathAlias, eventTypeScope } from './eventPlacement';
 import { EVENT_READ_ACTIONS } from './eventReadActions';
-import { matchesPattern } from './iam';
-import { policiesAllow } from './policiesAllow';
-import { globCovers, globOverlaps } from './policyGrantCoverage';
+import { policiesAllow, policiesCoverPattern } from './policiesAllow';
 import {
   SOAT_EVENT_TYPES,
   SOAT_EVENTS,
   type SoatResourceType,
 } from './soatEvents';
+import {
+  matchSrnPattern,
+  srnPatternCovers,
+  srnPatternError,
+  srnPatternsOverlap,
+} from './srn';
 import {
   matchesStructuredFilter,
   readStructuredFilter,
@@ -140,18 +145,14 @@ export const isEventPatternList = (value: unknown): value is string[] => {
   );
 };
 
-/** An SRN pattern: `*`, or `srn:<project>:<type>:<id>` with IAM wildcards. */
-const SRN_PATTERN = /^srn:[^:]+:[^:]+:[^:]+$/;
-
 const validateEventResources = (value: unknown): void => {
   if (!isEventPatternList(value)) {
     return refuse('event_resources must be a list of SRN patterns.');
   }
   for (const pattern of value) {
-    if (pattern !== '*' && !SRN_PATTERN.test(pattern)) {
-      refuse(
-        `Invalid event_resources item '${pattern}': expected '*' or 'srn:<project>:<type>:<id>'.`
-      );
+    const error = srnPatternError(pattern);
+    if (error) {
+      refuse(`Invalid event_resources item '${pattern}': ${error}.`);
     }
   }
 };
@@ -179,9 +180,25 @@ export const validateEventFilter = (args: {
   readStructuredFilter({ name: 'event_data', value: args.eventData });
 };
 
-/** The SRN an event is about, the value `event_resources` patterns match. */
-export const eventSrn = (event: SoatEvent): string => {
-  return `srn:${event.projectPublicId}:${event.resourceType}:${event.resourceId}`;
+/** The names an event's resource is checked on: its name and current path. */
+const currentNames = (event: SoatEvent): string[] => {
+  const alias = eventPathAlias({
+    projectPublicId: event.projectPublicId,
+    path: event.path,
+  });
+  return alias ? [event.name, alias] : [event.name];
+};
+
+/**
+ * The names `event_resources` patterns match: the current ones, and on a move
+ * the path left, so a subscription on a folder sees a resource leave it.
+ */
+const subscribedNames = (event: SoatEvent): string[] => {
+  const previous = eventPathAlias({
+    projectPublicId: event.projectPublicId,
+    path: event.previousPath,
+  });
+  return previous ? [...currentNames(event), previous] : currentNames(event);
 };
 
 /** Whether one event passes the filter, before the read guard. */
@@ -193,11 +210,13 @@ export const matchesEventFilter = (args: {
   if (!matchesEvent({ patterns: filter.events ?? [], eventType: event.type })) {
     return false;
   }
-  const srn = eventSrn(event);
+  const names = subscribedNames(event);
   if (
     filter.eventResources !== null &&
     !filter.eventResources.some((pattern) => {
-      return matchesPattern({ pattern, value: srn });
+      return names.some((name) => {
+        return matchSrnPattern({ pattern, name });
+      });
     })
   ) {
     return false;
@@ -212,8 +231,9 @@ export const matchesEventFilter = (args: {
 };
 
 /**
- * Whether `policyIds` may read the resource the event is about: a subscriber
- * never learns of a resource its identity cannot see.
+ * Whether `policyIds` may read the resource the event is about, on its name
+ * and current path: a subscriber never learns of a resource its identity
+ * cannot see, nor of one moved out of the path it may read.
  */
 export const mayReadEventResource = (args: {
   policyIds: readonly string[] | null;
@@ -224,7 +244,7 @@ export const mayReadEventResource = (args: {
     policyIds: args.policyIds,
     projectPublicId: event.projectPublicId,
     action: EVENT_READ_ACTIONS[event.resourceType],
-    resource: eventSrn(event),
+    resources: currentNames(event),
   });
 };
 
@@ -247,10 +267,12 @@ const subscribedSrns = (args: {
 }): string[] => {
   if (args.eventResources === null) return [args.typeScope];
   const srns = args.eventResources.flatMap((pattern) => {
-    if (globCovers({ outer: pattern, inner: args.typeScope })) {
+    if (srnPatternCovers({ outer: pattern, inner: args.typeScope })) {
       return [args.typeScope];
     }
-    return globOverlaps({ a: pattern, b: args.typeScope }) ? [pattern] : [];
+    return srnPatternsOverlap({ a: pattern, b: args.typeScope })
+      ? [pattern]
+      : [];
   });
   return [...new Set(srns)];
 };
@@ -264,8 +286,9 @@ export type UnreadEventNamespace = {
 
 /**
  * Each registered namespace the filter subscribes to whose events `policyIds`
- * cannot read, by the check {@link mayReadEventResource} makes per event. A
- * name outside every registered namespace is not checked.
+ * cannot read on every name the subscription reaches, the action
+ * {@link mayReadEventResource} checks per event. A name outside every
+ * registered namespace is not checked.
  */
 const unreadEventNamespaces = async (args: {
   projectPublicId: string;
@@ -284,15 +307,18 @@ const unreadEventNamespaces = async (args: {
     if (!subscribed) continue;
     const action = EVENT_READ_ACTIONS[resourceType];
     const srns = subscribedSrns({
-      typeScope: `srn:${args.projectPublicId}:${resourceType}:*`,
+      typeScope: eventTypeScope({
+        projectPublicId: args.projectPublicId,
+        resourceType,
+      }),
       eventResources: args.eventResources,
     });
     for (const resource of srns) {
-      const allowed = await policiesAllow({
+      const allowed = await policiesCoverPattern({
         policyIds: args.policyIds,
         projectPublicId: args.projectPublicId,
         action,
-        resource,
+        pattern: resource,
       });
       if (!allowed) {
         unread.push({ namespace, action, resource });

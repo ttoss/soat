@@ -91,14 +91,12 @@ paths:
         rejected with 409.
       operationId: createModelRoute
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - MODEL_NOT_OFFERED
         - NAME_CONFLICT
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: model-routes:CreateModelRoute

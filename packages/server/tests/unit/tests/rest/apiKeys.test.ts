@@ -553,7 +553,7 @@ describe('API Keys', () => {
               {
                 effect: 'Allow',
                 action: ['api-keys:ListApiKeys'],
-                resource: [`srn:${scopedProjectId}:*:*`],
+                resource: [`srn:project/${scopedProjectId}`],
               },
             ],
           },
@@ -788,7 +788,7 @@ describe('API Keys', () => {
               {
                 effect: 'Allow',
                 action: ['projects:ListProjects'],
-                resource: [`srn:${projX}:*:*`],
+                resource: [`srn:project/${projX}`],
               },
             ],
           },

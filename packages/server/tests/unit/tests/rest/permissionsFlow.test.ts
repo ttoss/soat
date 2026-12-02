@@ -48,7 +48,7 @@ describe('Group 15: JWT — policy scoped to a single resource SRN is enforced p
             {
               effect: 'Allow',
               action: ['secrets:GetSecret'],
-              resource: [`srn:${projectId}:secret:${secretAId}`],
+              resource: [`srn:project/${projectId}/secret/${secretAId}`],
             },
           ],
         },
@@ -953,7 +953,7 @@ describe('Group 9: notPermissions overrides permissions when action appears in b
 });
 
 // Resolving accessible projects called `isAllowed()` with no `resource`, so the
-// default `*` was tested against a pattern like `srn:proj_xxx:*:*` and never
+// default `*` was tested against a pattern like `srn:project/proj_xxx` and never
 // matched — every policy-scoped user got 403 despite an explicit grant.
 
 describe('Group 10: JWT — policy with explicit project-scoped resource SRN grants access', () => {
@@ -1002,7 +1002,7 @@ describe('Group 10: JWT — policy with explicit project-scoped resource SRN gra
             {
               effect: 'Allow',
               action: ['files:GetFile'],
-              resource: [`srn:${projectAId}:*:*`],
+              resource: [`srn:project/${projectAId}`],
             },
           ],
         },
@@ -1127,7 +1127,7 @@ describe('Group 11: API key — scoped key with project-resource SRN in key poli
             {
               effect: 'Allow',
               action: ['files:GetFile'],
-              resource: [`srn:${projectAId}:*:*`],
+              resource: [`srn:project/${projectAId}`],
             },
           ],
         },
@@ -1296,7 +1296,7 @@ describe('Group 13: API key with project-scoped SRN policy — memoryStores, ai-
             {
               effect: 'Allow',
               action: ['memories:*', 'ai-providers:*'],
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
             },
           ],
         },
@@ -1449,7 +1449,7 @@ describe('Group 14: API key with project-scoped SRN policy — formations', () =
             {
               effect: 'Allow',
               action: ['formations:*', 'memories:*'],
-              resource: [`srn:${projectId}:*:*`],
+              resource: [`srn:project/${projectId}`],
             },
           ],
         },

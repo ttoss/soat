@@ -74,7 +74,7 @@ describe('Agent resource prices', () => {
   };
 
   const srn = (agentId: string) => {
-    return `srn:${publisherId}:agent:${agentId}`;
+    return `srn:project/${publisherId}/agent/${agentId}`;
   };
 
   /** An agent of P priced by one resource row, shared with Q and accepted. */

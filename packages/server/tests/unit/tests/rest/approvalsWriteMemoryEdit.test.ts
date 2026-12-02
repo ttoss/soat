@@ -16,6 +16,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
   let callerToken: string;
   let writerToken: string;
   let otherStoreWriterToken: string;
+  let collectionWriterToken: string;
   let agentId: string;
 
   const createPolicyUser = async (args: {
@@ -86,7 +87,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
       knowledge_config: { write_memory_store_id: storeId },
     });
 
-    const projectWide = `srn:${projectId}:*:*`;
+    const projectWide = `srn:project/${projectId}`;
     callerToken = await createPolicyUser({
       username: 'approvalsmemcaller',
       statement: [
@@ -123,7 +124,22 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
         {
           effect: 'Allow',
           action: ['memories:CreateMemory', 'memories:UpdateMemory'],
-          resource: [`srn:${projectId}:memory_store:${otherStoreId}`],
+          resource: [`srn:project/${projectId}/memory_store/${otherStoreId}`],
+        },
+      ],
+    });
+    collectionWriterToken = await createPolicyUser({
+      username: 'approvalsmemcoll',
+      statement: [
+        {
+          effect: 'Allow',
+          action: ['approvals:ResolveApproval', 'tools:CallTool'],
+          resource: [projectWide],
+        },
+        {
+          effect: 'Allow',
+          action: ['memories:CreateMemory', 'memories:UpdateMemory'],
+          resource: [`srn:project/${projectId}/memory_store/${storeId}/memory`],
         },
       ],
     });
@@ -173,6 +189,17 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
     expect(res.body.edited_arguments).toEqual({
       content: 'Refunds need a dated receipt.',
     });
+  });
+
+  test("a grant on the agent's store's memory collection covers the edit", async () => {
+    const seeded = await seedWrite();
+
+    const res = await authenticatedTestClient(collectionWriterToken)
+      .post(`/api/v1/approvals/${seeded.id}/approve`)
+      .send({ arguments: { content: 'Refunds need a receipt.' } });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('approved');
   });
 
   test.each([

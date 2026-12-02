@@ -43,7 +43,7 @@ export const askEmbeddingWrite = async (args: {
     action: EMBEDDING_WRITE_ACTION,
     projectPublicId: (project?.publicId as string | undefined) ?? null,
     resourceType: null,
-    targetId: null,
+    chain: null,
     principal: args.principal,
   });
   return mint(args.projectId);

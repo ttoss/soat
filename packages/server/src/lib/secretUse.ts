@@ -3,9 +3,9 @@ import createDebug from 'debug';
 import { db } from '../db';
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import { authorizationDenied } from './authorizationDenial';
-import { buildSrn } from './iam';
 import { isPlainObject } from './plainObject';
 import { collectSecretRefs } from './secrets';
+import { projectSrn } from './srnNames';
 
 const log = createDebug('soat:secrets');
 
@@ -68,10 +68,10 @@ export const assertSecretUseAllowed = async (args: {
     const allowed = await args.isAllowed({
       projectPublicId: project.publicId,
       action: SECRET_USE_ACTION,
-      resource: buildSrn({
-        projectPublicId: project.publicId,
-        resourceType: 'secret',
-        resourceId: id,
+      resource: projectSrn({
+        projectId: project.publicId,
+        type: 'secret',
+        id,
       }),
     });
     if (!allowed) denied.push(id);
@@ -82,10 +82,10 @@ export const assertSecretUseAllowed = async (args: {
   const [first, ...rest] = denied.map((id) => {
     return {
       action: SECRET_USE_ACTION,
-      resource: buildSrn({
-        projectPublicId: project.publicId,
-        resourceType: 'secret',
-        resourceId: id,
+      resource: projectSrn({
+        projectId: project.publicId,
+        type: 'secret',
+        id,
       }),
     };
   });

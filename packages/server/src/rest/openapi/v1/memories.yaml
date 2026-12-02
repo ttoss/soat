@@ -321,6 +321,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:GetMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -389,6 +391,8 @@ paths:
         - WORK_AUTHORITY_MISSING
       x-iam-action: memories:UpdateMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -489,6 +493,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:DeleteMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -564,6 +570,8 @@ paths:
         - VERSION_CONFLICT
       x-iam-action: memories:RetractMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -656,6 +664,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:ListMemoryAssertions
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -722,6 +732,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:GetMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -776,6 +788,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:UpdateMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
@@ -846,6 +860,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:UpdateMemory
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory
       parameters:
         - $ref: '#/components/parameters/MemoryStorePin'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'

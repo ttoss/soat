@@ -1,5 +1,5 @@
 import { Op } from '@ttoss/postgresdb';
-import type { PolicyDocument } from 'src/lib/iam';
+import type { OwnedPolicy } from 'src/lib/iam';
 import {
   compilePolicy,
   registerResourceFieldMap,
@@ -7,7 +7,7 @@ import {
 import { compileAcrossPolicySets } from 'src/lib/scopePolicySets';
 
 registerResourceFieldMap({
-  resourceType: 'readPolicyResource',
+  resourceType: 'read_policy_resource',
   publicIdColumn: { column: 'publicId' },
   pathColumn: { column: 'path' },
   tagsColumn: { column: 'tags' },
@@ -15,19 +15,25 @@ registerResourceFieldMap({
 
 const ACTION = 'documents:ListDocuments';
 
-const allowAll: PolicyDocument = {
-  statement: [{ effect: 'Allow', action: [ACTION], resource: ['*'] }],
+const allowAll: OwnedPolicy = {
+  owner: { kind: 'top' },
+  document: {
+    statement: [{ effect: 'Allow', action: [ACTION], resource: ['*'] }],
+  },
 };
 
-const denyPrivate: PolicyDocument = {
-  statement: [
-    { effect: 'Allow', action: [ACTION], resource: ['*'] },
-    {
-      effect: 'Deny',
-      action: [ACTION],
-      resource: ['srn:proj_b:readPolicyResource:/private/*'],
-    },
-  ],
+const denyPrivate: OwnedPolicy = {
+  owner: { kind: 'top' },
+  document: {
+    statement: [
+      { effect: 'Allow', action: [ACTION], resource: ['*'] },
+      {
+        effect: 'Deny',
+        action: [ACTION],
+        resource: ['srn:project/proj_b/path/private/*'],
+      },
+    ],
+  },
 };
 
 const compile = (
@@ -36,7 +42,7 @@ const compile = (
   return compileAcrossPolicySets({
     policySets,
     action: ACTION,
-    resourceType: 'readPolicyResource',
+    resourceType: 'read_policy_resource',
   });
 };
 
@@ -48,8 +54,8 @@ describe('compileAcrossPolicySets', () => {
   test('one set without access denies the whole read', () => {
     expect(
       compile([
-        { projectPublicId: 'proj_a', policies: [[allowAll]] },
-        { projectPublicId: 'proj_b', policies: [] },
+        { projectPublicId: 'proj_a', links: [], policies: [[allowAll]] },
+        { projectPublicId: 'proj_b', links: [], policies: [] },
       ])
     ).toEqual({ where: {}, hasAccess: false });
   });
@@ -58,13 +64,14 @@ describe('compileAcrossPolicySets', () => {
     const denyWhere = compilePolicy({
       policies: [[denyPrivate]],
       action: ACTION,
-      resourceType: 'readPolicyResource',
+      resourceType: 'read_policy_resource',
       projectPublicId: 'proj_b',
+      links: [],
     }).where;
 
     const result = compile([
-      { projectPublicId: 'proj_a', policies: [[allowAll]] },
-      { projectPublicId: 'proj_b', policies: [[denyPrivate]] },
+      { projectPublicId: 'proj_a', links: [], policies: [[allowAll]] },
+      { projectPublicId: 'proj_b', links: [], policies: [[denyPrivate]] },
     ]);
 
     expect(result.hasAccess).toBe(true);
@@ -75,12 +82,17 @@ describe('compileAcrossPolicySets', () => {
     const denyWhere = compilePolicy({
       policies: [[denyPrivate]],
       action: ACTION,
-      resourceType: 'readPolicyResource',
+      resourceType: 'read_policy_resource',
       projectPublicId: 'proj_b',
+      links: [],
     }).where;
 
     const result = compile([
-      { projectPublicId: 'proj_b', policies: [[denyPrivate], [allowAll]] },
+      {
+        projectPublicId: 'proj_b',
+        links: [],
+        policies: [[denyPrivate], [allowAll]],
+      },
     ]);
 
     expect(result.hasAccess).toBe(true);

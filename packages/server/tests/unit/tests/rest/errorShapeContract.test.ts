@@ -74,7 +74,7 @@ const ROUTE_REGISTRATION = /\.(get|post|patch|put|delete)\(\s*'([^']+)'/g;
 
 /**
  * A project-level scope resolution: the helper *plus* the `resourceType` that
- * turns its probe into `srn:<project>:<type>:*`.
+ * turns its probe into `srn:project/<project>/<type>`.
  *
  * `[^}]*` deliberately does not cross a nested brace — every call site passes a
  * flat argument object, and a match that walked into a nested one would start
@@ -203,7 +203,7 @@ describe('REST handlers signal errors with DomainError', () => {
 
 /**
  * An `/:x_id` route authorizing with the project wildcard
- * `srn:<project>:<type>:*` probes something a statement naming one resource can
+ * `srn:project/<project>/<type>` probes something a statement naming one resource can
  * never match, so a policy scoped to one tool reaches *nothing* while an
  * action-only one reaches every sibling in the project.
  *
@@ -235,7 +235,7 @@ describe('a route that names a resource authorizes against it', () => {
       .map((route) => {
         return (
           `${file}:${route.line} ${route.method.toUpperCase()} ${route.path} ` +
-          `authorizes at project level — the probe is \`srn:<project>:<type>:*\`, ` +
+          `authorizes at project level — the probe is \`srn:project/<project>/<type>\`, ` +
           `which no statement naming one resource matches. Use ` +
           `authorizeResource from resourceAccess.ts`
         );

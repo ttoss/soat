@@ -97,7 +97,7 @@ const ID_NARROWINGS: ReadonlyArray<{
   { key: 'sessionId', resource: 'session' },
   { key: 'actorId', resource: 'actor' },
   { key: 'agentId', resource: 'agent' },
-  { key: 'aiProviderId', resource: 'aiProvider' },
+  { key: 'aiProviderId', resource: 'ai_provider' },
   { key: 'orchestrationRunId', resource: 'orchestrationRun' },
   { key: 'orchestrationId', resource: 'orchestration' },
   { key: 'generationId', resource: 'generation' },

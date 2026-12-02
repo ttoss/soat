@@ -128,6 +128,7 @@ knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
 
   const policySets = await readScopePolicySets({
     getPolicies: ctx.authUser.getPolicies,
+    getSrnLinks: ctx.authUser.getSrnLinks,
     projectPublicId: body.project_id,
     projectIds,
   });

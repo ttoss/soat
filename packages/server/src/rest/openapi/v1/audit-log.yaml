@@ -30,9 +30,9 @@ paths:
       summary: List audit entries
       description: >-
         Returns audit-log entries visible to the caller, newest first. All
-        filters are optional and combine with AND. `resource_srn` is a prefix
-        match (e.g. `srn:{project}:secret:` matches every secret action); every
-        other filter is exact.
+        filters are optional and combine with AND. `resource_srn` is a resource
+        pattern (e.g. `srn:project/{project_id}/secret/*` matches every secret's
+        entries); every other filter is exact.
       operationId: listAuditEntries
       x-raises:
         - API_KEY_PROJECT_SCOPE
@@ -68,11 +68,14 @@ paths:
         - name: resource_srn
           in: query
           description: >-
-            SRN prefix match, e.g. `srn:{project}:secret:`. The log is
-            append-only, so a stored SRN is never rewritten; the filter matches
-            it as stored.
+            Resource pattern, as a policy statement's `resource` reads it: it
+            matches an entry whose `resource_srn` it names or sits under
+            (`srn:project/{project_id}/secret/*`). A path pattern
+            (`srn:project/{project_id}/path/docs/*`) matches `resource_path_srn`
+            instead. A malformed pattern is `400`.
           schema:
             type: string
+            example: srn:project/proj_V1StGXR8Z5jdHi6B/secret/*
         - name: from
           in: query
           description: Only entries created at or after this timestamp (ISO 8601)
@@ -190,11 +193,14 @@ paths:
         - name: resource_srn
           in: query
           description: >-
-            SRN prefix match, e.g. `srn:{project}:secret:`. The log is
-            append-only, so a stored SRN is never rewritten; the filter matches
-            it as stored.
+            Resource pattern, as a policy statement's `resource` reads it: it
+            matches an entry whose `resource_srn` it names or sits under
+            (`srn:project/{project_id}/secret/*`). A path pattern
+            (`srn:project/{project_id}/path/docs/*`) matches `resource_path_srn`
+            instead. A malformed pattern is `400`.
           schema:
             type: string
+            example: srn:project/proj_V1StGXR8Z5jdHi6B/secret/*
         - name: from
           in: query
           description: Only entries created at or after this timestamp (ISO 8601)
@@ -335,8 +341,17 @@ components:
         resource_srn:
           type: string
           nullable: true
-          description: SRN the action targeted (type-level `srn:{project}:{type}:*` on creates)
-          example: srn:proj_V1StGXR8Z5jdHi6B:secret:sec_V1StGXR8Z5jdHi6B
+          description: >-
+            The identity SRN of the resource the action targeted; a create names
+            the resource it made. `null` when the action names no resource.
+          example: srn:project/proj_V1StGXR8Z5jdHi6B/secret/sec_V1StGXR8Z5jdHi6B
+        resource_path_srn:
+          type: string
+          nullable: true
+          description: >-
+            The path SRN the action was checked on, for a file or document, as
+            it stood when the action ran; `null` otherwise.
+          example: srn:project/proj_V1StGXR8Z5jdHi6B/path/docs/guide.md
         resource_public_id:
           type: string
           nullable: true

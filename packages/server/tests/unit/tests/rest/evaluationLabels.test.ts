@@ -95,9 +95,17 @@ describe('Evaluations — human labels on results', () => {
       prefix: 'evallabels',
       policyActions: [
         'evaluations:CreateDataset',
+        'evaluations:UpdateDataset',
+        'evaluations:CreateDatasetItem',
+        'evaluations:UpdateDatasetItem',
+        'evaluations:DeleteDatasetItem',
         'evaluations:CreateEval',
+        'evaluations:UpdateEval',
         'evaluations:GetEval',
+        'evaluations:GetEvalRun',
         'evaluations:ListEvals',
+        'evaluations:ListEvalRuns',
+        'evaluations:ListEvalResults',
         'evaluations:RunEval',
         'evaluations:LabelEvalResult',
         'agents:CreateAgentGeneration',
@@ -424,13 +432,13 @@ describe('Evaluations — human labels on results', () => {
       expect(res.status).toBe(401);
     });
 
-    test('only GetEval reads it', async () => {
+    test('only GetEvalRun reads it', async () => {
       const run = await completedRun();
       const reader = await createScopedPrincipal({
         adminToken,
         projectId,
         username: unique('calibration-reader'),
-        actions: ['evaluations:GetEval'],
+        actions: ['evaluations:GetEvalRun'],
       });
       const other = await createScopedPrincipal({
         adminToken,

@@ -1,6 +1,7 @@
+import { matchGlob } from './globUnits';
 import {
-  findIamActionRegistration,
   findProjectGroupActionResourceTypes,
+  isRegisteredIamAction,
   isRegisteredIamModule,
 } from './iamRegistrations';
 import { listAllActions, listModuleNames } from './permissionCatalog';
@@ -42,10 +43,40 @@ export type PolicyDocument = {
 };
 
 /**
+ * Who a policy belongs to, which bounds where its `Allow`s act: a stored
+ * policy's project, group or the top level; a credential's own document its
+ * pinned scope.
+ */
+export type PolicyOwner =
+  | { kind: 'top' }
+  | { kind: 'project'; id: string }
+  | { kind: 'project_group'; id: string };
+
+export type OwnedPolicy = { owner: PolicyOwner; document: PolicyDocument };
+
+/**
  * A caller's effective policies as sets that must each allow: a credential's
  * boundary (its key policies, an OAuth consent) is a set beside its owner's.
  */
-export type PolicySets = PolicyDocument[][];
+export type PolicySets = OwnedPolicy[][];
+
+/** Policy sets as a token or a stored authority carries them: owned by its pinned scope. */
+export type PolicyDocumentSets = PolicyDocument[][];
+
+/** The owner a credential's own documents take: its pinned project, else the top level. */
+export const pinnedOwner = (pinned: string | null): PolicyOwner => {
+  return pinned === null ? { kind: 'top' } : { kind: 'project', id: pinned };
+};
+
+/** Each document of `documents`, owned by `owner`. */
+export const ownedBy = (args: {
+  owner: PolicyOwner;
+  documents: readonly PolicyDocument[];
+}): OwnedPolicy[] => {
+  return args.documents.map((document) => {
+    return { owner: args.owner, document };
+  });
+};
 
 /**
  * True when `action` names a real, enforceable permission: the `*` super
@@ -71,9 +102,7 @@ const isKnownAction = (action: string): boolean => {
       listModuleNames().has(wildcard[1]) || isRegisteredIamModule(wildcard[1])
     );
   }
-  return (
-    knownActions.has(action) || findIamActionRegistration(action) !== undefined
-  );
+  return knownActions.has(action) || isRegisteredIamAction(action);
 };
 
 /**
@@ -122,31 +151,6 @@ export const validatePolicyActions = (
   return { valid: errors.length === 0, errors };
 };
 
-export const buildSrn = (args: {
-  projectPublicId: string;
-  resourceType: string;
-  resourceId: string;
-}): string => {
-  return `srn:${args.projectPublicId}:${args.resourceType}:${args.resourceId}`;
-};
-
-export const matchesPattern = (args: {
-  pattern: string;
-  value: string;
-}): boolean => {
-  const { pattern, value } = args;
-
-  if (pattern === '*') return true;
-  if (pattern === value) return true;
-
-  // Glob: * = any chars, ? = single char
-  const regexStr = pattern
-    .replace(/[.+^${}()|[\]\\]/g, '\\$&') // escape regex special chars
-    .replace(/\*/g, '.*')
-    .replace(/\?/g, '.');
-  return new RegExp(`^${regexStr}$`).test(value);
-};
-
 const evaluateConditionForKey = (
   op: ConditionOperator,
   actual: string | undefined,
@@ -159,7 +163,7 @@ const evaluateConditionForKey = (
     return actual !== expected;
   }
   if (op === 'StringLike') {
-    return matchesPattern({ pattern: expected, value: actual ?? '' });
+    return matchGlob({ pattern: expected, value: actual ?? '' });
   }
   return true;
 };
@@ -188,103 +192,8 @@ export const evaluateCondition = (args: {
   return true;
 };
 
-export const statementMatches = (args: {
-  statement: Statement;
-  action: string;
-  resource: string;
-  context: Record<string, string>;
-}): boolean => {
-  const { statement, action, resource, context } = args;
-
-  // Check action
-  const actionMatch = statement.action.some((pattern) => {
-    return matchesPattern({ pattern, value: action });
-  });
-  if (!actionMatch) return false;
-
-  // Check resource (omitted resource defaults to ["*"])
-  const resources = statement.resource ?? ['*'];
-  const resourceMatch = resources.some((pattern) => {
-    return matchesPattern({ pattern, value: resource });
-  });
-  if (!resourceMatch) return false;
-
-  // Check condition
-  if (
-    statement.condition &&
-    !evaluateCondition({ condition: statement.condition, context })
-  ) {
-    return false;
-  }
-
-  return true;
-};
-
-/** The first matching `Deny` statement, else whether an `Allow` matched. */
-const decideForResource = (args: {
-  policies: PolicyDocument[];
-  action: string;
-  resource: string;
-  context: Record<string, string>;
-}): { deny: Statement } | { allowed: boolean } => {
-  let allowed = false;
-  for (const policy of args.policies) {
-    for (const statement of policy.statement) {
-      if (!statementMatches({ statement, ...args })) continue;
-      if (statement.effect === 'Deny') return { deny: statement };
-      allowed = true;
-    }
-  }
-  return { allowed };
-};
-
-/** Every candidate resource must escape every `Deny`; one must match an `Allow`. */
-const decide = (args: {
-  policies: PolicyDocument[];
-  action: string;
-  resources: string[];
-  context?: Record<string, string>;
-}): PolicyDecision => {
-  const context = args.context ?? {};
-  let allowed = false;
-  for (const resource of args.resources) {
-    const result = decideForResource({ ...args, resource, context });
-    if ('deny' in result) {
-      return { allowed: false, denial: result.deny.denial ?? null };
-    }
-    allowed = allowed || result.allowed;
-  }
-  return { allowed, denial: null };
-};
-
-export const evaluatePolicies = (args: {
-  policies: PolicyDocument[];
-  action: string;
-  resource?: string;
-  context?: Record<string, string>;
-}): PolicyDecision => {
-  return decide({ ...args, resources: [args.resource ?? '*'] });
-};
-
-/**
- * Evaluates policies against multiple candidate resource SRNs (e.g. an ID-based
- * SRN and a path-based SRN). Access is granted when at least one resource
- * matches an Allow and no resource matches a Deny.
- */
-export const evaluatePoliciesMultiResource = (args: {
-  policies: PolicyDocument[];
-  action: string;
-  resources: string[];
-  context?: Record<string, string>;
-}): PolicyDecision => {
-  return decide(args);
-};
-
 export { validatePolicyDocument } from './policyDocumentValidation';
 export {
-  extractProjectIdsFromPolicies,
-  findAllowResourcesOutsideEveryProject,
   policySetsConcernProject,
   policySetsConcernProjectGroup,
-  scopePolicyDocument,
 } from './policyProjectIds';

@@ -27,12 +27,19 @@ import {
   paginatedList,
   totalListOrder,
 } from './pagination';
+import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
 import { assertStorageQuota, contentBytes, jsonBytes } from './quotaStorage';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rethrowAsConflict } from './uniqueViolation';
 
 const log = createDebug('soat:evaluations');
+
+registerResourceFieldMap({
+  resourceType: 'dataset_item',
+  parentType: 'dataset',
+  publicIdColumn: { column: 'publicId' },
+});
 
 export type DatasetRow = InstanceType<(typeof db)['Dataset']> & {
   project?: InstanceType<(typeof db)['Project']>;
@@ -422,6 +429,8 @@ export const datasetItemOrder = totalListOrder({ order: DATASET_ITEM_ORDER });
 export const listDatasetItems = async (args: {
   projectIds?: number[];
   datasetId: string;
+  /** The compiled read policy: only the items evaluation allows. */
+  policyWhere?: Record<string, unknown>;
   limit?: number;
   cursor?: string;
 }): Promise<Page<ReturnType<typeof mapDatasetItem>>> => {
@@ -439,7 +448,7 @@ export const listDatasetItems = async (args: {
       projectIds: args.projectIds,
       datasetId: args.datasetId,
     },
-    where: { datasetId: dataset.id as number },
+    where: { datasetId: dataset.id as number, ...args.policyWhere },
     order: DATASET_ITEM_ORDER,
     query: ({ where: pageWhere, limit, order }) => {
       return db.DatasetItem.findAll({

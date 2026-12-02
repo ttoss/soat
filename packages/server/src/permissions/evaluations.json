@@ -18,7 +18,7 @@
     },
     {
       "operationId": "updateDataset",
-      "action": "evaluations:CreateDataset",
+      "action": "evaluations:UpdateDataset",
       "description": "Update a dataset's name or description"
     },
     {
@@ -28,27 +28,27 @@
     },
     {
       "operationId": "listDatasetItems",
-      "action": "evaluations:ListDatasets",
+      "action": "evaluations:ListDatasetItems",
       "description": "List the test cases in a dataset"
     },
     {
       "operationId": "createDatasetItem",
-      "action": "evaluations:CreateDataset",
+      "action": "evaluations:CreateDatasetItem",
       "description": "Add a test case to a dataset"
     },
     {
       "operationId": "createDatasetItemFromGeneration",
-      "action": "evaluations:CreateDataset",
+      "action": "evaluations:CreateDatasetItem",
       "description": "Curate a completed generation into a dataset item (also requires generations:GetGeneration)"
     },
     {
       "operationId": "updateDatasetItem",
-      "action": "evaluations:CreateDataset",
+      "action": "evaluations:UpdateDatasetItem",
       "description": "Update a test case in a dataset"
     },
     {
       "operationId": "deleteDatasetItem",
-      "action": "evaluations:CreateDataset",
+      "action": "evaluations:DeleteDatasetItem",
       "description": "Delete a test case from a dataset"
     },
     {
@@ -68,7 +68,7 @@
     },
     {
       "operationId": "updateEval",
-      "action": "evaluations:CreateEval",
+      "action": "evaluations:UpdateEval",
       "description": "Update an eval's agent, dataset, scorers, or pass threshold"
     },
     {
@@ -88,17 +88,17 @@
     },
     {
       "operationId": "listEvalRuns",
-      "action": "evaluations:ListEvals",
+      "action": "evaluations:ListEvalRuns",
       "description": "List an eval's runs"
     },
     {
       "operationId": "getEvalRun",
-      "action": "evaluations:GetEval",
+      "action": "evaluations:GetEvalRun",
       "description": "Get an eval run's status and aggregate scores"
     },
     {
       "operationId": "listEvalResults",
-      "action": "evaluations:ListEvals",
+      "action": "evaluations:ListEvalResults",
       "description": "List the per-item results of an eval run"
     },
     {
@@ -113,7 +113,7 @@
     },
     {
       "operationId": "getEvalRunCalibration",
-      "action": "evaluations:GetEval",
+      "action": "evaluations:GetEvalRun",
       "description": "Read how far each scorer of an eval run agrees with its human labels"
     },
     {

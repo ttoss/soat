@@ -5682,7 +5682,9 @@ describe('Orchestrations', () => {
               {
                 effect: 'Deny',
                 action: ['orchestrations:StartRun'],
-                resource: [`srn:${projectId}:orchestration:${child.body.id}`],
+                resource: [
+                  `srn:project/${projectId}/orchestration/${child.body.id}`,
+                ],
               },
             ],
           },

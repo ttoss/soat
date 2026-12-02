@@ -1,8 +1,10 @@
 import { db } from '../db';
 import { resolveAttachedPolicies } from './attachedPolicies';
-import type { PolicyDocument } from './iam';
+import type { OwnedPolicy } from './iam';
 import { listProjectGroupActionPatterns } from './iamRegistrations';
-import { projectGroupSrnPattern } from './projectGroupActions';
+import { projectOfName } from './policyProjectIds';
+import { buildSrn } from './srn';
+import type { SrnLink } from './srnEvaluation';
 
 /** Where a check lands: a project, or a project group's own resources. */
 export type CheckScope = { project: string } | { projectGroup: string };
@@ -34,14 +36,28 @@ const projectGroupOfScope = async (
   };
 };
 
+const groupRoot = (projectGroupPublicId: string): string => {
+  return buildSrn({
+    steps: [{ type: 'project_group', id: projectGroupPublicId }],
+  });
+};
+
+/** The live ancestor links of a name: the current group of the project it sits in. */
+export const loadSrnLinks = async (name: string): Promise<SrnLink[]> => {
+  const projectId = projectOfName(name);
+  if (projectId === undefined) return [];
+  const group = await projectGroupOfScope({ project: projectId });
+  return group ? [{ ancestor: groupRoot(group.publicId) }] : [];
+};
+
 /**
- * The project group's attached policies, control and the owner's, as one document every
+ * The project group's attached policies, control and the owner's, as one set every
  * check in the project group must satisfy; `null` when the scope is in no project group or the
  * project group attaches none. A policy that no longer resolves allows nothing.
  */
 export const loadProjectGroupCap = async (args: {
   scope: CheckScope;
-}): Promise<{ projectGroup: string; document: PolicyDocument } | null> => {
+}): Promise<{ projectGroup: string; policies: OwnedPolicy[] } | null> => {
   const found = await projectGroupOfScope(args.scope);
   if (!found) return null;
   const group = await db.ProjectGroup.findByPk(found.id, {
@@ -51,20 +67,20 @@ export const loadProjectGroupCap = async (args: {
     ...(group?.controlPolicyIds ?? []),
     ...(group?.policyIds ?? []),
   ];
-  const document = await resolveAttachedPolicies({
+  const policies = await resolveAttachedPolicies({
     policyIds,
     actorId: null,
   });
-  return document ? { projectGroup: found.publicId, document } : null;
+  return policies ? { projectGroup: found.publicId, policies } : null;
 };
 
 /**
  * What the owner of a project group holds on it: every project group action, built-in or
- * registered, on the project group's own resources, never on its projects. Null for a user owning none.
+ * registered, within the project group. Empty for a user owning none.
  */
 export const loadOwnedProjectGroupsGrant = async (args: {
   userPublicId: string;
-}): Promise<PolicyDocument | null> => {
+}): Promise<OwnedPolicy[]> => {
   const groups = await db.ProjectGroup.findAll({
     attributes: ['publicId'],
     include: [
@@ -76,49 +92,36 @@ export const loadOwnedProjectGroupsGrant = async (args: {
       },
     ],
   });
-  if (groups.length === 0) return null;
-  return {
-    statement: [
-      {
-        effect: 'Allow',
-        action: listProjectGroupActionPatterns(),
-        resource: groups.map((group) => {
-          return projectGroupSrnPattern(group.publicId as string);
-        }),
+  return groups.map((group) => {
+    return {
+      owner: { kind: 'project_group', id: group.publicId as string },
+      document: {
+        statement: [
+          { effect: 'Allow', action: listProjectGroupActionPatterns() },
+        ],
       },
-    ],
-  };
+    };
+  });
 };
 
 /**
- * Where a project group key acts: its project group's own resources and the projects in the
- * project group, read live so a project joining or leaving moves it.
+ * Where a project group key acts: its project group's reach, which follows a
+ * project joining or leaving it. A project group no longer stored allows nothing.
  */
 export const loadProjectGroupConfinement = async (args: {
   projectGroupId: number;
-}): Promise<PolicyDocument> => {
+}): Promise<OwnedPolicy> => {
   const group = await db.ProjectGroup.findByPk(args.projectGroupId, {
     attributes: ['publicId'],
   });
   if (!group) {
-    return { statement: [{ effect: 'Deny', action: ['*'], resource: ['*'] }] };
+    return {
+      owner: { kind: 'top' },
+      document: { statement: [{ effect: 'Deny', action: ['*'] }] },
+    };
   }
-  const projects = await db.Project.findAll({
-    where: { projectGroupId: args.projectGroupId },
-    attributes: ['publicId'],
-  });
   return {
-    statement: [
-      {
-        effect: 'Allow',
-        action: ['*'],
-        resource: [
-          projectGroupSrnPattern(group.publicId as string),
-          ...projects.map((project) => {
-            return `srn:${project.publicId as string}:*:*`;
-          }),
-        ],
-      },
-    ],
+    owner: { kind: 'project_group', id: group.publicId as string },
+    document: { statement: [{ effect: 'Allow', action: ['*'] }] },
   };
 };

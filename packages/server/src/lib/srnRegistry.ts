@@ -23,11 +23,17 @@ export type SrnTypeDefinition = {
   tagged: boolean;
   /** For a shareable type, the actions an accepted share link carries. */
   shareActions?: readonly string[];
+  /** Built-in modules whose actions a project checks on it; on `project`, the whole project. */
+  checkedBy?: readonly string[];
+  /** Built-in project group actions checked on it; on `project_group`, the whole group. */
+  groupActions?: readonly string[];
 };
+
+type TypeExtras = Partial<Omit<SrnTypeDefinition, 'parents'>>;
 
 const def = (
   parents: readonly (string | null)[],
-  extra: Partial<Omit<SrnTypeDefinition, 'parents'>> = {}
+  extra: TypeExtras = {}
 ): SrnTypeDefinition => {
   return {
     parents,
@@ -40,94 +46,149 @@ const def = (
 
 const TOP = [null] as const;
 const PROJECT = ['project'] as const;
+const GROUP = ['project_group'] as const;
 
-const FLAT_PROJECT_TYPES = [
-  'approval',
-  'chain',
-  'chat',
-  'collection',
-  'dataset',
-  'decider',
-  'decision',
-  'eval',
-  'exception',
-  'formation',
-  'generation',
-  'guardrail',
-  'ingestion_rule',
-  'metadata_schema',
-  'model_route',
-  'oauth_client',
-  'oauth_connection',
-  'orchestration',
-  'playbook',
-  'quota',
-  'received_share',
-  'secret',
-  'share',
-  'trace',
-  'trigger',
-  'usage_threshold',
-  'webhook',
-  'workflow',
-] as const;
+/** A project type whose actions one built-in module checks. */
+const flat = (module: string, extra: TypeExtras = {}): SrnTypeDefinition => {
+  return def(PROJECT, { checkedBy: [module], ...extra });
+};
 
-const TAGGED_PROJECT_TYPES = [
-  'actor',
-  'conversation',
-  'document',
-  'file',
-  'session',
-] as const;
+const groupActions = (...operations: string[]): string[] => {
+  return operations.map((operation) => {
+    return `project-groups:${operation}`;
+  });
+};
 
 export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   user: def(TOP),
-  price_book: def(TOP),
+  price_book: def([null, 'project'], { checkedBy: ['projects'] }),
   price: def(['price_book', 'ai_provider']),
-  project: def(TOP),
-  project_group: def(TOP),
+  project: def(TOP, {
+    checkedBy: ['projects'],
+    groupActions: groupActions('ArchiveProject'),
+  }),
+  project_group: def(TOP, {
+    groupActions: groupActions(
+      'GetProjectGroup',
+      'UpdateProjectGroup',
+      'CreateProject'
+    ),
+  }),
   model: def(TOP),
-  audit: def([null, 'project']),
-  policy: def([null, 'project_group', 'project']),
-  api_key: def(['project_group', 'project', 'user']),
-  usage: def(['project_group', 'project'], { cardinality: 'singleton' }),
+  audit: def([null, 'project'], { checkedBy: ['audit'] }),
+  policy: def([null, 'project_group', 'project'], {
+    checkedBy: ['policies'],
+    groupActions: groupActions(
+      'ListPolicies',
+      'CreatePolicy',
+      'GetPolicy',
+      'UpdatePolicy',
+      'DeletePolicy'
+    ),
+  }),
+  api_key: def(['project_group', 'project', 'user'], {
+    checkedBy: ['api-keys'],
+    groupActions: groupActions('CreateApiKey', 'RotateApiKey', 'RevokeApiKey'),
+  }),
+  usage: def(['project_group', 'project'], {
+    cardinality: 'singleton',
+    checkedBy: ['usage'],
+    groupActions: groupActions('GetUsage'),
+  }),
+  member: def(GROUP, {
+    groupActions: groupActions(
+      'ListMembers',
+      'AddMember',
+      'UpdateMember',
+      'RemoveMember'
+    ),
+  }),
+  statement: def(GROUP, { groupActions: groupActions('ListStatements') }),
   project_transfer: def(PROJECT, { cardinality: 'singleton' }),
-  activity: def(PROJECT, { cardinality: 'collection_only' }),
-  embedding: def(PROJECT, { cardinality: 'collection_only' }),
-  iam_token: def(PROJECT, { cardinality: 'collection_only' }),
-  iam_principal: def(PROJECT, { cardinality: 'collection_only' }),
+  activity: flat('activity', { cardinality: 'collection_only' }),
+  embedding: flat('embeddings', { cardinality: 'collection_only' }),
+  iam_token: flat('iam', { cardinality: 'collection_only' }),
+  iam_principal: flat('iam', { cardinality: 'collection_only' }),
   actor_sign_in_code: def(PROJECT, { cardinality: 'collection_only' }),
-  ...Object.fromEntries(
-    FLAT_PROJECT_TYPES.map((t) => {
-      return [t, def(PROJECT)];
-    })
-  ),
-  ...Object.fromEntries(
-    TAGGED_PROJECT_TYPES.map((t) => {
-      return [t, def(PROJECT, { tagged: true })];
-    })
-  ),
-  memory_store: def(PROJECT, { tagged: true }),
-  memory: def(['memory_store'], { tagged: true }),
-  memory_rule: def(['memory_store']),
-  collection_item: def(['collection'], { tagged: true }),
-  dataset_item: def(['dataset']),
-  orchestration_run: def(['orchestration']),
-  eval_run: def(['eval']),
-  trigger_firing: def(['trigger']),
-  task: def(['workflow']),
-  playbook_case: def(['playbook']),
-  tool: def(PROJECT, { shareActions: ['tools:CallTool', 'tools:GetTool'] }),
-  agent: def(PROJECT, {
+  approval: flat('approvals'),
+  chain: flat('chains'),
+  chat: flat('chats'),
+  collection: flat('collections'),
+  dataset: flat('evaluations'),
+  decider: flat('deciders'),
+  decision: flat('deciders'),
+  eval: flat('evaluations'),
+  exception: flat('exceptions'),
+  formation: flat('formations'),
+  generation: flat('generations'),
+  guardrail: flat('guardrails'),
+  ingestion_rule: flat('ingestion-rules'),
+  metadata_schema: flat('metadata-schemas'),
+  model_route: flat('model-routes'),
+  oauth_client: flat('oauth-clients'),
+  oauth_connection: flat('oauth-connections'),
+  orchestration: flat('orchestrations'),
+  playbook: flat('playbooks'),
+  quota: flat('quotas'),
+  received_share: def(PROJECT, { checkedBy: ['shares'] }),
+  secret: flat('secrets'),
+  share: flat('shares'),
+  trace: flat('traces'),
+  trigger: flat('triggers'),
+  usage_threshold: def(PROJECT),
+  webhook: flat('webhooks'),
+  workflow: flat('workflows'),
+  actor: flat('actors', { tagged: true }),
+  conversation: flat('conversations', { tagged: true }),
+  document: def(PROJECT, {
+    tagged: true,
+    checkedBy: ['documents', 'knowledge'],
+  }),
+  file: flat('files', { tagged: true }),
+  session: flat('agents', { tagged: true }),
+  memory_store: def(PROJECT, {
+    tagged: true,
+    checkedBy: ['knowledge', 'memories'],
+  }),
+  memory: def(['memory_store'], {
+    tagged: true,
+    checkedBy: ['knowledge', 'memories'],
+  }),
+  memory_rule: def(['memory_store'], { checkedBy: ['memories'] }),
+  collection_item: def(['collection'], {
+    tagged: true,
+    checkedBy: ['collections'],
+  }),
+  dataset_item: def(['dataset'], { checkedBy: ['evaluations'] }),
+  orchestration_run: def(['orchestration'], { checkedBy: ['orchestrations'] }),
+  eval_run: def(['eval'], { checkedBy: ['evaluations'] }),
+  trigger_firing: def(['trigger'], { checkedBy: ['triggers'] }),
+  task: def(['workflow'], { checkedBy: ['tasks'] }),
+  playbook_case: def(['playbook'], { checkedBy: ['playbooks'] }),
+  tool: flat('tools', { shareActions: ['tools:CallTool', 'tools:GetTool'] }),
+  agent: flat('agents', {
     shareActions: [
       'agents:CreateAgentGeneration',
       'agents:GetAgent',
       'agents:CreateSession',
     ],
   }),
-  ai_provider: def(PROJECT, {
+  ai_provider: flat('ai-providers', {
     shareActions: ['ai-providers:UseAiProvider', 'ai-providers:GetAiProvider'],
   }),
+};
+
+/** The type a check on a root name alone is answered on: the whole project or project group. */
+export const WHOLE_ROOT = '*';
+
+/**
+ * Built-in modules whose actions no project name carries, and why; every
+ * other built-in module is in some type's `checkedBy`.
+ */
+export const MODULES_CHECKED_OFF_PROJECT: Readonly<Record<string, string>> = {
+  'project-groups':
+    'checked on the project group, srn:project_group/<project_group_id>/..., or an admin role gate',
+  users: 'an admin role gate, not a policy',
 };
 
 /** A deployment's type registration, as its configuration states it. */
@@ -142,6 +203,12 @@ export type SrnTypeRegistration = {
 };
 
 const registered = new Map<string, SrnTypeDefinition>();
+
+/** Per type, what deployment modules declared on it: `checkedBy` and `groupActions` entries. */
+const declared = new Map<
+  string,
+  { checkedBy: string[]; groupActions: string[] }
+>();
 
 const ownerOf = (args: { type: string; registrant: string }): string => {
   const dot = args.type.indexOf('.');
@@ -196,7 +263,130 @@ export const unregisterSrnTypes = (args: { types: readonly string[] }) => {
 };
 
 export const findSrnType = (type: string): SrnTypeDefinition | undefined => {
-  return registered.get(type) ?? BUILT_IN_SRN_TYPES[type];
+  const definition = registered.get(type) ?? BUILT_IN_SRN_TYPES[type];
+  const extra = declared.get(type);
+  if (!definition || !extra) return definition;
+  return {
+    ...definition,
+    checkedBy: [...(definition.checkedBy ?? []), ...extra.checkedBy],
+    groupActions: [...(definition.groupActions ?? []), ...extra.groupActions],
+  };
+};
+
+const listSrnTypes = (): string[] => {
+  return [
+    ...new Set([...Object.keys(BUILT_IN_SRN_TYPES), ...registered.keys()]),
+  ];
+};
+
+const declaredOn = (type: string) => {
+  const entry = declared.get(type) ?? { checkedBy: [], groupActions: [] };
+  declared.set(type, entry);
+  return entry;
+};
+
+/**
+ * Declares a deployment module's actions on registry types: its project
+ * actions are checked on `checkedOn`, each project group action on its types
+ * (`*` the whole project group). A type the registry lacks is refused.
+ */
+export const declareSrnTypeActions = (args: {
+  module: string;
+  checkedOn: Iterable<string>;
+  groupActions: ReadonlyMap<string, Iterable<string>>;
+}): void => {
+  const checkedOn = [...args.checkedOn];
+  const groupChecks = [...args.groupActions].flatMap(([action, types]) => {
+    return [...types].map((type) => {
+      return { action, type: type === WHOLE_ROOT ? 'project_group' : type };
+    });
+  });
+  for (const type of [
+    ...checkedOn,
+    ...groupChecks.map((check) => {
+      return check.type;
+    }),
+  ]) {
+    if (!findSrnType(type)) throw new Error(`type '${type}' is not registered`);
+  }
+  for (const type of checkedOn) declaredOn(type).checkedBy.push(args.module);
+  for (const { action, type } of groupChecks) {
+    declaredOn(type).groupActions.push(action);
+  }
+};
+
+/** Withdraws what `declareSrnTypeActions` declared for these modules. */
+export const retractSrnTypeActions = (args: { modules: readonly string[] }) => {
+  const ofModule = (name: string) => {
+    return args.modules.includes(name.split(':')[0]);
+  };
+  for (const [type, entry] of declared) {
+    entry.checkedBy = entry.checkedBy.filter((module) => {
+      return !ofModule(module);
+    });
+    entry.groupActions = entry.groupActions.filter((action) => {
+      return !ofModule(action);
+    });
+    if (entry.checkedBy.length + entry.groupActions.length === 0) {
+      declared.delete(type);
+    }
+  }
+};
+
+/** Every type a share may carry to another project, built in or registered. */
+export const listShareableSrnTypes = (): string[] => {
+  return [
+    ...new Set([...Object.keys(BUILT_IN_SRN_TYPES), ...registered.keys()]),
+  ].filter((type) => {
+    return findSrnType(type)?.shareActions !== undefined;
+  });
+};
+
+const typesWhere = (args: {
+  root: string;
+  holds: (definition: SrnTypeDefinition) => boolean;
+}): string[] => {
+  return listSrnTypes()
+    .filter((type) => {
+      const definition = findSrnType(type);
+      return definition !== undefined && args.holds(definition);
+    })
+    .map((type) => {
+      return type === args.root ? WHOLE_ROOT : type;
+    });
+};
+
+/** The types a project checks a module's actions on, built-in or registered; empty for none. */
+export const listModuleCheckedTypes = (module: string): string[] => {
+  return typesWhere({
+    root: 'project',
+    holds: (definition) => {
+      return definition.checkedBy?.includes(module) ?? false;
+    },
+  });
+};
+
+/** The types a project group action is checked on, built-in or registered; empty for none. */
+export const listGroupActionCheckedTypes = (action: string): string[] => {
+  return typesWhere({
+    root: 'project_group',
+    holds: (definition) => {
+      return definition.groupActions?.includes(action) ?? false;
+    },
+  });
+};
+
+/** Every type a built-in project group action is checked on below the group itself. */
+export const listBuiltInGroupTypes = (): string[] => {
+  return Object.entries(BUILT_IN_SRN_TYPES)
+    .filter(([type, definition]) => {
+      return (
+        type !== 'project_group' && (definition.groupActions?.length ?? 0) > 0
+      );
+    })
+    .map(([type]) => {
+      return type;
+    });
 };
 
 const stepError = (args: {

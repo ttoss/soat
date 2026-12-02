@@ -12,8 +12,8 @@ import {
   listPolicies,
   updatePolicy,
 } from 'src/lib/policies';
-import { buildProjectGroupSrn } from 'src/lib/projectGroupActions';
 import { listOwnedProjectGroupPublicIds } from 'src/lib/projectGroups';
+import { projectGroupSrn, topLevelSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -132,14 +132,19 @@ const holdsInProjectGroup = async (args: {
     const allowed = await args.ctx.authUser.isAllowedOnProjectGroup({
       projectGroupPublicId,
       action: PROJECT_GROUP_POLICY_ACTIONS[args.action],
-      resource: buildProjectGroupSrn({
-        projectGroupPublicId,
-        resourceType: 'policy',
+      resource: projectGroupSrn({
+        projectGroupId: projectGroupPublicId,
+        type: 'policy',
       }),
     });
     if (allowed) return true;
   }
   return false;
+};
+
+/** The global policy acted on, or their collection. */
+const globalPolicySrn = (policy?: { id: string }): string | null => {
+  return topLevelSrn({ type: 'policy', id: policy?.id });
 };
 
 const policyNotFound = (policyId: string): DomainError => {
@@ -171,7 +176,7 @@ const authorizeGlobalPolicies = async (args: {
   }
   const projectsHolding = GLOBAL_POLICY_READS[action];
   if (unrestricted || projectsHolding === undefined) {
-    await requireAdmin(ctx, action);
+    await requireAdmin(ctx, action, globalPolicySrn(args.policy));
     return { publishedOnly: false };
   }
   const projectIds = await projectsHolding(ctx);
@@ -200,7 +205,7 @@ const authorizePolicy = async (args: {
   requireAuth(ctx);
   const policyId = ctx.params.policy_id;
   if (ctx.authUser.unrestricted) {
-    await requireAdmin(ctx, args.action);
+    await requireAdmin(ctx, args.action, null);
     return;
   }
   const found = await findPolicyScope({ policyId });
@@ -309,7 +314,7 @@ policiesRouter.get('/policies', async (ctx: Context) => {
   }
 
   if (userId !== undefined || !targetsProject({ ctx, projectPublicId })) {
-    await requireAdmin(ctx, action);
+    await requireAdmin(ctx, action, null);
   }
   const projectIds =
     projectPublicId !== undefined || !ctx.authUser.unrestricted
@@ -320,7 +325,7 @@ policiesRouter.get('/policies', async (ctx: Context) => {
           resourceType: 'policy',
         })
       : undefined;
-  if (projectIds === undefined) await requireAdmin(ctx, action);
+  if (projectIds === undefined) await requireAdmin(ctx, action, null);
 
   ctx.body = await listPolicies({
     scope: { owner: 'any' },

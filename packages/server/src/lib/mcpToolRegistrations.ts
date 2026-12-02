@@ -7,9 +7,9 @@
 import { assertDeclaredActionsCheckable } from './iamCheck';
 import { readIamRegistrationFile } from './iamRegistrations';
 import { isObjectRecord } from './openapiSchemaFields';
+import { isSrnTypeName } from './srn';
 
 const ACTION_PATTERN = /^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$/;
-const RESOURCE_TYPE_PATTERN = /^[a-z][A-Za-z0-9_]*$/;
 
 export type DeclaredAction = { action: string; resourceType: string };
 
@@ -50,7 +50,7 @@ const parseDeclaredActions = (args: {
     }
     if (
       typeof resourceType !== 'string' ||
-      !RESOURCE_TYPE_PATTERN.test(resourceType)
+      !isSrnTypeName({ value: resourceType, qualified: true })
     ) {
       return fail({
         source,

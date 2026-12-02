@@ -277,7 +277,7 @@ POLICY_ID=$(soat create-policy \
           "memories:ListMemories",
           "knowledge:SearchKnowledge"
         ],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"],
+        "resource": ["srn:project/'"$PROJECT_ID"'"],
         "condition": {
           "StringNotEquals": { "iam:ResourceTag/team": "finance" }
         }
@@ -285,7 +285,7 @@ POLICY_ID=$(soat create-policy \
       {
         "effect": "Allow",
         "action": ["embeddings:CreateEmbeddings"],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       }
     ]
   }' | jq -r '.id')
@@ -321,7 +321,7 @@ const { data: policy, error: policyErr } =
               'memories:ListMemories',
               'knowledge:SearchKnowledge',
             ],
-            resource: [`srn:${PROJECT_ID}:*:*`],
+            resource: [`srn:project/${PROJECT_ID}`],
             condition: {
               StringNotEquals: { 'iam:ResourceTag/team': 'finance' },
             },
@@ -329,7 +329,7 @@ const { data: policy, error: policyErr } =
           {
             effect: 'Allow',
             action: ['embeddings:CreateEmbeddings'],
-            resource: [`srn:${PROJECT_ID}:*:*`],
+            resource: [`srn:project/${PROJECT_ID}`],
           },
         ],
       },
@@ -378,7 +378,7 @@ POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
             \"memories:ListMemories\",
             \"knowledge:SearchKnowledge\"
           ],
-          \"resource\": [\"srn:${PROJECT_ID}:*:*\"],
+          \"resource\": [\"srn:project/${PROJECT_ID}\"],
           \"condition\": {
             \"StringNotEquals\": {\"iam:ResourceTag/team\": \"finance\"}
           }
@@ -386,7 +386,7 @@ POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
         {
           \"effect\": \"Allow\",
           \"action\": [\"embeddings:CreateEmbeddings\"],
-          \"resource\": [\"srn:${PROJECT_ID}:*:*\"]
+          \"resource\": [\"srn:project/${PROJECT_ID}\"]
         }
       ]
     }
@@ -750,7 +750,7 @@ soat create-policy \
       {
         "effect": "Deny",
         "action": ["documents:ListDocuments"],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"],
+        "resource": ["srn:project/'"$PROJECT_ID"'"],
         "condition": {
           "StringEquals": { "iam:ResourceTags/team": "finance" }
         }
@@ -772,7 +772,7 @@ const { error: typoErr } = await adminSoat.policies.createPolicy({
         {
           effect: 'Deny',
           action: ['documents:ListDocuments'],
-          resource: [`srn:${PROJECT_ID}:*:*`],
+          resource: [`srn:project/${PROJECT_ID}`],
           // Plural — not a key the platform supplies
           condition: {
             StringEquals: { 'iam:ResourceTags/team': 'finance' },
@@ -802,7 +802,7 @@ curl -s -o /dev/null -w "%{http_code}\n" \
         {
           \"effect\": \"Deny\",
           \"action\": [\"documents:ListDocuments\"],
-          \"resource\": [\"srn:${PROJECT_ID}:*:*\"],
+          \"resource\": [\"srn:project/${PROJECT_ID}\"],
           \"condition\": {
             \"StringEquals\": {\"iam:ResourceTags/team\": \"finance\"}
           }

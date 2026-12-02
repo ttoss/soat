@@ -1,25 +1,20 @@
 /**
- * The resource types a project may share with another, and what a share of
- * each may grant.
- *
- * One table, so the grantable set is deterministic: an action outside an
- * entry is refused at create, and a write action is never listed. Adding a
- * type is one entry here plus `countAcceptedShares` / `revokeResourceShares`
- * (`shareLifecycle.ts`) in its module's delete, never a new route.
+ * How a share of each shareable type loads what it carries. A type is
+ * shareable iff its registry entry (`srnRegistry.ts`) has `shareActions`,
+ * which are what every accepted share of it links; adding one is that entry,
+ * a loader here, and `countAcceptedShares` /
+ * `revokeResourceShares` (`shareLifecycle.ts`) in its module's delete.
  */
 import { db } from '../db';
 import { type ErrorCode, notFound } from '../errors';
 import { inlineBindingSecretIds, toolSecretIds } from './secretUse';
+import { findSrnType, listShareableSrnTypes } from './srnRegistry';
 import { assertWriterHolds, type Writer } from './writerRule';
 
 /** The fields of a shared resource a grantee may see — never its internals. */
 export type ShareProjection = Record<string, unknown>;
 
-type ShareableType = {
-  /** The module the resource belongs to, as its permission file names it. */
-  module: string;
-  /** The actions a share of this type may grant; reads and runs only. */
-  actions: readonly string[];
+type ShareLoader = {
   /** The `400` a missing resource answers at create. */
   notFoundCode: ErrorCode;
   /** The secrets a grantee's call sends, `[]` when the resource is gone. */
@@ -31,12 +26,15 @@ type ShareableType = {
   }) => Promise<ShareProjection | null>;
 };
 
-export const SHAREABLE_TYPES: Readonly<Record<string, ShareableType>> = {
+type ShareableType = ShareLoader & {
+  /** What an accepted share of the type links: its registry `shareActions`. */
+  actions: readonly string[];
+};
+
+const SHARE_LOADERS: Readonly<Record<string, ShareLoader>> = {
   // Never `execute`, `auth`, headers or `output_mapping`: they carry the
   // publisher's endpoint and credentials.
   tool: {
-    module: 'tools',
-    actions: ['tools:CallTool'],
     notFoundCode: 'TOOL_NOT_FOUND',
     secretIds: async ({ projectId, id }) => {
       const tool = await db.Tool.findOne({
@@ -61,8 +59,6 @@ export const SHAREABLE_TYPES: Readonly<Record<string, ShareableType>> = {
   },
   // Never the instructions, provider or tools.
   agent: {
-    module: 'agents',
-    actions: ['agents:CreateAgentGeneration'],
     notFoundCode: 'AGENT_NOT_FOUND',
     secretIds: async ({ projectId, id }) => {
       const agent = await db.Agent.findOne({
@@ -82,9 +78,7 @@ export const SHAREABLE_TYPES: Readonly<Record<string, ShareableType>> = {
   },
   // Never the credential, `base_url`, `config` or prices: a grantee only
   // generates through it.
-  aiProvider: {
-    module: 'ai-providers',
-    actions: ['ai-providers:UseAiProvider'],
+  ai_provider: {
     notFoundCode: 'AI_PROVIDER_NOT_FOUND',
     secretIds: async ({ projectId, id }) => {
       const provider = await db.AiProvider.findOne({
@@ -122,21 +116,36 @@ export const SHAREABLE_TYPES: Readonly<Record<string, ShareableType>> = {
   },
 };
 
+/** At load only built-in types are registered: each shareable one has a loader. */
+const assertLoadersMatchRegistry = (): void => {
+  const shareable = listShareableSrnTypes();
+  const types = new Set([...shareable, ...Object.keys(SHARE_LOADERS)]);
+  for (const type of types) {
+    if (!Object.hasOwn(SHARE_LOADERS, type) || !shareable.includes(type)) {
+      throw new Error(`share type '${type}' needs shareActions and a loader`);
+    }
+  }
+};
+
+assertLoadersMatchRegistry();
+
+/** `undefined` for a type the registry does not share, or one with no loader. */
 export const findShareableType = (
   resourceType: string
 ): ShareableType | undefined => {
-  return Object.hasOwn(SHAREABLE_TYPES, resourceType)
-    ? SHAREABLE_TYPES[resourceType]
-    : undefined;
+  const actions = findSrnType(resourceType)?.shareActions;
+  if (actions === undefined || !Object.hasOwn(SHARE_LOADERS, resourceType)) {
+    return undefined;
+  }
+  return { ...SHARE_LOADERS[resourceType], actions };
 };
 
-/** A share lets the grantee perform `actions` on the resource, as its writer could. */
+/** A share lets the grantee perform its type's link actions, as its writer could. */
 export const assertShareWriterHolds = async (args: {
   writer: Writer;
   projectId: number;
   resourceType: string;
   resourceId: string;
-  actions: string[];
 }): Promise<void> => {
   const shareable = findShareableType(args.resourceType);
   await assertWriterHolds({
@@ -144,7 +153,7 @@ export const assertShareWriterHolds = async (args: {
     writer: args.writer,
     projectId: args.projectId,
     carried: {
-      actions: args.actions.map((action) => {
+      actions: (shareable?.actions ?? []).map((action) => {
         return {
           action,
           resourceType: args.resourceType,

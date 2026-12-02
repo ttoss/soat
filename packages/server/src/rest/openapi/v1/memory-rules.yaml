@@ -42,6 +42,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:ListMemoryRules
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory_rule
       parameters:
         - name: memory_store_id
           in: query
@@ -257,6 +259,8 @@ paths:
         - UNAUTHORIZED
       x-iam-action: memories:GetMemoryRule
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory_rule
       parameters:
         - name: memory_rule_id
           in: path
@@ -320,6 +324,8 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: memories:UpdateMemoryRule
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory_rule
       parameters:
         - name: memory_rule_id
           in: path
@@ -429,6 +435,8 @@ paths:
         - UNAUTHORIZED
       x-iam-action: memories:DeleteMemoryRule
       x-iam-resource-type: memory_store
+      x-iam-also-checked-on:
+        - resource_type: memory_rule
       parameters:
         - name: memory_rule_id
           in: path

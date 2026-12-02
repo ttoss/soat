@@ -8,10 +8,7 @@ import {
   collectParamRefs,
   collectRefAttrs,
   collectRefs,
-  isParam,
-  isRef,
-  isRefAttr,
-  isSub,
+  intrinsicKind,
   parseRefAttr,
 } from './formationsHelpers';
 import { isSensitiveAttribute } from './formationsSensitive';
@@ -64,13 +61,7 @@ const readResourceType = (decl: unknown): string | undefined => {
 // The deploy keeps an output only when it resolves to a string, so any other
 // value would be dropped without a word.
 const resolvesToString = (value: unknown): boolean => {
-  return (
-    typeof value === 'string' ||
-    isRef(value) ||
-    isParam(value) ||
-    isSub(value) ||
-    isRefAttr(value)
-  );
+  return typeof value === 'string' || intrinsicKind(value) !== null;
 };
 
 export const validateOutputRefs = (args: {
@@ -87,7 +78,7 @@ export const validateOutputRefs = (args: {
       errors.push({
         path,
         message:
-          'An output must be a string or one of { "ref" }, { "param" }, { "sub" }, { "ref_attr" }; any other value resolves to nothing',
+          'An output must be a string or one of { "ref" }, { "srn" }, { "param" }, { "sub" }, { "ref_attr" }; any other value resolves to nothing',
       });
       continue;
     }

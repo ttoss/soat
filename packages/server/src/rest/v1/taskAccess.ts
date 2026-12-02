@@ -1,6 +1,6 @@
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import { findTask, getTask } from 'src/lib/tasks';
 
 import { requireAuth } from './helpers';
@@ -49,10 +49,11 @@ export const authorizeTask = async (args: {
     check: {
       projectPublicId: task.project_id!,
       action: args.action,
-      resource: buildSrn({
-        projectPublicId: task.project_id!,
-        resourceType: 'task',
-        resourceId: task.id,
+      resource: projectSrn({
+        projectId: task.project_id!,
+        type: 'task',
+        parent: { type: 'workflow', id: task.workflow_id! },
+        id: task.id,
       }),
     },
     notFound: taskNotFound(args.id)(),

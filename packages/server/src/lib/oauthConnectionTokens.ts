@@ -4,12 +4,12 @@ import { db } from '../db';
 import { DomainError } from '../errors';
 import { lockForTransaction } from './advisoryLocks';
 import type { AgentAuthority } from './agentAuthority';
-import { buildSrn } from './iam';
 import { type OauthClientRow, resolveOauthClient } from './oauthClients';
 import { type OauthConnectionRow, tokenColumns } from './oauthConnections';
 import { markOauthConnectionDisconnected } from './oauthConnectionStatus';
 import { requestTokens } from './oauthTokenEndpoint';
 import { decryptValue } from './secrets';
+import { projectSrn } from './srnNames';
 import { toolAuthFailed } from './toolAuthConfig';
 import { assertAllowedUnder, turnAuthority } from './turnAuthority';
 import type { WorkAuthority } from './workAuthority';
@@ -201,10 +201,10 @@ export const resolveOauthConnectionAccessToken = async (args: {
       {
         projectPublicId: client.project.publicId,
         action: USE_OAUTH_CONNECTION_ACTION,
-        resource: buildSrn({
-          projectPublicId: client.project.publicId,
-          resourceType: 'oauth_connection',
-          resourceId: row?.publicId ?? '*',
+        resource: projectSrn({
+          projectId: client.project.publicId,
+          type: 'oauth_connection',
+          id: row?.publicId,
         }),
       },
     ],

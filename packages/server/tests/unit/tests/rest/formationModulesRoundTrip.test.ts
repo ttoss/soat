@@ -122,7 +122,7 @@ const CASES: RoundTripCase[] = [
           {
             effect: 'Allow',
             action: ['tools:ListTools'],
-            resource: [`srn:${fx.projectId}:*:*`],
+            resource: [`srn:project/${fx.projectId}`],
           },
         ],
       };
@@ -385,7 +385,7 @@ const CASES: RoundTripCase[] = [
           name: `Hook ${seed}`,
           url: 'https://example.com/hook',
           events: ['conversation.created'],
-          event_resources: ['srn:*:conversation:*'],
+          event_resources: ['srn:project/*/conversation'],
           event_data: { status: 'open' },
           policy_ids: [fx.policyA],
         },
@@ -393,7 +393,7 @@ const CASES: RoundTripCase[] = [
           name: `Hook ${seed}`,
           url: 'https://example.com/hook',
           events: ['conversation.created'],
-          event_resources: ['srn:*:conversation:*'],
+          event_resources: ['srn:project/*/conversation'],
           event_data: { status: 'open' },
           policy_ids: [fx.policyA],
         },

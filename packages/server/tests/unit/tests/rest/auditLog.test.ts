@@ -106,8 +106,11 @@ describe('Audit Log — write hook', () => {
 
     expect(create).toBeDefined();
     expect(create.status).toBe(201);
-    // Create authorizes before the resource exists → type-level SRN.
-    expect(create.resource_srn).toBe(`srn:${projectId}:secret:*`);
+    // Create authorizes on the collection and records the secret it made.
+    expect(create.resource_srn).toBe(
+      `srn:project/${projectId}/secret/${secretId}`
+    );
+    expect(create.resource_path_srn).toBeNull();
     // resource_public_id captured from the response body id.
     expect(create.resource_public_id).toBe(secretId);
     expect(create.request_id).toBe(requestId);
@@ -117,7 +120,9 @@ describe('Audit Log — write hook', () => {
     expect(del).toBeDefined();
     expect(del.status).toBe(204);
     // Delete authorizes against the precise resource SRN.
-    expect(del.resource_srn).toBe(`srn:${projectId}:secret:${secretId}`);
+    expect(del.resource_srn).toBe(
+      `srn:project/${projectId}/secret/${secretId}`
+    );
     expect(del.resource_public_id).toBe(secretId);
   });
 
@@ -142,7 +147,9 @@ describe('Audit Log — write hook', () => {
       return e.action === 'secrets:DeleteSecret' && e.status === 404;
     });
     expect(denied).toBeDefined();
-    expect(denied!.resource_srn).toBe(`srn:${projectId}:secret:${secretId}`);
+    expect(denied!.resource_srn).toBe(
+      `srn:project/${projectId}/secret/${secretId}`
+    );
   });
 
   test('GET requests write no audit entries', async () => {
@@ -248,7 +255,9 @@ describe('Audit Log — item-scoped mutations authorized via resolveProjectIds (
     expect(updated).toBeDefined();
     expect(updated!.status).toBe(200);
     expect(updated!.project_id).toBe(projectId);
-    expect(updated!.resource_srn).toBe(`srn:${projectId}:tool:${toolId}`);
+    expect(updated!.resource_srn).toBe(
+      `srn:project/${projectId}/tool/${toolId}`
+    );
     expect(updated!.principal_type).toBe('user');
   });
 
@@ -276,7 +285,9 @@ describe('Audit Log — item-scoped mutations authorized via resolveProjectIds (
     expect(deleted).toBeDefined();
     expect(deleted!.status).toBe(204);
     expect(deleted!.project_id).toBe(projectId);
-    expect(deleted!.resource_srn).toBe(`srn:${projectId}:tool:${toolId}`);
+    expect(deleted!.resource_srn).toBe(
+      `srn:project/${projectId}/tool/${toolId}`
+    );
     expect(deleted!.principal_type).toBe('user');
   });
 
@@ -345,45 +356,111 @@ describe('Audit Log — read API filters', () => {
     }
   });
 
-  test('?resource_srn= matches by prefix', async () => {
+  test('?resource_srn= takes a pattern reaching every secret entry of the project', async () => {
+    const createRes = await authenticatedTestClient(userToken)
+      .post('/api/v1/secrets')
+      .send({ project_id: projectId, name: 'AUDIT_PATTERN', value: 'v' });
+    const secretId = createRes.body.id as string;
+    await authenticatedTestClient(userToken).delete(
+      `/api/v1/secrets/${secretId}`
+    );
+
     const entries = await listEntries({
-      resource_srn: `srn:${projectId}:secret:`,
+      resource_srn: `srn:project/${projectId}/secret/*`,
     });
-    expect(entries.length).toBeGreaterThan(0);
+
+    const actions = entries
+      .filter((e) => {
+        return e.resource_public_id === secretId;
+      })
+      .map((e) => {
+        return e.action;
+      });
+    expect(actions).toEqual(
+      expect.arrayContaining(['secrets:CreateSecret', 'secrets:DeleteSecret'])
+    );
     for (const e of entries) {
-      expect(
-        String(e.resource_srn).startsWith(`srn:${projectId}:secret:`)
-      ).toBe(true);
+      expect(String(e.resource_srn)).toMatch(
+        new RegExp(`^srn:project/${projectId}/secret/[^/]+`)
+      );
     }
   });
 
-  test('?resource_srn= also finds rows stored under the soat: prefix', async () => {
-    // Rows are append-only, so a row carrying the `soat:` prefix keeps it
-    // forever and a prefix query must still reach it, or an audit search loses
-    // part of the ledger. Seeded directly — no client can write that prefix.
+  test('?resource_srn= matches step by step, never by string prefix', async () => {
     const project = await db.Project.findOne({
       where: { publicId: projectId },
     });
-    await db.AuditEntry.create({
-      publicId: 'aud_legacysrnprefix01',
-      projectId: project!.id,
-      principalType: 'user',
-      principalId: 'usr_legacy',
-      action: 'secrets:DeleteSecret',
-      resourceSrn: `soat:${projectId}:secret:sec_legacy`,
-      resourcePublicId: 'sec_legacy',
-      status: 200,
-    });
+    const seed = async (suffix: string, resourceSrn: string) => {
+      await db.AuditEntry.create({
+        publicId: `aud_steps${suffix}`,
+        projectId: project!.id,
+        principalType: 'user',
+        principalId: 'user_steps',
+        action: 'memories:UpdateMemory',
+        resourceSrn,
+        resourcePublicId: suffix,
+        status: 200,
+      });
+    };
+    const store = `srn:project/${projectId}/memory_store`;
+    await seed('mema', `${store}/mstore_a/memory/mem_a`);
+    await seed('memab', `${store}/mstore_ab/memory/mem_ab`);
+    await seed('other', `srn:project/proj_other/memory_store/mstore_a`);
 
-    const entries = await listEntries({
-      resource_srn: `srn:${projectId}:secret:`,
-    });
-
+    const ofStore = await listEntries({ resource_srn: `${store}/mstore_a` });
     expect(
-      entries.some((e) => {
-        return e.resource_public_id === 'sec_legacy';
+      ofStore.map((e) => {
+        return e.resource_public_id;
       })
-    ).toBe(true);
+    ).toEqual(['mema']);
+
+    const ofProject = await listEntries({ resource_srn: `${store}/*` });
+    const ids = ofProject.map((e) => {
+      return e.resource_public_id;
+    });
+    expect(ids).toEqual(expect.arrayContaining(['mema', 'memab']));
+    expect(ids).not.toContain('other');
+  });
+
+  test('a path pattern finds the entries of a document after it is deleted', async () => {
+    const path = `/audit-pattern-${Date.now()}/guide.md`;
+    const createRes = await authenticatedTestClient(adminToken)
+      .post('/api/v1/documents')
+      .send({ project_id: projectId, path, content: 'guide' });
+    expect(createRes.status).toBe(201);
+    const documentId = createRes.body.id as string;
+    const deleteRes = await authenticatedTestClient(adminToken).delete(
+      `/api/v1/documents/${documentId}`
+    );
+    expect(deleteRes.status).toBe(204);
+
+    const directory = path.split('/')[1];
+    const entries = await listEntries({
+      resource_srn: `srn:project/${projectId}/path/${directory}/*`,
+    });
+
+    const deleted = entries.find((e) => {
+      return e.action === 'documents:DeleteDocument';
+    });
+    expect(deleted).toBeDefined();
+    expect(deleted!.resource_srn).toBe(
+      `srn:project/${projectId}/document/${documentId}`
+    );
+    expect(deleted!.resource_path_srn).toBe(
+      `srn:project/${projectId}/path/${directory}/guide.md`
+    );
+    for (const e of entries) {
+      expect(String(e.resource_path_srn)).toContain(`/path/${directory}/`);
+    }
+  });
+
+  test('a malformed ?resource_srn= is rejected with 400', async () => {
+    const res = await authenticatedTestClient(adminToken)
+      .get('/api/v1/audit-log')
+      .query({ project_id: projectId, resource_srn: 'srn:project/**' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.meta).toEqual({ parameter: 'resource_srn' });
   });
 
   test('?from=/?to= bound results by createdAt', async () => {
@@ -720,7 +797,7 @@ describe('Audit Log — guardrail_evaluation detail kind (audit-log P2)', () => 
     expect(entry!.principal_type).toBeNull();
     expect(entry!.principal_id).toBeNull();
     expect(entry!.resource_srn).toBe(
-      `srn:${projectId}:guardrail:${guardrailId}`
+      `srn:project/${projectId}/guardrail/${guardrailId}`
     );
     // The read endpoint snake-cases the detail payload; assert it against the
     // shared schema fixture so the guardrails kind and the audit PRD can't drift.
@@ -822,7 +899,7 @@ describe('Audit Log — read auditing flag (audit-log P3)', () => {
     expect(entry!.action).toBe('secrets:GetSecret');
     expect(entry!.status).toBe(200);
     expect(entry!.resource_srn).toBe(
-      `srn:${readProjectId}:secret:${readSecretId}`
+      `srn:project/${readProjectId}/secret/${readSecretId}`
     );
     expect(entry!.resource_public_id).toBe(readSecretId);
     expect(entry!.principal_type).toBe('user');
@@ -1216,6 +1293,7 @@ describe('Audit Log — global admin-gated mutations', () => {
     expect(entry).toBeDefined();
     expect(entry!.status).toBe(201);
     expect(entry!.project_id).toBeNull();
+    expect(entry!.resource_srn).toBe(`srn:user/${res.body.id}`);
   });
 
   test('a non-admin creating a user is still audited, as a 403', async () => {
@@ -1349,6 +1427,7 @@ describe('Audit Log — global admin-gated mutations', () => {
 
     const entries = await listEntries({ action: 'usage:ManagePriceBook' });
     expect(entries.length).toBeGreaterThan(0);
+    expect(entries[0].resource_srn).toBe('srn:price_book/default');
   });
 
   test('creating, updating, and deleting an API key are all audited', async () => {

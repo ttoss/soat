@@ -61,7 +61,7 @@ describe("a project's agent_policy_ids", () => {
       {
         effect: 'Deny',
         action: ['knowledge:SearchKnowledge'],
-        resource: [`srn:${turn.projectId}:document:${SECRET_PATH}`],
+        resource: [`srn:project/${turn.projectId}/path${SECRET_PATH}`],
       },
     ];
   };
@@ -284,7 +284,7 @@ describe("a project's agent_policy_ids", () => {
         .post('/api/v1/shares')
         .send({
           project_id: turn.projectId,
-          resource: `srn:${turn.projectId}:agent:${agentId}`,
+          resource: `srn:project/${turn.projectId}/agent/${agentId}`,
           actions: ['agents:CreateAgentGeneration'],
           grantee: grantee.body.id,
         });

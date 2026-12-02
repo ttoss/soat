@@ -13,7 +13,7 @@ Append-only record of who did what to the platform, one entry per mutating admin
 
 Every mutating (`POST`/`PUT`/`PATCH`/`DELETE`) request under `/api/v1` that performs an authorization check is recorded once, post-commit, attributed to the principal (a [user](./users.md) or [API key](./api-keys.md)). Denied attempts (`403`) are logged too.
 
-The recorded `action` **is** the permission-action string that authorized the request (e.g. `secrets:DeleteSecret`); `resource_srn` is the SRN it was authorized against. [Traces](./traces.md) record what an agent did *inside a run*; the [Activity](./activity.md) feed records what agents did autonomously with no principal; the audit log records what a principal did *to the platform*. Comparison: [Activity vs. the audit log vs. traces](./activity.md#activity-vs-the-audit-log-vs-traces).
+The recorded `action` **is** the permission-action string that authorized the request (e.g. `secrets:DeleteSecret`); `resource_srn` is the identity SRN of the resource it was authorized against. [Traces](./traces.md) record what an agent did *inside a run*; the [Activity](./activity.md) feed records what agents did autonomously with no principal; the audit log records what a principal did *to the platform*. Comparison: [Activity vs. the audit log vs. traces](./activity.md#activity-vs-the-audit-log-vs-traces).
 
 The API is read-only; writes go through a fire-and-forget queue, so auditing never blocks or fails the request. Reads are recorded only when the project opts in; see [Read auditing](#read-auditing).
 
@@ -35,7 +35,8 @@ The API is read-only; writes go through a fire-and-forget queue, so auditing nev
 | `acts_for` | object \| null | `{ type, id }` the principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
 | `on_behalf_of`       | object  | The tool call the request was made for; `null` for most ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
 | `action`             | string  | The permission-action string that authorized the request                                         |
-| `resource_srn`       | string  | SRN the action targeted; type-level (`srn:{project}:{type}:*`) on creates                        |
+| `resource_srn`       | string  | Identity SRN of the resource the action targeted; `null` when it names none (see [Resource SRN precision](#resource-srn-precision)) |
+| `resource_path_srn`  | string  | Path SRN a file or document was checked on, as it stood then; `null` otherwise |
 | `resource_public_id` | string  | Target resource id — from the SRN, or the response body `id` on creates                           |
 | `status`             | integer | HTTP status of the response (recorded post-commit)                                                |
 | `request_id`         | string  | Per-request correlation id (also returned in the `X-Request-Id` response header)                  |
@@ -52,7 +53,21 @@ Every response carries `X-Request-Id`, stored as `request_id` and named in the s
 
 ### Resource SRN precision
 
-On `get`/`update`/`delete`, `resource_srn` is precise (`srn:{project}:secret:sec_…`) and `resource_public_id` its last segment. Creates authorize *before* the resource exists, so `resource_srn` is type-level (`srn:{project}:secret:*`) and `resource_public_id` comes from the response body `id`.
+`resource_srn` is the resource's identity SRN (`srn:project/{project}/secret/sec_…`), never its path, and `resource_public_id` its last id. A create authorizes on the collection (`srn:project/{project}/secret`) before the resource exists; a successful one records the resource it made, its id taken from the response body. An admin action records its top-level name (`srn:user/user_…`, `srn:project_group/pgrp_…`, `srn:price_book/default`). An entry whose resource type is unknown has a `null` `resource_srn` and keeps `resource_public_id`.
+
+A file or document checked by path also records that path's SRN in `resource_path_srn` (`srn:project/{project}/path/docs/guide.md`), as it stood when the action ran, so the entry stays findable by path after the resource is moved or deleted.
+
+### Filtering by resource
+
+`resource_srn` filters by a resource pattern, read as a policy statement's `resource` reads it: it matches every entry whose `resource_srn` it names or sits under, segment by segment. `*` and `?` stay within one segment, `**` spans segments.
+
+| Pattern | Matches |
+| --- | --- |
+| `srn:project/{project}/secret/*` | every entry of that project's secrets, creates included |
+| `srn:project/{project}/memory_store/mstore_a` | that memory store and what sits under it, never `mstore_ab` |
+| `srn:project/{project}/path/docs/*` | entries checked on a path under `/docs`, matched on `resource_path_srn` |
+
+A malformed pattern is `400 VALIDATION_FAILED`.
 
 ### Multiple checks per request
 
@@ -197,7 +212,7 @@ Global entries (`project_id` null, e.g. `users:CreateUser`) emit nothing; platfo
 ### Who may act on an audit entry
 
 Every route that acts on one audit entry is authorized against **that audit entry's** SRN,
-`srn:<project_id>:audit:<entry_id>`, not against the project. A policy may therefore name the audit entries it
+`srn:project/<project_id>/audit/<entry_id>`, not against the project. A policy may therefore name the audit entries it
 covers:
 
 ```json
@@ -206,7 +221,7 @@ covers:
     {
       "effect": "Allow",
       "action": ["audit:GetAuditEntry"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:audit:audit_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/audit/audit_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

@@ -4,8 +4,11 @@ import {
   createScopedPrincipal,
   setupProjectWithUsers,
 } from '../../fixtures/bootstrap';
-import { setMemorySimilarity } from '../../fixtures/memoryWrites';
-import { authenticatedTestClient, testClient } from '../../testClient';
+import {
+  isolateMemory,
+  setMemorySimilarity,
+} from '../../fixtures/memoryWrites';
+import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
  * The declared supersede: the caller names the memory a write replaces, and
@@ -437,5 +440,134 @@ describe('POST /api/v1/memories supersedes', () => {
 
       expect(response.status).toBe(400);
     });
+  });
+});
+
+/**
+ * A create is asked on `…/memory_store/<sid>/memory`, the name a formation
+ * create of a memory asks on; a grant on the store reaches it by ancestry.
+ */
+describe('POST /api/v1/memories is asked on its store’s memory collection', () => {
+  let adminToken: string;
+  let projectId: string;
+  let memoryStoreId: string;
+
+  const principal = async (args: {
+    username: string;
+    statement: Record<string, unknown>[];
+  }): Promise<string> => {
+    const admin = authenticatedTestClient(adminToken);
+    const policy = await admin
+      .post('/api/v1/policies')
+      .send({ document: { statement: args.statement } });
+    expect(policy.status).toBe(201);
+    const password = `${args.username}pass`;
+    const user = await admin
+      .post('/api/v1/users')
+      .send({ username: args.username, password });
+    await admin
+      .put(`/api/v1/users/${user.body.id}/policies`)
+      .send({ policy_ids: [policy.body.id] });
+    return loginAs(args.username, password);
+  };
+
+  const collection = () => {
+    return `srn:project/${projectId}/memory_store/${memoryStoreId}/memory`;
+  };
+
+  const statementsWith = (statement: Record<string, unknown>[]) => {
+    return [
+      {
+        effect: 'Allow',
+        action: ['embeddings:CreateEmbeddings'],
+        resource: [`srn:project/${projectId}`],
+      },
+      ...statement,
+    ];
+  };
+
+  // The stub embeds every text alike, so a memory left as written makes the
+  // next write in the store its duplicate.
+  const write = async (token: string) => {
+    const res = await authenticatedTestClient(token)
+      .post('/api/v1/memories')
+      .send({
+        memory_store_id: memoryStoreId,
+        content: `A collection fact ${crypto.randomUUID()}`,
+      });
+    if (res.status === 201) await isolateMemory({ memoryId: res.body.id });
+    return res;
+  };
+
+  beforeAll(async () => {
+    const setup = await setupProjectWithUsers({
+      prefix: 'memcoll',
+      policyActions: [],
+      createNoPermUser: false,
+    });
+    adminToken = setup.adminToken;
+    projectId = setup.projectId;
+    const store = await authenticatedTestClient(adminToken)
+      .post('/api/v1/memory-stores')
+      .send({ project_id: projectId, name: 'Collection store' });
+    expect(store.status).toBe(201);
+    memoryStoreId = store.body.id;
+  });
+
+  test('a statement on the collection allows the create', async () => {
+    const token = await principal({
+      username: 'memcollallow',
+      statement: statementsWith([
+        {
+          effect: 'Allow',
+          action: ['memories:CreateMemory'],
+          resource: [collection()],
+        },
+      ]),
+    });
+
+    const res = await write(token);
+
+    expect(res.status).toBe(201);
+    expect(res.body.memory_store_id).toBe(memoryStoreId);
+  });
+
+  test('a Deny on the collection refuses it under a store Allow', async () => {
+    const token = await principal({
+      username: 'memcolldeny',
+      statement: statementsWith([
+        {
+          effect: 'Allow',
+          action: ['memories:*'],
+          resource: [`srn:project/${projectId}/memory_store/${memoryStoreId}`],
+        },
+        {
+          effect: 'Deny',
+          action: ['memories:CreateMemory'],
+          resource: [collection()],
+        },
+      ]),
+    });
+
+    const res = await write(token);
+
+    expect(res.status).toBe(403);
+  });
+
+  test('a grant on the store reaches the create', async () => {
+    const token = await principal({
+      username: 'memcollstore',
+      statement: statementsWith([
+        {
+          effect: 'Allow',
+          action: ['memories:CreateMemory'],
+          resource: [`srn:project/${projectId}/memory_store/${memoryStoreId}`],
+        },
+      ]),
+    });
+
+    const res = await write(token);
+
+    expect(res.status).toBe(201);
   });
 });

@@ -133,15 +133,23 @@ export class AuditEntry extends Model {
   declare action: string;
 
   /**
-   * SRN the action targeted (`soat:{project}:{type}:{id}`; type-level
-   * `soat:{project}:{type}:*` on creates). Null for actions with no resource.
+   * The identity name of the resource the action targeted
+   * (`srn:project/{project}/{type}/{id}`), never a path alias. Null for an
+   * action with no resource, or one whose type is unknown.
    */
   @Column({ type: DataType.STRING, allowNull: true })
   declare resourceSrn: string | null;
 
   /**
-   * Denormalized from the SRN's last segment; on creates, captured from the
-   * response body `id`.
+   * The path alias the action was checked on
+   * (`srn:project/{project}/path/...`), as it stood then; null when the check
+   * named none.
+   */
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare resourcePathSrn: string | null;
+
+  /**
+   * The identity name's last id; on a create, the response body `id`.
    */
   @Column({ type: DataType.STRING, allowNull: true })
   declare resourcePublicId: string | null;

@@ -133,6 +133,10 @@ One row per dataset item per run.
 
 ## Key Concepts
 
+### Runs and items are named under their parent
+
+An eval run is `srn:project/<project_id>/eval/<eval_id>/eval_run/<eval_run_id>` and a dataset item `srn:project/<project_id>/dataset/<dataset_id>/dataset_item/<item_id>` ([child resources](./iam.md#resource-types)): a statement on the eval or the dataset reaches them. A run's routes, its results and labels are checked on the run; listing runs on `…/eval/<eval_id>/eval_run`, and listing or creating items on `…/dataset/<dataset_id>/dataset_item`. A list shows only the rows evaluation allows. Starting a run stays `evaluations:RunEval` on the eval.
+
 ### The engine and the scorers
 
 | Layer | What it covers here | Where it is documented |
@@ -505,7 +509,7 @@ is deleted.
   one is deleted, or a message is inserted among them, it answers
   `409 GENERATION_INPUT_NOT_REPRODUCIBLE`.
 
-The call requires `generations:GetGeneration` in addition to `evaluations:CreateDataset`.
+The call requires `generations:GetGeneration` in addition to `evaluations:CreateDatasetItem`.
 The generation must belong to the same project as the dataset.
 
 ### Version pinning
@@ -1149,8 +1153,8 @@ deleted.
 ### Who may act on a dataset or an eval
 
 Every route that acts on one dataset or one eval is authorized against **that
-resource's** SRN — `srn:<project_id>:dataset:<dataset_id>` or
-`srn:<project_id>:eval:<eval_id>` — not against the project. A policy may
+resource's** SRN — `srn:project/<project_id>/dataset/<dataset_id>` or
+`srn:project/<project_id>/eval/<eval_id>` — not against the project. A policy may
 therefore name the datasets and evals it covers:
 
 ```json
@@ -1159,17 +1163,27 @@ therefore name the datasets and evals it covers:
     {
       "effect": "Allow",
       "action": ["evaluations:GetEval", "evaluations:RunEval"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:eval:eval_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/eval/eval_V1StGXR8Z5jdHi6B"]
     }
   ]
 }
 ```
 
-A dataset **item** and an eval **run** have no SRN of their own: they authorize
-through the parent named in the path, so the statement above covers every run of
-that eval, and a dataset grant covers every item in that dataset.
+A dataset **item** and an eval **run** are named under their parent, so a
+statement on the eval or the dataset reaches them, but each operation on them has
+an action of its own: the statement above reads and runs the eval, and reads none
+of its runs.
 
-Curating an item from a generation ([`POST /api/v1/datasets/{dataset_id}/items/from-generation`](/docs/api/evaluations/create-dataset-item-from-generation)) checks both halves: `evaluations:CreateDataset` against the dataset, and `generations:GetGeneration` against the generation being copied — so it can never become a way to read a turn the caller could not fetch directly.
+| Operation | Action |
+|---|---|
+| Update a dataset or an eval | `evaluations:UpdateDataset`, `evaluations:UpdateEval` |
+| List, add, update, delete dataset items | `evaluations:ListDatasetItems`, `evaluations:CreateDatasetItem`, `evaluations:UpdateDatasetItem`, `evaluations:DeleteDatasetItem` |
+| List an eval's runs | `evaluations:ListEvalRuns` |
+| Read a run and its calibration | `evaluations:GetEvalRun` |
+| List a run's results | `evaluations:ListEvalResults` |
+| Label a result, cancel a run | `evaluations:LabelEvalResult`, `evaluations:CancelEvalRun` |
+
+Curating an item from a generation ([`POST /api/v1/datasets/{dataset_id}/items/from-generation`](/docs/api/evaluations/create-dataset-item-from-generation)) checks both halves: `evaluations:CreateDatasetItem` against the dataset, and `generations:GetGeneration` against the generation being copied — so it can never become a way to read a turn the caller could not fetch directly.
 
 Refusals keep the shapes [IAM](./iam.md#what-a-denial-looks-like) defines: a read the caller may not perform, and sees through no other read it holds, is `404` (a dataset or eval it may not see does not announce itself, across projects or within one), a write or a run is `403`. A resource outside a scoped credential's project is `404` to it on every route, and `403 API_KEY_PROJECT_SCOPE` only answers a request that names another project. A write on a resource in a project none of the caller's policies name is `404` too — the same answer their read would get, so a refusal never confirms existence across a tenant boundary.
 

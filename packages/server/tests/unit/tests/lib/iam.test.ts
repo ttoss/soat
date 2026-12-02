@@ -1,17 +1,28 @@
 import {
-  buildSrn,
   evaluateCondition,
-  evaluatePolicies,
-  evaluatePoliciesMultiResource,
-  extractProjectIdsFromPolicies,
-  matchesPattern,
+  type OwnedPolicy,
   type PolicyDocument,
+  type PolicyOwner,
+  type PolicySets,
   policySetsConcernProject,
-  statementMatches,
   validatePolicyActions,
   validatePolicyDocument,
 } from 'src/lib/iam';
+import { extractProjectIdsFromPolicies } from 'src/lib/policyProjectIds';
 import { bindPolicyVariables } from 'src/lib/policyVariables';
+import { decideOnChain, type SrnLink } from 'src/lib/srnEvaluation';
+
+const allowedOnStore = (document: PolicyDocument, owner: string): boolean => {
+  return decideOnChain({
+    policies: [{ owner: { kind: 'top' }, document }],
+    chain: {
+      name: 'srn:project/proj_A/memory_store/mst_1',
+      links: [],
+      tagBags: [{ owner }],
+    },
+    action: 'memories:GetMemoryStore',
+  }).allowed;
+};
 
 describe('IAM', () => {
   describe('validatePolicyDocument', () => {
@@ -35,7 +46,7 @@ describe('IAM', () => {
           {
             effect: 'Allow',
             action: ['files:GetFile', 'files:*'],
-            resource: ['srn:proj_ABC:file:*'],
+            resource: ['srn:project/proj_ABC/file/*'],
             condition: {
               StringEquals: { 'iam:ResourceTag/env': 'prod' },
             },
@@ -111,13 +122,31 @@ describe('IAM', () => {
           {
             effect: 'Allow',
             action: ['files:GetFile'],
-            resource: ['srn:proj_123:file:*'],
+            resource: ['srn:project/proj_123/file/*'],
           },
         ],
       };
       const result = validatePolicyDocument(doc);
       expect(result.valid).toBe(true);
     });
+
+    test.each(['Allow', 'Deny'])(
+      'a type the registry does not know is rejected in an %s',
+      (effect) => {
+        const result = validatePolicyDocument({
+          statement: [
+            {
+              effect,
+              action: ['files:GetFile'],
+              resource: ['srn:project/proj_123/fiel/*', 'srn:**/file/*'],
+            },
+          ],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.errors).toHaveLength(1);
+        expect(result.errors[0]).toContain("'fiel'");
+      }
+    );
 
     test('the retired soat: resource prefix is rejected', () => {
       const doc = {
@@ -357,13 +386,7 @@ describe('IAM', () => {
       expect(bound.statement[0].condition).toEqual({
         StringEquals: { 'iam:ResourceTag/owner': 'team-act_1' },
       });
-      expect(
-        evaluatePolicies({
-          policies: [bound],
-          action: 'memories:GetMemoryStore',
-          context: { 'iam:ResourceTag/owner': 'team-act_1' },
-        }).allowed
-      ).toBe(true);
+      expect(allowedOnStore(bound, 'team-act_1')).toBe(true);
     });
 
     test('binding keeps a statement with no condition as it is', () => {
@@ -389,13 +412,7 @@ describe('IAM', () => {
         actorId: null,
       });
 
-      expect(
-        evaluatePolicies({
-          policies: [bound],
-          action: 'memories:GetMemoryStore',
-          context: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
-        }).allowed
-      ).toBe(false);
+      expect(allowedOnStore(bound, '${iam:ActorId}')).toBe(false);
     });
   });
 
@@ -440,89 +457,6 @@ describe('IAM', () => {
         statement: [{ effect: 'Allow', action: ['*'] }],
       });
       expect(result.valid).toBe(true);
-    });
-  });
-
-  describe('buildSrn', () => {
-    test('produces correct SRN string', () => {
-      const srn = buildSrn({
-        projectPublicId: 'proj_ABC',
-        resourceType: 'file',
-        resourceId: 'file_123',
-      });
-      expect(srn).toBe('srn:proj_ABC:file:file_123');
-    });
-
-    test('works with different resource types', () => {
-      expect(
-        buildSrn({
-          projectPublicId: 'p',
-          resourceType: 'document',
-          resourceId: 'd',
-        })
-      ).toBe('srn:p:document:d');
-    });
-  });
-
-  describe('matchesPattern', () => {
-    test('* matches everything', () => {
-      expect(matchesPattern({ pattern: '*', value: 'files:GetFile' })).toBe(
-        true
-      );
-    });
-
-    test('module:* matches module actions', () => {
-      expect(
-        matchesPattern({ pattern: 'files:*', value: 'files:GetFile' })
-      ).toBe(true);
-      expect(
-        matchesPattern({ pattern: 'files:*', value: 'actors:GetActor' })
-      ).toBe(false);
-    });
-
-    test('exact match works', () => {
-      expect(
-        matchesPattern({ pattern: 'files:GetFile', value: 'files:GetFile' })
-      ).toBe(true);
-      expect(
-        matchesPattern({ pattern: 'files:GetFile', value: 'files:DeleteFile' })
-      ).toBe(false);
-    });
-
-    test('SRN resource wildcard matches', () => {
-      expect(
-        matchesPattern({
-          pattern: 'srn:proj_ABC:file:*',
-          value: 'srn:proj_ABC:file:file_123',
-        })
-      ).toBe(true);
-      expect(
-        matchesPattern({
-          pattern: 'srn:proj_ABC:file:*',
-          value: 'srn:proj_XYZ:file:file_123',
-        })
-      ).toBe(false);
-    });
-
-    test('a glob project segment matches before a trailing wildcard', () => {
-      expect(
-        matchesPattern({
-          pattern: 'srn:proj_A*:file:*',
-          value: 'srn:proj_ABC:file:file_123',
-        })
-      ).toBe(true);
-      expect(
-        matchesPattern({
-          pattern: 'srn:*:file:*',
-          value: 'srn:proj_ABC:file:file_123',
-        })
-      ).toBe(true);
-      expect(
-        matchesPattern({
-          pattern: 'srn:proj_A*:file:*',
-          value: 'srn:proj_XYZ:file:file_123',
-        })
-      ).toBe(false);
     });
   });
 
@@ -641,377 +575,103 @@ describe('IAM', () => {
     });
   });
 
-  describe('evaluatePoliciesMultiResource', () => {
-    const scopedPolicy: PolicyDocument = {
-      statement: [
-        {
-          effect: 'Allow',
-          action: ['files:GetFile'],
-          resource: ['srn:proj_A:file:*'],
-        },
-      ],
-    };
-
-    test('grants access when one candidate resource matches (default context)', () => {
-      // Called without `context` so the `?? {}` default branch is exercised.
-      expect(
-        evaluatePoliciesMultiResource({
-          policies: [scopedPolicy],
-          action: 'files:GetFile',
-          resources: ['srn:proj_B:file:file_1', 'srn:proj_A:file:file_1'],
-        }).allowed
-      ).toBe(true);
-    });
-
-    test('denies when any candidate resource matches a Deny', () => {
-      const denyPolicy: PolicyDocument = {
-        statement: [
-          {
-            effect: 'Deny',
-            action: ['files:GetFile'],
-            resource: ['srn:proj_A:file:*'],
-          },
-        ],
-      };
-      expect(
-        evaluatePoliciesMultiResource({
-          policies: [scopedPolicy, denyPolicy],
-          action: 'files:GetFile',
-          resources: ['srn:proj_A:file:file_1'],
-          context: {},
-        }).allowed
-      ).toBe(false);
-    });
-
-    test('returns false when no candidate resource matches an Allow', () => {
-      expect(
-        evaluatePoliciesMultiResource({
-          policies: [scopedPolicy],
-          action: 'files:GetFile',
-          resources: ['srn:proj_Z:file:file_1'],
-        }).allowed
-      ).toBe(false);
-    });
-  });
-
   describe('extractProjectIdsFromPolicies', () => {
-    test('collects distinct project ids from Allow statements', () => {
-      const result = extractProjectIdsFromPolicies([
-        {
-          statement: [
-            {
-              effect: 'Allow',
-              action: ['files:GetFile'],
-              resource: [
-                'srn:proj_A:file:*',
-                'srn:proj_B:file:*',
-                'srn:proj_A:file:file_1',
-              ],
-            },
-          ],
+    const allowOn = (owner: PolicyOwner, resource?: string[]): OwnedPolicy => {
+      return {
+        owner,
+        document: {
+          statement: [{ effect: 'Allow', action: ['files:GetFile'], resource }],
         },
-      ]);
-      expect(result).toEqual(['proj_A', 'proj_B']);
-    });
-
-    test('ignores Deny statements', () => {
-      const result = extractProjectIdsFromPolicies([
-        {
-          statement: [
-            {
-              effect: 'Deny',
-              action: ['files:GetFile'],
-              resource: ['srn:proj_A:file:*'],
-            },
-          ],
-        },
-      ]);
-      expect(result).toEqual([]);
-    });
-
-    test('skips non-SRN resources, retired soat: ones, and too-short SRNs', () => {
-      const result = extractProjectIdsFromPolicies([
-        {
-          statement: [
-            {
-              effect: 'Allow',
-              action: ['files:GetFile'],
-              resource: ['other:thing', 'soat:proj_A:file:*', 'srn:proj_A'],
-            },
-          ],
-        },
-      ]);
-      expect(result).toEqual([]);
-    });
-
-    test('returns undefined for a wildcard * resource', () => {
-      const result = extractProjectIdsFromPolicies([
-        {
-          statement: [
-            { effect: 'Allow', action: ['files:GetFile'], resource: ['*'] },
-          ],
-        },
-      ]);
-      expect(result).toBeUndefined();
-    });
-
-    test('returns undefined for a wildcard project segment', () => {
-      const result = extractProjectIdsFromPolicies([
-        {
-          statement: [
-            {
-              effect: 'Allow',
-              action: ['files:GetFile'],
-              resource: ['srn:*:file:file_1'],
-            },
-          ],
-        },
-      ]);
-      expect(result).toBeUndefined();
-    });
-
-    test.each(['srn:proj_A*:file:*', 'srn:proj_?:file:*'])(
-      'returns undefined for a glob project segment (%s)',
-      (resource) => {
-        const result = extractProjectIdsFromPolicies([
-          {
-            statement: [
-              {
-                effect: 'Allow',
-                action: ['files:GetFile'],
-                resource: [resource],
-              },
-            ],
-          },
-        ]);
-        expect(result).toBeUndefined();
-      }
-    );
-  });
-
-  describe('statementMatches', () => {
-    const baseStatement = {
-      effect: 'Allow' as const,
-      action: ['files:GetFile'],
-      resource: ['srn:proj_ABC:file:*'],
+      };
     };
 
-    test('matches when action and resource match', () => {
+    test('a project policy acts in its project, whatever it names', () => {
       expect(
-        statementMatches({
-          statement: baseStatement,
-          action: 'files:GetFile',
-          resource: 'srn:proj_ABC:file:file_123',
-          context: {},
-        })
-      ).toBe(true);
+        extractProjectIdsFromPolicies([
+          allowOn({ kind: 'project', id: 'proj_A' }, ['srn:project/proj_B']),
+          allowOn({ kind: 'project', id: 'proj_A' }),
+        ])
+      ).toEqual(['proj_A']);
     });
 
-    test('does not match wrong action', () => {
+    test('a group policy may act in any of its current projects', () => {
       expect(
-        statementMatches({
-          statement: baseStatement,
-          action: 'files:DeleteFile',
-          resource: 'srn:proj_ABC:file:file_123',
-          context: {},
-        })
-      ).toBe(false);
+        extractProjectIdsFromPolicies([
+          allowOn({ kind: 'project_group', id: 'grp_G' }),
+        ])
+      ).toBeUndefined();
     });
 
-    test('does not match wrong resource', () => {
+    test('a top-level policy acts in the projects its patterns name', () => {
       expect(
-        statementMatches({
-          statement: baseStatement,
-          action: 'files:GetFile',
-          resource: 'srn:proj_XYZ:file:file_123',
-          context: {},
-        })
-      ).toBe(false);
+        extractProjectIdsFromPolicies([
+          allowOn({ kind: 'top' }, [
+            'srn:project/proj_A/file/*',
+            'srn:project/proj_B',
+            'srn:user/usr_1',
+          ]),
+        ])
+      ).toEqual(['proj_A', 'proj_B']);
     });
 
-    test('statement without resource matches any resource', () => {
-      const stmt = { effect: 'Allow' as const, action: ['files:GetFile'] };
+    test.each([
+      '*',
+      'srn:project/proj_?',
+      'srn:**/file/*',
+      'srn:project_group/grp_G',
+    ])('a top-level %s may act in any project', (pattern) => {
       expect(
-        statementMatches({
-          statement: stmt,
-          action: 'files:GetFile',
-          resource: 'srn:proj_ABC:file:file_123',
-          context: {},
-        })
-      ).toBe(true);
+        extractProjectIdsFromPolicies([allowOn({ kind: 'top' }, [pattern])])
+      ).toBeUndefined();
     });
 
-    test('does not match when condition fails', () => {
-      const stmt = {
-        ...baseStatement,
-        condition: { StringEquals: { 'soat:tag:env': 'prod' } },
-      };
+    test('a policy with only Deny statements acts nowhere', () => {
       expect(
-        statementMatches({
-          statement: stmt,
-          action: 'files:GetFile',
-          resource: 'srn:proj_ABC:file:file_123',
-          context: { 'soat:tag:env': 'dev' },
-        })
-      ).toBe(false);
-    });
-  });
-
-  describe('evaluatePolicies', () => {
-    const allowPolicy: PolicyDocument = {
-      statement: [{ effect: 'Allow', action: ['files:GetFile'] }],
-    };
-
-    const denyPolicy: PolicyDocument = {
-      statement: [{ effect: 'Deny', action: ['files:GetFile'] }],
-    };
-
-    test('carries the denial of the first matching Deny', () => {
-      const denial = { code: 'PLAN_LIMIT', message: 'Not in this plan.' };
-      const decision = evaluatePolicies({
-        policies: [
-          allowPolicy,
+        extractProjectIdsFromPolicies([
           {
-            statement: [
-              { effect: 'Deny', action: ['files:DeleteFile'] },
-              { effect: 'Deny', action: ['files:GetFile'], denial },
-            ],
+            owner: { kind: 'top' },
+            document: { statement: [{ effect: 'Deny', action: ['*'] }] },
           },
-          denyPolicy,
-        ],
-        action: 'files:GetFile',
-      });
-
-      expect(decision).toEqual({ allowed: false, denial });
-    });
-
-    test('carries no denial for a Deny without one or an unmatched action', () => {
-      expect(
-        evaluatePolicies({
-          policies: [allowPolicy, denyPolicy],
-          action: 'files:GetFile',
-        })
-      ).toEqual({ allowed: false, denial: null });
-      expect(
-        evaluatePolicies({ policies: [], action: 'files:GetFile' })
-      ).toEqual({ allowed: false, denial: null });
-    });
-
-    test('returns false when no policies', () => {
-      expect(
-        evaluatePolicies({ policies: [], action: 'files:GetFile' }).allowed
-      ).toBe(false);
-    });
-
-    test('returns false when no matching statements', () => {
-      expect(
-        evaluatePolicies({
-          policies: [allowPolicy],
-          action: 'files:DeleteFile',
-        }).allowed
-      ).toBe(false);
-    });
-
-    test('returns true when Allow matches', () => {
-      expect(
-        evaluatePolicies({ policies: [allowPolicy], action: 'files:GetFile' })
-          .allowed
-      ).toBe(true);
-    });
-
-    test('explicit Deny overrides Allow (Deny wins)', () => {
-      expect(
-        evaluatePolicies({
-          policies: [allowPolicy, denyPolicy],
-          action: 'files:GetFile',
-        }).allowed
-      ).toBe(false);
-    });
-
-    test('Deny short-circuits even if Allow comes first', () => {
-      expect(
-        evaluatePolicies({
-          policies: [denyPolicy, allowPolicy],
-          action: 'files:GetFile',
-        }).allowed
-      ).toBe(false);
-    });
-
-    test('resource filtering works', () => {
-      const scopedPolicy: PolicyDocument = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            resource: ['srn:proj_A:file:*'],
-          },
-        ],
-      };
-      expect(
-        evaluatePolicies({
-          policies: [scopedPolicy],
-          action: 'files:GetFile',
-          resource: 'srn:proj_A:file:file_123',
-        }).allowed
-      ).toBe(true);
-      expect(
-        evaluatePolicies({
-          policies: [scopedPolicy],
-          action: 'files:GetFile',
-          resource: 'srn:proj_B:file:file_123',
-        }).allowed
-      ).toBe(false);
-    });
-
-    test('condition filtering works', () => {
-      const condPolicy: PolicyDocument = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            condition: { StringEquals: { 'soat:tag:env': 'prod' } },
-          },
-        ],
-      };
-      expect(
-        evaluatePolicies({
-          policies: [condPolicy],
-          action: 'files:GetFile',
-          context: { 'soat:tag:env': 'prod' },
-        }).allowed
-      ).toBe(true);
-      expect(
-        evaluatePolicies({
-          policies: [condPolicy],
-          action: 'files:GetFile',
-          context: { 'soat:tag:env': 'dev' },
-        }).allowed
-      ).toBe(false);
+        ])
+      ).toEqual([]);
     });
   });
 
   describe('policySetsConcernProject', () => {
-    const naming = (...projects: string[]): PolicyDocument[] => {
+    const TOP: PolicyOwner = { kind: 'top' };
+    const naming = (...projects: string[]): OwnedPolicy[] => {
       return [
         {
-          statement: [
-            {
-              effect: 'Allow',
-              action: ['files:GetFile'],
-              resource: projects.map((p) => {
-                return `srn:${p}:file:*`;
-              }),
-            },
-          ],
+          owner: TOP,
+          document: {
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['files:GetFile'],
+                resource: projects.map((p) => {
+                  return `srn:project/${p}/file/*`;
+                }),
+              },
+            ],
+          },
         },
       ];
     };
-    const unrestricted: PolicyDocument[] = [
-      { statement: [{ effect: 'Allow', action: ['files:GetFile'] }] },
+    const unrestricted: OwnedPolicy[] = [
+      {
+        owner: TOP,
+        document: {
+          statement: [{ effect: 'Allow', action: ['files:GetFile'] }],
+        },
+      },
     ];
 
-    const concerns = (sets: PolicyDocument[][], projectPublicId: string) => {
-      return policySetsConcernProject({ sets, projectPublicId });
+    const concerns = (
+      sets: PolicySets,
+      projectPublicId: string,
+      links: SrnLink[] = []
+    ) => {
+      return policySetsConcernProject({ sets, projectPublicId, links });
     };
 
     test('concerns a project every set names', () => {
@@ -1036,16 +696,42 @@ describe('IAM', () => {
       expect(concerns(sets, 'proj_B')).toBe(false);
     });
 
-    test('a set with only Deny statements concerns no project', () => {
-      const denyOnly: PolicyDocument[] = [
+    test('a project policy concerns only its own project', () => {
+      const own: OwnedPolicy[] = [
         {
-          statement: [
-            {
-              effect: 'Deny',
-              action: ['files:GetFile'],
-              resource: ['srn:proj_A:file:*'],
-            },
-          ],
+          owner: { kind: 'project', id: 'proj_A' },
+          document: { statement: [{ effect: 'Allow', action: ['*'] }] },
+        },
+      ];
+      expect(concerns([own], 'proj_A')).toBe(true);
+      expect(concerns([own], 'proj_B')).toBe(false);
+    });
+
+    test("a group policy concerns the group's current projects", () => {
+      const group: OwnedPolicy[] = [
+        {
+          owner: { kind: 'project_group', id: 'grp_G' },
+          document: { statement: [{ effect: 'Allow', action: ['*'] }] },
+        },
+      ];
+      const link = { ancestor: 'srn:project_group/grp_G' };
+      expect(concerns([group], 'proj_A', [link])).toBe(true);
+      expect(concerns([group], 'proj_A')).toBe(false);
+    });
+
+    test('a set with only Deny statements concerns no project', () => {
+      const denyOnly: OwnedPolicy[] = [
+        {
+          owner: TOP,
+          document: {
+            statement: [
+              {
+                effect: 'Deny',
+                action: ['files:GetFile'],
+                resource: ['srn:project/proj_A/file/*'],
+              },
+            ],
+          },
         },
       ];
       expect(concerns([denyOnly], 'proj_A')).toBe(false);

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, test } from 'node:test';
-
-import * as srn from '../../packages/server/src/lib/srn.ts';
+import url from 'node:url';
 
 /**
- * `@soat/sdk` ships the server's `lib/srn.ts` verbatim, so a client builds,
+ * `@soat/sdk` ships the server's `lib/srn.ts` and `lib/globUnits.ts` verbatim, so a client builds,
  * parses and matches names exactly as the server does.
  */
 
@@ -15,6 +16,25 @@ const read = (relativePath) => {
   });
 };
 
+const SRN_MODULES = ['srn.ts', 'globUnits.ts'];
+
+/** Node resolves no extensionless specifier, so a copy names `globUnits.ts`. */
+const loadSrn = async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdk-srn-'));
+  for (const file of SRN_MODULES) {
+    fs.writeFileSync(
+      path.join(dir, file),
+      read(`packages/server/src/lib/${file}`).replace(
+        "from './globUnits';",
+        "from './globUnits.ts';"
+      )
+    );
+  }
+  return import(url.pathToFileURL(path.join(dir, 'srn.ts')).href);
+};
+
+const srn = await loadSrn();
+
 const sdkEntry = read('packages/sdk/src/index.ts');
 const sdkSrnExports = sdkEntry.match(
   /export \{([^}]*)\} from '\.\/generated\/srn\.js'/
@@ -23,8 +43,11 @@ const sdkSrnExports = sdkEntry.match(
 describe('SDK SRN export', () => {
   test('the SDK generate step copies the server source verbatim', () => {
     const generate = read('packages/sdk/scripts/generate.ts');
-    assert.match(generate, /server\/src\/lib\/srn\.ts/);
-    assert.match(generate, /readFileSync\(SRN_SOURCE/);
+    assert.match(
+      generate,
+      /SRN_MODULES = \['srn\.ts', 'globUnits\.ts'\]/
+    );
+    assert.match(generate, /readFileSync\(source/);
   });
 
   test('the entry point exports every function of the server module', () => {

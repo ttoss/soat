@@ -1,70 +1,84 @@
 /**
- * A pure algorithm: action globs × resource forms × the project group's live
- * projects. Every entry point also confines its credential to the project
- * group, so a resource left outside it cannot be told apart over HTTP.
+ * A pure algorithm: resource patterns × owners. Validation refuses an `Allow`
+ * beyond its owner's reach; evaluation then confines it live
+ * (`srnEvaluation.test.ts`).
  */
-import { scopeProjectGroupPolicyDocument } from 'src/lib/projectGroupPolicies';
+import type { PolicyDocument } from 'src/lib/iam';
+import { findAllowResourcesOutsideReach } from 'src/lib/policyProjectIds';
+import { validateProjectGroupPolicyDocument } from 'src/lib/projectGroupPolicies';
 
-const projectGroup = { publicId: 'pgrp_a', projectPublicIds: ['proj_in'] };
+const allowOn = (resource: string[]): PolicyDocument => {
+  return { statement: [{ effect: 'Allow', action: ['*'], resource }] };
+};
 
-describe('scopeProjectGroupPolicyDocument', () => {
-  test('an Allow without resource reaches the project group and its projects, each by its actions', () => {
-    const scoped = scopeProjectGroupPolicyDocument({
-      projectGroup,
-      document: {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['project-groups:GetUsage', 'secrets:*', '*'],
-          },
-        ],
-      },
-    });
-    expect(scoped.statement).toEqual([
-      {
-        effect: 'Allow',
-        action: ['project-groups:GetUsage'],
-        resource: ['srn:project-group:pgrp_a:*'],
-      },
-      {
-        effect: 'Allow',
-        action: ['secrets:*'],
-        resource: ['srn:proj_in:*:*'],
-      },
-      {
-        effect: 'Allow',
-        action: ['*'],
-        resource: ['srn:project-group:pgrp_a:*', 'srn:proj_in:*:*'],
-      },
-    ]);
+describe('findAllowResourcesOutsideReach', () => {
+  test('a group policy reaches its own subtree and any project, never another group', () => {
+    expect(
+      findAllowResourcesOutsideReach({
+        owner: { kind: 'project_group', id: 'pgrp_a' },
+        document: allowOn([
+          '*',
+          'srn:project_group/pgrp_a/billing',
+          'srn:project/*/agent/*',
+          'srn:project/proj_in/secret/*',
+          'srn:project_group/pgrp_b',
+          'srn:user/usr_1',
+        ]),
+      })
+    ).toEqual(['srn:project_group/pgrp_b', 'srn:user/usr_1']);
   });
 
-  test('a resource outside the project group now grants nothing', () => {
-    const scoped = scopeProjectGroupPolicyDocument({
-      projectGroup,
-      document: {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['secrets:*'],
-            resource: ['srn:proj_left:secret:*', 'srn:proj_in:secret:*'],
-          },
-          {
-            effect: 'Allow',
-            action: ['secrets:*'],
-            resource: ['srn:proj_left:secret:*'],
-          },
-          { effect: 'Deny', action: ['secrets:*'], resource: ['*'] },
-        ],
-      },
+  test("a project policy reaches its subtree and another project's shareable resource", () => {
+    expect(
+      findAllowResourcesOutsideReach({
+        owner: { kind: 'project', id: 'proj_a' },
+        document: allowOn([
+          'srn:project/proj_a',
+          'srn:project/proj_a/agent/agt_1',
+          'srn:project/proj_b/tool/tol_1',
+          'srn:project/proj_b/secret/sec_1',
+          'srn:project/*',
+        ]),
+      })
+    ).toEqual(['srn:project/proj_b/secret/sec_1', 'srn:project/*']);
+  });
+
+  test('a top-level policy reaches everything; a Deny is never refused', () => {
+    expect(
+      findAllowResourcesOutsideReach({
+        owner: { kind: 'top' },
+        document: allowOn(['srn:**/agent/*']),
+      })
+    ).toEqual([]);
+    expect(
+      findAllowResourcesOutsideReach({
+        owner: { kind: 'project', id: 'proj_a' },
+        document: {
+          statement: [
+            { effect: 'Deny', action: ['*'], resource: ['srn:project/proj_b'] },
+          ],
+        },
+      })
+    ).toEqual([]);
+  });
+});
+
+describe('validateProjectGroupPolicyDocument', () => {
+  test('names each Allow resource beyond the group', () => {
+    const errors = validateProjectGroupPolicyDocument({
+      projectGroupPublicId: 'pgrp_a',
+      document: allowOn(['srn:project_group/pgrp_b/api_key/*']),
     });
-    expect(scoped.statement).toEqual([
-      {
-        effect: 'Allow',
-        action: ['secrets:*'],
-        resource: ['srn:proj_in:secret:*'],
-      },
-      { effect: 'Deny', action: ['secrets:*'], resource: ['*'] },
-    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("'srn:project_group/pgrp_b/api_key/*'");
+  });
+
+  test('accepts a policy on the agents of every project in the group', () => {
+    expect(
+      validateProjectGroupPolicyDocument({
+        projectGroupPublicId: 'pgrp_a',
+        document: allowOn(['srn:project/*/agent/*']),
+      })
+    ).toEqual([]);
   });
 });

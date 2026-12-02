@@ -14,8 +14,8 @@ import {
   streamChatCompletion,
   validateChatCompletionTarget,
 } from 'src/lib/chats';
-import { buildSrn } from 'src/lib/iam';
 import { toProviderDomainError } from 'src/lib/providerError';
+import { projectSrn } from 'src/lib/srnNames';
 import { serveSse, type SseFrame } from 'src/lib/sse';
 
 import {
@@ -40,10 +40,10 @@ const assertChatPermission = async (
   chat: MappedChat,
   action: string
 ): Promise<void> => {
-  const resource = buildSrn({
-    projectPublicId: chat.project_id,
-    resourceType: 'chat',
-    resourceId: chat.id,
+  const resource = projectSrn({
+    projectId: chat.project_id,
+    type: 'chat',
+    id: chat.id,
   });
   const allowed = await ctx.authUser!.isAllowed({
     projectPublicId: chat.project_id,

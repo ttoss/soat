@@ -272,7 +272,7 @@ A *failed* attempt writes no usage event: providers return no usage alongside an
 ### Who may act on a model route
 
 Every route that acts on one model route is authorized against **that model route's** SRN,
-`srn:<project_id>:model_route:<route_id>`, not against the project. A policy may therefore name the model routes it
+`srn:project/<project_id>/model_route/<route_id>`, not against the project. A policy may therefore name the model routes it
 covers:
 
 ```json
@@ -281,7 +281,7 @@ covers:
     {
       "effect": "Allow",
       "action": ["model-routes:GetModelRoute", "model-routes:UpdateModelRoute"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:model_route:route_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/model_route/route_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

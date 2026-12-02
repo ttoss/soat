@@ -108,6 +108,20 @@ describe('parseMcpToolRegistrations rejects a malformed server', () => {
       },
       /resource_type must be an SRN resource type/,
     ],
+    [
+      'a camelCase resource type',
+      {
+        mcp_tools: [
+          {
+            url: 'https://svc.example/mcp',
+            tools: {
+              a: [{ action: 'agents:ListAgents', resource_type: 'aiProvider' }],
+            },
+          },
+        ],
+      },
+      /resource_type must be an SRN resource type/,
+    ],
   ])('%s', (_name, config, message) => {
     expect(() => {
       return parse(config);

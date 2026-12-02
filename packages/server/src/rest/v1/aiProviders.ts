@@ -14,11 +14,11 @@ import {
   listAiProviders,
   updateAiProvider,
 } from 'src/lib/aiProviders';
-import { buildSrn } from 'src/lib/iam';
 import type { ModelInputLimits } from 'src/lib/inputLimits';
 import type { ModelInputModalities } from 'src/lib/inputModalityGate';
 import { listProviderPrices, upsertProviderPrices } from 'src/lib/priceBook';
 import { getShareProjection } from 'src/lib/shareableTypes';
+import { projectSrn } from 'src/lib/srnNames';
 
 import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
 import { resolveListScope } from './listScope';
@@ -60,7 +60,7 @@ aiProvidersRouter.get('/ai-providers', async (ctx: Context) => {
   const { projectIds } = await resolveListScope({
     ctx,
     action: 'ai-providers:ListAiProviders',
-    resourceType: 'aiProvider',
+    resourceType: 'ai_provider',
     projectSelector: 'optional',
   });
 
@@ -74,13 +74,13 @@ aiProvidersRouter.get('/ai-providers', async (ctx: Context) => {
 aiProvidersRouter.get('/ai-providers/:ai_provider_id', async (ctx: Context) => {
   const shared = await authorizeSharedUse({
     ctx,
-    resourceType: 'aiProvider',
+    resourceType: 'ai_provider',
     resourceId: ctx.params.ai_provider_id,
     action: 'ai-providers:GetAiProvider',
   });
   if (shared) {
     ctx.body = await getShareProjection({
-      resourceType: 'aiProvider',
+      resourceType: 'ai_provider',
       id: ctx.params.ai_provider_id,
       ownerProjectId: shared.ownerProjectId,
     });
@@ -98,10 +98,10 @@ aiProvidersRouter.get('/ai-providers/:ai_provider_id', async (ctx: Context) => {
     check: {
       projectPublicId: provider.project_id!,
       action: 'ai-providers:GetAiProvider',
-      resource: buildSrn({
-        projectPublicId: provider.project_id!,
-        resourceType: 'aiProvider',
-        resourceId: provider.id,
+      resource: projectSrn({
+        projectId: provider.project_id!,
+        type: 'ai_provider',
+        id: provider.id,
       }),
     },
     notFound: notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id }),
@@ -139,10 +139,10 @@ const authorizeProviderPrices = async (args: {
     check: {
       projectPublicId: provider.project_id!,
       action,
-      resource: buildSrn({
-        projectPublicId: provider.project_id!,
-        resourceType: 'aiProvider',
-        resourceId: provider.id,
+      resource: projectSrn({
+        projectId: provider.project_id!,
+        type: 'ai_provider',
+        id: provider.id,
       }),
     },
     notFound: notFound({ noun: 'AI provider', id: ctx.params.ai_provider_id }),
@@ -205,7 +205,7 @@ aiProvidersRouter.post('/ai-providers', async (ctx: Context) => {
     ctx,
     projectPublicId: body.project_id,
     action: 'ai-providers:CreateAiProvider',
-    resourceType: 'aiProvider',
+    resourceType: 'ai_provider',
   });
   let resolvedSecretId: number | undefined;
   if (body.secret_id) {
@@ -253,10 +253,10 @@ aiProvidersRouter.patch(
       check: {
         projectPublicId: existing.project_id!,
         action: 'ai-providers:UpdateAiProvider',
-        resource: buildSrn({
-          projectPublicId: existing.project_id!,
-          resourceType: 'aiProvider',
-          resourceId: existing.id,
+        resource: projectSrn({
+          projectId: existing.project_id!,
+          type: 'ai_provider',
+          id: existing.id,
         }),
       },
       notFound: notFound({
@@ -329,10 +329,10 @@ aiProvidersRouter.get(
       check: {
         projectPublicId: existing.project_id!,
         action: 'ai-providers:ListAiProviderModels',
-        resource: buildSrn({
-          projectPublicId: existing.project_id!,
-          resourceType: 'aiProvider',
-          resourceId: existing.id,
+        resource: projectSrn({
+          projectId: existing.project_id!,
+          type: 'ai_provider',
+          id: existing.id,
         }),
       },
       notFound: notFound({
@@ -364,10 +364,10 @@ aiProvidersRouter.delete(
       check: {
         projectPublicId: existing.project_id!,
         action: 'ai-providers:DeleteAiProvider',
-        resource: buildSrn({
-          projectPublicId: existing.project_id!,
-          resourceType: 'aiProvider',
-          resourceId: existing.id,
+        resource: projectSrn({
+          projectId: existing.project_id!,
+          type: 'ai_provider',
+          id: existing.id,
         }),
       },
       notFound: notFound({

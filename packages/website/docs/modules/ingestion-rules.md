@@ -166,7 +166,7 @@ Every create, update and formation apply needs the converter's start action (`to
 ### Who may act on an ingestion rule
 
 Every route that acts on one ingestion rule is authorized against **that ingestion rule's** SRN,
-`srn:<project_id>:ingestionRule:<ingestion_rule_id>`, not against the project. A
+`srn:project/<project_id>/ingestion_rule/<ingestion_rule_id>`, not against the project. A
 policy may therefore name the ingestion rules it covers:
 
 ```json
@@ -175,13 +175,11 @@ policy may therefore name the ingestion rules it covers:
     {
       "effect": "Allow",
       "action": ["ingestion-rules:GetIngestionRule", "ingestion-rules:UpdateIngestionRule"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:ingestionRule:igr_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/ingestion_rule/igr_V1StGXR8Z5jdHi6B"]
     }
   ]
 }
 ```
-
-The SRN type is spelled `ingestionRule`, in camelCase, where every other type is snake_case. `srn:<project_id>:ingestion_rule:…` matches nothing — renaming it would change a published contract, so it is tracked on its own.
 
 Refusals keep the shapes [IAM](./iam.md#what-a-denial-looks-like) defines: a read the caller may not perform, and sees through no other read it holds, is `404` (an ingestion rule it may not see does not announce itself), a write is `403`. A resource outside a scoped credential's project is `404` to it on every route, and `403 API_KEY_PROJECT_SCOPE` only answers a request that names another project. A write on a resource in a project none of the caller's policies name is `404` too — the same answer their read would get, so a refusal never confirms existence across a tenant boundary.
 

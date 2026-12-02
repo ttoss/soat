@@ -20,14 +20,14 @@ const createProjectKey = async (args: { deny?: string[] }) => {
           {
             effect: 'Allow',
             action: ['*'],
-            resource: [`srn:${projectId}:*:*`],
+            resource: [`srn:project/${projectId}`],
           },
           ...(args.deny
             ? [
                 {
                   effect: 'Deny',
                   action: args.deny,
-                  resource: [`srn:${projectId}:*:*`],
+                  resource: [`srn:project/${projectId}`],
                 },
               ]
             : []),

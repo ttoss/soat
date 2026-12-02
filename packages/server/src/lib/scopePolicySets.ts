@@ -1,10 +1,20 @@
 import { Op } from '@ttoss/postgresdb';
 
 import type { PolicySets } from './iam';
-import { type CompiledPolicy, compilePolicy } from './policyCompiler';
+import {
+  type CompiledPolicy,
+  compilePolicy,
+  type ListParent,
+} from './policyCompiler';
 import { findProjectPublicIds } from './projects';
+import type { SrnLink } from './srnEvaluation';
+import { projectSrn } from './srnNames';
 
-export type ScopePolicySet = { projectPublicId: string; policies: PolicySets };
+export type ScopePolicySet = {
+  projectPublicId: string;
+  policies: PolicySets;
+  links: readonly SrnLink[];
+};
 
 /**
  * The distinct policy sets a list or search spans: the named project's, or,
@@ -13,6 +23,7 @@ export type ScopePolicySet = { projectPublicId: string; policies: PolicySets };
  */
 export const readScopePolicySets = async (args: {
   getPolicies: (projectPublicId: string) => Promise<PolicySets>;
+  getSrnLinks: (name: string) => Promise<SrnLink[]>;
   projectPublicId: string | undefined;
   projectIds: number[] | undefined;
 }): Promise<ScopePolicySet[]> => {
@@ -22,15 +33,16 @@ export const readScopePolicySets = async (args: {
 
   const sets = await Promise.all(
     projectPublicIds.map(async (projectPublicId) => {
-      return {
-        projectPublicId,
-        policies: await args.getPolicies(projectPublicId),
-      };
+      const [policies, links] = await Promise.all([
+        args.getPolicies(projectPublicId),
+        args.getSrnLinks(projectSrn({ projectId: projectPublicId })),
+      ]);
+      return { projectPublicId, policies, links };
     })
   );
   const distinct = new Map<string, ScopePolicySet>();
   for (const set of sets) {
-    const key = JSON.stringify(set.policies);
+    const key = JSON.stringify([set.policies, set.links]);
     if (!distinct.has(key)) distinct.set(key, set);
   }
   return [...distinct.values()];
@@ -45,6 +57,7 @@ export const compileAcrossPolicySets = (args: {
   policySets: ScopePolicySet[];
   action: string;
   resourceType: string;
+  parent?: ListParent;
   columnRoot?: string;
 }): CompiledPolicy => {
   const compiled = args.policySets.map((set) => {
@@ -53,6 +66,8 @@ export const compileAcrossPolicySets = (args: {
       action: args.action,
       resourceType: args.resourceType,
       projectPublicId: set.projectPublicId,
+      links: set.links,
+      parent: args.parent,
       columnRoot: args.columnRoot,
     });
   });

@@ -5,7 +5,7 @@ import {
   resolveBoundSets,
 } from '../lib/attachedPolicies';
 import type { DeniedPrincipal } from '../lib/authorizationDenial';
-import type { PolicyDocument } from '../lib/iam';
+import type { OwnedPolicy, PolicyDocument } from '../lib/iam';
 import { buildConsentPolicyFromScopeClaim } from '../lib/oauthConsent';
 import type { PrincipalBound } from '../lib/principalBound';
 import {
@@ -26,11 +26,7 @@ const policiesBound = (args: { policyIds: string[] }): Bound => {
   return {
     allows: 'policies',
     load: async () => {
-      const grant = await resolveAttachedPolicies({
-        policyIds: args.policyIds,
-        actorId: null,
-      });
-      return [grant ? [grant] : []];
+      return [await resolveAttachedPolicySet({ policyIds: args.policyIds })];
     },
   };
 };
@@ -46,7 +42,7 @@ export const userBound = (args: {
 }): Bound => {
   if (args.role === 'admin') return EVERYTHING;
   // Read once per request: owning a project group is not revoked mid-request.
-  let ownedProjectGroups: Promise<PolicyDocument | null> | undefined;
+  let ownedProjectGroups: Promise<OwnedPolicy[]> | undefined;
   return {
     allows: 'policies',
     load: async () => {
@@ -54,19 +50,10 @@ export const userBound = (args: {
         userPublicId: args.userPublicId,
       });
       const [own, owned] = await Promise.all([
-        args.policyIds.length === 0
-          ? null
-          : resolveAttachedPolicies({
-              policyIds: args.policyIds,
-              actorId: null,
-            }),
+        resolveAttachedPolicies({ policyIds: args.policyIds, actorId: null }),
         ownedProjectGroups,
       ]);
-      return [
-        [own, owned].filter((doc): doc is PolicyDocument => {
-          return doc !== null;
-        }),
-      ];
+      return [[...(own ?? []), ...owned]];
     },
   };
 };
@@ -97,13 +84,13 @@ export const keyBound = (args: {
   if (projectGroupId === undefined || projectGroupId === null) return own;
   return {
     allows: 'policies',
-    load: async () => {
+    load: async (pinned) => {
       const confinement = [
         await loadProjectGroupConfinement({ projectGroupId }),
       ];
       if (own.allows === 'everything') return [confinement];
       return [
-        ...(own.allows === 'policies' ? await own.load() : [[]]),
+        ...(own.allows === 'policies' ? await own.load(pinned) : [[]]),
         confinement,
       ];
     },
@@ -142,8 +129,8 @@ export const principalBoundCap = (args: {
         ? EVERYTHING
         : {
             allows: 'policies',
-            load: () => {
-              return resolveBoundSets(bound);
+            load: (pinned) => {
+              return resolveBoundSets({ bound, pinned });
             },
           },
   };

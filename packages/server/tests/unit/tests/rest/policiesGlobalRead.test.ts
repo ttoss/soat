@@ -26,7 +26,7 @@ describe('Global policies read by tenant credentials', () => {
         {
           effect: 'Allow',
           action: ['files:GetFile'],
-          resource: [`srn:${project}:*:*`],
+          resource: [`srn:project/${project}`],
         },
       ],
     };

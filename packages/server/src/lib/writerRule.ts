@@ -4,7 +4,6 @@ import { db } from '../db';
 import { DomainError } from '../errors';
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import { actionNotHeld } from './authorizationDenial';
-import { buildSrn } from './iam';
 import {
   EVERY_PROJECT,
   POLICY_CARRIERS,
@@ -16,7 +15,9 @@ import {
   type GetWriterPolicies,
 } from './policyGrantCoverage';
 import { assertSecretUseAllowed } from './secretUse';
-import { START_ACTIONS, type StartableType } from './startActions';
+import { projectSrn, type SrnParent } from './srnNames';
+import { WHOLE_ROOT } from './srnRegistry';
+import { type StartableType, startTarget } from './startActions';
 
 const log = createDebug('soat:writerRule');
 
@@ -26,8 +27,12 @@ export type Writer = { isAllowed: IsAllowedFn; getPolicies: GetWriterPolicies };
 /** One action the carrier will perform on a resource of its project. */
 export type CarriedAction = {
   action: string;
+  /** `WHOLE_ROOT` names the project itself. */
   resourceType: string;
-  resourceId: string;
+  /** The parent a nested `resourceType` sits under. */
+  parent?: SrnParent;
+  /** Absent for the collection, as a start creating in it names. */
+  resourceId?: string;
 };
 
 type WriterRuleCarrier = {
@@ -102,12 +107,8 @@ export const startOf = (args: {
   type: StartableType;
   id: string;
 }): CarriedAction => {
-  const start = START_ACTIONS[args.type];
-  return {
-    action: start.action,
-    resourceType: start.resourceType,
-    resourceId: start.byId ? args.id : '*',
-  };
+  const { action, type, parent, id } = startTarget(args);
+  return { action, resourceType: type, parent, resourceId: id };
 };
 
 /** What starting the agent and the tool a row names by database id performs. */
@@ -302,11 +303,16 @@ export const assertActionsHeld = async (args: {
   actions: CarriedAction[];
 }): Promise<void> => {
   for (const carried of args.actions) {
-    const resource = buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: carried.resourceType,
-      resourceId: carried.resourceId,
-    });
+    const resource = projectSrn(
+      carried.resourceType === WHOLE_ROOT
+        ? { projectId: args.projectPublicId }
+        : {
+            projectId: args.projectPublicId,
+            type: carried.resourceType,
+            parent: carried.parent,
+            id: carried.resourceId,
+          }
+    );
     const allowed = await args.isAllowed({
       projectPublicId: args.projectPublicId,
       action: carried.action,

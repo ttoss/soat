@@ -4,6 +4,7 @@ import { callerDenied } from 'src/lib/authorizationDenial';
 import { checkIamPermission } from 'src/lib/iamCheck';
 import { assertIamTokenIssuer, createIamToken } from 'src/lib/iamTokens';
 import { revokePrincipal } from 'src/lib/principalRevocations';
+import { projectSrn } from 'src/lib/srnNames';
 import { isReservedPrefixKey } from 'src/lib/toolContext';
 import {
   discardAuthorizationChecks,
@@ -25,13 +26,6 @@ const reservesKeys = (
   return Object.keys(toolContext ?? {}).some((key) => {
     return isReservedPrefixKey(key);
   });
-};
-
-const projectSrn = (args: {
-  projectPublicId: string;
-  resourceType: string;
-}): string => {
-  return `srn:${args.projectPublicId}:${args.resourceType}:*`;
 };
 
 /**
@@ -83,7 +77,10 @@ iamRouter.post('/iam/tokens', async (ctx: Context) => {
   const action = 'iam:CreateToken';
   const issuer = await tokenIssuer({ ctx, body, action });
   const { projectPublicId } = issuer;
-  const resource = projectSrn({ projectPublicId, resourceType: 'iam_token' });
+  const resource = projectSrn({
+    projectId: projectPublicId,
+    type: 'iam_token',
+  });
   const allowed = await ctx.authUser.isAllowed({
     projectPublicId,
     action,

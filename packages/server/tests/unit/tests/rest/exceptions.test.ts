@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { db } from 'src/db';
 import { emitEvent } from 'src/lib/eventBus';
+import { eventResourceName } from 'src/lib/eventPlacement';
 import { fileException } from 'src/lib/exceptions';
 import {
   asCustomEventName,
@@ -298,10 +299,7 @@ describe('Exceptions', () => {
       ).toBe(404);
     });
 
-    // `exceptionSrn()` read `projectId` from a mapper whose field is
-    // `project_id`, so the SRN resolved to `srn:undefined:...` and never
-    // matched an SRN-scoped policy. An action-only policy never exercises
-    // resource matching, which is how it slipped through.
+    // An action-only policy never exercises resource matching; this one does.
     test('a user with an SRN-scoped (not action-only) policy can get the item', async () => {
       const scopedUserRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/users')
@@ -314,7 +312,7 @@ describe('Exceptions', () => {
               {
                 effect: 'Allow',
                 action: ['exceptions:GetException'],
-                resource: [`srn:${projectId}:exception:${targetId}`],
+                resource: [`srn:project/${projectId}/exception/${targetId}`],
               },
             ],
           },
@@ -525,6 +523,7 @@ describe('Exceptions', () => {
           projectPublicId: projectId,
           resourceType: 'orchestration_run',
           resourceId: sentinel,
+          name: `srn:project/${projectId}/orchestration/${parentId}/orchestration_run/${sentinel}`,
           data: { id: sentinel, parent_orchestration_run_id: null },
           timestamp: new Date().toISOString(),
         });
@@ -636,6 +635,12 @@ describe('Exceptions', () => {
         projectPublicId: projectId,
         resourceType,
         resourceId,
+        name: eventResourceName({
+          projectPublicId: projectId,
+          resourceType,
+          resourceId,
+          parentId: 'orch_unused',
+        }),
         data,
         timestamp: new Date().toISOString(),
       });
@@ -795,6 +800,7 @@ describe('Exceptions', () => {
           projectPublicId: 'proj_does_not_exist',
           resourceType: 'orchestration_run',
           resourceId: 'run_fk_reject_1',
+          name: 'srn:project/proj_does_not_exist/orchestration/orch_unused/orchestration_run/run_fk_reject_1',
           data: { id: 'run_fk_reject_1' },
           timestamp: new Date().toISOString(),
         });

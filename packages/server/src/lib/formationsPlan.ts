@@ -93,7 +93,7 @@ export const planFormation = async (args: {
   // apply that fails at resource seven and rolls the rest back.
   const unauthorizedActions = await collectAuthorizationDenials({
     authorize: args.authorize,
-    requests: collectApplyAuthorizationRequests({
+    requests: await collectApplyAuthorizationRequests({
       template: args.template,
       existingResources,
     }),

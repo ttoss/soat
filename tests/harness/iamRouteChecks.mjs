@@ -31,7 +31,7 @@ const ALTERNATIVE_PATHS = new Map([
 ]);
 
 /** Calls naming a `resourceType` without checking it. */
-const NOT_CHECKS = new Set(['buildResourceTagContext', 'buildSrn']);
+const NOT_CHECKS = new Set(['buildResourceTagContext', 'projectSrn']);
 
 /** Properties a check's `action` may sit under: `check: { action }`. */
 const CHECK_CARRIERS = new Set(['check', 'checks']);
@@ -134,8 +134,21 @@ const ownActions = (file, fn) => {
   return [...actions];
 };
 
+/** Builders whose `type` is the SRN type of the name they return. */
+const NAME_BUILDERS = new Set(['projectSrn', 'pathResourceSrns']);
+
+const namesType = (node) => {
+  const call = node.parent?.parent;
+  return (
+    propName(node) === 'type' &&
+    call !== undefined &&
+    ts.isCallExpression(call) &&
+    NAME_BUILDERS.has(calleeName(call))
+  );
+};
+
 const resourceTypeLiteral = (node) => {
-  return propName(node) === 'resourceType' &&
+  return (propName(node) === 'resourceType' || namesType(node)) &&
     ts.isPropertyAssignment(node) &&
     ts.isStringLiteralLike(node.initializer)
     ? node.initializer.text
@@ -150,11 +163,20 @@ const referenceOf = (node) => {
     : undefined;
 };
 
+/** The function a call builds a name with, when the route can see its source. */
+const builderOf = (file, call) => {
+  const callee = call.expression;
+  if (!ts.isIdentifier(callee) || NOT_CHECKS.has(callee.text)) return undefined;
+  const found = lookup(file, callee.text, 'functions');
+  return found && { ...found, key: `${found.file}#${callee.text}` };
+};
+
 /**
  * Literal SRN types in `node`, following identifiers to the local values they
- * name; an array of them (`resources: [...]`) is one group, any of which passes.
+ * name and calls to the functions that build the name (`memoryStoreTarget`);
+ * an array of them (`resources: [...]`) is one group, any of which passes.
  */
-const typeGroupsIn = (node, locals) => {
+const typeGroupsIn = (file, node, locals, seen = new Set()) => {
   const groups = [];
   const flat = (inner) => {
     const found = [];
@@ -166,13 +188,21 @@ const typeGroupsIn = (node, locals) => {
     visit(inner);
     return found;
   };
-  const visit = (child) => {
-    if (
-      ts.isCallExpression(child) &&
-      calleeName(child) === 'buildResourceTagContext'
-    ) {
-      return;
+  /** Whether `call` is skipped or read through its builder's source. */
+  const handled = (call) => {
+    if (calleeName(call) === 'buildResourceTagContext') return true;
+    const builder = builderOf(file, call);
+    if (!builder) return false;
+    if (!seen.has(builder.key)) {
+      seen.add(builder.key);
+      groups.push(
+        ...typeGroupsIn(builder.file, builder.value, new Map(), seen)
+      );
     }
+    return true;
+  };
+  const visit = (child) => {
+    if (ts.isCallExpression(child) && handled(child)) return;
     if (ts.isArrayLiteralExpression(child)) {
       const group = flat(child);
       if (group.length > 0) groups.push(group);
@@ -263,7 +293,7 @@ const checksIn = (args) => {
     if (isCheck(call) && !NOT_CHECKS.has(calleeName(call))) {
       const actions = checkActions(file, call, target);
       for (const arg of call.arguments) {
-        for (const types of typeGroupsIn(arg, locals)) {
+        for (const types of typeGroupsIn(file, arg, locals)) {
           checks.push({ actions, types });
         }
       }

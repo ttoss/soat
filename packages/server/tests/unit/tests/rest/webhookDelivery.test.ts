@@ -210,6 +210,8 @@ describe('Webhook delivery', () => {
         project_id: projectId,
         resource_type: 'file',
         resource_id: fileId,
+        srn: `srn:project/${projectId}/file/${fileId}`,
+        path: expect.stringMatching(/^\//),
         data: expect.objectContaining({ id: fileId }),
         timestamp: expect.any(String),
       });
@@ -350,7 +352,7 @@ describe('Webhook delivery', () => {
       const otherResource = await createWebhook({
         url: 'https://example.com/delivery-other-resource',
         events: ['files.created'],
-        filter: { event_resources: [`srn:${projectId}:document:*`] },
+        filter: { event_resources: [`srn:project/${projectId}/document/*`] },
       });
       const otherData = await createWebhook({
         url: 'https://example.com/delivery-other-data',
@@ -361,7 +363,7 @@ describe('Webhook delivery', () => {
         url: 'https://example.com/delivery-matching-filter',
         events: ['files.created'],
         filter: {
-          event_resources: [`srn:${projectId}:file:*`],
+          event_resources: [`srn:project/${projectId}/file/*`],
           event_data: { filename: { gte: 'delivery-' } },
         },
       });

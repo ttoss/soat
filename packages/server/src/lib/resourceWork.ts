@@ -3,11 +3,11 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { workCaller } from '../middleware/auth';
 import { actionNotHeld } from './authorizationDenial';
-import { buildSrn } from './iam';
 import {
   RESOURCE_GRANT_PRINCIPALS,
   type ResourceGrantCarrier,
 } from './resourceGrantCarriers';
+import { projectSrn } from './srnNames';
 import {
   narrowAuthority,
   resourceGrantAuthority,
@@ -33,10 +33,10 @@ const assertGrantStarts = async (
     work: `The ${RESOURCE_GRANT_PRINCIPALS[args.carrier]} '${args.id}'`,
   });
   for (const start of args.starts) {
-    const resource = buildSrn({
-      projectPublicId: args.projectPublicId,
-      resourceType: start.resourceType,
-      resourceId: start.resourceId,
+    const resource = projectSrn({
+      projectId: args.projectPublicId,
+      type: start.resourceType,
+      id: start.resourceId,
     });
     const allowed = await authUser.isAllowed({
       projectPublicId: args.projectPublicId,

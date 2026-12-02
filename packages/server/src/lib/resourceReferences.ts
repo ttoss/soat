@@ -1,7 +1,6 @@
 import { db } from '../db';
 import { DomainError, type ErrorCode } from '../errors';
-import { findShareableType } from './shareableTypes';
-import { PUBLIC_GRANTEE } from './shares';
+import { findAcceptedShareOwners } from './shareLinks';
 
 /**
  * Where a tool, agent, memory store, document or AI provider named by id — in a stored
@@ -25,8 +24,8 @@ type AiProviderRow = InstanceType<(typeof db)['AiProvider']>;
 
 /**
  * `'shares'` also resolves a resource another project shares with
- * `projectId` through an accepted, unsuspended, unrevoked share that grants
- * the type's action. The row returned is the owner's.
+ * `projectId` through an accepted, unsuspended, unrevoked share. The row
+ * returned is the owner's.
  */
 export type ReferenceReach = 'project' | 'shares';
 
@@ -46,51 +45,6 @@ export type ReferenceResolver<Row> = {
   requireMany: (
     args: ReferenceArgs & { ids: string[] }
   ) => Promise<Map<string, Row>>;
-};
-
-/**
- * The owner project of each id `projectId` may use through a share of type
- * `resourceType`, keyed by resource id.
- */
-const findSharedOwners = async (args: {
-  resourceType: string;
-  ids: string[];
-  projectId: number;
-}): Promise<Map<string, number>> => {
-  const grantable = findShareableType(args.resourceType)?.actions ?? [];
-  const project = await db.Project.findByPk(args.projectId, {
-    attributes: ['publicId'],
-  });
-  if (!project || grantable.length === 0) return new Map();
-
-  const shares = await db.Share.findAll({
-    where: {
-      resourceType: args.resourceType,
-      resourceId: args.ids,
-      grantee: [project.publicId, PUBLIC_GRANTEE],
-      suspendedAt: null,
-      revokedAt: null,
-    },
-    include: [
-      {
-        model: db.ShareAcceptance,
-        as: 'acceptances',
-        required: true,
-        where: { projectId: args.projectId, status: 'active' },
-      },
-    ],
-  });
-
-  const owners = new Map<string, number>();
-  for (const share of shares) {
-    const grantsAction = share.actions.some((action) => {
-      return grantable.includes(action);
-    });
-    if (grantsAction && share.projectId !== args.projectId) {
-      owners.set(share.resourceId, share.projectId);
-    }
-  }
-  return owners;
 };
 
 const makeReferenceResolver = <Row extends { publicId: string }>(resolver: {
@@ -118,7 +72,7 @@ const makeReferenceResolver = <Row extends { publicId: string }>(resolver: {
     });
     if (args.reach === 'project' || missing.length === 0) return found;
 
-    const owners = await findSharedOwners({
+    const owners = await findAcceptedShareOwners({
       resourceType: resolver.resourceType,
       ids: missing,
       projectId: args.projectId,
@@ -216,12 +170,12 @@ export const aiProviderReferences: ReferenceResolver<AiProviderRow> =
     findAll: (where) => {
       return db.AiProvider.findAll({ where });
     },
-    resourceType: 'aiProvider',
+    resourceType: 'ai_provider',
     notFoundCode: 'AI_PROVIDER_NOT_FOUND',
     label: 'AI provider',
   });
 
-export type SharedUseType = 'tool' | 'agent' | 'aiProvider';
+export type SharedUseType = 'tool' | 'agent' | 'ai_provider';
 
 const SHARED_USE_RESOLVERS: Readonly<
   Record<
@@ -233,7 +187,7 @@ const SHARED_USE_RESOLVERS: Readonly<
 > = {
   tool: toolReferences,
   agent: agentReferences,
-  aiProvider: aiProviderReferences,
+  ai_provider: aiProviderReferences,
 };
 
 /**
@@ -248,6 +202,7 @@ export const findSharedUse = async (args: {
 }): Promise<{
   projectId: number;
   ownerProjectId: number;
+  ownerProjectPublicId: string;
   resourceDbId: number;
 } | null> => {
   const project = await db.Project.findOne({
@@ -261,9 +216,14 @@ export const findSharedUse = async (args: {
     reach: 'shares',
   });
   if (!row || row.projectId === project.id) return null;
+  const owner = await db.Project.findByPk(row.projectId, {
+    attributes: ['publicId'],
+  });
+  if (!owner) return null;
   return {
     projectId: project.id,
     ownerProjectId: row.projectId,
+    ownerProjectPublicId: owner.publicId,
     resourceDbId: row.id as number,
   };
 };

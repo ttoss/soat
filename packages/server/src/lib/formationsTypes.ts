@@ -3,6 +3,7 @@ import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import type { SenderCredential } from './assertionSender';
 import type { Refusal } from './authorizationDenial';
 import type { RequestPrincipal } from './principals';
+import type { SrnParent } from './srnNames';
 import {
   INTERNAL_FAILURE,
   type StoredError,
@@ -14,6 +15,9 @@ import {
 export type RefExpression = { ref: string };
 
 export type RefAttrExpression = { ref_attr: string };
+
+/** The SRN of a resource the template declares. */
+export type SrnExpression = { srn: string };
 
 export type ParamExpression = { param: string };
 
@@ -162,11 +166,21 @@ export type FormationModuleAuthorization =
        * The SRN resource type the module's resources are addressed by — the
        * segment the REST routes pass as `resourceType`, verbatim, so a
        * resource-scoped policy statement grants a formation exactly what it
-       * grants a direct call. Deliberately not derived from `resourceType`:
-       * the two differ (`ai_provider` → `aiProvider`, `memory` →
-       * `memory_store`) and a derivation would silently probe the wrong SRN.
+       * grants a direct call.
        */
       srnResourceType: string;
+      /**
+       * For a type named under a parent (`memory` under `memory_store`): a
+       * create is asked on the parent, as its REST create is; an edit on the
+       * resource's name under the parent, as its REST routes are.
+       */
+      parent?: FormationParent;
+      /**
+       * The one resource of `srnResourceType` every operation is checked on,
+       * as the REST routes check it, when the module's resources are checked
+       * on their container rather than each on itself (a price on its book).
+       */
+      srnResourceId?: string;
       create: string;
       update?: string;
       delete: string;
@@ -193,13 +207,39 @@ export type FormationModuleAuthorization =
       operatorRegistered: true;
     };
 
+/** The authorization a `defineFormationModule` module declares: SOAT actions. */
+export type FormationActionAuthorization = Exclude<
+  FormationModuleAuthorization,
+  { operatorRegistered: true }
+>;
+
 export type FormationResourceOperation = 'create' | 'update' | 'delete';
+
+export type FormationParent = {
+  type: string;
+  /** The parent's public id a declaration names; `undefined` until deploy resolves it. */
+  declared: (properties: Record<string, unknown>) => string | undefined;
+  /** The parent's public id of a stored resource; `null` when it is gone. */
+  stored: (physicalResourceId: string) => Promise<string | null>;
+};
 
 export type FormationCreatePath = {
   /** The properties the path derives from. */
   fields: readonly string[];
   /** The path the create stores, with the function the store uses. */
   key: (properties: Record<string, unknown>) => string | null;
+};
+
+/**
+ * What an operation on a formation resource is asked on, below the project.
+ * A create names no `id`: it is asked on the collection, as a REST create is.
+ */
+export type FormationTarget = {
+  type: string;
+  id?: string;
+  parent?: Required<SrnParent>;
+  /** The path a path-addressed create writes, asked on its alias. */
+  path?: string;
 };
 
 export type FormationReferenceAuthorization = {
@@ -214,9 +254,8 @@ export type FormationAuthorizationRequest = {
   resourceType: string;
   operation: FormationResourceOperation;
   action: string;
-  srnResourceType: string;
-  /** The resource's physical id, or `*` for a create — nothing exists yet. */
-  resourceId: string;
+  /** What the action is asked on, below the project. */
+  target: FormationTarget;
   /**
    * The tags the resource's declaration writes, as `iam:RequestTag/<key>`
    * reads them. Only literal values: a computed one is known after resolution,

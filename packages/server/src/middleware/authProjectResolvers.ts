@@ -1,26 +1,75 @@
 import type { Context } from '../Context';
 import type { RefusedBy } from '../lib/authorizationDenial';
 import type { PolicySets } from '../lib/iam';
-import { extractProjectIdsFromPolicies } from '../lib/iam';
+import { extractProjectIdsFromPolicies } from '../lib/policyProjectIds';
+import { isSrnId } from '../lib/srn';
+import { projectPathSrn, projectSrn, type SrnParent } from '../lib/srnNames';
 
 export type IsAllowedFn = ((args: {
   projectPublicId: string;
   action: string;
   resource?: string;
+  resources?: string[];
+  resourceType?: string;
 }) => Promise<boolean>) & { refusedBy?: RefusedBy };
 
 /**
- * SRN a project probe asks on: the resource a write names
- * (`srn:{project}:{type}:{id}`), else the type (`srn:{project}:{type}:*`) so
- * resource-scoped policies are enforced, else the project-wildcard
- * (`srn:{project}:*:*`), used only where the project itself is the target.
+ * SRN a project probe asks on: the path or the resource a write names, else
+ * the type's collection so resource-scoped policies are enforced, else the
+ * project, used only where the project itself is the target. A named id no
+ * name can hold is probed on its collection, and such a parent id on every
+ * parent's, which allows no more.
  */
-export const scopingSrn = (args: {
-  projectPublicId: string;
+export type ScopingTarget = {
   resourceType?: string;
+  /** The parent a nested `resourceType` sits under; with no `id`, every parent. */
+  resourceParent?: SrnParent;
+  /** The resource a write names, when its SRN is known before it exists. */
   resourceId?: string;
-}): string => {
-  return `srn:${args.projectPublicId}:${args.resourceType ?? '*'}:${args.resourceId ?? '*'}`;
+  /** The path a path-addressed write names. */
+  resourcePath?: string;
+};
+
+const namedId = (id: unknown): string | undefined => {
+  return typeof id === 'string' && isSrnId(id) ? id : undefined;
+};
+
+/** The path alias a path-addressed write names, `null` for none. */
+export const scopingPathSrn = (
+  args: ScopingTarget & { projectPublicId: string }
+): string | null => {
+  return args.resourcePath
+    ? projectPathSrn({
+        projectId: args.projectPublicId,
+        path: args.resourcePath,
+      })
+    : null;
+};
+
+/** The identity name a probe asks on: the resource, else its collection, else the project. */
+export const scopingSrn = (
+  args: ScopingTarget & { projectPublicId: string }
+): string => {
+  return projectSrn({
+    projectId: args.projectPublicId,
+    type: args.resourceType,
+    parent: args.resourceParent && {
+      type: args.resourceParent.type,
+      id: namedId(args.resourceParent.id),
+    },
+    id: namedId(args.resourceId),
+  });
+};
+
+/**
+ * Every name a probe asks on: the identity name, then the path alias a write
+ * names, so a grant on the collection or on the path admits it.
+ */
+const scopingNames = (
+  args: ScopingTarget & { projectPublicId: string }
+): { resource: string; resources: string[] } => {
+  const alias = scopingPathSrn(args);
+  return { resource: scopingSrn(args), resources: alias ? [alias] : [] };
 };
 
 /** The project ids of `projectPublicIds` (every project when `null`) it may reach. */
@@ -28,7 +77,9 @@ const filterAccessibleProjects = async (args: {
   projectPublicIds: string[] | null;
   action: string;
   resourceType?: string;
+  resourceParent?: SrnParent;
   resourceId?: string;
+  resourcePath?: string;
   isAllowed: IsAllowedFn;
   db: Context['db'];
 }): Promise<number[]> => {
@@ -41,10 +92,13 @@ const filterAccessibleProjects = async (args: {
     const allowed = await args.isAllowed({
       projectPublicId: proj.publicId as string,
       action: args.action,
-      resource: scopingSrn({
+      resourceType: args.resourceType,
+      ...scopingNames({
         projectPublicId: proj.publicId as string,
         resourceType: args.resourceType,
+        resourceParent: args.resourceParent,
         resourceId: args.resourceId,
+        resourcePath: args.resourcePath,
       }),
     });
     if (allowed) accessible.push(proj.id as number);
@@ -77,7 +131,9 @@ export const resolveReachableProjectIds = async (args: {
   projectPublicId?: string;
   action: string;
   resourceType?: string;
+  resourceParent?: SrnParent;
   resourceId?: string;
+  resourcePath?: string;
   pinned: string | null;
   unrestricted: boolean;
   grantSets: () => Promise<PolicySets>;

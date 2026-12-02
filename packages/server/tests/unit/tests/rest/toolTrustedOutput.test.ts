@@ -41,7 +41,7 @@ describe('Tool trusted_output', () => {
     expect(res.body.error.code).toBe('ACTION_NOT_HELD');
     expect(res.body.error.meta).toEqual({
       action: 'guardrails:DetachGuardrail',
-      resource: `srn:${projectId}:guardrail:*`,
+      resource: `srn:project/${projectId}/guardrail`,
     });
   };
 

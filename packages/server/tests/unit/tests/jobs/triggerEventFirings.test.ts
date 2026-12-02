@@ -165,6 +165,7 @@ describe('Durable event firings', () => {
           projectPublicId: projectId,
           resourceType: 'orchestration_run',
           resourceId: `run_durable_${id}`,
+          name: `srn:project/${projectId}/orchestration/${inertOrchestrationId}/orchestration_run/run_durable_${id}`,
           data: {},
           timestamp: new Date().toISOString(),
         });

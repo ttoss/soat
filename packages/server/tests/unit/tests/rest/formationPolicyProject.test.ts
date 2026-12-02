@@ -36,14 +36,14 @@ describe("a formation's policy grants in the formation's project only", () => {
   };
 
   const elsewhere = () => {
-    return policyOn(`srn:${otherProjectId}:*:*`);
+    return policyOn(`srn:project/${otherProjectId}`);
   };
 
   const refusal = () => {
     return [
       {
         path: 'resources.Res.properties.document',
-        message: `Allow resource 'srn:${otherProjectId}:*:*' is outside the policy's project; name srn:${projectId}:<type>:<id>, or omit resource for every resource of the project.`,
+        message: `Allow resource 'srn:project/${otherProjectId}' is outside the policy's project; name srn:project/${projectId}/..., another project's shareable resource, or omit resource for every resource of the project.`,
       },
     ];
   };
@@ -76,7 +76,7 @@ describe("a formation's policy grants in the formation's project only", () => {
         .post('/api/v1/formations/plan')
         .send({
           project_id: projectId,
-          template: policyOn(`srn:${projectId}:tool:*`),
+          template: policyOn(`srn:project/${projectId}/tool`),
         });
 
       expect(res.status).toBe(200);
@@ -104,7 +104,7 @@ describe("a formation's policy grants in the formation's project only", () => {
         .send({
           project_id: projectId,
           name: 'in-project',
-          template: policyOn(`srn:${projectId}:tool:*`),
+          template: policyOn(`srn:project/${projectId}/tool`),
         });
       expect(created.body.status).toBe('active');
 

@@ -2,9 +2,9 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
-import { buildSrn } from 'src/lib/iam';
 import { readsShowing } from 'src/lib/permissionCatalog';
 import { listPrices, upsertPrices } from 'src/lib/priceBook';
+import { priceBookSrn, projectSrn } from 'src/lib/srnNames';
 import type { UsageNarrowings } from 'src/lib/usage';
 import {
   aggregateUsage,
@@ -268,10 +268,10 @@ usageRouter.delete('/usage/thresholds/:threshold_id', async (ctx: Context) => {
   if (threshold.project_id) {
     setAuditResourceHint(ctx, {
       projectPublicId: threshold.project_id,
-      resourceSrn: buildSrn({
-        projectPublicId: threshold.project_id,
-        resourceType: 'usage',
-        resourceId: threshold.id,
+      resourceSrn: projectSrn({
+        projectId: threshold.project_id,
+        type: 'usage',
+        id: threshold.id,
       }),
       resourcePublicId: threshold.id,
     });
@@ -388,7 +388,7 @@ usageRouter.get('/usage/prices', async (ctx: Context) => {
  * first price may be dated now or earlier.
  */
 usageRouter.put('/usage/prices', async (ctx: Context) => {
-  await requireAdmin(ctx, 'usage:ManagePriceBook');
+  await requireAdmin(ctx, 'usage:ManagePriceBook', priceBookSrn({}));
   const body = ctx.request.body as UpsertPricesBody;
   ctx.body = await upsertPrices({
     prices: (body.prices ?? []).map((price) => {

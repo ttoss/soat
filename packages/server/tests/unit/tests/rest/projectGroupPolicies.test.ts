@@ -46,8 +46,8 @@ describe('policies of a project group', () => {
 
   const groupSrn = (type?: string) => {
     return type
-      ? `srn:project-group:${projectGroupId}:${type}/*`
-      : `srn:project-group:${projectGroupId}:*`;
+      ? `srn:project_group/${projectGroupId}/${type}`
+      : `srn:project_group/${projectGroupId}`;
   };
 
   const mintKey = async (body: Record<string, unknown>, token = ownerToken) => {
@@ -160,12 +160,28 @@ describe('policies of a project group', () => {
       expect(res.status).toBe(400);
     });
 
-    test('400 for an Allow resource outside the project group', async () => {
+    test('an Allow on `*` or on project names is within reach, read live', async () => {
       for (const resource of [
         '*',
-        `srn:${otherProjectId}:secret:*`,
-        'srn:*:secret:*',
-        `srn:project-group:${otherProjectGroupId}:*`,
+        `srn:project/${otherProjectId}/secret`,
+        'srn:project/*/secret',
+      ]) {
+        const res = await createGroupPolicy({
+          document: {
+            statement: [
+              { effect: 'Allow', action: ['secrets:*'], resource: [resource] },
+            ],
+          },
+        });
+        expect(res.status).toBe(201);
+      }
+    });
+
+    test('400 for an Allow resource outside the project group', async () => {
+      for (const resource of [
+        `srn:project_group/${otherProjectGroupId}`,
+        `srn:project_group/${otherProjectGroupId}/policy`,
+        'srn:user',
       ]) {
         const res = await createGroupPolicy({
           document: {
@@ -186,7 +202,7 @@ describe('policies of a project group', () => {
             {
               effect: 'Allow',
               action: ['secrets:*', 'project-groups:GetUsage'],
-              resource: [`srn:${projectId}:secret:*`, groupSrn('usage')],
+              resource: [`srn:project/${projectId}/secret`, groupSrn('usage')],
             },
           ],
         },
@@ -265,7 +281,7 @@ describe('policies of a project group', () => {
               {
                 effect: 'Allow',
                 action: ['secrets:*'],
-                resource: [`srn:${otherProjectId}:secret:*`],
+                resource: [`srn:project_group/${otherProjectGroupId}`],
               },
             ],
           },
@@ -325,7 +341,11 @@ describe('policies of a project group', () => {
       expect(res.status).toBe(201);
       const { key } = res.body;
       expect(
-        await check(key, 'secrets:ListSecrets', `srn:${projectId}:secret:*`)
+        await check(
+          key,
+          'secrets:ListSecrets',
+          `srn:project/${projectId}/secret`
+        )
       ).toBe(true);
       expect(
         await check(key, 'project-groups:GetProjectGroup', groupSrn())
@@ -337,7 +357,7 @@ describe('policies of a project group', () => {
         await check(
           key,
           'secrets:ListSecrets',
-          `srn:${otherProjectId}:secret:*`
+          `srn:project/${otherProjectId}/secret`
         )
       ).toBe(false);
     });

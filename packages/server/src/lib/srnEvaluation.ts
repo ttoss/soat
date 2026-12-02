@@ -4,14 +4,22 @@
  * its owner's reach; a `Deny` applies wherever it matches; every tagged node
  * is evaluated with its own bag and each must allow.
  */
+import { matchGlob } from './globUnits';
 import {
   evaluateCondition,
+  type OwnedPolicy,
   type PolicyDecision,
-  type PolicyDocument,
+  type PolicyOwner,
   type Statement,
 } from './iam';
 import { RESOURCE_TYPE_KEY, resourceTagKey } from './iamConditionKeys';
-import { matchGlob, matchSrnPattern, parseSrn, srnLeafType } from './srn';
+import {
+  buildSrn,
+  matchSrnPattern,
+  parseSrn,
+  srnLeafType,
+  srnPatternError,
+} from './srn';
 
 /**
  * A live ancestor outside the name: the project's current group, or the
@@ -20,19 +28,16 @@ import { matchGlob, matchSrnPattern, parseSrn, srnLeafType } from './srn';
 export type SrnLink = { ancestor: string; actions?: readonly string[] };
 
 export type SrnChain = {
-  /** The identity name (or the checked path alias). */
+  /** The identity name. */
   name: string;
+  /** Other names of the same resource, such as its path alias. */
+  aliases?: readonly string[];
+  /** The resource's type, `iam:ResourceType`, required when `name` is a path alias. */
+  resourceType?: string;
   links: readonly SrnLink[];
   /** One bag per tagged node of the chain, an empty bag included. */
   tagBags: readonly Record<string, string>[];
 };
-
-export type PolicyOwner =
-  | { kind: 'top' }
-  | { kind: 'project'; id: string }
-  | { kind: 'project_group'; id: string };
-
-export type OwnedPolicy = { owner: PolicyOwner; document: PolicyDocument };
 
 const linkCarries = (link: SrnLink, action: string): boolean => {
   return (
@@ -43,10 +48,11 @@ const linkCarries = (link: SrnLink, action: string): boolean => {
   );
 };
 
-/** The names a check on `action` reaches through: the name and its usable links. */
+/** The names a check on `action` reaches through: the names and its usable links. */
 const reachedNames = (chain: SrnChain, action: string): string[] => {
   return [
     chain.name,
+    ...(chain.aliases ?? []),
     ...chain.links
       .filter((link) => {
         return linkCarries(link, action);
@@ -57,9 +63,10 @@ const reachedNames = (chain: SrnChain, action: string): string[] => {
   ];
 };
 
-const ownerRoot = (owner: PolicyOwner): string | null => {
+/** The name an owner's reach is rooted at; `null` for the top level, which reaches everything. */
+export const policyOwnerRoot = (owner: PolicyOwner): string | null => {
   if (owner.kind === 'top') return null;
-  return `srn:${owner.kind}/${owner.id}`;
+  return buildSrn({ steps: [{ type: owner.kind, id: owner.id }] });
 };
 
 /** True when the resource sits within the owner's reach for `action`. */
@@ -68,7 +75,7 @@ export const withinReach = (args: {
   chain: SrnChain;
   action: string;
 }): boolean => {
-  const root = ownerRoot(args.owner);
+  const root = policyOwnerRoot(args.owner);
   if (root === null) return true;
   return reachedNames(args.chain, args.action).some((name) => {
     return matchSrnPattern({ pattern: root, name });
@@ -100,6 +107,8 @@ const statementApplies = (args: {
   const resources = statement.resource ?? ['*'];
   if (
     !resources.some((pattern) => {
+      // A Deny fails closed on a pattern nothing can read.
+      if (statement.effect === 'Deny' && srnPatternError(pattern)) return true;
       return chainMatches({ pattern, chain, action });
     })
   ) {
@@ -145,7 +154,11 @@ const tagContext = (args: {
   return context;
 };
 
-/** Every tagged node's evaluation must allow; the first refusal decides. */
+/**
+ * Every tagged node's evaluation must allow; the first refusal decides. A path
+ * alias names a place, not a type, so a chain named by one alone states its
+ * type or is refused.
+ */
 export const decideOnChain = (args: {
   policies: readonly OwnedPolicy[];
   chain: SrnChain;
@@ -154,7 +167,11 @@ export const decideOnChain = (args: {
 }): PolicyDecision => {
   const parsed = parseSrn(args.chain.name);
   if (!parsed.ok) return { allowed: false, denial: null };
-  const leafType = srnLeafType(parsed.value);
+  const leafType =
+    parsed.value.kind === 'alias'
+      ? args.chain.resourceType
+      : srnLeafType(parsed.value);
+  if (leafType === undefined) return { allowed: false, denial: null };
   const bags = args.chain.tagBags.length > 0 ? args.chain.tagBags : [{}];
   for (const bag of bags) {
     const context = tagContext({ leafType, bag, base: args.context ?? {} });

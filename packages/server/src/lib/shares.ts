@@ -8,7 +8,6 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
-import { buildSrn } from './iam';
 import type { ResourceIncludes } from './modelIncludes';
 import { paginatedList } from './pagination';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
@@ -19,6 +18,7 @@ import {
   type ShareProjection,
 } from './shareableTypes';
 import { parseShareCap } from './shareCapShape';
+import { projectSrn, srnChain, srnLeaf } from './srnNames';
 import type { Writer } from './writerRule';
 
 const log = createDebug('soat:shares');
@@ -50,10 +50,10 @@ export const shares = makeResourceAccessor<ShareRow>({
 });
 
 export const shareResourceSrn = (share: ShareRow): string => {
-  return buildSrn({
-    projectPublicId: share.project?.publicId ?? '',
-    resourceType: share.resourceType,
-    resourceId: share.resourceId,
+  return projectSrn({
+    projectId: share.project?.publicId as string,
+    type: share.resourceType,
+    id: share.resourceId,
   });
 };
 
@@ -88,7 +88,7 @@ export const mapShare = (
     id: share.publicId,
     project_id: share.project?.publicId,
     resource: shareResourceSrn(share),
-    actions: share.actions,
+    actions: findShareableType(share.resourceType)?.actions ?? [],
     grantee: share.grantee,
     cap: share.cap ?? null,
     suspended_at: share.suspendedAt,
@@ -145,21 +145,24 @@ const parseShareResource = (args: {
   resource: string;
   projectPublicId: string;
 }): { resourceType: string; resourceId: string } => {
-  const parts = args.resource.split(':');
-  if (parts.length !== 4 || parts[0] !== 'srn' || parts.includes('*')) {
+  const [project, leaf, ...rest] = srnChain(args.resource) ?? [];
+  if (
+    project?.type !== 'project' ||
+    leaf?.id === undefined ||
+    rest.length > 0
+  ) {
     throw invalid(
-      `resource '${args.resource}' must be one resource SRN, srn:<project_id>:<type>:<id>, with no wildcard.`,
+      `resource '${args.resource}' must be one resource SRN, srn:project/<project_id>/<type>/<id>, with no wildcard.`,
       'resource'
     );
   }
-  const [, projectPublicId, resourceType, resourceId] = parts;
-  if (projectPublicId !== args.projectPublicId) {
+  if (project.id !== args.projectPublicId) {
     throw invalid(
       `resource '${args.resource}' is not in project '${args.projectPublicId}': a project shares only its own resources.`,
       'resource'
     );
   }
-  return { resourceType, resourceId };
+  return { resourceType: leaf.type, resourceId: leaf.id };
 };
 
 const assertGrantee = (args: {
@@ -190,7 +193,8 @@ export const createShare = async (args: {
   projectId: number;
   projectPublicId: string;
   resource: string;
-  actions: string[];
+  /** Optional; when sent, only the type's link actions, which the share carries whole. */
+  actions?: string[];
   grantee: string;
   cap?: unknown;
   writer: Writer;
@@ -204,12 +208,12 @@ export const createShare = async (args: {
       'resource'
     );
   }
-  const refused = args.actions.filter((action) => {
+  const refused = (args.actions ?? []).filter((action) => {
     return !shareable.actions.includes(action);
   });
-  if (args.actions.length === 0 || refused.length > 0) {
+  if (refused.length > 0) {
     throw invalid(
-      `A ${resourceType} share grants only ${shareable.actions.join(', ')}; refused: ${refused.join(', ') || '(none given)'}.`,
+      `A ${resourceType} share carries ${shareable.actions.join(', ')}; refused: ${refused.join(', ')}.`,
       'actions'
     );
   }
@@ -219,7 +223,6 @@ export const createShare = async (args: {
     projectId: args.projectId,
     resourceType,
     resourceId,
-    actions: args.actions,
   });
 
   const projection = await shareable.findProjection({
@@ -237,7 +240,7 @@ export const createShare = async (args: {
     projectId: args.projectId,
     resourceType,
     resourceId,
-    actions: [...new Set(args.actions)],
+    actions: [...shareable.actions],
     grantee: args.grantee,
     cap,
   });
@@ -258,7 +261,6 @@ export const updateShare = async (args: {
     projectId: share.projectId as number,
     resourceType: share.resourceType as string,
     resourceId: share.resourceId as string,
-    actions: share.actions as string[],
   });
   if (args.cap !== undefined) {
     await share.update({ cap: parseShareCap(args.cap) });
@@ -345,9 +347,9 @@ export const listPublishedShares = async (args: {
   // The scope already confines the project, so the SRN's type and id are all
   // the filter reads; a malformed one matches nothing.
   if (args.resource) {
-    const [, , resourceType, resourceId] = args.resource.split(':');
-    where.resourceType = resourceType ?? '';
-    where.resourceId = resourceId ?? '';
+    const leaf = srnLeaf(args.resource);
+    where.resourceType = leaf?.type ?? '';
+    where.resourceId = leaf?.id ?? '';
   }
   return paginatedList({
     limit: args.limit,

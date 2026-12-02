@@ -158,7 +158,7 @@ describe('POST /api/v1/formations/validate — a non-object properties bag', () 
     ['conversation', 'Conversation `properties` must be an object'],
     ['file', 'File `properties` must be an object'],
     ['policy', 'Policy `properties` must be an object'],
-    ['project_price', 'Project price `properties` must be an object'],
+    ['price', 'Price `properties` must be an object'],
     ['quota', 'Quota `properties` must be an object'],
     ['secret', 'Secret `properties` must be an object'],
     ['session', 'Session `properties` must be an object'],
@@ -229,9 +229,9 @@ describe('POST /api/v1/formations/validate — module rules', () => {
       message: /`value` is required/,
     },
     {
-      name: 'a project_price requires unit_price',
+      name: 'a price requires unit_price',
       template: () => {
-        return one('project_price', {
+        return one('price', {
           provider: 'openai',
           model: 'gpt-4o',
           component: 'output_tokens',
@@ -757,7 +757,7 @@ describe('PUT /api/v1/formations/:formation_id — write-only and side-effecting
     expect(change.diff.current).toEqual({ name });
   });
 
-  test('a project_price updates its row in place', async () => {
+  test('a price updates its row in place', async () => {
     const declared = {
       provider: 'openai',
       model: `gpt-rules-${seed()}`,
@@ -765,10 +765,10 @@ describe('PUT /api/v1/formations/:formation_id — write-only and side-effecting
       unit: 'token',
       unit_price: 0.00001,
     };
-    const created = await deploy(one('project_price', declared));
+    const created = await deploy(one('price', declared));
     expect(created.status).toBe('active');
     const priceId = physicalIdOf(created);
-    const read = await planOne(created.id, one('project_price', declared));
+    const read = await planOne(created.id, one('price', declared));
     expect(read.diff.current).toMatchObject({
       ...declared,
       meter_type: 'llm_tokens',
@@ -777,11 +777,11 @@ describe('PUT /api/v1/formations/:formation_id — write-only and side-effecting
     });
 
     const repriced = { ...declared, unit_price: 0.5 };
-    const updated = await redeploy(created.id, one('project_price', repriced));
+    const updated = await redeploy(created.id, one('price', repriced));
 
     expect(updated.status).toBe('active');
     expect(physicalIdOf(updated)).toBe(priceId);
-    const after = await planOne(created.id, one('project_price', repriced));
+    const after = await planOne(created.id, one('price', repriced));
     expect(after.diff.current.unit_price).toBe(0.5);
     // An in-place update writes no new price version.
     const project = await db.Project.findOne({

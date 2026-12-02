@@ -3,7 +3,6 @@ import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
 import { agents } from 'src/lib/agentAccessor';
 import { callerDenied } from 'src/lib/authorizationDenial';
-import { buildSrn } from 'src/lib/iam';
 import { readMaxContextMessages } from 'src/lib/sessionContextWindow';
 import {
   createSession,
@@ -14,6 +13,7 @@ import {
   SESSION_STATUSES,
   updateSession,
 } from 'src/lib/sessions';
+import { projectSrn } from 'src/lib/srnNames';
 import {
   assertNoSystemTagKeys,
   buildResourceTagContext,
@@ -46,7 +46,7 @@ export const sessionsRouter = new Router<Context>();
  * The session is loaded *before* the policy is evaluated, which is what makes
  * `iam:ResourceTag/<key>` work: a conditioned statement can only match once
  * the tags it names are known. A project-level probe for
- * `srn:<project>:session:*` carries no context, so no conditioned statement
+ * `srn:project/<project>/session` carries no context, so no conditioned statement
  * would match and the resource segment of a policy would never be compared at
  * all — tag-based access control advertised and not enforced.
  *
@@ -77,10 +77,10 @@ export const checkSessionAccess = async (
     check: {
       projectPublicId: access.projectPublicId,
       action,
-      resource: buildSrn({
-        projectPublicId: access.projectPublicId,
-        resourceType: 'session',
-        resourceId: ctx.params.session_id,
+      resource: projectSrn({
+        projectId: access.projectPublicId,
+        type: 'session',
+        id: ctx.params.session_id,
       }),
       context: buildResourceTagContext({
         resourceType: 'session',
@@ -269,10 +269,10 @@ sessionsRouter.delete('/sessions/:session_id', async (ctx: Context) => {
   // before the delete runs (see `setAuditResourceHint`).
   setAuditResourceHint(ctx, {
     projectPublicId,
-    resourceSrn: buildSrn({
-      projectPublicId,
-      resourceType: 'session',
-      resourceId: ctx.params.session_id,
+    resourceSrn: projectSrn({
+      projectId: projectPublicId,
+      type: 'session',
+      id: ctx.params.session_id,
     }),
     resourcePublicId: ctx.params.session_id,
   });

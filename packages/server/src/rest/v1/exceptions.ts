@@ -10,7 +10,7 @@ import {
   listExceptions,
   resolveException,
 } from 'src/lib/exceptions';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 
 import type { ProjectOwned } from './helpers';
 import {
@@ -29,10 +29,10 @@ const exceptionsRouter = new Router<Context>();
 // pattern, never the bare `*`) is authorized on get/acknowledge/resolve — see
 // the equivalent note in approvals.ts.
 const exceptionSrn = (exception: { id: string } & ProjectOwned): string => {
-  return buildSrn({
-    projectPublicId: exception.project_id!,
-    resourceType: 'exception',
-    resourceId: exception.id,
+  return projectSrn({
+    projectId: exception.project_id!,
+    type: 'exception',
+    id: exception.id,
   });
 };
 

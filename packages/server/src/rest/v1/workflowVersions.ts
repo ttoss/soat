@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
+import { projectSrn } from 'src/lib/srnNames';
 import { getWorkflow } from 'src/lib/workflows';
 import {
   getWorkflowVersion,
@@ -60,10 +60,10 @@ const authorizeWorkflow = async (
     check: {
       projectPublicId: workflow.project_id!,
       action,
-      resource: buildSrn({
-        projectPublicId: workflow.project_id!,
-        resourceType: 'workflow',
-        resourceId: workflow.id,
+      resource: projectSrn({
+        projectId: workflow.project_id!,
+        type: 'workflow',
+        id: workflow.id,
       }),
     },
     notFound: notFound({

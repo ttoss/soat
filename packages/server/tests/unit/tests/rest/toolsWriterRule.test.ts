@@ -49,7 +49,7 @@ const expectNotHeld = (
   expect(res.body.error.code).toBe('ACTION_NOT_HELD');
   expect(res.body.error.meta).toEqual({
     action,
-    resource: expect.stringContaining(`srn:${projectId}:`),
+    resource: expect.stringContaining(`srn:project/${projectId}/`),
   });
 };
 
@@ -153,7 +153,7 @@ const ROUTE_TYPED_ACTIONS = [
     'get-trigger-firing',
     'triggers:GetTriggerFiring',
     'trigger',
-    'triggerFiring',
+    'trigger_firing',
   ],
 ] as const;
 
@@ -172,13 +172,13 @@ describe('a builtin action is held on the type its route authorizes on', () => {
           {
             effect: 'Allow',
             action: ['tools:CreateTool'],
-            resource: [`srn:${projectId}:*:*`],
+            resource: [`srn:project/${projectId}`],
           },
           ...ROUTE_TYPED_ACTIONS.map((entry) => {
             return {
               effect: 'Allow',
               action: [entry[1]],
-              resource: [`srn:${projectId}:${entry[args.type]}:*`],
+              resource: [`srn:project/${projectId}/${entry[args.type]}`],
             };
           }),
         ],
@@ -216,7 +216,7 @@ describe('a builtin action is held on the type its route authorizes on', () => {
         code: 'ACTION_NOT_HELD',
         meta: {
           action: iamAction,
-          resource: `srn:${projectId}:${routeType}:*`,
+          resource: `srn:project/${projectId}/${routeType}`,
         },
       });
     }
@@ -239,6 +239,23 @@ describe('a builtin action is held on the type its route authorizes on', () => {
   test('revoke-iam-principal is not a builtin action an agent may carry', async () => {
     const res = await write(adminToken, 'revoke-iam-principal');
     expect(res.status).toBe(400);
+  });
+
+  test('an action on the whole project is asked on the project', async () => {
+    const res = await createTool({ type: 'builtin', actions: ['get-project'] });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatchObject({
+      code: 'ACTION_NOT_HELD',
+      meta: {
+        action: 'projects:GetProject',
+        resource: `srn:project/${projectId}`,
+      },
+    });
+  });
+
+  test('an action on the whole project is written by a writer holding it', async () => {
+    const res = await write(adminToken, 'get-project');
+    expect(res.status).toBe(201);
   });
 });
 

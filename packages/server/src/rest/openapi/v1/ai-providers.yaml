@@ -33,7 +33,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ListAiProviders
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: project_id
           in: query
@@ -160,18 +160,16 @@ paths:
         `400 VALIDATION_FAILED` unless the deployment allows it.
       operationId: createAiProvider
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - MODEL_NOT_OFFERED
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:CreateAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       requestBody:
         required: true
         content:
@@ -344,7 +342,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ai-providers:GetAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -442,17 +440,15 @@ paths:
       description: Updates an AI provider configuration. Setting `base_url` or `secret_id` so the record holds both also needs `secrets:UseSecret` on the secret, else `403`.
       operationId: updateAiProvider
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - MODEL_NOT_OFFERED
         - RESOURCE_NOT_FOUND
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:UpdateAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -590,7 +586,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ai-providers:DeleteAiProvider
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -703,7 +699,6 @@ paths:
         gets the first 50 models.
       operationId: listAiProviderModels
       x-raises:
-        - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
@@ -712,11 +707,10 @@ paths:
         - MODEL_LISTING_UNSUPPORTED
         - RESOURCE_NOT_FOUND
         - TOOL_EGRESS_BLOCKED
-        - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ListAiProviderModels
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -799,7 +793,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ai-providers:GetAiProviderPrices
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       parameters:
         - name: ai_provider_id
           in: path
@@ -861,7 +855,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ManageAiProviderPrices
-      x-iam-resource-type: aiProvider
+      x-iam-resource-type: ai_provider
       x-soat-agent-exclude: true
       parameters:
         - name: ai_provider_id

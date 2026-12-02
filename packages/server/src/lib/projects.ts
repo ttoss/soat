@@ -18,6 +18,7 @@ import {
   deleteProjectWithNonDependents,
   forceDeleteProjectWithDependents,
 } from './projectDependents';
+import { projectSrn } from './srnNames';
 import {
   clearTraceContentModeCache,
   validateTraceContentMode,
@@ -202,17 +203,14 @@ export const getProject = async (args: { id: string; authUser: AuthUser }) => {
   const allowed = await args.authUser.isAllowed({
     projectPublicId: args.id,
     action: 'projects:GetProject',
-    // Probe with the project's SRN (consistent with listProjects /
-    // resolveProjectIds) so project-scoped policies grant access, not just
-    // unscoped `*` policies.
-    resource: `srn:${args.id}:*:*`,
+    resource: projectSrn({ projectId: args.id }),
   });
 
   if (!allowed) {
     throw callerDenied({
       authUser: args.authUser,
       action: 'projects:GetProject',
-      resource: `srn:${args.id}:*:*`,
+      resource: projectSrn({ projectId: args.id }),
     });
   }
 

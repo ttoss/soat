@@ -614,7 +614,7 @@ A `decider` [formation](./formations.md) resource (`DeciderResourceProperties`) 
             {
               "effect": "Allow",
               "action": ["agents:CreateAgentGeneration"],
-              "resource": ["srn:proj_V1StGXR8Z5jdHi6B:*:*"]
+              "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B"]
             }
           ]
         }

@@ -265,7 +265,7 @@ describe('Writer rule', () => {
       expect(res.body.error.code).toBe('ACTION_NOT_HELD');
       expect(res.body.error.meta).toEqual({
         action: 'agents:CreateAgentGeneration',
-        resource: `srn:${projectId}:agent:${agentId}`,
+        resource: `srn:project/${projectId}/agent/${agentId}`,
       });
     });
 
@@ -296,7 +296,7 @@ describe('Writer rule', () => {
         .post('/api/v1/shares')
         .send({
           project_id: projectId,
-          resource: `srn:${projectId}:tool:${tool.body.id}`,
+          resource: `srn:project/${projectId}/tool/${tool.body.id}`,
           actions: ['tools:CallTool'],
           grantee: otherProjectId,
         });

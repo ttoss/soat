@@ -86,13 +86,22 @@ describe('Formations', () => {
                 'quotas:DeleteQuota',
                 'guardrails:GetGuardrail',
                 'evaluations:CreateDataset',
+                'evaluations:UpdateDataset',
+                'evaluations:CreateDatasetItem',
+                'evaluations:UpdateDatasetItem',
+                'evaluations:DeleteDatasetItem',
                 'evaluations:GetDataset',
                 'evaluations:DeleteDataset',
                 'evaluations:CreateEval',
+                'evaluations:UpdateEval',
                 'evaluations:GetEval',
+                'evaluations:GetEvalRun',
                 'evaluations:DeleteEval',
                 'evaluations:ListEvals',
+                'evaluations:ListEvalRuns',
+                'evaluations:ListEvalResults',
                 'evaluations:ListDatasets',
+                'evaluations:ListDatasetItems',
                 'agents:CreateAgent',
                 'agents:GetAgent',
                 'agents:DeleteAgent',
@@ -3925,7 +3934,7 @@ resources:
 
   // ── api_key resource type ─────────────────────────────────────────────────
 
-  describe('Formation with project_price resources', () => {
+  describe('Formation with price resources', () => {
     let priceFormationId: string;
     const priceProps = {
       provider: 'openai',
@@ -3935,10 +3944,10 @@ resources:
       unit_price: 0.00001,
     };
 
-    test('deploys a project_price and seeds a project-scoped price row', async () => {
+    test('deploys a price and seeds a project-scoped price row', async () => {
       const template = {
         resources: {
-          OutputPrice: { type: 'project_price', properties: priceProps },
+          OutputPrice: { type: 'price', properties: priceProps },
         },
       };
 
@@ -3978,10 +3987,10 @@ resources:
       expect(seeded.project_id).toBe(projectId);
     });
 
-    test('plan reports no-op for an unchanged project_price (drift-safe read)', async () => {
+    test('plan reports no-op for an unchanged price (drift-safe read)', async () => {
       const template = {
         resources: {
-          OutputPrice: { type: 'project_price', properties: priceProps },
+          OutputPrice: { type: 'price', properties: priceProps },
         },
       };
 
@@ -4001,11 +4010,11 @@ resources:
       expect(change.action).toBe('no-op');
     });
 
-    test('updates the project_price unit_price in place', async () => {
+    test('updates the price unit_price in place', async () => {
       const template = {
         resources: {
           OutputPrice: {
-            type: 'project_price',
+            type: 'price',
             properties: { ...priceProps, unit_price: 0.00005 },
           },
         },
@@ -4030,11 +4039,11 @@ resources:
       expect(updated.unit_price).toBe(0.00005);
     });
 
-    test('validates template with project_price missing required fields', async () => {
+    test('validates template with price missing required fields', async () => {
       const invalidTemplate = {
         resources: {
           BadPrice: {
-            type: 'project_price',
+            type: 'price',
             properties: { provider: 'openai' },
           },
         },
@@ -4049,7 +4058,7 @@ resources:
       expect(res.body.errors.length).toBeGreaterThan(0);
     });
 
-    test('deletes formation and cleans up the project_price row', async () => {
+    test('deletes formation and cleans up the price row', async () => {
       const res = await authenticatedTestClient(userToken).delete(
         `/api/v1/formations/${priceFormationId}`
       );

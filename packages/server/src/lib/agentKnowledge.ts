@@ -19,7 +19,6 @@ import { isAuthorizationDenial } from './authorizationDenial';
 import { citationRef } from './citations';
 import type { EmbeddingBilling } from './embedding';
 import type { CollectedGuardrail } from './guardrailCollection';
-import { buildSrn } from './iam';
 import { searchKnowledge } from './knowledge';
 import {
   type KnowledgeRetrieval,
@@ -28,10 +27,10 @@ import {
 import type { KnowledgeSearchPolicy } from './knowledgeSearchPolicy';
 import { loggableError } from './loggableError';
 import { writeMemory } from './memories';
-import { findMemoryStoreIamScope } from './memoryStores';
+import { findMemoryStoreIamScope, memoryStoreTarget } from './memoryStores';
 import { principalOfAuthority } from './principals';
 import { agentReferences } from './resourceReferences';
-import { buildResourceTagContext } from './tags';
+import { projectSrn } from './srnNames';
 import { errorToolResult } from './toolErrorRelay';
 import { assertAllowedUnder, turnAuthority } from './turnAuthority';
 import {
@@ -210,8 +209,8 @@ export const buildKnowledgeMessages = async (args: {
 
 /**
  * A supersede retires an existing memory, so `write_memory` needs both
- * memory-write actions on the target store, with its tags as condition inputs:
- * the pair `rest/v1/memories.ts` checks.
+ * memory-write actions on the target store's memory collection, the name
+ * `POST /memories` asks a create on, with the store's tags as condition inputs.
  */
 const MEMORY_WRITE_ACTIONS = [
   'memories:CreateMemory',
@@ -272,14 +271,11 @@ const writeMemoryAsAgent = async (
   if (!memoryStore) {
     return { error: `Memory store ${args.writeMemoryStoreId} not found` };
   }
-  const resource = buildSrn({
+  const { resource, context } = memoryStoreTarget({
     projectPublicId: memoryStore.projectPublicId,
-    resourceType: 'memory_store',
-    resourceId: args.writeMemoryStoreId,
-  });
-  const context = buildResourceTagContext({
-    resourceType: 'memory_store',
+    memoryStoreId: args.writeMemoryStoreId,
     tags: memoryStore.tags,
+    child: 'memory',
   });
   try {
     await assertAllowedUnder({
@@ -420,8 +416,8 @@ export const runApprovedWriteMemory = async (args: {
 /**
  * What an approver must hold to edit a held `write_memory` call: an edit
  * authors the fact the agent writes, so it needs both memory-write actions on
- * the store the agent writes to now, with that store's tags as condition
- * inputs. With no store to name, only a project-wide grant covers the edit.
+ * the memory collection of the store the agent writes to now, as the write
+ * itself does. With no store to name, only a project-wide grant covers it.
  */
 export const writeMemoryEditChecks = async (args: {
   agentId: string | null;
@@ -449,17 +445,21 @@ export const writeMemoryEditChecks = async (args: {
     'writeMemoryEditChecks: store=%s',
     memoryStore ? writeMemoryStoreId : '*'
   );
-  const resource = buildSrn({
-    projectPublicId: args.projectPublicId,
-    resourceType: 'memory_store',
-    resourceId: memoryStore && writeMemoryStoreId ? writeMemoryStoreId : '*',
-  });
-  const context = memoryStore
-    ? buildResourceTagContext({
-        resourceType: 'memory_store',
-        tags: memoryStore.tags,
-      })
-    : {};
+  const { resource, context } =
+    memoryStore && writeMemoryStoreId
+      ? memoryStoreTarget({
+          projectPublicId: args.projectPublicId,
+          memoryStoreId: writeMemoryStoreId,
+          tags: memoryStore.tags,
+          child: 'memory',
+        })
+      : {
+          resource: projectSrn({
+            projectId: args.projectPublicId,
+            type: 'memory_store',
+          }),
+          context: {},
+        };
   return MEMORY_WRITE_ACTIONS.map((action) => {
     return { action, resource, context };
   });

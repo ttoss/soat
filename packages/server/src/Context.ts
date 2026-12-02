@@ -4,6 +4,7 @@ import type { ParentToolCall } from './lib/generationProgress';
 import type { PolicySets } from './lib/iam';
 import type { OnBehalfOf } from './lib/onBehalfOf';
 import type { LabeledPolicySets } from './lib/permissions';
+import type { SrnLink } from './lib/srnEvaluation';
 import type { CredentialTerms } from './lib/workAuthority';
 
 export type AuthUser = {
@@ -21,8 +22,12 @@ export type AuthUser = {
     projectPublicId: string;
     action: string;
     resource?: string;
-    /** Check against multiple SRNs — any Allow wins, any Deny loses. Used for path-based SRN fallback. */
+    /** Other names of the resource (its path alias): any Allow wins, any Deny loses. */
     resources?: string[];
+    /** The resource's type, required when its first name is a path alias. */
+    resourceType?: string;
+    /** One tag bag per tagged node of the resource's chain. */
+    tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;
   }) => Promise<boolean>) & { refusedBy?: RefusedBy };
   /**
@@ -35,18 +40,18 @@ export type AuthUser = {
     action: string;
     /**
      * Resource type the action targets (e.g. `secret`, `file`). When provided,
-     * the internal permission probe is scoped to the type-level SRN
-     * `srn:{project}:{resourceType}:*` so resource-scoped policy statements are
-     * enforced; when omitted the probe falls back to the project-wildcard
-     * `srn:{project}:*:*` (used only where the project itself is the target,
-     * e.g. `projects:*` actions).
+     * the probe asks on its collection (`srn:project/{project}/{resourceType}`)
+     * so resource-scoped policy statements are enforced; when omitted, on the
+     * project (`srn:project/{project}`), used only where the project itself is
+     * the target, e.g. `projects:*` actions.
      */
     resourceType?: string;
-    /**
-     * The resource a write names within `resourceType` (a file's path): the
-     * probe asks on `srn:{project}:{resourceType}:{resourceId}` instead.
-     */
+    /** The parent a nested `resourceType` sits under; with no `id`, every parent. */
+    resourceParent?: { type: string; id?: string };
+    /** The resource a write names within `resourceType`: the probe asks on it instead. */
     resourceId?: string;
+    /** The path a path-addressed write names: the probe asks on its alias instead. */
+    resourcePath?: string;
   }) => Promise<number[] | undefined | null>;
   /**
    * The caller's effective policy sets for the given project, each of which a
@@ -75,6 +80,8 @@ export type AuthUser = {
   getProjectGroupPolicies: (
     projectGroupPublicId: string
   ) => Promise<PolicySets>;
+  /** The live ancestor links of a name: its project's current group. */
+  getSrnLinks: (name: string) => Promise<SrnLink[]>;
   /**
    * States the tags this request writes, so every later `isAllowed` of the
    * request reads them as `iam:RequestTag/<key>`. Called by each route that

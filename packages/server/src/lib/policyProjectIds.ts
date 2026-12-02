@@ -1,195 +1,202 @@
-import type { PolicyDocument, PolicySets } from './iam';
-import { matchesPattern } from './iam';
+import type {
+  OwnedPolicy,
+  PolicyDocument,
+  PolicyOwner,
+  PolicySets,
+} from './iam';
+import {
+  isSrnId,
+  parseSrn,
+  srnPatternCovers,
+  srnPatternError,
+  srnPatternsOverlap,
+} from './srn';
+import { policyOwnerRoot, type SrnLink, withinReach } from './srnEvaluation';
+import { projectGroupSrn, projectSrn } from './srnNames';
+import { listShareableSrnTypes } from './srnRegistry';
 
-// Sentinel distinguishing "this statement grants access to all projects" from
-// a (possibly empty) list of specific project ids, without reusing `undefined`
-// (which already means something different one level up).
-const ALL_PROJECTS = Symbol('ALL_PROJECTS');
+/** Every project, as a validation of a policy whose project is not known yet names it. */
+export const ANY_PROJECT = '*';
+
+const EVERY_PROJECT_PATTERN = 'srn:project/*';
+
+const covers = (outer: string, inner: string): boolean => {
+  return srnPatternError(inner) === null && srnPatternCovers({ outer, inner });
+};
 
 /**
- * The project segment one resource pattern names, `*` for the pattern `*`, or
- * `null` for a pattern that is not a full SRN. The segment may be a glob.
+ * The project a top-level pattern names, `undefined` when it may name any
+ * project, `null` when it names none.
  */
-const projectSegment = (resource: string): string | null => {
-  if (resource === '*') return '*';
-  if (!resource.startsWith('srn:')) return null;
-  const parts = resource.split(':');
-  if (parts.length < 4) return null;
-  return parts[1];
-};
-
-/** ALL_PROJECTS for a glob segment, which only `isAllowed` can resolve. */
-const projectOfResourcePattern = (
-  resource: string
-): string | typeof ALL_PROJECTS | null => {
-  const segment = projectSegment(resource);
-  if (segment === null) return null;
-  return /[*?]/.test(segment) ? ALL_PROJECTS : segment;
-};
-
-// Parses the resource patterns of a single Allow statement into the project
-// ids they scope to, or ALL_PROJECTS as soon as any pattern is unscoped.
-const extractProjectIdsFromResourcePatterns = (
-  resources: string[]
-): string[] | typeof ALL_PROJECTS => {
-  const projectIds: string[] = [];
-
-  for (const resource of resources) {
-    const projectId = projectOfResourcePattern(resource);
-    if (projectId === ALL_PROJECTS) return ALL_PROJECTS;
-    if (projectId !== null) projectIds.push(projectId);
+const projectOfTopPattern = (pattern: string): string | undefined | null => {
+  if (pattern === '*') return undefined;
+  const [type, id] = pattern.replace(/^srn:/, '').split('/');
+  if (type === 'project') {
+    return id === undefined || /[*?%]/.test(id) ? undefined : id;
   }
-
-  return projectIds;
+  if (type === 'project_group' || /[*?]/.test(type)) return undefined;
+  return null;
 };
 
 /**
- * The document a policy grants: a project policy's `Allow` with no `resource`
- * covers every resource of its project, never wider. Every reader evaluating a
- * stored policy goes through it; the stored document stays as written.
+ * The root an owner's reach is judged from for `pattern`; `null` for the top
+ * level. A project not known yet is the one the pattern names literally, and
+ * `undefined` when it names none, so only a shareable resource stays in reach.
  */
-export const scopePolicyDocument = (args: {
-  document: PolicyDocument;
-  projectPublicId: string | null;
-}): PolicyDocument => {
-  const { projectPublicId } = args;
-  if (projectPublicId === null) return args.document;
-  return {
-    ...args.document,
-    statement: args.document.statement.map((statement) => {
-      if (statement.effect !== 'Allow' || statement.resource !== undefined) {
-        return statement;
-      }
-      return { ...statement, resource: [`srn:${projectPublicId}:*:*`] };
-    }),
-  };
+const ownerRootFor = (args: {
+  owner: PolicyOwner;
+  pattern: string;
+}): string | null | undefined => {
+  if (args.owner.kind !== 'project' || args.owner.id !== ANY_PROJECT) {
+    return policyOwnerRoot(args.owner);
+  }
+  const projectId = projectOfTopPattern(args.pattern);
+  return typeof projectId === 'string' && isSrnId(projectId)
+    ? projectSrn({ projectId })
+    : undefined;
 };
 
-const explicitAllowResources = (document: PolicyDocument): string[] => {
-  return document.statement.flatMap((statement) => {
-    return statement.effect === 'Allow' ? (statement.resource ?? []) : [];
+/**
+ * Whether an `Allow` pattern stays within its owner's reach: a project's
+ * subtree or another project's shareable resource, a group's subtree or any
+ * project (its members, read live), or anything for the top level.
+ */
+const patternWithinReach = (args: {
+  pattern: string;
+  owner: PolicyOwner;
+}): boolean => {
+  const { pattern, owner } = args;
+  if (pattern === '*') return true;
+  const root = ownerRootFor({ owner, pattern });
+  if (root === null) return true;
+  if (root !== undefined && covers(root, pattern)) return true;
+  if (owner.kind === 'project_group') {
+    return covers(EVERY_PROJECT_PATTERN, pattern);
+  }
+  return listShareableSrnTypes().some((type) => {
+    return covers(`${EVERY_PROJECT_PATTERN}/${type}`, pattern);
   });
 };
 
-/**
- * Every `Allow` resource pattern that reaches past `projectPublicId`: one
- * naming another project, every project, a project glob or no project.
- */
-export const findAllowResourcesOutsideProject = (args: {
+/** Every `Allow` resource pattern of `document` beyond its owner's reach. */
+export const findAllowResourcesOutsideReach = (args: {
   document: PolicyDocument;
-  projectPublicId: string;
+  owner: PolicyOwner;
 }): string[] => {
-  return explicitAllowResources(args.document).filter((resource) => {
-    return projectSegment(resource) !== args.projectPublicId;
-  });
-};
-
-/**
- * Every `Allow` resource pattern no project policy may hold, whatever its
- * project: `*`, every project, a project glob or no project.
- */
-export const findAllowResourcesOutsideEveryProject = (
-  document: PolicyDocument
-): string[] => {
-  return explicitAllowResources(document).filter((resource) => {
-    return typeof projectOfResourcePattern(resource) !== 'string';
-  });
-};
-
-/**
- * Extracts distinct project publicIds from the Allow statements of a set of
- * policies by parsing SRN resource patterns.
- *
- * Returns `undefined` when any statement grants access to all projects
- * (wildcard `*`, `srn:*:...` or a glob such as `srn:proj_a*:...`), meaning the caller should treat the result
- * as "all projects".
- *
- * Returns a (possibly empty) string[] of project publicIds when all patterns
- * are scoped to specific projects.
- */
-export const extractProjectIdsFromPolicies = (
-  policies: PolicyDocument[]
-): string[] | undefined => {
-  const projectIds = new Set<string>();
-
-  for (const policy of policies) {
-    for (const statement of policy.statement) {
-      if (statement.effect !== 'Allow') continue;
-      const resourceIds = extractProjectIdsFromResourcePatterns(
-        statement.resource ?? ['*']
-      );
-      if (resourceIds === ALL_PROJECTS) return undefined;
-      for (const projectId of resourceIds) projectIds.add(projectId);
-    }
-  }
-
-  return Array.from(projectIds);
-};
-
-/** Whether some `Allow` of the policy names a resource `reaches` accepts. */
-const policyReaches = (args: {
-  policy: PolicyDocument;
-  reaches: (resource: string) => boolean;
-}): boolean => {
-  return args.policy.statement.some((statement) => {
-    if (statement.effect !== 'Allow') return false;
-    return (statement.resource ?? ['*']).some(args.reaches);
-  });
-};
-
-/**
- * Whether every set has a policy `reaches` accepts: a request must satisfy
- * each set, so it concerns only what they all reach. No set concerns nothing.
- */
-const policySetsReach = (args: {
-  sets: PolicySets;
-  reaches: (resource: string) => boolean;
-}): boolean => {
-  if (args.sets.length === 0) return false;
-  return args.sets.every((policies) => {
-    return policies.some((policy) => {
-      return policyReaches({ policy, reaches: args.reaches });
+  return args.document.statement.flatMap((statement) => {
+    if (statement.effect !== 'Allow') return [];
+    return (statement.resource ?? []).filter((pattern) => {
+      return !patternWithinReach({ pattern, owner: args.owner });
     });
   });
 };
 
-/**
- * Whether every set has an `Allow` whose project segment matches the project.
- */
-export const policySetsConcernProject = (args: {
-  sets: PolicySets;
-  projectPublicId: string;
-}): boolean => {
-  return policySetsReach({
-    sets: args.sets,
-    reaches: (resource) => {
-      const segment = projectSegment(resource);
-      return (
-        segment !== null &&
-        matchesPattern({ pattern: segment, value: args.projectPublicId })
-      );
-    },
+/** The projects one policy's `Allow`s act in; `undefined` for any. */
+const projectsOfPolicy = (policy: OwnedPolicy): string[] | undefined => {
+  const allows = policy.document.statement.filter((statement) => {
+    return statement.effect === 'Allow';
   });
+  if (allows.length === 0) return [];
+  const { owner } = policy;
+  if (owner.kind === 'project') return [owner.id];
+  if (owner.kind === 'project_group') return undefined;
+  const ids: string[] = [];
+  for (const statement of allows) {
+    for (const pattern of statement.resource ?? ['*']) {
+      const id = projectOfTopPattern(pattern);
+      if (id === undefined) return undefined;
+      if (id !== null) ids.push(id);
+    }
+  }
+  return ids;
 };
 
 /**
- * Whether every set has an `Allow` naming the project group: `*`, or an SRN
- * whose first two segments match `project-group` and its id.
+ * The distinct projects the `Allow`s of `policies` act in, by owner reach;
+ * `undefined` when one may act in any project, which only a check resolves.
  */
+export const extractProjectIdsFromPolicies = (
+  policies: OwnedPolicy[]
+): string[] | undefined => {
+  const projectIds = new Set<string>();
+  for (const policy of policies) {
+    const ids = projectsOfPolicy(policy);
+    if (ids === undefined) return undefined;
+    for (const id of ids) projectIds.add(id);
+  }
+  return [...projectIds];
+};
+
+/**
+ * Whether every set has an `Allow` reaching one of `names` within its
+ * owner's reach: a request must satisfy each set, so it concerns only what
+ * they all reach. No set concerns nothing.
+ */
+const policySetsReach = (args: {
+  sets: PolicySets;
+  name: string;
+  links: readonly SrnLink[];
+}): boolean => {
+  if (args.sets.length === 0) return false;
+  const chain = { name: args.name, links: args.links, tagBags: [] };
+  const names = [
+    args.name,
+    ...args.links.map((link) => {
+      return link.ancestor;
+    }),
+  ];
+  const reaches = (pattern: string): boolean => {
+    return names.some((name) => {
+      return (
+        pattern === '*' ||
+        (srnPatternError(pattern) === null &&
+          srnPatternsOverlap({ a: pattern, b: name }))
+      );
+    });
+  };
+  return args.sets.every((policies) => {
+    return policies.some(({ owner, document }) => {
+      if (!withinReach({ owner, chain, action: '*' })) return false;
+      return document.statement.some((statement) => {
+        return (
+          statement.effect === 'Allow' &&
+          (statement.resource ?? ['*']).some(reaches)
+        );
+      });
+    });
+  });
+};
+
+/** Whether every set has an `Allow` reaching into the project. */
+export const policySetsConcernProject = (args: {
+  sets: PolicySets;
+  projectPublicId: string;
+  links: readonly SrnLink[];
+}): boolean => {
+  return policySetsReach({
+    sets: args.sets,
+    name: projectSrn({ projectId: args.projectPublicId }),
+    links: args.links,
+  });
+};
+
+/** Whether every set has an `Allow` reaching into the project group. */
 export const policySetsConcernProjectGroup = (args: {
   sets: PolicySets;
   projectGroupPublicId: string;
 }): boolean => {
   return policySetsReach({
     sets: args.sets,
-    reaches: (resource) => {
-      if (resource === '*') return true;
-      const parts = resource.split(':');
-      if (parts[0] !== 'srn' || parts.length < 4) return false;
-      return (
-        matchesPattern({ pattern: parts[1], value: 'project-group' }) &&
-        matchesPattern({ pattern: parts[2], value: args.projectGroupPublicId })
-      );
-    },
+    name: projectGroupSrn({ projectGroupId: args.projectGroupPublicId }),
+    links: [],
   });
+};
+
+/** The project a name sits in, `undefined` for one outside every project. */
+export const projectOfName = (name: string): string | undefined => {
+  const parsed = parseSrn(name);
+  if (!parsed.ok) return undefined;
+  if (parsed.value.kind === 'alias') return parsed.value.projectId;
+  const [root] = parsed.value.steps;
+  return root.type === 'project' ? root.id : undefined;
 };

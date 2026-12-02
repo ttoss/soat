@@ -312,8 +312,8 @@ describe('http tool auth oauth_connection', () => {
                 'oauth-connections:GetOauthConnection',
               ],
               resource: [
-                `srn:${turn.projectId}:oauth_client:${clientId}`,
-                `srn:${turn.projectId}:oauth_connection:${connectionId}`,
+                `srn:project/${turn.projectId}/oauth_client/${clientId}`,
+                `srn:project/${turn.projectId}/oauth_connection/${connectionId}`,
               ],
             },
             { effect: 'Allow', action: ['tools:CallTool'] },
@@ -357,7 +357,7 @@ describe('http tool auth oauth_connection', () => {
 
     const [result] = await callTool({ actorId, agent: bounded });
 
-    const resource = `srn:${turn.projectId}:oauth_connection:${connectionId}`;
+    const resource = `srn:project/${turn.projectId}/oauth_connection/${connectionId}`;
     expect(result).toEqual({
       status: 403,
       error: {
@@ -390,7 +390,7 @@ describe('http tool auth oauth_connection', () => {
 
     const [result] = await callTool({ actorId, token: callerToken });
 
-    const resource = `srn:${turn.projectId}:oauth_connection:${connectionId}`;
+    const resource = `srn:project/${turn.projectId}/oauth_connection/${connectionId}`;
     expect(result).toEqual({
       status: 403,
       error: {

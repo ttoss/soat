@@ -11,7 +11,7 @@ export const evalsFormationModule = defineFormationModule({
   authorization: {
     srnResourceType: 'eval',
     create: 'evaluations:CreateEval',
-    update: 'evaluations:CreateEval',
+    update: 'evaluations:UpdateEval',
     delete: 'evaluations:DeleteEval',
   },
 

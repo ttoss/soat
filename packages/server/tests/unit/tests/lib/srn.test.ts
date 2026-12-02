@@ -1,17 +1,31 @@
+import { matchGlob } from 'src/lib/globUnits';
 import {
   buildPathAlias,
   buildSrn,
   decodePathSegment,
   encodePathSegment,
-  matchGlob,
+  isPathAliasPattern,
   matchSrnPattern,
   parseSrn,
   srnAncestors,
   srnLeafType,
   srnPatternCovers,
   srnPatternError,
+  srnPatternRegex,
   srnPatternsOverlap,
 } from 'src/lib/srn';
+import {
+  pathResourceSrns,
+  priceBookSrn,
+  projectGroupSrn,
+  projectSrn,
+  srnChain,
+  srnIdentityAndPath,
+  srnLeaf,
+  srnWithLeafId,
+  topLevelSrn,
+} from 'src/lib/srnNames';
+import { srnPlacementError } from 'src/lib/srnRegistry';
 
 import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 
@@ -62,6 +76,29 @@ describe('buildSrn', () => {
         ],
       })
     ).toBe('srn:project/p/devanity.report/r1');
+  });
+
+  test("a collection's parent id `*` names it across every parent", () => {
+    const name = 'srn:project/p/workflow/*/task';
+    expect(
+      buildSrn({
+        steps: [
+          { type: 'project', id: 'p' },
+          { type: 'workflow', id: '*' },
+          { type: 'task' },
+        ],
+      })
+    ).toBe(name);
+    expect(parseSrn(name).ok).toBe(true);
+  });
+
+  test.each([
+    'srn:project/p/workflow/*/task/t1',
+    'srn:project/*/agent',
+    'srn:project/p/workflow/*',
+    'srn:project/p/workflow/w*/task',
+  ])('refuses `*` as any other id: %s', (name) => {
+    expect(parseSrn(name).ok).toBe(false);
   });
 });
 
@@ -190,6 +227,90 @@ describe('the pattern table', () => {
       expect(viaAncestor).toBe(matches);
     }
   });
+
+  test('a stored row filtered by the pattern regex answers every case alike', () => {
+    for (const { pattern, name, matches } of SRN_PATTERN_CASES) {
+      if (srnPatternError(pattern) !== null) continue;
+      const regex = new RegExp(srnPatternRegex({ pattern }));
+      expect({ pattern, name, matches: regex.test(name) }).toEqual({
+        pattern,
+        name,
+        matches,
+      });
+    }
+  });
+});
+
+describe('srnPatternRegex', () => {
+  test.each([
+    // A `%XX` unit is one character to `?` and never splits under `*`.
+    ['srn:project/p/path/a?b', 'srn:project/p/path/a%20b', true],
+    ['srn:project/p/path/*A41', 'srn:project/p/path/x%2A41', false],
+    ['srn:project/p/path/x%2A*', 'srn:project/p/path/x%2A41', true],
+    // Regex metacharacters in a pattern are literals.
+    ['srn:project/p/path/a.b', 'srn:project/p/path/aXb', false],
+    ['srn:project/p/path/a.b', 'srn:project/p/path/a.b', true],
+    // `**` spans whole segments only, anywhere but the end.
+    ['srn:**/secret/*', 'srn:project/p/secret/sec_1', true],
+    ['srn:project/**/memory/*', 'srn:project/p/memory_store/m/memory/x', true],
+    ['srn:project/**/memory/*', 'srn:project/p/memory_store/m', false],
+    [
+      'srn:project/p/memory_store/mst_a',
+      'srn:project/p/memory_store/mst_ab',
+      false,
+    ],
+  ])('%s on %s is %s', (pattern, name, matches) => {
+    expect(matchSrnPattern({ pattern, name })).toBe(matches);
+    expect(new RegExp(srnPatternRegex({ pattern })).test(name)).toBe(matches);
+  });
+
+  test('agrees with the matcher on every small pattern and name', () => {
+    const patternSegments = ['a', 'ab', '*', 'a?', '*b', '**', '%2A', 'a*%2A'];
+    const nameSegments = ['a', 'ab', 'b', '%2A', 'a%2A', 'a%2Ab'];
+    const pairsOf = (items: string[]) => {
+      return items.flatMap((x) => {
+        return [
+          [x],
+          ...items.map((y) => {
+            return [x, y];
+          }),
+        ];
+      });
+    };
+    for (const p of pairsOf(patternSegments)) {
+      const pattern = `srn:${p.join('/')}`;
+      if (srnPatternError(pattern) !== null) continue;
+      const regex = new RegExp(srnPatternRegex({ pattern }));
+      for (const n of [...pairsOf(nameSegments), ['a', 'b', 'ab']]) {
+        const name = `srn:${n.join('/')}`;
+        expect([pattern, name, regex.test(name)]).toEqual([
+          pattern,
+          name,
+          matchSrnPattern({ pattern, name }),
+        ]);
+      }
+    }
+  });
+
+  test('`*` reaches every name and nothing else', () => {
+    const regex = new RegExp(srnPatternRegex({ pattern: '*' }));
+    expect(regex.test('srn:user/usr_1')).toBe(true);
+    expect(regex.test('soat:p:secret:s')).toBe(false);
+  });
+});
+
+describe('isPathAliasPattern', () => {
+  test.each([
+    ['srn:project/p/path/docs/*', true],
+    ['srn:project/*/path/docs', true],
+    ['srn:**/path/docs', true],
+    ['srn:project/p/*/docs', false],
+    ['srn:project/p/secret/*', false],
+    ['srn:project/p', false],
+    ['*', false],
+  ])('%s is %s', (pattern, alias) => {
+    expect(isPathAliasPattern({ pattern })).toBe(alias);
+  });
 });
 
 describe('srnPatternError', () => {
@@ -204,6 +325,9 @@ describe('srnPatternError', () => {
     ['srn:project/a%2', 'two uppercase hex'],
     ['srn:project/a%2a', 'two uppercase hex'],
     ['agent/*', "starts with 'srn:'"],
+    ['srn:project/prj_a/Agent', "type 'Agent'"],
+    ['srn:**/Agent/*', "type 'Agent'"],
+    ['srn:project/prj_a/path/Docs', null],
   ])('%s', (pattern, message) => {
     const error = srnPatternError(pattern);
     if (message === null) expect(error).toBeNull();
@@ -241,6 +365,8 @@ describe('srnPatternsOverlap', () => {
     ['srn:project/prj_a/agent', 'srn:**/agent', true],
     ['srn:project/prj_?', 'srn:project/*b', true],
     ['srn:project/prj_a?', 'srn:project/prj_a', false],
+    ['srn:**/memory/*', 'srn:project/prj_a/path/memory/*', false],
+    ['srn:project/*/*/memory', 'srn:project/prj_a/path/memory', false],
     ['*', 'srn:project/prj_a', true],
     ['srn:project/prj_a', '*', true],
   ])('%s and %s: %s', (a, b, overlap) => {
@@ -258,5 +384,126 @@ describe('matchGlob', () => {
     ['a?', 'abc', false],
   ])('%s on %s is %s', (pattern, value, matches) => {
     expect(matchGlob({ pattern, value })).toBe(matches);
+  });
+});
+
+describe('srnNames', () => {
+  test('a top-level name, none for an id no name holds', () => {
+    expect(topLevelSrn({ type: 'model' })).toBe('srn:model');
+    expect(topLevelSrn({ type: 'user', id: 'user_1' })).toBe('srn:user/user_1');
+    expect(topLevelSrn({ type: 'user', id: 'a/b' })).toBeNull();
+  });
+
+  test('a collection narrowed to one item, nothing else', () => {
+    expect(srnWithLeafId({ name: 'srn:project/p/secret', id: 'sec_1' })).toBe(
+      'srn:project/p/secret/sec_1'
+    );
+    expect(
+      srnWithLeafId({ name: 'srn:project/p/secret/sec_1', id: 'sec_2' })
+    ).toBeNull();
+    expect(
+      srnWithLeafId({ name: 'srn:project/p/secret', id: '..' })
+    ).toBeNull();
+    expect(srnWithLeafId({ name: 'srn:project/p/path/a', id: 'x' })).toBeNull();
+  });
+
+  test('of a resource names, its identity and its path alias', () => {
+    expect(
+      srnIdentityAndPath([
+        undefined,
+        'srn:project/p/path/a.txt',
+        'srn:project/p/file/fil_1',
+        'not-a-name',
+      ])
+    ).toEqual({
+      name: 'srn:project/p/file/fil_1',
+      path: 'srn:project/p/path/a.txt',
+    });
+    expect(srnIdentityAndPath([null])).toEqual({ name: null, path: null });
+  });
+
+  test('a project, its collection and an item', () => {
+    expect(projectSrn({ projectId: 'proj_1' })).toBe('srn:project/proj_1');
+    expect(projectSrn({ projectId: 'proj_1', type: 'agent' })).toBe(
+      'srn:project/proj_1/agent'
+    );
+    expect(
+      projectSrn({ projectId: 'proj_1', type: 'agent', id: 'agt_1' })
+    ).toBe('srn:project/proj_1/agent/agt_1');
+  });
+
+  test('a project group name', () => {
+    expect(
+      projectGroupSrn({
+        projectGroupId: 'pgrp_1',
+        type: 'api_key',
+        id: 'key_1',
+      })
+    ).toBe('srn:project_group/pgrp_1/api_key/key_1');
+  });
+
+  test('a path resource is named by its id, then its alias', () => {
+    expect(
+      pathResourceSrns({
+        projectId: 'proj_1',
+        type: 'file',
+        id: 'file_1',
+        path: '/reports/q 1.txt',
+      })
+    ).toEqual([
+      'srn:project/proj_1/file/file_1',
+      'srn:project/proj_1/path/reports/q%201.txt',
+    ]);
+    expect(
+      pathResourceSrns({
+        projectId: 'proj_1',
+        type: 'file',
+        id: 'file_1',
+        path: '/',
+      })
+    ).toEqual(['srn:project/proj_1/file/file_1']);
+  });
+
+  test('a price book: the global one, or a project own', () => {
+    expect(priceBookSrn({})).toBe('srn:price_book/default');
+    expect(priceBookSrn({ projectId: 'proj_1' })).toBe(
+      'srn:project/proj_1/price_book/default'
+    );
+  });
+
+  test('a project price is named in the project book, never flat', () => {
+    expect(
+      projectSrn({ projectId: 'proj_1', type: 'price', id: 'prc_1' })
+    ).toBe('srn:project/proj_1/price_book/default/price/prc_1');
+  });
+
+  test('every price and price book name holds its placement', () => {
+    for (const name of [
+      priceBookSrn({}),
+      priceBookSrn({ projectId: 'proj_1' }),
+      'srn:price_book/default/price/prc_1',
+      'srn:project/proj_1/ai_provider/aip_1/price/prc_1',
+      projectSrn({ projectId: 'proj_1', type: 'price', id: 'prc_1' }),
+    ]) {
+      const parsed = parseSrn(name);
+      expect(parsed.ok && srnPlacementError(parsed.value)).toBeNull();
+    }
+  });
+
+  test('refuses an id the grammar refuses', () => {
+    expect(() => {
+      return projectSrn({ projectId: 'proj_1', type: 'agent', id: '*' });
+    }).toThrow();
+  });
+
+  test('reads a chain and its leaf; an alias or a pattern has none', () => {
+    expect(srnChain('srn:project/proj_1/agent/agt_1')).toEqual([
+      { type: 'project', id: 'proj_1' },
+      { type: 'agent', id: 'agt_1' },
+    ]);
+    expect(srnLeaf('srn:project/proj_1/agent')).toEqual({ type: 'agent' });
+    expect(srnChain('srn:project/proj_1/path/a')).toBeNull();
+    expect(srnChain('srn:project/*/agent')).toBeNull();
+    expect(srnChain(undefined)).toBeNull();
   });
 });

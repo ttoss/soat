@@ -251,14 +251,14 @@ describe('POST /api/v1/agents/:agent_id/generate — the override is read as the
       expect(text).toContain(MEMORY_TEXT);
     });
 
-    const deniedType = async (resourceType: string): Promise<string> => {
+    const deniedType = async (collection: string): Promise<string> => {
       const agentId = await createAgent({
         boundary: [
           { effect: 'Allow', action: ['*'], resource: ['*'] },
           {
             effect: 'Deny',
             action: ['knowledge:SearchKnowledge'],
-            resource: [`srn:${projectId}:${resourceType}:*`],
+            resource: [`srn:project/${projectId}/${collection}`],
           },
         ],
       });
@@ -273,7 +273,7 @@ describe('POST /api/v1/agents/:agent_id/generate — the override is read as the
     };
 
     test("gets no memory when the agent's boundary denies memories", async () => {
-      const text = await deniedType('memory');
+      const text = await deniedType('memory_store/*/memory');
 
       expect(text).toContain(SECRET_TEXT);
       expect(text).not.toContain(MEMORY_TEXT);

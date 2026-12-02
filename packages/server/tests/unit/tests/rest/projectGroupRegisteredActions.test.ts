@@ -1,11 +1,16 @@
 import {
   parseIamRegistrationConfig,
-  registerIamModules,
-  unregisterIamModules,
+  registerIamRegistrations,
+  unregisterIamRegistrations,
 } from 'src/lib/iamRegistrations';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient } from '../../testClient';
+
+const TYPES = [
+  { type: 'top_up', parents: ['project_group'] },
+  { type: 'channel', parents: ['project'] },
+];
 
 const BILLING = {
   module: 'billing',
@@ -55,14 +60,14 @@ describe('project group actions a deployment registers', () => {
 
   const groupSrn = (type?: string) => {
     return type
-      ? `srn:project-group:${projectGroupId}:${type}/*`
-      : `srn:project-group:${projectGroupId}:*`;
+      ? `srn:project_group/${projectGroupId}/${type}`
+      : `srn:project_group/${projectGroupId}`;
   };
 
   beforeAll(async () => {
-    registerIamModules({
+    registerIamRegistrations({
       registrations: parseIamRegistrationConfig({
-        config: { modules: [BILLING, CHANNELS] },
+        config: { types: TYPES, modules: [BILLING, CHANNELS] },
         source: 'test',
       }),
     });
@@ -86,7 +91,10 @@ describe('project group actions a deployment registers', () => {
   });
 
   afterAll(() => {
-    unregisterIamModules({ modules: ['billing', 'channels'] });
+    unregisterIamRegistrations({
+      modules: ['billing', 'channels'],
+      types: ['top_up', 'channel'],
+    });
   });
 
   describe('in a policy document', () => {
@@ -134,7 +142,7 @@ describe('project group actions a deployment registers', () => {
         await allowed(
           ownerToken,
           'billing:TopUp',
-          'srn:project-group:pgrp_other:top_up/*'
+          'srn:project_group/pgrp_other/top_up'
         )
       ).toBe(false);
     });
@@ -201,7 +209,7 @@ describe('project group actions a deployment registers', () => {
         'on a project SRN',
         'billing:TopUp',
         () => {
-          return `srn:${projectId}:top_up:*`;
+          return `srn:project/${projectId}/top_up`;
         },
       ],
       [

@@ -754,6 +754,17 @@ components:
         resource_id:
           type: string
           description: Public ID of the resource that changed
+        srn:
+          type: string
+          description: |
+            The resource's SRN, nested under its parent for a child resource,
+            e.g. `srn:project/proj_ABC/workflow/wfl_XYZ/task/task_123`
+        path:
+          type: string
+          description: The path of a document or file, e.g. `/reports/q1.pdf`
+        previous_path:
+          type: string
+          description: The path a document or file left, on a move
         data:
           type: object
           description: The resource, in the shape the REST API returns it

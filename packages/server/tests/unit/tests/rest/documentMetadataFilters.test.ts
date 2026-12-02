@@ -41,7 +41,7 @@ describe('Document metadata filters', () => {
             {
               effect: 'Deny',
               action: ['documents:ListDocuments'],
-              resource: [`srn:${setup.projectId}:document:/notes/*`],
+              resource: [`srn:project/${setup.projectId}/path/notes/*`],
             },
           ],
         },

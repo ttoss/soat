@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { type AgentRunAs, readAgentRunAs } from './agentRunAs';
-import { resolveAttachedPolicies } from './attachedPolicies';
+import { resolveAttachedDocument } from './attachedPolicies';
 import type { DeniedPrincipal } from './authorizationDenial';
 import type { PolicyDocument } from './iam';
 
@@ -43,7 +43,7 @@ const resolveProjectCap = async (args: {
   if (!project) return null;
   return {
     project: project.publicId,
-    policy: await resolveAttachedPolicies({
+    policy: await resolveAttachedDocument({
       policyIds: project.agentPolicyIds,
       actorId: args.actorId,
     }),
@@ -64,7 +64,7 @@ export const resolveAgentAuthority = async (args: {
   ownerProjectId: number;
 }): Promise<AgentAuthority> => {
   const [policy, cap] = await Promise.all([
-    resolveAttachedPolicies({
+    resolveAttachedDocument({
       policyIds: args.policyIds,
       actorId: args.actorId,
     }),

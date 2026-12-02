@@ -36,7 +36,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ingestion-rules:ListIngestionRules
-      x-iam-resource-type: ingestionRule
+      x-iam-resource-type: ingestion_rule
       parameters:
         - name: project_id
           in: query
@@ -92,7 +92,6 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INGESTION_RULE_GLOB_CONFLICT
@@ -105,7 +104,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ingestion-rules:CreateIngestionRule
-      x-iam-resource-type: ingestionRule
+      x-iam-resource-type: ingestion_rule
       requestBody:
         required: true
         content:
@@ -238,7 +237,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ingestion-rules:GetIngestionRule
-      x-iam-resource-type: ingestionRule
+      x-iam-resource-type: ingestion_rule
       parameters:
         - name: ingestion_rule_id
           in: path
@@ -300,7 +299,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: ingestion-rules:UpdateIngestionRule
-      x-iam-resource-type: ingestionRule
+      x-iam-resource-type: ingestion_rule
       parameters:
         - name: ingestion_rule_id
           in: path
@@ -421,7 +420,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: ingestion-rules:DeleteIngestionRule
-      x-iam-resource-type: ingestionRule
+      x-iam-resource-type: ingestion_rule
       parameters:
         - name: ingestion_rule_id
           in: path

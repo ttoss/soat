@@ -285,7 +285,7 @@ describe('Playbooks', () => {
       expect(res.body.error.code).toBe('ACTION_NOT_HELD');
       expect(res.body.error.meta).toEqual({
         action: 'deciders:CreateDecision',
-        resource: `srn:${projectId}:decider:${deciderId}`,
+        resource: `srn:project/${projectId}/decider/${deciderId}`,
       });
     });
 

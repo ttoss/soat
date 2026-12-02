@@ -1,7 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
 import {
   createPlaybook,
   deletePlaybook,
@@ -16,6 +15,7 @@ import {
   restorePlaybookVersion,
 } from 'src/lib/playbookVersions';
 import { toOptionalBoolean } from 'src/lib/resource-inputs/normalizers';
+import { projectSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
@@ -218,10 +218,10 @@ playbooksRouter.delete('/playbooks/:playbook_id', async (ctx: Context) => {
   });
   setAuditResourceHint(ctx, {
     projectPublicId: playbook.project_id,
-    resourceSrn: buildSrn({
-      projectPublicId: playbook.project_id,
-      resourceType: 'playbook',
-      resourceId: playbook.id,
+    resourceSrn: projectSrn({
+      projectId: playbook.project_id,
+      type: 'playbook',
+      id: playbook.id,
     }),
     resourcePublicId: playbook.id,
   });

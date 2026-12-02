@@ -40,8 +40,6 @@ paths:
       operationId: createGuardrail
       x-raises:
         - ACTION_NOT_HELD
-        - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - POLICY_GRANT_NOT_HELD

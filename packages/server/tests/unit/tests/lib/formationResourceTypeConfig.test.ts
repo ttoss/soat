@@ -11,6 +11,7 @@ import {
   parseDisabledResourceTypes,
 } from 'src/lib/formationResourceTypeConfigFile';
 import {
+  builtInResourceTypes,
   disableFormationResourceTypes,
   enableFormationResourceTypes,
   getFormationModule,
@@ -19,6 +20,12 @@ import {
   supportedResourceTypes,
   unregisterFormationResourceTypes,
 } from 'src/lib/formationsRegistry';
+import {
+  BUILT_IN_SRN_TYPES,
+  PLATFORM,
+  registerSrnTypes,
+  unregisterSrnTypes,
+} from 'src/lib/srnRegistry';
 
 // Parsed once at boot, where every rejection is a hard failure that says nothing
 // about which rule fired — a `lib/` test per the keep-list rule.
@@ -525,6 +532,20 @@ describe('parseFormationResourceTypeConfig', () => {
       );
     });
 
+    test('rejects a camelCase type', () => {
+      rejects(
+        {
+          resource_types: [
+            {
+              ...VALID_ENTRY,
+              writer: { ...VALID_ENTRY.writer, resource_type: 'aiProvider' },
+            },
+          ],
+        },
+        /`writer.resource_type` must be an SRN resource type/
+      );
+    });
+
     test('rejects a keyed carry with no values or a malformed entry', () => {
       rejects(withKeyedCarries({}), /`writer.carries\[0\]`.by_value must map/);
       rejects(
@@ -663,6 +684,10 @@ describe('loadFormationResourceTypeConfig', () => {
     process.env.CHANNEL_HANDLER_SECRET = ENV.CHANNEL_HANDLER_SECRET;
 
     try {
+      registerSrnTypes({
+        registrant: PLATFORM,
+        types: [{ type: 'channel', parents: ['project'] }],
+      });
       initFormationResourceTypes();
       expect(getFormationModule({ resourceType: 'channel' })).toBeDefined();
       expect(supportedResourceTypes().has('channel')).toBe(true);
@@ -670,6 +695,7 @@ describe('loadFormationResourceTypeConfig', () => {
       // A registry mutation must never leak into another test file
       // (`.claude/rules/tests.md` — no global singleton state).
       unregisterFormationResourceTypes({ names: ['channel'] });
+      unregisterSrnTypes({ types: ['channel'] });
       delete process.env.CHANNEL_HANDLER_SECRET;
       if (previous === undefined) {
         delete process.env[FORMATION_RESOURCE_TYPES_CONFIG_ENV];
@@ -719,6 +745,45 @@ describe('loadFormationResourceTypeConfig', () => {
   test('unregistering never removes a built-in type', () => {
     unregisterFormationResourceTypes({ names: ['agent'] });
     expect(getFormationModule({ resourceType: 'agent' })).toBeDefined();
+  });
+});
+
+// ── Formation types are SRN types ───────────────────────────────────────────
+
+describe('formation types are SRN types', () => {
+  test('every built-in formation type is a built-in SRN type', () => {
+    const notSrnTypes = [...builtInResourceTypes()].filter((type) => {
+      return !(type in BUILT_IN_SRN_TYPES);
+    });
+    expect(notSrnTypes).toEqual([]);
+  });
+
+  test('a price is declared as `price`, its SRN type', () => {
+    expect(supportedResourceTypes().has('price')).toBe(true);
+    expect(supportedResourceTypes().has('project_price')).toBe(false);
+  });
+
+  test('a registration naming no SRN type is refused, registering nothing', () => {
+    const [registration] = parse({ resource_types: [VALID_ENTRY] });
+    expect(() => {
+      registerFormationResourceTypes({ registrations: [registration] });
+    }).toThrow(/'channel': it is not an SRN type/);
+    expect(getFormationModule({ resourceType: 'channel' })).toBeUndefined();
+  });
+
+  test('a registration naming a deployment-registered SRN type is declarable', () => {
+    const [registration] = parse({ resource_types: [VALID_ENTRY] });
+    registerSrnTypes({
+      registrant: PLATFORM,
+      types: [{ type: 'channel', parents: ['project'] }],
+    });
+    try {
+      registerFormationResourceTypes({ registrations: [registration] });
+      expect(supportedResourceTypes().has('channel')).toBe(true);
+    } finally {
+      unregisterFormationResourceTypes({ names: ['channel'] });
+      unregisterSrnTypes({ types: ['channel'] });
+    }
   });
 });
 
@@ -893,6 +958,18 @@ describe('disableFormationResourceTypes', () => {
     expect(supportedResourceTypes().has('chat')).toBe(false);
     expect(supportedResourceTypes().has('agent')).toBe(true);
     expect(getFormationModule({ resourceType: 'chat' })).toBeDefined();
+  });
+
+  test('a price is disabled by its SRN type name', () => {
+    try {
+      disableFormationResourceTypes({ names: ['price'] });
+      expect(supportedResourceTypes().has('price')).toBe(false);
+    } finally {
+      enableFormationResourceTypes({ names: ['price'] });
+    }
+    expect(() => {
+      disableFormationResourceTypes({ names: ['project_price'] });
+    }).toThrow(/Cannot disable formation resource type 'project_price'/);
   });
 
   test('refuses a type that is not a built-in', () => {

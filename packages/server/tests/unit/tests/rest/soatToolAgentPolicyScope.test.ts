@@ -116,7 +116,7 @@ describe('a builtin tool is bounded by the resource its arguments name', () => {
 
   test('the named resource is reached', async () => {
     const tool = resolveGetMemoryStore(
-      allowMemoriesOn(`srn:${projectId}:memory_store:${allowedStoreId}`)
+      allowMemoriesOn(`srn:project/${projectId}/memory_store/${allowedStoreId}`)
     );
 
     const result = await callWith({ tool, memoryStoreId: allowedStoreId });
@@ -127,7 +127,7 @@ describe('a builtin tool is bounded by the resource its arguments name', () => {
 
   test('another resource of the same type is refused', async () => {
     const tool = resolveGetMemoryStore(
-      allowMemoriesOn(`srn:${projectId}:memory_store:${allowedStoreId}`)
+      allowMemoriesOn(`srn:project/${projectId}/memory_store/${allowedStoreId}`)
     );
 
     const result = await callWith({ tool, memoryStoreId: otherStoreId });
@@ -185,7 +185,7 @@ describe('a builtin tool is bounded by the resource its arguments name', () => {
           {
             by: { type: 'agent', id: AGENT_ID },
             policy: allowMemoriesOn(
-              `srn:${projectId}:memory_store:${allowedStoreId}`
+              `srn:project/${projectId}/memory_store/${allowedStoreId}`
             ),
           },
         ],

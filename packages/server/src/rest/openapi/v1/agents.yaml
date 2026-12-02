@@ -36,7 +36,6 @@ paths:
       operationId: createAgent
       x-raises:
         - ACTION_NOT_HELD
-        - AGENT_NOT_FOUND
         - AGENT_RUN_AS_REQUIRES_POLICIES
         - AGENT_TOOL_NOT_OFFERED
         - AI_PROVIDER_NOT_FOUND

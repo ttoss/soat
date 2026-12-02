@@ -59,6 +59,7 @@ export const emitRunLifecycleEvent = (args: {
         projectPublicId,
         resourceType: 'orchestration_run',
         resourceId: run.id,
+        parentId: run.orchestration_id,
         data: { ...run },
       });
     })

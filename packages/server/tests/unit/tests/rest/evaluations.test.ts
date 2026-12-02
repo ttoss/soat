@@ -18,7 +18,7 @@ import {
 } from '../../fixtures/bootstrap';
 import { holdsThroughout, pollUntil } from '../../fixtures/poll';
 import { mockCreateGeneration } from '../../setupTestsAfterEnv';
-import { authenticatedTestClient, testClient } from '../../testClient';
+import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
  * Evaluations — datasets, evals, and runs (the evaluations module doc).
@@ -110,12 +110,21 @@ describe('Evaluations', () => {
       prefix: 'evals',
       policyActions: [
         'evaluations:CreateDataset',
+        'evaluations:UpdateDataset',
+        'evaluations:CreateDatasetItem',
+        'evaluations:UpdateDatasetItem',
+        'evaluations:DeleteDatasetItem',
         'evaluations:ListDatasets',
+        'evaluations:ListDatasetItems',
         'evaluations:GetDataset',
         'evaluations:DeleteDataset',
         'evaluations:CreateEval',
+        'evaluations:UpdateEval',
         'evaluations:ListEvals',
+        'evaluations:ListEvalRuns',
+        'evaluations:ListEvalResults',
         'evaluations:GetEval',
+        'evaluations:GetEvalRun',
         'evaluations:DeleteEval',
         'evaluations:RunEval',
         'evaluations:CancelEvalRun',
@@ -428,6 +437,48 @@ describe('Evaluations', () => {
       expect(res.body.data).toHaveLength(2);
       expect(res.body.next_cursor).toBeNull();
       expect(res.body.data[0].input[0].content).toBe('one');
+    });
+
+    test('lists no items for a caller whose policies reach the dataset but none of its items', async () => {
+      await addItem(datasetId, {
+        input: [{ role: 'user', content: 'hidden' }],
+      });
+      const admin = authenticatedTestClient(adminToken);
+      const user = await admin
+        .post('/api/v1/users')
+        .send({ username: 'evalitemsdenied', password: 'evalitemsdeniedpass' });
+      expect(user.status).toBe(201);
+      const policy = await admin.post('/api/v1/policies').send({
+        document: {
+          statement: [
+            {
+              effect: 'Allow',
+              action: ['evaluations:ListDatasetItems'],
+              resource: [`srn:project/${projectId}`],
+            },
+            {
+              effect: 'Deny',
+              action: ['evaluations:ListDatasetItems'],
+              resource: [`srn:project/${projectId}/dataset/*/dataset_item/*`],
+            },
+          ],
+        },
+      });
+      expect(policy.status).toBe(201);
+      await admin
+        .put(`/api/v1/users/${user.body.id}/policies`)
+        .send({ policy_ids: [policy.body.id] });
+      await admin
+        .post(`/api/v1/projects/${projectId}/members`)
+        .send({ user_id: user.body.id });
+      const token = await loginAs('evalitemsdenied', 'evalitemsdeniedpass');
+
+      const res = await authenticatedTestClient(token).get(
+        `/api/v1/datasets/${datasetId}/items`
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ data: [], next_cursor: null });
     });
 
     test('updates an item', async () => {

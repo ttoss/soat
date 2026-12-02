@@ -29,7 +29,7 @@ describe('bag containment', () => {
   };
 
   /**
-   * `policyCompiler.ts` builds its own: a policy fragment names a column
+   * `policyTagFragments.ts` builds its own: a policy fragment names a column
    * reached through an association (`$document.tags$`), whose operand
    * Sequelize cannot type from the model attribute and so travels as JSON
    * text, and it carries negation and `LIKE` arms that the filter grammar has
@@ -42,7 +42,7 @@ describe('bag containment', () => {
   const SPELLS_CONTAINMENT = [
     'attachedPolicies.ts',
     'structuredFilter.ts',
-    'policyCompiler.ts',
+    'policyTagFragments.ts',
     'guardrailRuntimeMetrics.ts',
   ];
 

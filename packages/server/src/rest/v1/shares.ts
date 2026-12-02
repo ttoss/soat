@@ -1,7 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
-import { buildSrn } from 'src/lib/iam';
 import { emptyPage } from 'src/lib/pagination';
 import {
   acceptShare,
@@ -22,6 +21,7 @@ import {
   listShareAcceptances,
   updateShare,
 } from 'src/lib/shares';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import {
@@ -54,7 +54,7 @@ sharesRouter.post('/shares', async (ctx: Context) => {
   const body = ctx.request.body as {
     project_id?: string;
     resource: string;
-    actions: string[];
+    actions?: string[];
     grantee: string;
     cap?: unknown;
   };
@@ -100,7 +100,7 @@ sharesRouter.get('/shares', async (ctx: Context) => {
     const { projectIds, projectPublicId } = await resolveListScope({
       ctx,
       action: 'shares:ListShares',
-      resourceType: 'share',
+      resourceType: 'received_share',
       projectSelector: 'implied',
     });
     ctx.body =
@@ -207,10 +207,10 @@ sharesRouter.delete('/shares/:share_id', async (ctx: Context) => {
   // A `204` has no body for the audit middleware to read the SRN from.
   setAuditResourceHint(ctx, {
     projectPublicId: access.projectPublicId,
-    resourceSrn: buildSrn({
-      projectPublicId: access.projectPublicId,
-      resourceType: 'share',
-      resourceId: ctx.params.share_id,
+    resourceSrn: projectSrn({
+      projectId: access.projectPublicId,
+      type: 'share',
+      id: ctx.params.share_id,
     }),
     resourcePublicId: ctx.params.share_id,
   });
@@ -356,10 +356,10 @@ sharesRouter.delete(
     });
     setAuditResourceHint(ctx, {
       projectPublicId: access.projectPublicId,
-      resourceSrn: buildSrn({
-        projectPublicId: access.projectPublicId,
-        resourceType: 'share',
-        resourceId: ctx.params.share_id,
+      resourceSrn: projectSrn({
+        projectId: access.projectPublicId,
+        type: 'share',
+        id: ctx.params.share_id,
       }),
       resourcePublicId: ctx.params.share_id,
     });

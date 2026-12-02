@@ -833,7 +833,6 @@ paths:
       operationId: updateProjectPrices
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
@@ -1151,13 +1150,13 @@ components:
               resource:
                 type: string
                 description: >-
-                  The SRN of one tool or agent, `srn:<project_id>:<tool|agent>:<id>`,
+                  The SRN of one tool or agent, `srn:project/<project_id>/<tool|agent>/<id>`,
                   for a resource row; omit `provider` and `model`. A tool's row
                   prices its `tool_execution` events, beside `tool_call`; an
                   agent's prices its `llm_tokens` events, beside the provider
                   cost. A client tool has no execution of its own and cannot
                   be priced.
-                example: srn:proj_V1StGXR8Z5jdHi6B:tool:tool_V1StGXR8Z5jdHi6B
+                example: srn:project/proj_V1StGXR8Z5jdHi6B/tool/tool_V1StGXR8Z5jdHi6B
               quantity:
                 type: object
                 additionalProperties: true

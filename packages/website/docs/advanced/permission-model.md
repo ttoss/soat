@@ -41,7 +41,7 @@ Ask the engine what the calling credential may do with [`POST /api/v1/iam/check`
 ```bash
 soat check-iam-permission \
   --action agents:CreateAgentGeneration \
-  --resource srn:proj_V1StGXR8Z5jdHi6B:agent:agent_V1StGXR8Z5jdHi6B
+  --resource srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B
 ```
 
 </TabItem>
@@ -57,7 +57,7 @@ const soat = new SoatClient({
 const { data, error } = await soat.iam.checkIamPermission({
   body: {
     action: 'agents:CreateAgentGeneration',
-    resource: 'srn:proj_V1StGXR8Z5jdHi6B:agent:agent_V1StGXR8Z5jdHi6B',
+    resource: 'srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B',
   },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -73,7 +73,7 @@ curl -X POST https://api.example.com/api/v1/iam/check \
   -H "Content-Type: application/json" \
   -d '{
     "action": "agents:CreateAgentGeneration",
-    "resource": "srn:proj_V1StGXR8Z5jdHi6B:agent:agent_V1StGXR8Z5jdHi6B"
+    "resource": "srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B"
   }'
 ```
 

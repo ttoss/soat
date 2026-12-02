@@ -27,13 +27,13 @@ const filesMatching = (pattern) => {
 /**
  * Which actions are project group actions is answered once, built-in and
  * registered together, by `findProjectGroupActionResourceTypes`; a site
- * reading the built-in table alone would refuse or ignore registered ones.
+ * reading the built-in ones alone would refuse or ignore registered ones.
  */
 describe('project group action catalog', () => {
-  test('only the lookup reads the built-in table', () => {
-    assert.deepEqual(filesMatching(/\bPROJECT_GROUP_ACTION_RESOURCE_TYPES\b/), [
+  test('only the lookup reads the built-in ones', () => {
+    assert.deepEqual(filesMatching(/\blistGroupActionCheckedTypes\b/), [
       'lib/iamRegistrations.ts',
-      'lib/projectGroupActions.ts',
+      'lib/srnRegistry.ts',
     ]);
   });
 

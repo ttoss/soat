@@ -119,7 +119,7 @@ describe('List filters compile every policy set the caller holds', () => {
         {
           effect: 'Deny',
           action: ['documents:*'],
-          resource: [`srn:${projectId}:document:${deniedDocId}`],
+          resource: [`srn:project/${projectId}/document/${deniedDocId}`],
         },
       ]);
       const userToken = await createUser({
@@ -178,7 +178,7 @@ describe('List filters compile every policy set the caller holds', () => {
         {
           effect: 'Deny',
           action: ['documents:*'],
-          resource: [`srn:${otherProjectId}:document:*`],
+          resource: [`srn:project/${otherProjectId}/document`],
         },
       ]);
       const token = await createUser({ username: 'polsetdenyother', policyId });
@@ -192,7 +192,7 @@ describe('List filters compile every policy set the caller holds', () => {
         {
           effect: 'Allow',
           action: ['documents:*'],
-          resource: [`srn:${projectId}:document:*`],
+          resource: [`srn:project/${projectId}/document`],
           condition: {
             StringNotEquals: { 'iam:ResourceTag/team': 'finance' },
           },
@@ -200,7 +200,7 @@ describe('List filters compile every policy set the caller holds', () => {
         {
           effect: 'Allow',
           action: ['documents:*'],
-          resource: [`srn:${otherProjectId}:document:${deniedDocId}`],
+          resource: [`srn:project/${otherProjectId}/document/${deniedDocId}`],
         },
       ]);
       const token = await createUser({

@@ -1,7 +1,7 @@
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
- * A policy naming projects by glob (`srn:<prefix>*:…`) reaches what
+ * A policy naming projects by glob (`srn:project/<prefix>*`) reaches what
  * `isAllowed` matches: the project-less list and the `403`/`404` line agree
  * with a by-id read.
  */
@@ -46,7 +46,7 @@ describe('a user whose policy names projects by glob', () => {
             {
               effect: 'Allow',
               action: ['documents:ListDocuments', 'documents:GetDocument'],
-              resource: [`srn:${projectId.slice(0, -1)}*:document:*`],
+              resource: [`srn:project/${projectId.slice(0, -1)}*/document`],
             },
           ],
         },

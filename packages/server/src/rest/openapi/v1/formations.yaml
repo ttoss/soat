@@ -743,7 +743,7 @@ components:
           description: >
             Map of output names to values. Each value is a string or exactly one
             expression: `{ "ref": "logicalId" }` for the physical ID of a created
-            resource, `{ "param": "ParamName" }` or `{ "sub": "text ${ParamName}" }`
+            resource, `{ "srn": "logicalId" }` for its SRN, `{ "param": "ParamName" }` or `{ "sub": "text ${ParamName}" }`
             to embed parameter values. Any other value (a number, a boolean, an
             array, or an object that is not a single expression) is refused with
             400 VALIDATION_FAILED, since an output resolves to a string.
@@ -1846,7 +1846,7 @@ components:
         authorize_params:
           $ref: './oauth-clients.yaml#/components/schemas/AuthorizeParams'
 
-    ProjectPriceResourceProperties:
+    PriceResourceProperties:
       description: >-
         Upserts a project-scoped price row so a deployed stack produces
         billing-grade usage cost with no out-of-band pricing step. The row is
@@ -2439,7 +2439,7 @@ components:
             `dataset_item`, `decider`, `document`, `file`, `guardrail`, `ingestion_rule`,
             `memory_store`, `memory`, `memory_rule`, `metadata_schema`,
             `model_route`, `eval`, `oauth_client`, `orchestration`, `playbook`,
-            `policy`, `project_price`, `quota`, `secret`, `session`, `webhook`,
+            `policy`, `price`, `quota`, `secret`, `session`, `webhook`,
             `trigger` and `workflow`.
 
 

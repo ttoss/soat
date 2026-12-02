@@ -7,10 +7,10 @@ import { authenticatedTestClient, loginAs } from '../../testClient';
  *
  * A **run** authorizes through the orchestration it runs, the way a memory
  * authorizes through its store: the SRN is
- * `srn:<project>:orchestration:<orchestration_id>`, which is the resource type
+ * `srn:project/<project>/orchestration/<orchestration_id>`, which is the resource type
  * these routes have always probed. Naming the run itself would be a new type in
  * the public policy vocabulary and would stop an existing
- * `srn:<project>:orchestration:*` statement from covering run actions.
+ * `srn:project/<project>/orchestration` statement from covering run actions.
  */
 describe('a policy scoped to one orchestration does not reach another', () => {
   let adminToken: string;
@@ -78,7 +78,7 @@ describe('a policy scoped to one orchestration does not reach another', () => {
             {
               effect: 'Allow',
               action: ORCHESTRATION_ACTIONS,
-              resource: [`srn:${projectId}:orchestration:${allowedId}`],
+              resource: [`srn:project/${projectId}/orchestration/${allowedId}`],
             },
           ],
         },

@@ -1,9 +1,16 @@
 import type { AuthUser, Context } from '../Context';
 import type { DeniedPrincipal } from '../lib/authorizationDenial';
-import type { PolicyDocument, PolicySets } from '../lib/iam';
+import {
+  ownedBy,
+  pinnedOwner,
+  type PolicyDocument,
+  type PolicyOwner,
+  type PolicySets,
+} from '../lib/iam';
 import {
   createPolicySetsIsAllowed,
   type LabeledPolicySets,
+  type LoadSrnLinks,
   policyGroupsAllow,
   unlabelPolicySets,
   wrapIsAllowed,
@@ -11,31 +18,40 @@ import {
 import {
   type CheckScope,
   loadProjectGroupCap,
+  loadSrnLinks,
 } from '../lib/projectGroupAuthority';
+import { loadShareLinks } from '../lib/shareLinks';
+import type { SrnLink } from '../lib/srnEvaluation';
 import { buildRequestTagContext } from '../lib/tags';
 import { resolveReachableProjectIds } from './authProjectResolvers';
 
 /**
  * What one grant or cap allows, always stated: `policies` loads per check, so
  * a revoked policy takes effect on the next one, and a load that yields no set
- * allows nothing.
+ * allows nothing. `pinned` owns the documents the credential carries itself.
  */
 export type Bound =
   | { allows: 'everything' }
   | { allows: 'nothing' }
-  | { allows: 'policies'; load: () => Promise<PolicySets> };
+  | {
+      allows: 'policies';
+      load: (pinned: PolicyOwner) => Promise<PolicySets>;
+    };
 
 export const EVERYTHING: Bound = { allows: 'everything' };
 export const NOTHING: Bound = { allows: 'nothing' };
 
-/** A bound over one policy-document list: an empty list allows nothing. */
+/**
+ * A bound over documents the credential carries itself, owned by its pinned
+ * scope: an empty list allows nothing.
+ */
 export const docsBound = (docs: PolicyDocument[]): Bound => {
   return docs.length === 0
     ? NOTHING
     : {
         allows: 'policies',
-        load: async () => {
-          return [docs];
+        load: async (pinned) => {
+          return [ownedBy({ owner: pinned, documents: docs })];
         },
       };
 };
@@ -85,18 +101,24 @@ export type Authority = Pick<
   | 'declareRequestTags'
   | 'isAllowedOnProjectGroup'
   | 'getProjectGroupPolicies'
+  | 'getSrnLinks'
 >;
 
-const ADMIN_WILDCARD_POLICY: PolicyDocument = {
-  statement: [{ effect: 'Allow', action: ['*'], resource: ['*'] }],
-};
+const ADMIN_WILDCARD_POLICY = {
+  owner: { kind: 'top' },
+  document: { statement: [{ effect: 'Allow', action: ['*'] }] },
+} as const satisfies PolicySets[number][number];
 
 const NOTHING_SETS: PolicySets = [[]];
 
-export const boundSets = async (bound: Bound): Promise<PolicySets> => {
+export const boundSets = async (args: {
+  bound: Bound;
+  pinned: PolicyOwner;
+}): Promise<PolicySets> => {
+  const { bound } = args;
   if (bound.allows === 'everything') return [[ADMIN_WILDCARD_POLICY]];
   if (bound.allows === 'nothing') return NOTHING_SETS;
-  const sets = await bound.load();
+  const sets = await bound.load(args.pinned);
   return sets.length === 0 ? NOTHING_SETS : sets;
 };
 
@@ -108,9 +130,10 @@ const termsSets = async (terms: AuthorityTerms): Promise<LabeledPolicySets> => {
   const caps = terms.caps.filter((cap) => {
     return cap.bound.allows !== 'everything';
   });
+  const pinned = pinnedOwner(terms.pinned);
   return Promise.all(
     [terms.grant, ...caps].map(async ({ principal, bound }) => {
-      return { principal, sets: await boundSets(bound) };
+      return { principal, sets: await boundSets({ bound, pinned }) };
     })
   );
 };
@@ -164,7 +187,7 @@ const createProjectGroupCaps = (args: {
                   type: 'project_group' as const,
                   id: cap.projectGroup,
                 },
-                sets: [[cap.document]],
+                sets: [cap.policies],
               },
             ]
           : [];
@@ -172,6 +195,51 @@ const createProjectGroupCaps = (args: {
       loaded.set(key, sets);
     }
     return sets;
+  };
+};
+
+const memoize = (
+  load: (key: string) => Promise<SrnLink[]>
+): ((key: string) => Promise<SrnLink[]>) => {
+  const loaded = new Map<string, Promise<SrnLink[]>>();
+  return (key) => {
+    let links = loaded.get(key);
+    if (!links) {
+      links = load(key);
+      loaded.set(key, links);
+    }
+    return links;
+  };
+};
+
+/**
+ * The live links of the names a request checks, read once per request: a
+ * project moving between groups is an operator action, not one mid-request.
+ * A check also reaches a resource through a share its acting project accepted.
+ */
+const createLinkLoaders = (): {
+  groupLinks: (name: string) => Promise<SrnLink[]>;
+  checkLinks: LoadSrnLinks;
+} => {
+  const groupLinks = memoize(loadSrnLinks);
+  const shareLinks = new Map<string, Promise<SrnLink[]>>();
+  return {
+    groupLinks,
+    checkLinks: async ({ name, actingProjectPublicId }) => {
+      if (actingProjectPublicId === undefined) return groupLinks(name);
+      const key = `${actingProjectPublicId}\n${name}`;
+      let shared = shareLinks.get(key);
+      if (!shared) {
+        shared = loadShareLinks({
+          name,
+          actingProjectPublicId,
+          loadLinks: groupLinks,
+        });
+        shareLinks.set(key, shared);
+      }
+      const [own, links] = await Promise.all([groupLinks(name), shared]);
+      return [...own, ...links];
+    },
   };
 };
 
@@ -197,11 +265,9 @@ const buildProjectGroupChecks = (args: {
       if (!groups) return false;
       return policyGroupsAllow({
         groups,
-        check: {
-          action: check.action,
-          resource: check.resource,
-          context: { ...args.requestTagContext },
-        },
+        chain: { name: check.resource, links: [], tagBags: [] },
+        action: check.action,
+        context: { ...args.requestTagContext },
       });
     },
   };
@@ -227,11 +293,13 @@ export const buildAuthority = (args: {
     ]);
     return [...own, ...group];
   };
+  const { groupLinks: getSrnLinks, checkLinks } = createLinkLoaders();
   const checkPolicies = createPolicySetsIsAllowed({
     projectPublicId: terms.pinned ?? undefined,
     getSets: (project) => {
       return getSets({ project });
     },
+    loadLinks: checkLinks,
   });
   // The tags this request writes, as `iam:RequestTag/<key>`: one request per
   // authority, so every check it makes reads them, the project probe of a
@@ -266,7 +334,10 @@ export const buildAuthority = (args: {
         pinned: terms.pinned,
         unrestricted,
         grantSets: async () => {
-          return boundSets(terms.grant.bound);
+          return boundSets({
+            bound: terms.grant.bound,
+            pinned: pinnedOwner(terms.pinned),
+          });
         },
         isAllowed,
         db,
@@ -277,6 +348,7 @@ export const buildAuthority = (args: {
       getSets,
       requestTagContext,
     }),
+    getSrnLinks,
     unrestricted,
     operator,
     narrowing: narrowingOf(terms),

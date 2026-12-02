@@ -150,7 +150,7 @@ The bands retire a contradiction only when the two texts are near-identical. *Th
 | A memory already superseded | `400 VALIDATION_FAILED` — no chaining; supersede the replacement instead |
 | No memory with that id | `404 RESOURCE_NOT_FOUND` |
 
-Authorization is the write grant **plus** the target's: `memories:CreateMemory` on the store, and `memories:UpdateMemory` on the memory named — evaluated through the same two tag bags [`PUT /api/v1/memories/{memory_id}`](/docs/api/memories/update-memory) uses, so `iam:ResourceTag` conditions apply to the target as on any update. A declaration therefore says no more, and does no more, than updating that memory directly would.
+Authorization is the write grant **plus** the target's: `memories:CreateMemory` on the store's memory collection, and `memories:UpdateMemory` on the memory named — evaluated through the same two tag bags [`PUT /api/v1/memories/{memory_id}`](/docs/api/memories/update-memory) uses, so `iam:ResourceTag` conditions apply to the target as on any update. A declaration therefore says no more, and does no more, than updating that memory directly would.
 
 The replacement inherits the retired memory's `tags` and `metadata` exactly as a threshold supersede does, and the [assertion](#assertions) records `declared: true` with the cosine to the target — which decides nothing here, and is the number that says how far apart the two statements were.
 
@@ -347,6 +347,10 @@ The split is on the **first** colon, so a value may contain colons of its own (`
 
 The tag map is also its own sub-resource — [`GET /api/v1/memory-stores/:id/tags`](/docs/api/memory-stores/get-memory-store-tags), [`PUT /api/v1/memory-stores/:id/tags`](/docs/api/memory-stores/replace-memory-store-tags) (replace) and [`PATCH /api/v1/memory-stores/:id/tags`](/docs/api/memory-stores/merge-memory-store-tags) (merge) — the same three routes every tagged resource exposes. All three return the tag map, not the store. See [IAM — Tags](./iam.md#tags).
 
+### Names
+
+A memory is `srn:project/<project_id>/memory_store/<memory_store_id>/memory/<memory_id>` and a rule `srn:project/<project_id>/memory_store/<memory_store_id>/memory_rule/<memory_rule_id>`, so a grant or `Deny` on a store reaches its memories and rules. A route on one memory or rule checks the action on its name; a listing compiles the same check, so a memory is read by id exactly when [`GET /api/v1/memories`](/docs/api/memories/list-memories) shows it. A store listing reaching nothing answers as a read of the store: `404` or `403`, or an empty page to a caller who may read the store. A create is checked on the collection under its store, `…/memory_store/<memory_store_id>/memory` or `…/memory_rule`, the name a formation create asks on; a grant or `Deny` on the store reaches it.
+
 ### Tag Conditions
 
 A policy condition on `iam:ResourceTag/<key>` reads these tags, so access can be granted by attribute rather than by id. Both bags take part, at the level that owns them:
@@ -354,9 +358,9 @@ A policy condition on `iam:ResourceTag/<key>` reads these tags, so access can be
 | Surface | What the condition reads |
 |---|---|
 | [`GET /api/v1/memory-stores`](/docs/api/memory-stores/list-memory-stores), and every single-store route | the store's own tags |
-| [`GET /api/v1/memories`](/docs/api/memories/list-memories) | the owning store's tags to reach the listing at all, then each memory's own tags to narrow it |
+| [`GET /api/v1/memories`](/docs/api/memories/list-memories), and the store's [export](/docs/api/memory-stores/export-memories) | each memory as a single memory reads it: its store's tags and its own, both permitting |
 | A single memory, and the memory tag sub-routes | the memory's own tags **and** its store's — both must permit |
-| [Knowledge search](./knowledge.md) | the same pair, compiled into the query: a memory is returned only when its store and itself are both permitted |
+| [Knowledge search](./knowledge.md) and `similar_to_memory_id` | the same pair, compiled into the query and read per memory across stores: a memory is returned only when its store's tags and its own both permit |
 
 A memory is therefore never more visible than the store holding it: a condition that hides a store hides its memories, whatever they carry. A resource with no tag at all satisfies `StringNotEquals` — an absent key is not the excluded value — so untagged stores and memories stay visible under a `StringNotEquals` rule.
 
@@ -420,9 +424,9 @@ Set `knowledge_config` on an agent to have the server search relevant memories b
 
 Set `write_memory_store_id` in the agent's `knowledge_config` to inject a `write_memory` tool into every generation. The tool accepts a single `content` input, the atomic fact to write. The target store is fixed by `write_memory_store_id`; the agent cannot choose another, and it cannot set thresholds — the store's effective pair applies.
 
-The agent's [`policy_ids`](./agents.md#execution-identity) gate the tool: it must allow `memories:CreateMemory` **and** `memories:UpdateMemory` (a write may supersede) on the target store's SRN, `srn:<project_id>:memory_store:<memory_store_id>`, with the store's tags as condition inputs. Policies scoped to one store therefore hold even if `write_memory_store_id` is later pointed elsewhere.
+The agent's [`policy_ids`](./agents.md#execution-identity) gate the tool: it must allow `memories:CreateMemory` **and** `memories:UpdateMemory` (a write may supersede) on the target store's memory collection, `srn:project/<project_id>/memory_store/<memory_store_id>/memory` (the name a create asks on), with the store's tags as condition inputs; a grant or `Deny` on the store reaches it. Policies scoped to one store therefore hold even if `write_memory_store_id` is later pointed elsewhere.
 
-Project- and agent-scope [guardrails](./guardrails.md#attachment) gate every `write_memory` call like any other tool call, so a fact read from a document or tool output persists only past them. A held call files an [approval](./approvals.md) whose `proposed_action` is `{ "tool_id": "native:write_memory", "action": "write_memory", "arguments": { "content": "…" } }`. Approving it writes the fact as the agent, under the proposing generation and actor, to the store `write_memory_store_id` names at decision time, held to the agent's `policy_ids` at decision time; the write's output, or the denial, is the decision's `result`. Edited `arguments` must carry a non-empty string `content` (`400 APPROVAL_INVALID_EDIT` otherwise, the approval staying `pending`), and editing them needs the memory-write actions on that store ([Approvals — Who may resolve](./approvals.md#who-may-resolve)). Each executed `write_memory` call, an approved one included, records a `tool_execution` [usage](./usage.md#tool-executions) event with `tool_id` `native:write_memory`, so a guard reading `runtime.*.tool_calls` ([Guardrails — Guards and Guardrail Context](./guardrails.md#guards-and-guardrail-context)) counts it: `runtime.guardrails.tool_calls.1h` on a guardrail attached to the agent caps its memory writes, and `runtime.tools.tool_calls.*` counts every agent's writes in the project. A write the agent's `policy_ids` or a guardrail refused records none.
+Project- and agent-scope [guardrails](./guardrails.md#attachment) gate every `write_memory` call like any other tool call, so a fact read from a document or tool output persists only past them. A held call files an [approval](./approvals.md) whose `proposed_action` is `{ "tool_id": "native:write_memory", "action": "write_memory", "arguments": { "content": "…" } }`. Approving it writes the fact as the agent, under the proposing generation and actor, to the store `write_memory_store_id` names at decision time, held to the agent's `policy_ids` at decision time; the write's output, or the denial, is the decision's `result`. Edited `arguments` must carry a non-empty string `content` (`400 APPROVAL_INVALID_EDIT` otherwise, the approval staying `pending`), and editing them needs the memory-write actions on that store's memory collection ([Approvals — Who may resolve](./approvals.md#who-may-resolve)). Each executed `write_memory` call, an approved one included, records a `tool_execution` [usage](./usage.md#tool-executions) event with `tool_id` `native:write_memory`, so a guard reading `runtime.*.tool_calls` ([Guardrails — Guards and Guardrail Context](./guardrails.md#guards-and-guardrail-context)) counts it: `runtime.guardrails.tool_calls.1h` on a guardrail attached to the agent caps its memory writes, and `runtime.tools.tool_calls.*` counts every agent's writes in the project. A write the agent's `policy_ids` or a guardrail refused records none.
 
 Memories written by the tool carry `source_type: "manual"`: `source_id` is a pointer a client supplies on a hand-written fact, and the tool has none to give. The turn behind the write is on its [assertion](#assertions), with `mechanism: "tool"` and the agent as principal.
 
@@ -473,7 +477,7 @@ A rule starts its handler on every event it reads, under the rule's own `policy_
 | `created_at` | `string` | ISO 8601 creation timestamp |
 | `updated_at` | `string` | ISO 8601 last-updated timestamp |
 
-Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). Every one is authorized against the **store's** SRN, with `memories:{Create,Get,List,Update,Delete}MemoryRule`.
+Manage them with [`POST /api/v1/memory-rules`](/docs/api/memory-rules/create-memory-rule), [`GET /api/v1/memory-rules`](/docs/api/memory-rules/list-memory-rules) (pass `memory_store_id` to read one store's policy), [`GET /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/get-memory-rule), [`PATCH /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/update-memory-rule) and [`DELETE /api/v1/memory-rules/{memory_rule_id}`](/docs/api/memory-rules/delete-memory-rule). They are authorized with `memories:{Create,Get,List,Update,Delete}MemoryRule` on the rule's [name](#names) (a create on its store's `memory_rule` collection); a listing drops the rules the caller may not read.
 
 #### Events
 
@@ -538,7 +542,7 @@ Two rules on one store, different handlers, different selectors — unexpressibl
             {
               "effect": "Allow",
               "action": ["agents:CreateAgentGeneration"],
-              "resource": ["srn:proj_V1StGXR8Z5jdHi6B:*:*"]
+              "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B"]
             }
           ]
         }

@@ -5,7 +5,7 @@ info:
   description: >-
     Project groups: an authorization scope above the project. A project group's
     attached policies cap every check in it, on its projects and on its own
-    resources, `srn:project-group:<project_group_id>:<type>/<id>`.
+    resources, `srn:project_group/<project_group_id>/<type>/<id>`.
   contact:
     name: SOAT Team
     url: https://github.com/ttoss/soat
@@ -116,7 +116,7 @@ paths:
         - Project Groups
       summary: Get a project group
       description: >-
-        Needs `project-groups:GetProjectGroup` on `srn:project-group:<project_group_id>:*`; a caller who may
+        Needs `project-groups:GetProjectGroup` on `srn:project_group/<project_group_id>`; a caller who may
         not read the project group gets `404`.
       operationId: getProjectGroup
       x-raises:
@@ -157,7 +157,7 @@ paths:
         - Project Groups
       summary: Update a project group
       description: >-
-        Needs `project-groups:UpdateProjectGroup` on `srn:project-group:<project_group_id>:*`.
+        Needs `project-groups:UpdateProjectGroup` on `srn:project_group/<project_group_id>`.
         `control_policy_ids` is written by the unrestricted admin only, so the
         owner can neither detach nor edit a control policy.
       operationId: updateProjectGroup
@@ -265,7 +265,7 @@ paths:
         - Project Groups
       summary: Create a project in a project group
       description: >-
-        Needs `project-groups:CreateProject` on the project group itself, `srn:project-group:<project_group_id>:*`.
+        Needs `project-groups:CreateProject` on the project group itself, `srn:project_group/<project_group_id>`.
       operationId: createProjectGroupProject
       x-raises:
         - FORBIDDEN
@@ -448,7 +448,7 @@ components:
           nullable: true
           description: >-
             The user holding the project group's own resources: every project group action on
-            `srn:project-group:<project_group_id>:*`, capped by the project group's policies.
+            `srn:project_group/<project_group_id>`, capped by the project group's policies.
           example: user_V1StGXR8Z5jdHi6B
         policy_ids:
           type: array

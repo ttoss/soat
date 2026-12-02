@@ -40,6 +40,7 @@ export const emitMemoryEvent = async (args: {
     projectId,
     resourceType: 'memory',
     resourceId: args.memory.id,
+    parentId: args.memory.memory_store_id,
     data: args.memory,
   });
 };

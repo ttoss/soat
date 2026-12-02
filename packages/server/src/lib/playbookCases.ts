@@ -28,7 +28,9 @@ import { type PlaybookNodeRun, playbookNodeRuns } from './playbookNodeRuns';
 import { playbooks } from './playbooks';
 import type { PlaybookCaseSnapshot, PlaybookNodeView } from './playbookState';
 import { parsePlaybookDefinition } from './playbookWire';
+import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
+import { applyFilterWhere } from './structuredFilter';
 import { SYSTEM_FILE_RELEASES } from './systemFileRelease';
 
 export {
@@ -220,9 +222,19 @@ export const createPlaybookCase = async (args: {
   };
 };
 
+// A list spanning playbooks joins each case's playbook as `playbook`.
+registerResourceFieldMap({
+  resourceType: 'playbook_case',
+  parentType: 'playbook',
+  publicIdColumn: { column: 'publicId' },
+  parentIdColumn: { column: 'publicId', alias: 'playbook' },
+});
+
 export const listPlaybookCases = async (args: {
   projectIds?: number[];
   playbookId?: string;
+  /** The compiled read policy: only the cases evaluation allows. */
+  policyWhere?: Record<string, unknown>;
   /** The served actor or the `?actor_id` pin (`caseListActor`). */
   actorId: string | undefined;
   subject?: string;
@@ -245,6 +257,9 @@ export const listPlaybookCases = async (args: {
   }
   Object.assign(where, await ownerActorWhere({ actorId: args.actorId }));
   if (args.subject !== undefined) where.subject = args.subject;
+  if (args.policyWhere) {
+    applyFilterWhere({ where, fragments: [args.policyWhere] });
+  }
 
   const page = await paginatedList({
     limit: args.limit,
@@ -303,6 +318,15 @@ export const findCasePinnedFields = async (args: {
   const row = await playbookCases.findByPublicId({ id: args.id });
   if (!row) return null;
   return { actor_id: row.actor?.publicId ?? null };
+};
+
+/** The public id of the playbook a case runs; null when no such case. */
+export const findCasePlaybookId = async (args: {
+  id: string;
+}): Promise<string | null> => {
+  log('findCasePlaybookId: id=%s', args.id);
+  const row = await playbookCases.findByPublicId({ id: args.id });
+  return row?.playbook.publicId ?? null;
 };
 
 export const deletePlaybookCase = async (args: {

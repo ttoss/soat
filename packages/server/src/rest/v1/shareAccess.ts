@@ -2,8 +2,9 @@
  * Who a call on one share acts for.
  *
  * A share has two parties, and each authorizes in its own project: the
- * publisher against `srn:<publisher>:share:<id>`, a grantee against
- * `srn:<grantee>:share:<id>`. The acting project is the one the request names
+ * publisher against `srn:project/<publisher>/share/<id>`, a grantee against
+ * its `srn:project/<grantee>/received_share/<id>`, which exists once the share
+ * is addressed to it, before it accepts. The acting project is the one the request names
  * (`project_id`), else the one a scoped credential is bound to; with neither,
  * or when it is the publisher's, the call is the publisher's.
  *
@@ -37,7 +38,7 @@ export const authorizeShareParty = async (args: {
   /** The `project_id` the request names, if any. */
   projectPublicId?: string;
 }): Promise<ShareParty> => {
-  const { ctx } = args;
+  const { ctx, action, onDenied } = args;
   requireAuth(ctx);
   const shareId = ctx.params.share_id;
   const publisherScope = await shares.findScope({ id: shareId });
@@ -46,27 +47,31 @@ export const authorizeShareParty = async (args: {
     ctx.authUser.apiKeyProjectPublicId ??
     ctx.authUser.oauthProjectPublicId;
 
-  const authorize = (scope: Awaited<ReturnType<typeof findGranteeScope>>) => {
+  const authorize = (target: {
+    scope: Awaited<ReturnType<typeof findGranteeScope>>;
+    resourceType: 'share' | 'received_share';
+  }) => {
     return authorizeResource({
       ctx,
-      scope,
-      resourceType: 'share',
+      scope: target.scope,
+      resourceType: target.resourceType,
       shownBy: readsShowing({ module: 'shares', noun: 'Share' }),
       resourceId: shareId,
-      action: args.action,
-      onDenied: args.onDenied,
+      action,
+      onDenied,
       label: 'Share',
     });
   };
 
   if (!publisherScope || !acting || acting === publisherScope.projectPublicId) {
-    await authorize(publisherScope);
+    await authorize({ scope: publisherScope, resourceType: 'share' });
     return { side: 'publisher' };
   }
 
-  const access = await authorize(
-    await findGranteeScope({ shareId, projectPublicId: acting })
-  );
+  const access = await authorize({
+    scope: await findGranteeScope({ shareId, projectPublicId: acting }),
+    resourceType: 'received_share',
+  });
   return {
     side: 'grantee',
     projectId: access.projectIds[0],

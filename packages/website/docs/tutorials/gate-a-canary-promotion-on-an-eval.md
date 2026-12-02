@@ -181,7 +181,7 @@ cat > release-notes-formation.json << EOF
             {
               "effect": "Allow",
               "action": ["agents:CreateAgentGeneration"],
-              "resource": ["srn:$PROJECT_ID:*:*"]
+              "resource": ["srn:project/$PROJECT_ID"]
             }
           ]
         }
@@ -299,7 +299,7 @@ const template = {
             {
               effect: 'Allow',
               action: ['agents:CreateAgentGeneration'],
-              resource: [`srn:${project.id}:*:*`],
+              resource: [`srn:project/${project.id}`],
             },
           ],
         },
@@ -353,7 +353,7 @@ cat > release-notes-formation.json << EOF
     "passkeyCase": { "type": "dataset_item", "properties": { "dataset_id": { "ref": "suite" }, "input": [{ "role": "user", "content": "Login now supports passkeys." }], "expected_output": "Added passkey support to login." } },
     "darkModeCase": { "type": "dataset_item", "properties": { "dataset_id": { "ref": "suite" }, "input": [{ "role": "user", "content": "The dashboard now has a dark mode." }], "expected_output": "Added a dark mode to the dashboard." } },
     "exportCase": { "type": "dataset_item", "properties": { "dataset_id": { "ref": "suite" }, "input": [{ "role": "user", "content": "Reports can be exported as CSV." }], "expected_output": "Added CSV export to reports." } },
-    "runGrant": { "type": "policy", "properties": { "name": "release-notes-gate-run", "document": { "statement": [{ "effect": "Allow", "action": ["agents:CreateAgentGeneration"], "resource": ["srn:$PROJECT_ID:*:*"] }] } } },
+    "runGrant": { "type": "policy", "properties": { "name": "release-notes-gate-run", "document": { "statement": [{ "effect": "Allow", "action": ["agents:CreateAgentGeneration"], "resource": ["srn:project/$PROJECT_ID"] }] } } },
     "gate": { "type": "eval", "properties": { "name": "release-notes-gate", "policy_ids": [{ "ref": "runGrant" }], "agent_id": { "ref": "agent" }, "dataset_id": { "ref": "suite" }, "scorers": [{ "type": "json_logic", "name": "non_empty", "expression": { "!=": [{ "var": "output" }, ""] } }], "pass_threshold": 0.5, "claim": { "statement": "Answers every change note." } } }
   },
   "outputs": { "agent_id": { "ref": "agent" }, "eval_id": { "ref": "gate" }, "dataset_id": { "ref": "suite" } }
@@ -669,7 +669,7 @@ Expected output (the promoted version records which run cleared it):
 
 ## Step 8 — Keep feeding the gate after you stop watching
 
-A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on a cadence. Declare it in the same template and subscribe a [webhook](/docs/modules/webhooks) to the verdict, under a policy that may read eval runs (`evaluations:GetEval`). Creating an eval-target trigger requires `evaluations:RunEval` on top of `triggers:CreateTrigger`, and the trigger acts under its own [`policy_ids`](/docs/modules/triggers#execution-identity): a policy declared beside it that allows `evaluations:RunEval`.
+A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on a cadence. Declare it in the same template and subscribe a [webhook](/docs/modules/webhooks) to the verdict, under a policy that may read eval runs (`evaluations:GetEvalRun`). Creating an eval-target trigger requires `evaluations:RunEval` on top of `triggers:CreateTrigger`, and the trigger acts under its own [`policy_ids`](/docs/modules/triggers#execution-identity): a policy declared beside it that allows `evaluations:RunEval`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -677,7 +677,7 @@ A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on
 ```bash
 HOOK_POLICY_ID=$(soat create-policy \
   --name "eval-verdicts-reader" \
-  --document '{"statement":[{"effect":"Allow","action":["evaluations:GetEval"]}]}' | jq -r '.id')
+  --document '{"statement":[{"effect":"Allow","action":["evaluations:GetEvalRun"]}]}' | jq -r '.id')
 WEBHOOK_ID=$(soat create-webhook --project-id "$PROJECT_ID" \
   --name "eval-verdicts" \
   --url "http://127.0.0.1:9/eval-verdicts" \
@@ -685,7 +685,7 @@ WEBHOOK_ID=$(soat create-webhook --project-id "$PROJECT_ID" \
   --policy-ids '["'"$HOOK_POLICY_ID"'"]' | jq -r '.id')
 
 NIGHTLY_TEMPLATE=$(printf '%s' "$CANDIDATE_TEMPLATE" | jq --arg p "$PROJECT_ID" \
-  '.resources.nightlyRunner = {"type":"policy","properties":{"name":"nightly-release-notes-gate","document":{"statement":[{"effect":"Allow","action":["evaluations:RunEval"],"resource":["srn:\($p):*:*"]}]}}} | .resources.nightly = {"type":"trigger","properties":{"name":"nightly-release-notes-gate","type":"schedule","target_type":"eval","target_id":{"ref":"gate"},"cron":"0 3 * * *","policy_ids":[{"ref":"nightlyRunner"}]}} | .outputs.trigger_id = {"ref":"nightly"}')
+  '.resources.nightlyRunner = {"type":"policy","properties":{"name":"nightly-release-notes-gate","document":{"statement":[{"effect":"Allow","action":["evaluations:RunEval"],"resource":["srn:project/\($p)"]}]}}} | .resources.nightly = {"type":"trigger","properties":{"name":"nightly-release-notes-gate","type":"schedule","target_type":"eval","target_id":{"ref":"gate"},"cron":"0 3 * * *","policy_ids":[{"ref":"nightlyRunner"}]}} | .outputs.trigger_id = {"ref":"nightly"}')
 
 TRIGGER_ID=$(soat update-formation --formation-id "$FORMATION_ID" \
   --template "$NIGHTLY_TEMPLATE" | jq -r '.outputs.trigger_id')
@@ -700,7 +700,7 @@ echo "TRIGGER_ID: $TRIGGER_ID"
 const { data: hookPolicy } = await adminSoat.policies.createPolicy({
   body: {
     name: 'eval-verdicts-reader',
-    document: { statement: [{ effect: 'Allow', action: ['evaluations:GetEval'] }] },
+    document: { statement: [{ effect: 'Allow', action: ['evaluations:GetEvalRun'] }] },
   },
 });
 const { data: webhook } = await adminSoat.webhooks.createWebhook({
@@ -723,7 +723,7 @@ nightlyTemplate.resources.nightlyRunner = {
         {
           effect: 'Allow',
           action: ['evaluations:RunEval'],
-          resource: [`srn:${project.id}:*:*`],
+          resource: [`srn:project/${project.id}`],
         },
       ],
     },
@@ -755,13 +755,13 @@ const TRIGGER_ID = withNightly.outputs?.trigger_id as string;
 ```bash
 HOOK_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"name":"eval-verdicts-reader","document":{"statement":[{"effect":"Allow","action":["evaluations:GetEval"]}]}}' | jq -r '.id')
+  -d '{"name":"eval-verdicts-reader","document":{"statement":[{"effect":"Allow","action":["evaluations:GetEvalRun"]}]}}' | jq -r '.id')
 WEBHOOK_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/webhooks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"eval-verdicts\",\"url\":\"https://example.com/eval-verdicts\",\"events\":[\"eval_runs.completed\",\"eval_runs.failed\"],\"policy_ids\":[\"$HOOK_POLICY_ID\"]}" | jq -r '.id')
 
 NIGHTLY_TEMPLATE=$(printf '%s' "$CANDIDATE_TEMPLATE" | jq -c --arg p "$PROJECT_ID" \
-  '.resources.nightlyRunner = {"type":"policy","properties":{"name":"nightly-release-notes-gate","document":{"statement":[{"effect":"Allow","action":["evaluations:RunEval"],"resource":["srn:\($p):*:*"]}]}}} | .resources.nightly = {"type":"trigger","properties":{"name":"nightly-release-notes-gate","type":"schedule","target_type":"eval","target_id":{"ref":"gate"},"cron":"0 3 * * *","policy_ids":[{"ref":"nightlyRunner"}]}} | .outputs.trigger_id = {"ref":"nightly"}')
+  '.resources.nightlyRunner = {"type":"policy","properties":{"name":"nightly-release-notes-gate","document":{"statement":[{"effect":"Allow","action":["evaluations:RunEval"],"resource":["srn:project/\($p)"]}]}}} | .resources.nightly = {"type":"trigger","properties":{"name":"nightly-release-notes-gate","type":"schedule","target_type":"eval","target_id":{"ref":"gate"},"cron":"0 3 * * *","policy_ids":[{"ref":"nightlyRunner"}]}} | .outputs.trigger_id = {"ref":"nightly"}')
 
 TRIGGER_ID=$(curl -s -X PUT "$SOAT_BASE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \

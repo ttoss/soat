@@ -62,7 +62,7 @@ export const throughShare = (args: {
       args.grantee
     );
     await admitSharedCall({
-      resourceType: 'aiProvider',
+      resourceType: 'ai_provider',
       resourceId: args.providerPublicId,
       projectId: args.grantee,
     });

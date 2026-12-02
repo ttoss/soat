@@ -1,7 +1,7 @@
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { policySetsConcernProjectGroup } from 'src/lib/iam';
-import { buildProjectGroupSrn } from 'src/lib/projectGroupActions';
 import { findProjectGroup, projectGroupNotFound } from 'src/lib/projectGroups';
+import { projectGroupSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -43,10 +43,10 @@ export const authorizeProjectGroup = async (args: {
   const { ctx, action } = args;
   const group = await findProjectGroup({ publicId: args.projectGroupPublicId });
   const projectGroupPublicId = group.publicId as string;
-  const resource = buildProjectGroupSrn({
-    projectGroupPublicId,
-    resourceType: args.projectGroupType,
-    resourceId: args.resourceId,
+  const resource = projectGroupSrn({
+    projectGroupId: projectGroupPublicId,
+    type: args.projectGroupType,
+    id: args.resourceId,
   });
   const allowed = await ctx.authUser.isAllowedOnProjectGroup({
     projectGroupPublicId,

@@ -1,14 +1,31 @@
 import { Op } from '@ttoss/postgresdb';
 import type { PolicyDocument } from 'src/lib/iam';
+import { globToLike } from 'src/lib/policyColumns';
 import {
-  compilePolicy,
-  globToLike,
+  compilePolicy as compileOwnedPolicy,
   registerResourceFieldMap,
 } from 'src/lib/policyCompiler';
 
+/** Each document owned by the top level, in a project in no group. */
+const compilePolicy = (
+  args: Omit<Parameters<typeof compileOwnedPolicy>[0], 'policies' | 'links'> & {
+    policies: PolicyDocument[][];
+  }
+) => {
+  return compileOwnedPolicy({
+    ...args,
+    links: [],
+    policies: args.policies.map((set) => {
+      return set.map((document) => {
+        return { owner: { kind: 'top' as const }, document };
+      });
+    }),
+  });
+};
+
 // Register test resource type (persists in module-level Map across all tests)
 registerResourceFieldMap({
-  resourceType: 'testResource',
+  resourceType: 'test_resource',
   publicIdColumn: { column: 'publicId' },
   pathColumn: { column: 'path' },
   tagsColumn: { column: 'tags' },
@@ -17,7 +34,7 @@ registerResourceFieldMap({
 // A resource type whose columns live on an associated (joined) model, so
 // colRef renders `$file.<column>$` references — exercises the alias branches.
 registerResourceFieldMap({
-  resourceType: 'aliasedResource',
+  resourceType: 'aliased_resource',
   publicIdColumn: { column: 'publicId', alias: 'file' },
   pathColumn: { column: 'path', alias: 'file' },
   tagsColumn: { column: 'tags', alias: 'file' },
@@ -71,7 +88,7 @@ describe('compilePolicy', () => {
     const result = compilePolicy({
       policies: [[]],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(false);
@@ -90,7 +107,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(false);
@@ -108,7 +125,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -133,7 +150,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(false);
@@ -148,14 +165,14 @@ describe('compilePolicy', () => {
               {
                 effect: 'Allow',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:testResource:res_abc123'],
+                resource: ['srn:project/prj_1/test_resource/res_abc123'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -173,14 +190,14 @@ describe('compilePolicy', () => {
               {
                 effect: 'Allow',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:testResource:res_*'],
+                resource: ['srn:project/prj_1/test_resource/res_*'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -212,7 +229,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -248,7 +265,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -273,7 +290,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -288,19 +305,27 @@ describe('compilePolicy', () => {
               {
                 effect: 'Allow',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:testResource:/docs/readme.txt'],
+                resource: ['srn:project/prj_1/path/docs/readme.txt'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({
-      [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ path: '/docs/readme.txt' }] }] }],
+      [Op.and]: [
+        {
+          [Op.or]: [
+            {
+              [Op.and]: [{ path: { [Op.regexp]: '^/docs/readme\\.txt(/|$)' } }],
+            },
+          ],
+        },
+      ],
     });
   });
 
@@ -314,14 +339,14 @@ describe('compilePolicy', () => {
               {
                 effect: 'Deny',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:testResource:res_secret'],
+                resource: ['srn:project/prj_1/test_resource/res_secret'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -342,7 +367,7 @@ describe('compilePolicy', () => {
         [{ statement: [{ effect: 'Allow', action: ['*'], resource: ['*'] }] }],
       ],
       action: 'test:AnyAction',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -358,8 +383,8 @@ describe('compilePolicy', () => {
                 effect: 'Allow',
                 action: ['test:Do'],
                 resource: [
-                  'srn:prj_1:testResource:res_abc',
-                  'srn:prj_1:testResource:res_xyz',
+                  'srn:project/prj_1/test_resource/res_abc',
+                  'srn:project/prj_1/test_resource/res_xyz',
                 ],
               },
             ],
@@ -367,7 +392,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -388,7 +413,7 @@ describe('compilePolicy', () => {
     });
   });
 
-  test('glob path resource builds LIKE where clause', () => {
+  test('a glob path segment stays within the segment', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -397,21 +422,23 @@ describe('compilePolicy', () => {
               {
                 effect: 'Allow',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:testResource:/docs/*'],
+                resource: ['srn:project/prj_1/path/docs/*'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({
       [Op.and]: [
         {
-          [Op.or]: [{ [Op.and]: [{ path: { [Op.like]: '/docs/%' } }] }],
+          [Op.or]: [
+            { [Op.and]: [{ path: { [Op.regexp]: '^/docs/[^/]*(/|$)' } }] },
+          ],
         },
       ],
     });
@@ -426,14 +453,14 @@ describe('compilePolicy', () => {
               {
                 effect: 'Allow',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:aliasedResource:res_abc'],
+                resource: ['srn:project/prj_1/aliased_resource/res_abc'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'aliasedResource',
+      resourceType: 'aliased_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -461,7 +488,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'aliasedResource',
+      resourceType: 'aliased_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -485,7 +512,7 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     // No tag fragment was produced, so the '*' resource makes it an allow-all.
@@ -511,7 +538,7 @@ describe('compilePolicy', () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ] as any,
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -536,7 +563,7 @@ describe('compilePolicy', () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ] as any,
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
@@ -560,14 +587,14 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({});
   });
 
-  test('SRN with fewer than 4 segments is treated as unrestricted', () => {
+  test('a collection pattern reaches every row of its type', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -576,21 +603,21 @@ describe('compilePolicy', () => {
               {
                 effect: 'Allow',
                 action: ['test:Do'],
-                resource: ['srn:prj_1:testResource'],
+                resource: ['srn:project/prj_1/test_resource'],
               },
             ],
           },
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({});
   });
 
-  test('empty resource array with a tag condition yields only tag fragments', () => {
+  test('an Allow with an empty resource array reaches no row', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -607,22 +634,13 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
-    expect(result.hasAccess).toBe(true);
-    expect(result.where).toEqual({
-      [Op.and]: [
-        {
-          [Op.or]: [
-            { [Op.and]: [{ tags: { [Op.contains]: { env: 'prod' } } }] },
-          ],
-        },
-      ],
-    });
+    expect(result.hasAccess).toBe(false);
   });
 
-  test('Deny with an empty resource array and no condition adds an empty NOT', () => {
+  test('a Deny with an empty resource array narrows nothing', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -635,13 +653,10 @@ describe('compilePolicy', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
-    expect(result.hasAccess).toBe(true);
-    expect(result.where).toEqual({
-      [Op.and]: [{ [Op.not]: { [Op.or]: [{}] } }],
-    });
+    expect(result).toEqual({ hasAccess: true, where: {} });
   });
 });
 
@@ -661,7 +676,7 @@ describe('compilePolicy unbound variable', () => {
     const result = compilePolicy({
       policies: [[{ statement: [statement('Allow')] }]],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(false);
@@ -680,7 +695,7 @@ describe('compilePolicy unbound variable', () => {
         ],
       ],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
     expect(result).toEqual({ hasAccess: true, where: {} });
@@ -692,7 +707,7 @@ describe('compilePolicy project segment', () => {
     return compilePolicy({
       policies: [[{ statement }]],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
   };
@@ -702,7 +717,7 @@ describe('compilePolicy project segment', () => {
       {
         effect: 'Allow',
         action: ['test:Do'],
-        resource: ['srn:prj_2:testResource:*'],
+        resource: ['srn:project/prj_2/test_resource/*'],
       },
     ]);
     expect(result.hasAccess).toBe(false);
@@ -714,7 +729,7 @@ describe('compilePolicy project segment', () => {
       {
         effect: 'Deny',
         action: ['test:Do'],
-        resource: ['srn:prj_2:testResource:*'],
+        resource: ['srn:project/prj_2/test_resource/*'],
       },
     ]);
     expect(result).toEqual({ where: {}, hasAccess: true });
@@ -726,8 +741,8 @@ describe('compilePolicy project segment', () => {
         effect: 'Allow',
         action: ['test:Do'],
         resource: [
-          'srn:prj_1:testResource:res_a',
-          'srn:prj_2:testResource:res_b',
+          'srn:project/prj_1/test_resource/res_a',
+          'srn:project/prj_2/test_resource/res_b',
         ],
       },
     ]);
@@ -741,7 +756,7 @@ describe('compilePolicy project segment', () => {
       {
         effect: 'Allow',
         action: ['test:Do'],
-        resource: ['srn:prj_*:testResource:res_a'],
+        resource: ['srn:project/prj_*/test_resource/res_a'],
       },
     ]);
     expect(result.where).toEqual({
@@ -755,7 +770,7 @@ describe('compilePolicy type segment', () => {
     return compilePolicy({
       policies: [[{ statement }]],
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
   };
@@ -765,7 +780,7 @@ describe('compilePolicy type segment', () => {
       {
         effect: 'Allow',
         action: ['test:Do'],
-        resource: ['srn:prj_1:otherResource:*'],
+        resource: ['srn:project/prj_1/other_resource/*'],
       },
     ]);
     expect(result.hasAccess).toBe(false);
@@ -777,7 +792,7 @@ describe('compilePolicy type segment', () => {
       {
         effect: 'Deny',
         action: ['test:Do'],
-        resource: ['srn:prj_1:otherResource:*'],
+        resource: ['srn:project/prj_1/other_resource/*'],
       },
     ]);
     expect(result).toEqual({ where: {}, hasAccess: true });
@@ -789,8 +804,8 @@ describe('compilePolicy type segment', () => {
         effect: 'Allow',
         action: ['test:Do'],
         resource: [
-          'srn:prj_1:testResource:res_a',
-          'srn:prj_1:otherResource:res_b',
+          'srn:project/prj_1/test_resource/res_a',
+          'srn:project/prj_1/other_resource/res_b',
         ],
       },
     ]);
@@ -804,7 +819,7 @@ describe('compilePolicy type segment', () => {
       {
         effect: 'Allow',
         action: ['test:Do'],
-        resource: ['srn:prj_1:test*:res_a'],
+        resource: ['srn:project/prj_1/test*/res_a'],
       },
     ]);
     expect(result.where).toEqual({
@@ -821,7 +836,7 @@ describe('compilePolicy policy sets', () => {
     return compilePolicy({
       policies,
       action: 'test:Do',
-      resourceType: 'testResource',
+      resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
   };
@@ -843,7 +858,7 @@ describe('compilePolicy policy sets', () => {
             {
               effect: 'Deny',
               action: ['test:Do'],
-              resource: ['srn:prj_1:testResource:res_a'],
+              resource: ['srn:project/prj_1/test_resource/res_a'],
             },
           ],
         },
@@ -867,7 +882,7 @@ describe('compilePolicy policy sets', () => {
           {
             effect: 'Allow',
             action: ['test:Do'],
-            resource: [`srn:prj_1:testResource:${id}`],
+            resource: [`srn:project/prj_1/test_resource/${id}`],
           },
         ],
       };

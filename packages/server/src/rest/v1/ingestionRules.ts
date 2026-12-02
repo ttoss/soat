@@ -1,6 +1,5 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { buildSrn } from 'src/lib/iam';
 import { resolveConverterRefs } from 'src/lib/ingestionRuleRefs';
 import {
   createIngestionRule,
@@ -12,6 +11,7 @@ import {
 } from 'src/lib/ingestionRules';
 import { parseMetadataBag, readNullableMetadataBag } from 'src/lib/metadataBag';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
@@ -28,7 +28,7 @@ const ingestionRuleAccess = makeItemRouteAuthorizer({
   findScope: ingestionRules.findScope,
   // camelCase, unlike every other SRN type — renaming it is a public-contract
   // change of its own.
-  resourceType: 'ingestionRule',
+  resourceType: 'ingestion_rule',
   shownBy: readsShowing({ module: 'ingestion-rules', noun: 'IngestionRule' }),
   param: 'ingestion_rule_id',
   label: 'Ingestion rule',
@@ -61,7 +61,7 @@ ingestionRulesRouter.get('/ingestion-rules', async (ctx: Context) => {
   const { projectIds } = await resolveListScope({
     ctx,
     action: 'ingestion-rules:ListIngestionRules',
-    resourceType: 'ingestionRule',
+    resourceType: 'ingestion_rule',
     projectSelector: 'optional',
   });
   ctx.body = await listIngestionRules({ projectIds, limit, cursor });
@@ -91,7 +91,7 @@ ingestionRulesRouter.post('/ingestion-rules', async (ctx: Context) => {
     ctx,
     projectPublicId: body.project_id,
     action: 'ingestion-rules:CreateIngestionRule',
-    resourceType: 'ingestionRule',
+    resourceType: 'ingestion_rule',
   });
   const refs = await resolveConverterRefs({
     projectId: Number(targetProjectId),
@@ -173,10 +173,10 @@ ingestionRulesRouter.delete(
     });
     setAuditResourceHint(ctx, {
       projectPublicId: rule.project_id,
-      resourceSrn: buildSrn({
-        projectPublicId: rule.project_id,
-        resourceType: 'ingestionRule',
-        resourceId: rule.id,
+      resourceSrn: projectSrn({
+        projectId: rule.project_id,
+        type: 'ingestion_rule',
+        id: rule.id,
       }),
       resourcePublicId: rule.id,
     });

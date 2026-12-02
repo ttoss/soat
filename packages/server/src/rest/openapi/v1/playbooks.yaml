@@ -108,7 +108,6 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - NAME_CONFLICT
@@ -197,7 +196,6 @@ paths:
       operationId: validatePlaybook
       x-raises:
         - AGENT_NOT_FOUND
-        - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
@@ -1118,7 +1116,7 @@ paths:
         - WORKFLOW_VALIDATION_FAILED
         - WORK_AUTHORITY_MISSING
       x-iam-action: playbooks:CreatePlaybookCase
-      x-iam-resource-type: playbook
+      x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/PlaybookId'
       requestBody:

@@ -11,12 +11,12 @@ import {
   listApiKeys,
   updateApiKey,
 } from 'src/lib/apiKeys';
-import { buildSrn } from 'src/lib/iam';
 import {
   assertCredentialProjectGroupScope,
   assertProjectGroupKeyRevocable,
   resolveCreatedKeyProjectGroup,
 } from 'src/lib/projectGroupKeys';
+import { projectSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -139,10 +139,9 @@ apiKeysRouter.get('/api-keys', async (ctx: Context) => {
       (await ctx.authUser.isAllowed({
         projectPublicId: scopedProjectPublicId,
         action: 'api-keys:ListApiKeys',
-        resource: buildSrn({
-          projectPublicId: scopedProjectPublicId,
-          resourceType: 'apiKey',
-          resourceId: '*',
+        resource: projectSrn({
+          projectId: scopedProjectPublicId,
+          type: 'api_key',
         }),
       }));
 

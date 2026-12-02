@@ -32,7 +32,7 @@ The unrestricted admin creates a project group for an owner (a [user](./users.md
 
 ### The project group's SRN
 
-A project group's own resources are `srn:project-group:<project_group_id>:<type>/<id>`, the type one of `project`, `api_key`, `member`, `usage`, `balance`, `statement`, `policy` and the types a deployment [registers](#registered-project-group-actions), the id `*` for a create or a list. The whole project group is `srn:project-group:<project_group_id>:*`. A project's resources keep their own SRN, `srn:<project_id>:<type>:<id>`.
+A project group's own resources are `srn:project_group/<project_group_id>/<type>/<id>`, the type one of `project`, `api_key`, `member`, `usage`, `statement`, `policy` and the types a deployment [registers](#registered-project-group-actions), the id `*` for a create or a list. The whole project group is `srn:project_group/<project_group_id>`. A project's resources keep their own SRN, `srn:project/<project_id>/<type>/<id>`.
 
 ### Project group actions
 
@@ -45,7 +45,6 @@ Each is checked on its project group's SRN alone; `iam/check` refuses one on a p
 | `project-groups:CreateApiKey`, `project-groups:RotateApiKey`, `project-groups:RevokeApiKey`                                                            | `api_key`           |
 | `project-groups:ListMembers`, `project-groups:AddMember`, `project-groups:UpdateMember`, `project-groups:RemoveMember`                                 | `member`            |
 | `project-groups:GetUsage`                                                                                                                              | `usage`             |
-| `project-groups:GetBalance`                                                                                                                            | `balance`           |
 | `project-groups:ListStatements`                                                                                                                        | `statement`         |
 | `project-groups:ListPolicies`, `project-groups:CreatePolicy`, `project-groups:GetPolicy`, `project-groups:UpdatePolicy`, `project-groups:DeletePolicy` | `policy`            |
 
@@ -53,11 +52,11 @@ The runtime serves `GetProjectGroup`, `UpdateProjectGroup`, `CreateProject` ([`P
 
 ### Registered project group actions
 
-A deployment fronting the runtime registers project group actions of its own in `project_group_actions` of a module in its [IAM registrations](./iam.md#deployment-registered-actions), each with the types it is checked on (`billing:TopUp` on `srn:project-group:<project_group_id>:top_up/*`). They are project group actions like the built-in ones: policies name them, `iam/check` answers them on a project group's SRN alone, the owner holds them, and the project group's policies and a key's `policy_ids` narrow them.
+A deployment fronting the runtime registers project group actions of its own in `project_group_actions` of a module in its [IAM registrations](./iam.md#deployment-registered-actions), each with the types it is checked on, declared in the same file's `types` with `project_group` as parent (`billing:TopUp` on `srn:project_group/<project_group_id>/top_up`). They are project group actions like the built-in ones: policies name them, `iam/check` answers them on a project group's SRN alone, the owner holds them, and the project group's policies and a key's `policy_ids` narrow them.
 
 ### Who holds what
 
-- The **owner** holds every project group action on its project group, `project-groups:*` and every [registered](#registered-project-group-actions) one on `srn:project-group:<project_group_id>:*`, never on its projects: a project grants as it does outside a project group.
+- The **owner** holds every project group action on its project group, `project-groups:*` and every [registered](#registered-project-group-actions) one on `srn:project_group/<project_group_id>`, never on its projects: a project grants as it does outside a project group.
 - The project group's policies, `control_policy_ids` and `policy_ids` together, are one more set every check in the project group must satisfy, on its projects and on its own resources. A project group with none caps nothing, and one whose policies allow nothing refuses every check: a control policy that only denies leads with an `Allow` of `*`. They cap everyone but the unrestricted admin, so a `Deny` in them holds against every credential acting in the project group; `meta.denied_by` names `{ "type": "project_group", "id": "<project_group_id>" }`.
 - **Attaching** goes through the grant check: the writer holds every grant the policy carries ([`POLICY_GRANT_NOT_HELD`](../error-codes.md#policy_grant_not_held)), as for any carrier; a `Deny`-only policy carries none. A project policy outside the project group, or another project group's policy, is `400 POLICY_OUTSIDE_PROJECT`.
 - **Control policies** are global and written only by the unrestricted admin: the owner can neither detach one ([`PATCH /api/v1/project-groups/{project_group_id}`](/docs/api/project-groups/update-project-group) with `control_policy_ids` is `403`) nor edit it (a global policy is the admin's). A policy a project group names cannot be deleted (`409 POLICY_HAS_DEPENDENTS`, `meta.project_groups`).
@@ -68,7 +67,7 @@ A caller refused a project group action gets `404 RESOURCE_NOT_FOUND`, as for a 
 
 ### Project group keys
 
-A key created with `project_group_id` in place of `project_id` acts on its project group's own resources and on the projects in it, nowhere else, read live as projects join and leave. Creating one needs `project-groups:CreateApiKey` on `srn:project-group:<project_group_id>:api_key/*`; deleting one, `project-groups:RevokeApiKey` on its own SRN. A project group key's `policy_ids` take global policies and the project group's own, and any other, a project's included, is `400 POLICY_OUTSIDE_PROJECT`; narrowed by them, it reaches no project group action they deny. It lists and manages only keys of its project group or of a project in it.
+A key created with `project_group_id` in place of `project_id` acts on its project group's own resources and on the projects in it, nowhere else, read live as projects join and leave. Creating one needs `project-groups:CreateApiKey` on `srn:project_group/<project_group_id>/api_key`; deleting one, `project-groups:RevokeApiKey` on its own SRN. A project group key's `policy_ids` take global policies and the project group's own, and any other, a project's included, is `400 POLICY_OUTSIDE_PROJECT`; narrowed by them, it reaches no project group action they deny. It lists and manages only keys of its project group or of a project in it.
 
 An [IAM token](./iam.md#iam-tokens) minted from a project group key names `project_id`, a project of the project group, and acts in that project alone, as one minted from a project key.
 
@@ -139,7 +138,7 @@ curl -X POST https://api.example.com/api/v1/project-groups \
 ```bash
 soat check-iam-permission \
   --action project-groups:CreateApiKey \
-  --resource "srn:project-group:pgrp_V1StGXR8Z5jdHi6B:api_key/*"
+  --resource "srn:project_group/pgrp_V1StGXR8Z5jdHi6B/api_key"
 ```
 
 </TabItem>
@@ -149,7 +148,7 @@ soat check-iam-permission \
 const { data, error } = await soat.iam.checkIamPermission({
   body: {
     action: 'project-groups:CreateApiKey',
-    resource: 'srn:project-group:pgrp_V1StGXR8Z5jdHi6B:api_key/*',
+    resource: 'srn:project_group/pgrp_V1StGXR8Z5jdHi6B/api_key',
   },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -165,7 +164,7 @@ curl -X POST https://api.example.com/api/v1/iam/check \
   -H "Content-Type: application/json" \
   -d '{
     "action": "project-groups:CreateApiKey",
-    "resource": "srn:project-group:pgrp_V1StGXR8Z5jdHi6B:api_key/*"
+    "resource": "srn:project_group/pgrp_V1StGXR8Z5jdHi6B/api_key"
   }'
 ```
 

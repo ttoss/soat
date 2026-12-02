@@ -29,55 +29,57 @@ To start work inside SOAT when an event fires, bind an [`event` trigger](./trigg
 
 ### Webhook
 
-| Field             | Type             | Description                                                                                       |
-| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
-| `id`              | string           | Public identifier                                                                                 |
-| `project_id`      | string           | ID of the owning project                                                                          |
+| Field             | Type             | Description                                                                                     |
+| ----------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
+| `id`              | string           | Public identifier                                                                               |
+| `project_id`      | string           | ID of the owning project                                                                        |
 | `policy_ids`      | string[]         | Required, at least one: the [policies](./policies.md) whose read grant decides what it receives |
-| `name`            | string           | Human-readable name                                                                               |
-| `description`     | string \| null   | Optional description                                                                              |
-| `url`             | string           | HTTPS endpoint that receives deliveries                                                           |
-| `events`          | string[]         | Event type patterns it receives                                                                   |
-| `event_resources` | string[] \| null | SRN patterns the event's resource must match; null matches any resource in the project           |
-| `event_data`      | object \| null   | A [structured filter](./documents.md#metadata-filters) the event's `data` must match              |
-| `active`          | boolean          | Whether the webhook is enabled                                                                    |
-| `secret`          | string           | Returned only on create and secret rotation                                                       |
-| `created_at`      | string           | ISO 8601 creation timestamp                                                                       |
-| `updated_at`      | string           | ISO 8601 last-updated timestamp                                                                   |
+| `name`            | string           | Human-readable name                                                                             |
+| `description`     | string \| null   | Optional description                                                                            |
+| `url`             | string           | HTTPS endpoint that receives deliveries                                                         |
+| `events`          | string[]         | Event type patterns it receives                                                                 |
+| `event_resources` | string[] \| null | SRN patterns the event's resource must match; null matches any resource in the project          |
+| `event_data`      | object \| null   | A [structured filter](./documents.md#metadata-filters) the event's `data` must match            |
+| `active`          | boolean          | Whether the webhook is enabled                                                                  |
+| `secret`          | string           | Returned only on create and secret rotation                                                     |
+| `created_at`      | string           | ISO 8601 creation timestamp                                                                     |
+| `updated_at`      | string           | ISO 8601 last-updated timestamp                                                                 |
 
 ### Webhook Delivery
 
-| Field             | Type                                | Description                                                                                                      |
-| ----------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `id`              | string                              | Public identifier                                                                                                |
-| `webhook_id`      | string                              | Public ID of the webhook this delivery belongs to                                                                |
-| `event_type`      | string                              | The event type that triggered the delivery                                                                       |
-| `payload`         | object                              | The [event envelope](#event-payload) that was sent                                                               |
-| `status`          | `queued` \| `completed` \| `failed` | Delivery outcome                                                                                                 |
-| `status_code`     | number \| null                      | HTTP response status code                                                                                        |
-| `attempts`        | number                              | Number of delivery attempts made                                                                                 |
-| `last_attempt_at` | string \| null                      | Timestamp of the most recent attempt                                                                             |
-| `next_attempt_at` | string \| null                      | When the next attempt becomes due; null once the delivery completed or exhausted its attempts                    |
+| Field             | Type                                | Description                                                                                                                                                             |
+| ----------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | string                              | Public identifier                                                                                                                                                       |
+| `webhook_id`      | string                              | Public ID of the webhook this delivery belongs to                                                                                                                       |
+| `event_type`      | string                              | The event type that triggered the delivery                                                                                                                              |
+| `payload`         | object                              | The [event envelope](#event-payload) that was sent                                                                                                                      |
+| `status`          | `queued` \| `completed` \| `failed` | Delivery outcome                                                                                                                                                        |
+| `status_code`     | number \| null                      | HTTP response status code                                                                                                                                               |
+| `attempts`        | number                              | Number of delivery attempts made                                                                                                                                        |
+| `last_attempt_at` | string \| null                      | Timestamp of the most recent attempt                                                                                                                                    |
+| `next_attempt_at` | string \| null                      | When the next attempt becomes due; null once the delivery completed or exhausted its attempts                                                                           |
 | `response_body`   | string \| null                      | First 1 KB of the response body returned by the receiver, or, for a delivery closed without an attempt, the reason as a [recorded failure](/docs/api#recorded-failures) |
-| `created_at`      | string                              | ISO 8601 creation timestamp                                                                                      |
-| `updated_at`      | string                              | ISO 8601 last-updated timestamp                                                                                  |
+| `created_at`      | string                              | ISO 8601 creation timestamp                                                                                                                                             |
+| `updated_at`      | string                              | ISO 8601 last-updated timestamp                                                                                                                                         |
 
 ## Key Concepts
 
 ### Event Filter
 
-A webhook receives an event when its type matches any `events` item, **and** its resource matches any `event_resources` item (IAM wildcard rules, `srn:<project>:<type>:<id>`; absent = any resource in the project), **and** its `data` matches `event_data`, **and** its [`policy_ids`](#policy-ids-and-the-read-guard) may read the resource. It is the same filter an [`event` trigger](./triggers.md#event-triggers) uses, field for field:
+A webhook receives an event when its type matches any `events` item, **and** its resource matches any `event_resources` item (absent = any resource in the project), **and** its `data` matches `event_data`, **and** its [`policy_ids`](#policy-ids-and-the-read-guard) may read the resource. It is the same filter an [`event` trigger](./triggers.md#event-triggers) uses, field for field:
 
 ```json
 {
   "name": "large-ready-files",
   "url": "https://example.com/hook",
   "events": ["files.*"],
-  "event_resources": ["srn:proj_ABC:file:*"],
+  "event_resources": ["srn:project/proj_ABC/file/*"],
   "event_data": { "size": { "gte": 1000 } },
   "policy_ids": ["pol_ABC"]
 }
 ```
+
+An `event_resources` item is an [SRN pattern](./iam.md), matched as a policy resource is: against the event's `srn`, any of its ancestors, and for a document or file its path alias, `srn:project/<project>/path/<segments>`. A child resource is named under its parent, so `srn:project/proj_ABC/workflow/wfl_XYZ` matches every task of that workflow. On a move, the path the resource left matches too: `srn:project/proj_ABC/path/reports/**/*` receives a document entering `/reports/` and one leaving it.
 
 `event_data` is the [structured filter](./documents.md#metadata-filters) grammar: a top-level field to a value, or to `in`, `gt`, `gte`, `lt`, `lte`, `prefix`, ANDed across fields; an absent field never matches. On update, `null` clears `event_resources` or `event_data`. An invalid SRN pattern or filter is `400 VALIDATION_FAILED`.
 
@@ -142,6 +144,9 @@ The body is a **snake_case** JSON envelope, the same one an [`event` trigger](./
 | `project_id`    | string | Public ID of the project the event belongs to                |
 | `resource_type` | string | Type of the resource that changed, e.g. `file`               |
 | `resource_id`   | string | Public ID of the resource that changed                       |
+| `srn`           | string | The resource's SRN, nested under its parent for a child      |
+| `path`          | string | A document's or file's path                                  |
+| `previous_path` | string | The path a document or file left, on a move                  |
 | `data`          | object | The resource named by `resource_id`, as its `GET` returns it |
 | `timestamp`     | string | ISO 8601 timestamp of the event                              |
 
@@ -152,6 +157,8 @@ The body is a **snake_case** JSON envelope, the same one an [`event` trigger](./
   "project_id": "proj_a1b2c3d4",
   "resource_type": "file",
   "resource_id": "file_e5f6g7h8",
+  "srn": "srn:project/proj_a1b2c3d4/file/file_e5f6g7h8",
+  "path": "/reports/report.pdf",
   "data": {
     "id": "file_e5f6g7h8",
     "project_id": "proj_a1b2c3d4",
@@ -218,7 +225,7 @@ Each attempt is signed when sent, so a retry carries a fresh timestamp.
 
 ### Policy IDs and the Read Guard
 
-A delivery happens when nobody is present, so a webhook carries its own identity: `policy_ids`, at least one [policy](./policies.md). An event is delivered only when those policies allow reading its resource (the resource's `Get` action, such as `files:GetFile`, on the event's SRN; a custom `emit_event` event is about its run, `orchestrations:GetRun`), so a webhook never learns of a resource its identity cannot see. The guard is evaluated per event, so editing or detaching a policy takes effect on the next one.
+A delivery happens when nobody is present, so a webhook carries its own identity: `policy_ids`, at least one [policy](./policies.md). An event is delivered only when those policies allow reading its resource (the resource's `Get` action, such as `files:GetFile`, on the event's `srn` and current path; a custom `emit_event` event is about its run, `orchestrations:GetRun`), so a webhook never learns of a resource its identity cannot see, nor of one moved out of the path it reads. The guard is evaluated per event, so editing or detaching a policy takes effect on the next one.
 
 - Every create and update needs a caller who holds every grant of the policies the webhook carries after the write, inside its project, else `403 POLICY_GRANT_NOT_HELD`: repointing `url` is checked like attaching them. Editing an attached policy is checked the same way in every project a webhook carries it.
 - A create or update leaving the webhook subscribed to a platform namespace its `policy_ids` cannot read is `400 EVENTS_UNREADABLE`, by the rule [event triggers](./triggers.md#event-triggers) follow.
@@ -240,7 +247,7 @@ A [Formation](./formations.md) can create webhooks, with the same fields; the de
             {
               "effect": "Allow",
               "action": ["files:GetFile"],
-              "resource": ["srn:proj_V1StGXR8Z5jdHi6B:*:*"]
+              "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B"]
             }
           ]
         }

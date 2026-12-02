@@ -26,7 +26,7 @@ describe('Project policies', () => {
         {
           effect: 'Allow',
           action: args.action ?? ['files:GetFile'],
-          resource: [`srn:${args.project}:*:*`],
+          resource: [`srn:project/${args.project}`],
         },
       ],
     };
@@ -149,10 +149,9 @@ describe('Project policies', () => {
     });
 
     test.each([
-      ['a `*` resource', ['*']],
-      ['another project', ['srn:OTHER:*:*']],
-      ['every project', ['srn:*:file:*']],
-      ['a project glob', ['srn:proj_*:file:*']],
+      ['another project', ['srn:project/OTHER']],
+      ['every project', ['srn:project/*/file']],
+      ['a project glob', ['srn:project/proj_*/file']],
       ['an unscoped resource', ['file_123']],
     ])('an Allow on %s is 400', async (_label, resource) => {
       const res = await createProjectPolicy({
@@ -175,6 +174,21 @@ describe('Project policies', () => {
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
+    test('an Allow on `*` is accepted: it means the project', async () => {
+      const res = await createProjectPolicy({
+        token: projectAdminToken,
+        project: projectId,
+        document: {
+          statement: [
+            { effect: 'Allow', action: ['files:GetFile'], resource: ['*'] },
+          ],
+        },
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.document.statement[0].resource).toEqual(['*']);
+    });
+
     test('a Deny on any resource is accepted', async () => {
       const res = await createProjectPolicy({
         token: projectAdminToken,
@@ -184,7 +198,7 @@ describe('Project policies', () => {
             {
               effect: 'Allow',
               action: ['files:GetFile'],
-              resource: [`srn:${projectId}:file:*`],
+              resource: [`srn:project/${projectId}/file`],
             },
             { effect: 'Deny', action: ['files:DeleteFile'], resource: ['*'] },
           ],
@@ -196,9 +210,9 @@ describe('Project policies', () => {
 
     test.each([
       [
-        '*',
+        'another project',
         () => {
-          return ['*'];
+          return [`srn:project/${otherProjectId}/file`];
         },
       ],
       [
@@ -228,7 +242,7 @@ describe('Project policies', () => {
         const details: string[] = res.body.error.meta.details;
         expect(details.length).toBeGreaterThan(0);
         for (const message of details) {
-          expect(message).toContain(`srn:${projectId}:<type>:<id>`);
+          expect(message).toContain(`srn:project/${projectId}/...`);
           expect(message).not.toMatch(/must be \*/);
         }
       }
@@ -438,7 +452,13 @@ describe('Project policies', () => {
         .put(`/api/v1/policies/${otherProjectPolicyId}`)
         .send({
           document: {
-            statement: [{ effect: 'Allow', action: ['*'], resource: ['*'] }],
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['*'],
+                resource: [`srn:project/${projectId}/file`],
+              },
+            ],
           },
         });
 

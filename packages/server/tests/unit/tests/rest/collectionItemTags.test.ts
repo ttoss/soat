@@ -44,8 +44,8 @@ describe('Collection item tags', () => {
     await put({ key: 'a2', body: { data: { n: 2 }, tags: { actor_id: 'A' } } });
     await put({ key: 'b1', body: { data: { n: 3 }, tags: { actor_id: 'B' } } });
 
-    // Every collection action on the collection; item actions only on items
-    // tagged with actor A.
+    // Every collection action, which reaches the items; a Deny on the items
+    // tagged for anyone but actor A.
     const actorUser = await authenticatedTestClient(adminToken)
       .post('/api/v1/users')
       .send({ username: 'collitemactor', password: 'collitemactorpass' });
@@ -57,14 +57,16 @@ describe('Collection item tags', () => {
             {
               effect: 'Allow',
               action: ['collections:*'],
-              resource: [`srn:${projectId}:collection:*`],
+              resource: [`srn:project/${projectId}/collection`],
             },
             {
-              effect: 'Allow',
+              effect: 'Deny',
               action: ['collections:*'],
-              resource: [`srn:${projectId}:collection_item:*`],
+              resource: [
+                `srn:project/${projectId}/collection/*/collection_item`,
+              ],
               condition: {
-                StringEquals: { 'iam:ResourceTag/actor_id': 'A' },
+                StringNotEquals: { 'iam:ResourceTag/actor_id': 'A' },
               },
             },
           ],
@@ -75,7 +77,7 @@ describe('Collection item tags', () => {
       .send({ policy_ids: [policy.body.id] });
     actorToken = await loginAs('collitemactor', 'collitemactorpass');
 
-    // Every collection action on the collection; items it may list, not get.
+    // The collection's own actions, and its items listed, not got.
     const listerUser = await authenticatedTestClient(adminToken)
       .post('/api/v1/users')
       .send({ username: 'collitemlister', password: 'collitemlisterpass' });
@@ -86,13 +88,12 @@ describe('Collection item tags', () => {
           statement: [
             {
               effect: 'Allow',
-              action: ['collections:*'],
-              resource: [`srn:${projectId}:collection:*`],
-            },
-            {
-              effect: 'Allow',
-              action: ['collections:ListCollectionItems'],
-              resource: [`srn:${projectId}:collection_item:*`],
+              action: [
+                'collections:GetCollection',
+                'collections:ListCollections',
+                'collections:ListCollectionItems',
+              ],
+              resource: [`srn:project/${projectId}/collection`],
             },
           ],
         },
@@ -119,7 +120,7 @@ describe('Collection item tags', () => {
       code: 'FORBIDDEN',
       meta: {
         action: 'collections:GetCollectionItem',
-        resource: `srn:${projectId}:collection_item:a1`,
+        resource: `srn:project/${projectId}/collection/${collectionId}/collection_item/a1`,
         denied_by: { type: 'user', id: listerUserId },
       },
     });
@@ -194,7 +195,7 @@ describe('Collection item tags', () => {
     });
   });
 
-  test('a grant on the collection alone lists no items', async () => {
+  test('a grant on one collection lists its items', async () => {
     const reader = await authenticatedTestClient(adminToken)
       .post('/api/v1/users')
       .send({ username: 'collitemcollonly', password: 'collitemcollonlypass' });
@@ -206,7 +207,7 @@ describe('Collection item tags', () => {
             {
               effect: 'Allow',
               action: ['collections:ListCollectionItems'],
-              resource: [`srn:${projectId}:collection:${collectionId}`],
+              resource: [`srn:project/${projectId}/collection/${collectionId}`],
             },
           ],
         },
@@ -220,7 +221,10 @@ describe('Collection item tags', () => {
       `/api/v1/collections/${collectionId}/items`
     );
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ data: [], next_cursor: null });
+    const listed = response.body.data.map((item: { key: string }) => {
+      return item.key;
+    });
+    expect(listed).toEqual(expect.arrayContaining(['a1', 'a2', 'b1']));
   });
 
   describe('a principal scoped to one actor by tag', () => {

@@ -45,7 +45,7 @@ const collectAiProviderDependents = async (args: {
       db.PriceBook.count({ where }),
       db.UsageEvent.count({ where }),
       countAcceptedShares({
-        resourceType: 'aiProvider',
+        resourceType: 'ai_provider',
         resourceId: args.aiProviderPublicId,
       }),
     ]);
@@ -129,7 +129,7 @@ export const deleteAiProvider = async (args: {
   }
 
   await revokeResourceShares({
-    resourceType: 'aiProvider',
+    resourceType: 'ai_provider',
     resourceId: instance.publicId,
   });
 

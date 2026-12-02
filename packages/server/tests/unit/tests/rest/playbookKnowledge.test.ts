@@ -259,7 +259,7 @@ describe('Playbook knowledge', () => {
             {
               effect: 'Deny',
               action: ['knowledge:SearchKnowledge'],
-              resource: [`srn:${projectId}:document:/secret/*`],
+              resource: [`srn:project/${projectId}/path/secret/*`],
             },
           ],
         },

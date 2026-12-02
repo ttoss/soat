@@ -57,14 +57,16 @@ import {
   validateCreateBody,
 } from './orchestrationsRequestBody';
 import { orchestrationVersionsRouter } from './orchestrationVersions';
+import { compileReadPolicy, namedListParent } from './readPolicy';
 
 export const orchestrationsRouter = new Router<Context>();
 
-const resolveAuth = async (
-  ctx: Context,
-  action: string,
-  projectPublicId?: string
-): Promise<{ projectIds: number[]; primaryId: number }> => {
+const resolveAuth = async (args: {
+  ctx: Context;
+  action: string;
+  projectPublicId?: string;
+}): Promise<{ projectIds: number[]; primaryId: number }> => {
+  const { ctx, action, projectPublicId } = args;
   requireAuth(ctx);
   // `requireProjectAccess`, not the read helper: a caller permitted in zero
   // projects cannot create here, and an empty scope must say so with a `403`
@@ -97,11 +99,11 @@ orchestrationsRouter.post('/orchestrations', async (ctx: Context) => {
     throw new DomainError('VALIDATION_FAILED', validated.error);
   }
 
-  const auth = await resolveAuth(
+  const auth = await resolveAuth({
     ctx,
-    'orchestrations:CreateOrchestration',
-    body.project_id
-  );
+    action: 'orchestrations:CreateOrchestration',
+    projectPublicId: body.project_id,
+  });
 
   const graph = parseOrchestrationGraph({
     nodes: validated.nodes,
@@ -315,14 +317,24 @@ orchestrationsRouter.post('/orchestration-runs', async (ctx: Context) => {
  *     $ref: 'openapi/v1/orchestrations.yaml#/paths/~1api~1v1~1orchestration-runs/get'
  */
 orchestrationsRouter.get('/orchestration-runs', async (ctx: Context) => {
-  const { projectIds } = await resolveListScope({
+  requireAuth(ctx);
+  const orchestrationId = ctx.query['orchestration_id'] as string | undefined;
+  const { projectIds, projectPublicId } = await resolveListScope({
     ctx,
     action: 'orchestrations:ListRuns',
-    resourceType: 'orchestration',
+    resourceType: 'orchestration_run',
+    resourceParent: { type: 'orchestration', id: orchestrationId },
     projectSelector: 'optional',
   });
+  const { where: policyWhere, hasAccess } = await compileReadPolicy({
+    ctx,
+    projectPublicId,
+    projectIds,
+    action: 'orchestrations:ListRuns',
+    resourceType: 'orchestration_run',
+    parent: namedListParent(orchestrationId),
+  });
 
-  const orchestrationId = ctx.query['orchestration_id'] as string | undefined;
   const parentRunId = ctx.query['parent_orchestration_run_id'] as
     string | undefined;
 
@@ -364,7 +376,8 @@ orchestrationsRouter.get('/orchestration-runs', async (ctx: Context) => {
     parentRunId,
     nested,
     statuses,
-    projectIds: projectIds ?? undefined,
+    projectIds: hasAccess ? (projectIds ?? undefined) : [],
+    policyWhere,
     ...parsePagination(ctx),
   });
 

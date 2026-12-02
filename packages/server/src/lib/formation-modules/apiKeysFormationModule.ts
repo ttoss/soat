@@ -25,7 +25,7 @@ const readPolicyPublicIds = (
 export const apiKeysFormationModule = defineFormationModule({
   resourceType: 'api_key',
   authorization: {
-    srnResourceType: 'apiKey',
+    srnResourceType: 'api_key',
     create: 'api-keys:CreateApiKey',
     update: 'api-keys:UpdateApiKey',
     delete: 'api-keys:DeleteApiKey',

@@ -287,7 +287,17 @@ SOAT ships **no default prices**. Prices are managed where their scope lives:
 - **Project + provider-slug** — project members via [`PUT /api/v1/projects/{project_id}/prices`](./projects.md).
 - **Per-provider override** — project members via [`PUT /api/v1/ai-providers/{ai_provider_id}/prices`](./ai-providers.md#price-overrides).
 
-Past-effective prices are immutable; corrections ship as future-dated rows. A **first** price is the exception: when nothing prices a `(provider, model, component)` in the scope being written or any broader one it resolves through, `effective_from` may be now or earlier (a forced future date would charge `null` until it lands). Prices can also be **declared in a formation** with the `project_price` resource type, keyed on `(provider, model, component, effective_from)`, where `effective_from` is optional and defaults to deploy time. See [Formations Types → Project Price](/docs/formations-types/project-price).
+Each scope holds one price book, id `default`, and each row is named in its book or under its provider ([SRNs](./iam.md#price-books)):
+
+| Scope | A row | Checked on |
+| --- | --- | --- |
+| Global | `srn:price_book/default/price/<price_id>` | `usage:ManagePriceBook` on `srn:price_book/default` |
+| Project + provider-slug | `srn:project/<project_id>/price_book/default/price/<price_id>` | `projects:GetProjectPrices` / `projects:ManageProjectPrices` on `srn:project/<project_id>/price_book/default` |
+| Per-provider override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` | the provider, `srn:project/<project_id>/ai_provider/<ai_provider_id>` |
+
+A formation's `price` is checked on its project's book, as the project price routes are.
+
+Past-effective prices are immutable; corrections ship as future-dated rows. A **first** price is the exception: when nothing prices a `(provider, model, component)` in the scope being written or any broader one it resolves through, `effective_from` may be now or earlier (a forced future date would charge `null` until it lands). Prices can also be **declared in a formation** with the `price` resource type, keyed on `(provider, model, component, effective_from)`, where `effective_from` is optional and defaults to deploy time. See [Formations Types → Price](/docs/formations-types/price).
 
 Each `PUT` takes a batch and stops at the first refused row. Both refusals, an unparseable `effective_from` and a now-or-past-dated write onto an already priced `(provider, model, component)`, return `400 VALIDATION_FAILED` with the failing row in `error.meta` as `provider`, `model`, `component` and `effective_from`.
 
@@ -296,7 +306,7 @@ Each `PUT` takes a batch and stops at the first refused row. Both refusals, an u
 A project prices a tool or agent it owns with **resource rows**: rows naming its SRN in `resource` instead of a `provider` and `model`. A tool's rows carry `meter_type: tool_execution` and add a component to every `tool_execution` event of the tool, beside its unpriced `tool_call`. An agent's carry `meter_type: llm_tokens` and add a component to every `llm_tokens` event of the agent, one per metered turn segment, beside the token components its provider's rows price. A row adds a component and never replaces one; a resource may carry several, one per `component`.
 
 ```json
-{ "meter_type": "tool_execution", "resource": "srn:proj_P:tool:tool_ocr",
+{ "meter_type": "tool_execution", "resource": "srn:project/proj_P/tool/tool_ocr",
   "component": "page", "unit": "count",
   "quantity": { "var": "response.page_count" }, "unit_price": 0.002,
   "effective_from": "2026-10-01T00:00:00Z" }
@@ -315,7 +325,7 @@ A project prices a tool or agent it owns with **resource rows**: rows naming its
 An agent turn segment reads:
 
 ```json
-{ "meter_type": "llm_tokens", "resource": "srn:proj_P:agent:agent_triage",
+{ "meter_type": "llm_tokens", "resource": "srn:project/proj_P/agent/agent_triage",
   "component": "image_turn", "unit": "count",
   "quantity": { "if": [{ "in": ["image", { "var": "response.usage.input_modalities" }] }, 1, 0] },
   "unit_price": 0.01, "effective_from": "2026-10-01T00:00:00Z" }
@@ -492,7 +502,7 @@ The webhook payload (`data`) is the [`UsageThreshold`](#usagethreshold) record a
 
 A threshold is this module's only addressable resource, and deleting one is
 authorized against **that threshold's** SRN,
-`srn:<project_id>:usage:<threshold_id>`, not against the project:
+`srn:project/<project_id>/usage/<threshold_id>`, not against the project:
 
 ```json
 {
@@ -500,7 +510,7 @@ authorized against **that threshold's** SRN,
     {
       "effect": "Allow",
       "action": ["usage:ManageThresholds"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:usage:uthr_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/usage/uthr_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

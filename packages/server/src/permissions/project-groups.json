@@ -14,12 +14,12 @@
     {
       "operationId": "getProjectGroup",
       "action": "project-groups:GetProjectGroup",
-      "description": "Get a project group, checked on `srn:project-group:<project_group_id>:*`"
+      "description": "Get a project group, checked on `srn:project_group/<project_group_id>`"
     },
     {
       "operationId": "updateProjectGroup",
       "action": "project-groups:UpdateProjectGroup",
-      "description": "Update a project group's name and owner policies, checked on `srn:project-group:<project_group_id>:*`"
+      "description": "Update a project group's name and owner policies, checked on `srn:project_group/<project_group_id>`"
     },
     {
       "operationId": "deleteProjectGroup",
@@ -29,7 +29,7 @@
     {
       "operationId": "createProjectGroupProject",
       "action": "project-groups:CreateProject",
-      "description": "Create a project in a project group, checked on `srn:project-group:<project_group_id>:project/*`"
+      "description": "Create a project in a project group, checked on `srn:project_group/<project_group_id>/project`"
     },
     {
       "operationId": "addProjectGroupProject",

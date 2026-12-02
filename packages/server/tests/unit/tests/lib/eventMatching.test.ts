@@ -17,6 +17,8 @@ const event: SoatEvent = {
   projectPublicId: 'prj_a',
   resourceType: 'file',
   resourceId: 'file_1',
+  name: 'srn:project/prj_a/file/file_1',
+  path: '/reports/q1.pdf',
   data: { filename: 'cycle.txt', size: 3 },
   timestamp: '2026-11-10T00:00:00.000Z',
 };
@@ -31,8 +33,16 @@ describe('matchesEventFilter', () => {
     ['a prefix', { events: ['files.*'] }, true],
     ['another type', { events: ['files.deleted'] }, false],
     ['no patterns', { events: null }, false],
-    ['a resource pattern', { eventResources: ['srn:prj_a:file:*'] }, true],
-    ['another resource', { eventResources: ['srn:prj_a:document:*'] }, false],
+    [
+      'a resource pattern',
+      { eventResources: ['srn:project/prj_a/file/*'] },
+      true,
+    ],
+    [
+      'another resource',
+      { eventResources: ['srn:project/prj_a/document/*'] },
+      false,
+    ],
     ['no resource pattern', { eventResources: [] }, false],
     ['an equal field', { eventData: { filename: 'cycle.txt' } }, true],
     ['an unequal field', { eventData: { filename: 'other.txt' } }, false],
@@ -52,12 +62,63 @@ describe('matchesEventFilter', () => {
   });
 });
 
+describe('matchesEventFilter on names and paths', () => {
+  const matches = (eventResources: string[], subject: Partial<SoatEvent>) => {
+    return matchesEventFilter({
+      filter: filter({ eventResources }),
+      event: { ...event, ...subject },
+    });
+  };
+
+  const moved = { path: '/archive/q1.pdf', previousPath: '/reports/q1.pdf' };
+
+  test.each<[string, string, Partial<SoatEvent>, boolean]>([
+    ['the path alias', 'srn:project/prj_a/path/reports/*', {}, true],
+    ['another folder', 'srn:project/prj_a/path/drafts/*', {}, false],
+    ['a deeper path', 'srn:project/prj_a/path/reports/**/*', {}, true],
+    ['the folder itself', 'srn:project/prj_a/path/reports', {}, true],
+    ['the folder a move left', 'srn:project/prj_a/path/reports/*', moved, true],
+    [
+      'the folder a move entered',
+      'srn:project/prj_a/path/archive/*',
+      moved,
+      true,
+    ],
+    [
+      'a folder a move never touched',
+      'srn:project/prj_a/path/drafts/*',
+      moved,
+      false,
+    ],
+  ])('a document event matches %s', (_label, pattern, subject, expected) => {
+    expect(matches([pattern], subject)).toBe(expected);
+  });
+
+  const task: Partial<SoatEvent> = {
+    type: 'tasks.created',
+    resourceType: 'task',
+    resourceId: 'task_1',
+    name: 'srn:project/prj_a/workflow/wf_1/task/task_1',
+    path: undefined,
+  };
+
+  test.each<[string, string, boolean]>([
+    ['its nested name', 'srn:project/prj_a/workflow/wf_1/task/task_1', true],
+    ['its parent', 'srn:project/prj_a/workflow/wf_1', true],
+    ['every parent', 'srn:project/prj_a/workflow/*/task/*', true],
+    ['another parent', 'srn:project/prj_a/workflow/wf_2', false],
+    ['the flat name', 'srn:project/prj_a/task/task_1', false],
+  ])('a child event matches %s', (_label, pattern, expected) => {
+    expect(matches([pattern], task)).toBe(expected);
+  });
+});
+
 describe('validateEventFilter', () => {
   test('accepts a full filter and fields not sent', () => {
     expect(() => {
       validateEventFilter({
         events: ['files.*', 'orders.shipped'],
-        eventResources: ['*', 'srn:prj_a:file:*'],
+        eventResources: ['*', 'srn:project/prj_a/file/*'],
         eventData: { size: { gte: 1 } },
       });
     }).not.toThrow();

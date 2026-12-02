@@ -43,7 +43,7 @@ describe('a policy resource built with an intrinsic', () => {
     };
   };
 
-  const subResource = { sub: 'srn:${ProjectId}:tool:*' };
+  const subResource = { sub: 'srn:project/${ProjectId}/tool' };
 
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
@@ -116,7 +116,7 @@ describe('a policy resource built with an intrinsic', () => {
     const policy = await client().get(`/api/v1/policies/${policyId}`);
 
     expect(policy.body.document.statement[0].resource).toEqual([
-      `srn:${projectId}:tool:*`,
+      `srn:project/${projectId}/tool`,
     ]);
   });
 

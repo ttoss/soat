@@ -5386,7 +5386,7 @@ SHARED_TOOL_ID=$($SOAT_CLI create-tool --project-id "$PROJECT_PUBLIC_ID" \
 
 echo "--- Creating share ---"
 SHARE_RESP=$($SOAT_CLI create-share --project-id "$PROJECT_PUBLIC_ID" \
-  --resource "srn:$PROJECT_PUBLIC_ID:tool:$SHARED_TOOL_ID" \
+  --resource "srn:project/$PROJECT_PUBLIC_ID/tool/$SHARED_TOOL_ID" \
   --actions '["tools:CallTool"]' --grantee "$SHARE_GRANTEE_ID")
 SHARE_ID=$(printf '%s\n' "$SHARE_RESP" | jq -r '.id')
 if [ -z "$SHARE_ID" ] || [ "$SHARE_ID" = "null" ]; then
@@ -5395,7 +5395,7 @@ if [ -z "$SHARE_ID" ] || [ "$SHARE_ID" = "null" ]; then
   exit 1
 fi
 expect_cli_error_status 400 create-share --project-id "$PROJECT_PUBLIC_ID" \
-  --resource "srn:$PROJECT_PUBLIC_ID:tool:$SHARED_TOOL_ID" \
+  --resource "srn:project/$PROJECT_PUBLIC_ID/tool/$SHARED_TOOL_ID" \
   --actions '["tools:UpdateTool"]' --grantee "$SHARE_GRANTEE_ID"
 
 echo "--- Accepting share as the grantee ---"
@@ -5431,7 +5431,7 @@ CALLED_TOOL_ID=$($SOAT_CLI create-tool --project-id "$PROJECT_PUBLIC_ID" \
   --execute "{\"url\":\"$SERVER_URL/api/v1/projects\",\"method\":\"GET\",\"headers\":{\"Authorization\":\"$ADMIN_TOKEN_REF\"}}" \
   | jq -r '.id')
 CALLED_SHARE_ID=$($SOAT_CLI create-share --project-id "$PROJECT_PUBLIC_ID" \
-  --resource "srn:$PROJECT_PUBLIC_ID:tool:$CALLED_TOOL_ID" \
+  --resource "srn:project/$PROJECT_PUBLIC_ID/tool/$CALLED_TOOL_ID" \
   --actions '["tools:CallTool"]' --grantee "$SHARE_GRANTEE_ID" | jq -r '.id')
 $SOAT_CLI accept-share --share-id "$CALLED_SHARE_ID" --project-id "$SHARE_GRANTEE_ID" >/dev/null
 GRANTEE_KEY=$($SOAT_CLI create-api-key --name smoke-share-grantee-key \
@@ -5447,7 +5447,7 @@ fi
 
 echo "--- A call through a share is priced from the owner's resource rows ---"
 $SOAT_CLI update-project-prices --project-id "$PROJECT_PUBLIC_ID" \
-  --prices "[{\"meter_type\":\"tool_execution\",\"resource\":\"srn:$PROJECT_PUBLIC_ID:tool:$CALLED_TOOL_ID\",\"component\":\"call\",\"unit\":\"count\",\"unit_price\":0.05,\"effective_from\":\"2026-01-01T00:00:00Z\"}]" >/dev/null
+  --prices "[{\"meter_type\":\"tool_execution\",\"resource\":\"srn:project/$PROJECT_PUBLIC_ID/tool/$CALLED_TOOL_ID\",\"component\":\"call\",\"unit\":\"count\",\"unit_price\":0.05,\"effective_from\":\"2026-01-01T00:00:00Z\"}]" >/dev/null
 SOAT_TOKEN="$GRANTEE_KEY" $SOAT_CLI call-tool --tool-id "$CALLED_TOOL_ID" --input '{}' >/dev/null
 PRICED_CALL_COST=$(SOAT_TOKEN="$GRANTEE_KEY" $SOAT_CLI list-usage-events \
   --meter-type tool_execution --tool-id "$CALLED_TOOL_ID" --limit 1 \
@@ -5491,7 +5491,7 @@ echo "--- A grantee session on a shared agent outlives the agent ---"
 SHARED_AGENT_ID=$($SOAT_CLI create-agent --project_id "$PROJECT_PUBLIC_ID" \
   --ai_provider_id "$AI_PROVIDER_ID" --name smoke-shared-agent | jq -r '.id')
 SHARED_AGENT_SHARE_ID=$($SOAT_CLI create-share --project-id "$PROJECT_PUBLIC_ID" \
-  --resource "srn:$PROJECT_PUBLIC_ID:agent:$SHARED_AGENT_ID" \
+  --resource "srn:project/$PROJECT_PUBLIC_ID/agent/$SHARED_AGENT_ID" \
   --actions '["agents:CreateAgentGeneration"]' --grantee "$SHARE_GRANTEE_ID" | jq -r '.id')
 $SOAT_CLI accept-share --share-id "$SHARED_AGENT_SHARE_ID" --project-id "$SHARE_GRANTEE_ID" >/dev/null
 SHARED_SESSION_ID=$(SOAT_TOKEN="$GRANTEE_KEY" $SOAT_CLI create-session \
@@ -5578,7 +5578,7 @@ WEBHOOK_CREATE_RESP=$($SOAT_CLI create-webhook --project-id "$PROJECT_PUBLIC_ID"
   --name "Smoke Webhook" \
   --url "https://example.com/smoke-hook" \
   --events '["file.*"]' \
-  --event-resources '["srn:'"$PROJECT_PUBLIC_ID"':file:*"]' \
+  --event-resources '["srn:project/'"$PROJECT_PUBLIC_ID"'/file/*"]' \
   --policy-ids '["'"$WEBHOOK_POLICY_ID"'"]')
 WEBHOOK_ID=$(printf '%s\n' "$WEBHOOK_CREATE_RESP" | jq -r '.id')
 if [ -z "$WEBHOOK_ID" ] || [ "$WEBHOOK_ID" = "null" ]; then
@@ -5971,21 +5971,21 @@ if ! printf '%s\n' "$FORMATION_LIST_RESP" | jq -e '.data | type == "array"' >/de
 fi
 echo "Formations listed."
 
-# Project price resource — a formation seeds a project + provider-slug price so
+# Price resource — a formation seeds a project + provider-slug price so
 # a deployed stack produces billing-grade cost with no out-of-band pricing step.
-echo "--- Creating formation with a project_price resource ---"
+echo "--- Creating formation with a price resource ---"
 PRICE_FORMATION_RESP=$($SOAT_CLI create-formation \
   --project_id "$PROJECT_PUBLIC_ID" \
   --name "smoke-price-formation" \
-  --template '{"resources":{"outputPrice":{"type":"project_price","properties":{"provider":"ollama","model":"smoke-formation-model","component":"output_tokens","unit":"token","unit_price":0.000004}}}}')
+  --template '{"resources":{"outputPrice":{"type":"price","properties":{"provider":"ollama","model":"smoke-formation-model","component":"output_tokens","unit":"token","unit_price":0.000004}}}}')
 PRICE_FORMATION_ID=$(printf '%s\n' "$PRICE_FORMATION_RESP" | jq -r '.id')
 PRICE_PHYS_ID=$(printf '%s\n' "$PRICE_FORMATION_RESP" | jq -r '.resources[0].physical_resource_id')
 if ! printf '%s\n' "$PRICE_PHYS_ID" | grep -q '^price_'; then
-  echo "ERROR: create-formation did not create a project_price row" >&2
+  echo "ERROR: create-formation did not create a price row" >&2
   echo "$PRICE_FORMATION_RESP" >&2
   exit 1
 fi
-echo "Formation project_price created: $PRICE_PHYS_ID"
+echo "Formation price created: $PRICE_PHYS_ID"
 
 echo "--- Verifying the formation-seeded project price is queryable ---"
 SEEDED_PRICE_RESP=$($SOAT_CLI get-project-prices --project_id "$PROJECT_PUBLIC_ID" | sanitize_json)
@@ -5997,9 +5997,9 @@ if [ "$SEEDED_PRICE_OK" != "true" ]; then
 fi
 echo "Formation-seeded project price verified."
 
-echo "--- Deleting project_price formation ---"
+echo "--- Deleting price formation ---"
 $SOAT_CLI delete-formation --formation_id "$PRICE_FORMATION_ID"
-echo "Project_price formation deleted."
+echo "Price formation deleted."
 
 echo "--- Creating a formation with a custom resource type ---"
 # `access_token` is declared write-only in the registration, so the engine must

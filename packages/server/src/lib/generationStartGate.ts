@@ -1,7 +1,7 @@
 import type { AuthUser } from '../Context';
 import { db } from '../db';
 import { resolveAgentForGeneration } from './agentGenerationRecovery';
-import { buildSrn } from './iam';
+import { projectSrn } from './srnNames';
 import { buildResourceTagContext } from './tags';
 import { assertAllowedUnder, type GateCheck } from './turnAuthority';
 import { type WorkAuthority, workAuthorityMissing } from './workAuthority';
@@ -24,10 +24,10 @@ const sessionStart = async (sessionId: string): Promise<GateCheck | null> => {
   return {
     projectPublicId,
     action: 'agents:SendSessionMessage',
-    resource: buildSrn({
-      projectPublicId,
-      resourceType: 'session',
-      resourceId: sessionId,
+    resource: projectSrn({
+      projectId: projectPublicId,
+      type: 'session',
+      id: sessionId,
     }),
     context: buildResourceTagContext({
       resourceType: 'session',
@@ -39,14 +39,16 @@ const sessionStart = async (sessionId: string): Promise<GateCheck | null> => {
 const agentStart = async (args: GenerationStart): Promise<GateCheck | null> => {
   const agent = await resolveAgentForGeneration(args);
   if (!agent) return null;
+  // Acts in the project the turn runs in, on the agent's own name: a shared
+  // agent reaches the grantee through its share link.
   const projectPublicId = agent.project.publicId as string;
   return {
     projectPublicId,
     action: 'agents:CreateAgentGeneration',
-    resource: buildSrn({
-      projectPublicId,
-      resourceType: 'agent',
-      resourceId: args.agentId,
+    resource: projectSrn({
+      projectId: agent.ownerProject?.publicId ?? projectPublicId,
+      type: 'agent',
+      id: args.agentId,
     }),
   };
 };

@@ -1,14 +1,10 @@
 /**
  * The orchestration cluster's binding of the shared item-route preamble.
  *
- * Every route that acts on one orchestration — its own routes, its version
- * history, and its runs — authorizes against `srn:<project>:orchestration:<id>`.
- *
- * A **run** is authorized through the orchestration it runs rather than through
- * an SRN of its own. That is the resource type these routes have always probed
- * (`resourceType: 'orchestration'`), so a statement naming
- * `srn:<project>:orchestration:*` keeps covering run actions; a new
- * `orchestration_run` type would have silently narrowed every such policy.
+ * An orchestration's routes and its version history authorize against
+ * `srn:project/<project>/orchestration/<id>`; a run against its own name
+ * under it, `…/orchestration/<id>/orchestration_run/<run_id>`, which a
+ * statement on the orchestration reaches by ancestry.
  *
  * Lives beside `orchestrationAuth.ts` rather than inside it because that module
  * is the *audit* half of the same preamble, and the two are imported by
@@ -55,12 +51,12 @@ const authorizeRun = async (args: {
     scope: orchestrationId
       ? await orchestrations.findScope({ id: orchestrationId })
       : null,
-    resourceType: 'orchestration',
+    resourceType: 'orchestration_run',
+    parent: orchestrationId
+      ? { type: 'orchestration', id: orchestrationId }
+      : undefined,
     shownBy: readsShowing({ module: 'orchestrations', noun: 'Run' }),
-    resourceId: orchestrationId ?? runId,
-    // The caller asked for a run, so that is the id an absence names — the
-    // orchestration behind it is an implementation detail of the check.
-    missingId: runId,
+    resourceId: runId,
     label: 'Run',
     errorCode: 'ORCHESTRATION_RUN_NOT_FOUND',
     action: args.action,

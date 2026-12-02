@@ -1,5 +1,5 @@
 import { authorizationDenied, type RefusedBy } from './authorizationDenial';
-import { buildSrn } from './iam';
+import { projectPathSrn, projectSrn } from './srnNames';
 import { buildRequestTagContext, buildResourceTagContext } from './tags';
 
 /** The credential a path write is checked against, as every caller holds it. */
@@ -7,6 +7,8 @@ export type PathWriteIsAllowed = ((args: {
   projectPublicId: string;
   action: string;
   resource?: string;
+  resources?: string[];
+  resourceType?: string;
   context?: Record<string, string>;
 }) => Promise<boolean>) & { refusedBy?: RefusedBy };
 
@@ -38,7 +40,8 @@ export const readPathKey = (args: {
 /**
  * A write of a path-addressed resource at a path in a known project: a create
  * (judged with the tags it writes) or a move (judged with the moved resource's
- * tags), authorized on `srn:{project}:{type}:{path}`.
+ * tags), authorized on its type's collection and its path alias,
+ * `srn:project/{project}/path/{path}`: a grant on either admits it.
  */
 export const assertPathWriteAllowed = async (args: {
   pathWrite: PathWrite;
@@ -51,15 +54,19 @@ export const assertPathWriteAllowed = async (args: {
 }): Promise<void> => {
   const key = readPathKey(args);
   const { action } = args.pathWrite;
-  const resource = buildSrn({
-    projectPublicId: args.projectPublicId,
-    resourceType: args.resourceType,
-    resourceId: key.path ?? '*',
+  const resource = projectSrn({
+    projectId: args.projectPublicId,
+    type: args.resourceType,
   });
+  const alias = key.path
+    ? projectPathSrn({ projectId: args.projectPublicId, path: key.path })
+    : null;
   const allowed = await args.pathWrite.isAllowed({
     projectPublicId: args.projectPublicId,
     action,
     resource,
+    resources: alias ? [alias] : [],
+    resourceType: args.resourceType,
     context:
       'resource' in args.tags
         ? buildResourceTagContext({
@@ -69,7 +76,7 @@ export const assertPathWriteAllowed = async (args: {
         : buildRequestTagContext(args.tags.request),
   });
   if (!allowed) {
-    const denied = { action, resource };
+    const denied = { action, resource: alias ?? resource };
     throw authorizationDenied({
       ...(args.pathWrite.isAllowed.refusedBy?.(denied) ?? {
         principal: { type: 'caller', id: null },

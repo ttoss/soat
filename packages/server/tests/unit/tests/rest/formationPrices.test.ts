@@ -3,10 +3,10 @@ import {
   startStubChatProvider,
   type StubChatProvider,
 } from '../../fixtures/stubChatProvider';
-import { authenticatedTestClient } from '../../testClient';
+import { authenticatedTestClient, loginAs } from '../../testClient';
 
 /**
- * The `project_price` formation resource: a price row at the project +
+ * The `price` formation resource: a price row at the project +
  * provider-slug tier, so a freshly deployed stack meters billing-grade cost
  * with no manual pricing step. Unlike the price routes, a formation's
  * `effective_from` may lie in the past and defaults to deploy time.
@@ -20,7 +20,7 @@ type PriceRow = {
   effective_from: string;
 };
 
-describe('Formations — project_price resources', () => {
+describe('Formations — price resources', () => {
   let adminToken: string;
   let projectId: string;
   let stub: StubChatProvider;
@@ -53,7 +53,7 @@ describe('Formations — project_price resources', () => {
 
   const template = (properties: Record<string, unknown>) => {
     return {
-      resources: { Price: { type: 'project_price', properties } },
+      resources: { Price: { type: 'price', properties } },
     };
   };
 
@@ -181,6 +181,72 @@ describe('Formations — project_price resources', () => {
       expect(res.body.status).toBe('failed');
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
       expect(await projectPrice('fpp-bad-timestamp-model')).toBeUndefined();
+    });
+  });
+
+  describe("authorized on the project's price book", () => {
+    const deployAs = async (args: {
+      username: string;
+      statement: Record<string, unknown>[];
+    }) => {
+      const userRes = await authenticatedTestClient(adminToken)
+        .post('/api/v1/users')
+        .send({ username: args.username, password: 'fpppass' });
+      const policyRes = await authenticatedTestClient(adminToken)
+        .post('/api/v1/policies')
+        .send({ document: { statement: args.statement } });
+      await authenticatedTestClient(adminToken)
+        .put(`/api/v1/users/${userRes.body.id}/policies`)
+        .send({ policy_ids: [policyRes.body.id] });
+      const token = await loginAs(args.username, 'fpppass');
+      return authenticatedTestClient(token)
+        .post('/api/v1/formations')
+        .send({
+          project_id: projectId,
+          name: `${args.username}-stack`,
+          template: template(priceProps(`${args.username}-model`)),
+        });
+    };
+
+    test('a grant on the book deploys a price', async () => {
+      const res = await deployAs({
+        username: 'fppbookallowed',
+        statement: [
+          {
+            effect: 'Allow',
+            action: ['formations:CreateFormation'],
+            resource: [`srn:project/${projectId}`],
+          },
+          {
+            effect: 'Allow',
+            action: ['projects:ManageProjectPrices'],
+            resource: [`srn:project/${projectId}/price_book/default`],
+          },
+        ],
+      });
+      expect(res.status).toBe(201);
+    });
+
+    test('a Deny on the book refuses it', async () => {
+      const res = await deployAs({
+        username: 'fppbookdenied',
+        statement: [
+          {
+            effect: 'Allow',
+            action: [
+              'formations:CreateFormation',
+              'projects:ManageProjectPrices',
+            ],
+            resource: [`srn:project/${projectId}`],
+          },
+          {
+            effect: 'Deny',
+            action: ['projects:ManageProjectPrices'],
+            resource: [`srn:project/${projectId}/price_book/default`],
+          },
+        ],
+      });
+      expect(res.status).toBe(403);
     });
   });
 

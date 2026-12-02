@@ -157,7 +157,7 @@ describe('path write access', () => {
     });
     const [call] = callArguments(source, 'resolveWriteProjectId');
     assert.match(call, /resourceType:\s*args\.resourceType/);
-    assert.match(call, /resourceId:[^,]*key\.path/);
+    assert.match(call, /resourcePath:[^,]*key\.path/);
   });
 
   test('a path write names a path-addressed type', () => {
@@ -227,15 +227,15 @@ describe('path moves and formation writes', () => {
 
   test('a formation create of a declared path asks on that path', () => {
     assert.match(
-      sourceOf('lib/formation-modules/formationCreatePath.ts'),
+      sourceOf('lib/formation-modules/formationCreateTarget.ts'),
       /assertPathWriteAllowed\(/
     );
     assert.match(
       sourceOf('lib/formation-modules/defineFormationModule.ts'),
-      /await checkCreatePath\(/
+      /await checkCreateTarget\(/
     );
     assert.match(
-      sourceOf('lib/formationsAuthorization.ts'),
+      sourceOf('lib/formationTarget.ts'),
       /createPath: authorization\.createPath/
     );
   });

@@ -47,7 +47,7 @@ Create and refresh also return:
 
 ### Who may call
 
-Every route takes a project credential and is authorized on the actor (`srn:<project_id>:actor:<actor_id>`): `actors:CreateActorToken`, `actors:RefreshActorToken`, `actors:ListActorTokens`, `actors:DeleteActorToken`. A refresh the caller may not make is `403` and spends nothing. [`GET /api/v1/actor-tokens`](/docs/api/actor-tokens/list-actor-tokens) lists active actor tokens only, filtered by `actor_id`.
+Every route takes a project credential and is authorized on the actor (`srn:project/<project_id>/actor/<actor_id>`): `actors:CreateActorToken`, `actors:RefreshActorToken`, `actors:ListActorTokens`, `actors:DeleteActorToken`. A refresh the caller may not make is `403` and spends nothing. [`GET /api/v1/actor-tokens`](/docs/api/actor-tokens/list-actor-tokens) lists active actor tokens only, filtered by `actor_id`.
 
 ## Examples
 

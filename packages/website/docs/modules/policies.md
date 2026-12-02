@@ -49,7 +49,7 @@ Each statement has an `effect` (`Allow` or `Deny`), `action` strings, and option
     {
       "effect": "Allow",
       "action": ["documents:GetDocument", "documents:ListDocuments"],
-      "resource": ["srn:proj_ABC:document:*"]
+      "resource": ["srn:project/proj_ABC/document"]
     }
   ]
 }
@@ -61,18 +61,18 @@ Format and evaluation: [IAM — Policy Documents](./iam.md#policy-documents). Ex
 
 ### Project and Global Policies
 
-|                            | Project policy (`project_id` set)                                  | Global policy (`project_id` `null`)                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Created by                 | a caller holding `policies:CreatePolicy` in the project            | the unrestricted admin only                                                                                                                                     |
-| Read                       | `policies:ListPolicies`, `policies:GetPolicy` in the project       | the unrestricted admin; once `published`, any caller holding them in a project, or `project-groups:ListPolicies`, `project-groups:GetPolicy` in a project group |
-| Edit, delete               | `policies:UpdatePolicy`, `policies:DeletePolicy` in the project    | the unrestricted admin only                                                                                                                                     |
-| `Allow` resources          | only `srn:<project_id>:<type>:<id>` of its own project, else `400` | any                                                                                                                                                             |
-| Carried in `policy_ids` by | agents, triggers and webhooks of the same project                  | agents, triggers and webhooks of any project                                                                                                                    |
+|                            | Project policy (`project_id` set)                                                                            | Global policy (`project_id` `null`)                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Created by                 | a caller holding `policies:CreatePolicy` in the project                                                      | the unrestricted admin only                                                                                                                                     |
+| Read                       | `policies:ListPolicies`, `policies:GetPolicy` in the project                                                 | the unrestricted admin; once `published`, any caller holding them in a project, or `project-groups:ListPolicies`, `project-groups:GetPolicy` in a project group |
+| Edit, delete               | `policies:UpdatePolicy`, `policies:DeletePolicy` in the project                                              | the unrestricted admin only                                                                                                                                     |
+| `Allow` resources          | its own project's names, `srn:project/<project_id>/...`, or another project's shareable resource, else `400` | any                                                                                                                                                             |
+| Carried in `policy_ids` by | agents, triggers and webhooks of the same project                                                            | agents, triggers and webhooks of any project                                                                                                                    |
 
 - `POST` with `project_id`, or with a project-scoped API key (its project is the default), creates a project policy; without either, a global one. The project never changes; deleting the project deletes its policies.
 - A `policy` resource in a [formation](./formations.md) is a project policy of the formation's project.
-- An `Allow` with no `resource` grants every resource of the policy's project, as `srn:<project_id>:*:*`; the document is stored as written.
-- An `Allow` on `*`, `srn:*:…`, a project glob, or another project's SRN is refused (`400 VALIDATION_FAILED`, `meta.details`). Each refusal names the form an `Allow` resource takes: `srn:<project_id>:<type>:<id>`, or no `resource` for every resource of the project. A `Deny` may name anything.
+- Every policy has an owner, which bounds where its `Allow`s act: a project policy its project, a global one the top level. An `Allow` acts only within its owner's reach: a project policy reaches everything under `srn:project/<project_id>`, and another project's shareable resource only through an accepted [share](./shares.md). `*` and an `Allow` with no `resource` mean that reach; the document is stored as written.
+- An `Allow` naming anything beyond its owner's reach (another project's non-shareable resource, a project glob, a project group) is refused (`400 VALIDATION_FAILED`, `meta.details`), each refusal naming the forms an `Allow` resource takes. A `Deny` may name anything and applies wherever it matches.
 - Listing returns only the projects' policies the caller may list; the unrestricted admin also sees global ones. [`GET /api/v1/policies?scope=global`](/docs/api/policies/list-policies) lists only the global policies: every one to the unrestricted admin, the published ones to the other callers who read one. It takes no `project_id` or `user_id` (`400 VALIDATION_FAILED`). With a `project_group_id`, the read is authorized on that project group's `project-groups:ListPolicies`, as a [project group policy](#project-group-policies) listing is: `404` for a project group beyond the caller's reach, `403` naming the action within it.
 - A global policy is private until the unrestricted admin sets `published` on it (`POST`, or `PUT` to set or clear it); a published one carries no tenant data. `published` on a project or project group policy is `400 VALIDATION_FAILED`.
 - A project policy read outside the caller's reach is `404`, and so is a `GET`, `PUT` or `DELETE` of an id that names no policy. An unpublished global policy is `404` to anyone but the unrestricted admin, as an unknown id is. A published one is `403` to a `GET` from a caller holding the read nowhere, and to a `PUT` or `DELETE` from anyone but the unrestricted admin.
@@ -84,11 +84,12 @@ A policy created with `project_group_id` belongs to that [project group](./proje
 
 |                                           | Project group policy (`project_group_id` set)                                                                                                                                                                                |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Created, listed, read, edited, deleted by | a caller holding `project-groups:CreatePolicy`, `ListPolicies`, `GetPolicy`, `UpdatePolicy`, `DeletePolicy` on `srn:project-group:<project_group_id>:policy/<policy_id>` (`*` for create and list); the owner holds them all |
-| `Allow` resources                         | only the project group's own resources, `srn:project-group:<project_group_id>:<type>/<id>`, and those of a project in it, `srn:<project_id>:<type>:<id>`, else `400`                                                         |
+| Created, listed, read, edited, deleted by | a caller holding `project-groups:CreatePolicy`, `ListPolicies`, `GetPolicy`, `UpdatePolicy`, `DeletePolicy` on `srn:project_group/<project_group_id>/policy/<policy_id>` (`*` for create and list); the owner holds them all |
+| `Allow` resources                         | the project group's own names, `srn:project_group/<project_group_id>/...`, and project names, `srn:project/<project_id>/...` (globs included), which reach only the projects in it, else `400`                               |
 | Carried in `policy_ids` by                | the project group itself and its keys only; anywhere else `400 POLICY_OUTSIDE_PROJECT`                                                                                                                                       |
 
-- An `Allow` with no `resource` grants a project group action on the project group and any other action on the projects in it, read when the policy is evaluated: a project leaving the project group leaves its reach.
+- A project group policy's reach is everything under `srn:project_group/<project_group_id>` and the projects in it, read when the policy is evaluated: `srn:project/*/agent/*` reaches the agents of its current projects, and a project leaving the project group leaves its reach. An `Allow` with no `resource` means that reach.
+- A check is capped by the project group of the project acting only. Whoever attaches or edits one holds its grants in the projects the group holds when the policy is written (`403 POLICY_GRANT_NOT_HELD`).
 - [`GET /api/v1/policies?project_group_id=<project_group_id>`](/docs/api/policies/list-policies) lists them; a project listing holds none. A refusal is `404` or `403` as for every project group route ([Refusals](./project-groups.md#refusals)).
 - Attaching and editing follow the carrier's grant check: a key narrowed by `policy_ids` cannot widen the policy narrowing it (`403 POLICY_GRANT_NOT_HELD`) nor write a key carrying a policy outside them (`403 API_KEY_POLICY_BOUNDARY`).
 - An IAM token's `policy_ids` take none. Deleting the project group deletes its policies.
@@ -106,10 +107,10 @@ With key policies, effective permissions are the **intersection** of the user's 
 Resource SRNs carry the full project identifier:
 
 ```json
-{ "resource": ["srn:proj_ABC:document:*"] }
+{ "resource": ["srn:project/proj_ABC/document"] }
 ```
 
-In a global policy, `srn:*:*:*` grants all projects (admin-level) and a project-specific SRN restricts it to one project without scoping the API key. A project policy names only its own project.
+In a global policy, `srn:project/*` grants all projects (admin-level) and a project-specific SRN restricts it to one project without scoping the API key. A project policy names only its own project.
 
 ## Examples
 
@@ -121,7 +122,7 @@ In a global policy, `srn:*:*:*` grants all projects (admin-level) and a project-
 ```bash
 soat create-policy \
   --name "Read Only Documents" \
-  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument","documents:ListDocuments"],"resource":["srn:proj_ABC:document:*"]}]}'
+  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument","documents:ListDocuments"],"resource":["srn:project/proj_ABC/document"]}]}'
 ```
 
 </TabItem>
@@ -143,7 +144,7 @@ const { data, error } = await soat.policies.createPolicy({
         {
           effect: 'Allow',
           action: ['documents:GetDocument', 'documents:ListDocuments'],
-          resource: ['srn:proj_ABC:document:*'],
+          resource: ['srn:project/proj_ABC/document'],
         },
       ],
     },
@@ -165,7 +166,7 @@ curl -X POST https://api.example.com/api/v1/policies \
       "statement": [{
         "effect": "Allow",
         "action": ["documents:GetDocument", "documents:ListDocuments"],
-        "resource": ["srn:proj_ABC:document:*"]
+        "resource": ["srn:project/proj_ABC/document"]
       }]
     }
   }'
@@ -183,7 +184,7 @@ curl -X POST https://api.example.com/api/v1/policies \
 soat create-policy \
   --project-id proj_ABC \
   --name "Project Readers" \
-  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument"],"resource":["srn:proj_ABC:document:*"]}]}'
+  --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument"],"resource":["srn:project/proj_ABC/document"]}]}'
 ```
 
 </TabItem>
@@ -200,7 +201,7 @@ const { data, error } = await soat.policies.createPolicy({
         {
           effect: 'Allow',
           action: ['documents:GetDocument'],
-          resource: ['srn:proj_ABC:document:*'],
+          resource: ['srn:project/proj_ABC/document'],
         },
       ],
     },
@@ -223,7 +224,7 @@ curl -X POST https://api.example.com/api/v1/policies \
       "statement": [{
         "effect": "Allow",
         "action": ["documents:GetDocument"],
-        "resource": ["srn:proj_ABC:document:*"]
+        "resource": ["srn:project/proj_ABC/document"]
       }]
     }
   }'

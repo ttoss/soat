@@ -2,7 +2,6 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import {
   deleteCollectionItem,
-  findCollectionItem,
   listCollectionItems,
   patchCollectionItem,
   putCollectionItem,
@@ -15,8 +14,8 @@ import {
   listCollections,
   updateCollection,
 } from 'src/lib/collections';
-import { buildSrn } from 'src/lib/iam';
 import { emptyPage } from 'src/lib/pagination';
+import { projectSrn } from 'src/lib/srnNames';
 import { readStructuredQuery } from 'src/lib/structuredFilter';
 import {
   assertNoSystemTagKeys,
@@ -31,7 +30,8 @@ import {
   collectionAccess,
   type ItemAccess,
   requireCollectionItem,
-  requireItemCollection,
+  requireItemAccess,
+  requireItemListing,
 } from './collectionItemAccess';
 import {
   type AuthenticatedContext,
@@ -41,7 +41,6 @@ import {
   writePreconditionOf,
 } from './helpers';
 import { resolveListScope } from './listScope';
-import { compileReadPolicy } from './readPolicy';
 import { declareBodyTags, registerTagRoutes } from './tagRoutes';
 
 const collectionsRouter = new Router<Context>();
@@ -111,10 +110,10 @@ collectionsRouter.delete(
     // A `204` has no body for the audit middleware to read the SRN from.
     setAuditResourceHint(ctx, {
       projectPublicId,
-      resourceSrn: buildSrn({
-        projectPublicId,
-        resourceType: 'collection',
-        resourceId: id,
+      resourceSrn: projectSrn({
+        projectId: projectPublicId,
+        type: 'collection',
+        id,
       }),
       resourcePublicId: id,
     });
@@ -128,21 +127,13 @@ collectionsRouter.get(
   async (ctx: Context) => {
     requireAuth(ctx);
     const action = 'collections:ListCollectionItems';
-    const { collection, access } = await requireItemCollection({
+    const { collection, policyWhere } = await requireItemListing({
       ctx,
       action,
-      access: 'read',
     });
     const data = readStructuredQuery({ name: 'data', query: ctx.query });
     const tags = readTagQuery(ctx.query.tags);
-    const { where: policyWhere, hasAccess } = await compileReadPolicy({
-      ctx,
-      projectPublicId: access.projectPublicId,
-      projectIds: undefined,
-      action,
-      resourceType: 'collection_item',
-    });
-    if (!hasAccess) {
+    if (!policyWhere) {
       ctx.body = emptyPage(parsePagination(ctx));
       return;
     }
@@ -176,27 +167,20 @@ collectionsRouter.put(
     const action = 'collections:PutCollectionItem';
     const body = ctx.request.body as ItemBody;
     const tags = assertNoSystemTagKeys(readNullableTagBag(body.tags));
-    const { collection, access } = await requireItemCollection({
+    const { collection } = await requireItemAccess({
       ctx,
       action,
       access: 'write',
-    });
-    const key: string = ctx.params.key;
-    const existing = await findCollectionItem({ collection, key });
-    await assertItemAllowed({
-      ctx,
-      projectPublicId: access.projectPublicId,
-      action,
-      access: 'write',
-      key,
-      tagBags: [
-        ...(existing ? [existing.tags] : []),
-        ...(tags !== undefined || !existing ? [tags] : []),
-      ],
+      tagBags: (existing) => {
+        return [
+          ...(existing ? [existing.tags] : []),
+          ...(tags !== undefined || !existing ? [tags] : []),
+        ];
+      },
     });
     const result = await putCollectionItem({
       collection,
-      key,
+      key: ctx.params.key,
       data: body.data,
       tags,
       expectedVersion: writePreconditionOf(ctx),
@@ -271,7 +255,8 @@ registerTagRoutes({
     });
     await assertItemAllowed({
       ctx: resource.ctx,
-      projectPublicId: resource.access.projectPublicId,
+      projectPublicId: resource.projectPublicId,
+      collectionPublicId: resource.collection.publicId,
       action: 'collections:UpdateCollectionItem',
       access: 'write',
       key: resource.item.key,

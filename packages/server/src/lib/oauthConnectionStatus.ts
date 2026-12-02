@@ -30,6 +30,9 @@ const announce = (args: {
     load: async () => {
       return mapOauthConnection(await oauthConnections.reload(args.row));
     },
+    place: () => {
+      return {};
+    },
   });
 };
 

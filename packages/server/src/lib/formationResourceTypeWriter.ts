@@ -5,12 +5,12 @@
  * deployer before calling the handler, which does no authorization of its own.
  */
 import { DomainError } from '../errors';
-import { WHOLE_PROJECT } from './iamActionResourceTypes';
 import { isObjectRecord } from './openapiSchemaFields';
+import { isSrnTypeName } from './srn';
+import { WHOLE_ROOT } from './srnRegistry';
 import type { CarriedAction } from './writerRule';
 
 const ACTION_PATTERN = /^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$/;
-const RESOURCE_TYPE_PATTERN = /^[a-z][A-Za-z0-9_]*$/;
 /** `default.agent_id`, `tools[]`, `routes[].agent_id`. */
 const PROPERTY_PATTERN =
   /^[a-z_][a-z0-9_]*(\[\])?(\.[a-z_][a-z0-9_]*(\[\])?)*$/;
@@ -51,7 +51,7 @@ const readAction = (args: { value: unknown; at: string; fail: Fail }) => {
 const readResourceType = (args: { value: unknown; at: string; fail: Fail }) => {
   if (
     typeof args.value === 'string' &&
-    RESOURCE_TYPE_PATTERN.test(args.value)
+    isSrnTypeName({ value: args.value, qualified: true })
   ) {
     return args.value;
   }
@@ -78,8 +78,8 @@ const readKeyedActions = (args: {
       // A keyed action names no resource, so it may be checked on the whole
       // project; registration still refuses one `iam/check` does not answer.
       resourceType:
-        record.resource_type === WHOLE_PROJECT
-          ? WHOLE_PROJECT
+        record.resource_type === WHOLE_ROOT
+          ? WHOLE_ROOT
           : readResourceType({
               value: record.resource_type,
               at: `${at}.resource_type`,
@@ -246,7 +246,7 @@ const actionsCarriedBy = (args: {
         );
       }
       return keyed.map(({ action, resourceType }) => {
-        return { action, resourceType, resourceId: '*' };
+        return { action, resourceType };
       });
     }
     if (typeof value === 'string' && value.length > 0) {
@@ -279,7 +279,7 @@ export const carriedActionsOfRegisteredWrite = (args: {
   const own: CarriedAction = {
     action: writer.actions[args.request],
     resourceType: writer.resourceType,
-    resourceId: args.physicalResourceId ?? '*',
+    ...(args.physicalResourceId ? { resourceId: args.physicalResourceId } : {}),
   };
   const properties = args.properties ?? {};
   return [

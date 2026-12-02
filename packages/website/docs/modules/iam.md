@@ -86,11 +86,11 @@ A token may carry `tool_context`, a layer of keys its issuer pins for everything
 - A tool server calling back with the [assertion](./tools.md#tool-assertions) of a call the token or its work made, in [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call), carries the layer too, stamped over its own credential's: its tool calls and the work it starts send the layer's value. A scheduled trigger firing carries no layer.
 - The stamp happens where the call enters the tool, after [admission](#admission): admission sees the caller's own `tool_context`.
 - Keys follow the [`tool_context` key grammar](./tools.md); a server identity key (`session_id`, `actor_id`, `actor_external_id`, `calling_project_id`) is `400 INVALID_TOOL_CONTEXT_KEY`.
-- A deployment may reserve a key prefix to token layers (`SOAT_RESERVED_TOOL_CONTEXT_PREFIX`, see [Configuration](#configuration)). A key under it, in any casing, is `400 INVALID_TOOL_CONTEXT_KEY` on every request that carries a `tool_context` (a generation, a session message, an approval, a trigger firing, a write that stores one, and the same requests made by a `builtin` tool), and in a formation template at validate, plan and deploy, at any depth (a loop node's `item_tool_context`). A direct tool call's `tool_context` is the exception: the key is dropped there, and the token's layer stamped over it. A token layer may carry one only when the issuing key's grant allows `iam:PinReservedToolContext` on `srn:<project_id>:iam_token:*`, else `400 INVALID_TOOL_CONTEXT_KEY`.
+- A deployment may reserve a key prefix to token layers (`SOAT_RESERVED_TOOL_CONTEXT_PREFIX`, see [Configuration](#configuration)). A key under it, in any casing, is `400 INVALID_TOOL_CONTEXT_KEY` on every request that carries a `tool_context` (a generation, a session message, an approval, a trigger firing, a write that stores one, and the same requests made by a `builtin` tool), and in a formation template at validate, plan and deploy, at any depth (a loop node's `item_tool_context`). A direct tool call's `tool_context` is the exception: the key is dropped there, and the token's layer stamped over it. A token layer may carry one only when the issuing key's grant allows `iam:PinReservedToolContext` on `srn:project/<project_id>/iam_token`, else `400 INVALID_TOOL_CONTEXT_KEY`.
 
 ### Revoking a principal
 
-Work stores the `principal` it acts for. When the caller's own principal goes away (its user deleted, its key revoked), [`POST /api/v1/iam/principal-revocations`](/docs/api/iam/revoke-iam-principal) revokes it in the project as of that moment; it needs `iam:RevokePrincipal` on `srn:<project_id>:iam_principal:*`:
+Work stores the `principal` it acts for. When the caller's own principal goes away (its user deleted, its key revoked), [`POST /api/v1/iam/principal-revocations`](/docs/api/iam/revoke-iam-principal) revokes it in the project as of that moment; it needs `iam:RevokePrincipal` on `srn:project/<project_id>/iam_principal`:
 
 ```json
 { "principal": { "type": "service", "id": "billing-sync" } }
@@ -112,12 +112,12 @@ A policy document is a JSON object of statements:
     {
       "effect": "Allow",
       "action": ["documents:GetDocument", "documents:ListDocuments"],
-      "resource": ["srn:proj_ABC:document:doc_XYZ"]
+      "resource": ["srn:project/proj_ABC/document/doc_XYZ"]
     },
     {
       "effect": "Deny",
       "action": ["secrets:*"],
-      "resource": ["srn:proj_ABC:secret:sec_PROD_KEY"]
+      "resource": ["srn:project/proj_ABC/secret/sec_PROD_KEY"]
     }
   ]
 }
@@ -137,74 +137,98 @@ Documents are managed globally via [Policies](./policies.md) and attached to use
 
 ## SOAT Resource Names (SRNs)
 
-Every addressable entity has an SRN:
+Every addressable entity has an SRN, its containment chain from the top:
 
 ```
-srn:<project_id>:<resource_type>:<resource_id>
+srn   = "srn:" step *("/" step)
+step  = type "/" id            ; the last step may be a type alone, and
+                               ; its parent's id "*" (every parent)
+alias = "srn:project/" pid "/path" 1*("/" segment)
 ```
 
-Examples:
+A type alone as the last step names the collection (create, list) or a singleton. A path-addressed resource (a file, a document) also has a path alias: its stored path under `path`, each segment percent-encoded.
 
-| SRN                             | Description                |
-| ------------------------------- | -------------------------- |
-| `srn:proj_ABC:document:doc_XYZ` | A specific document        |
-| `srn:proj_ABC:document:*`       | All documents in a project |
-| `srn:proj_ABC:file:*`           | All files in a project     |
-| `srn:proj_ABC:actor:actor_123`  | A specific actor           |
-| `srn:*:*:*`                     | Everything (admin-level)   |
+| SRN                                     | Description                        |
+| --------------------------------------- | ---------------------------------- |
+| `srn:project/proj_ABC`                  | A project, and everything in it    |
+| `srn:project/proj_ABC/document/doc_XYZ` | A specific document                |
+| `srn:project/proj_ABC/document`         | All documents in a project         |
+| `srn:project/proj_ABC/path/reports`     | Everything stored under `/reports` |
+| `srn:project_group/pgrp_ABC/api_key`    | A project group's API keys         |
+
+A formation names a resource it declares with `{ "srn": "LogicalId" }` ([SRN Expressions](./formations.md#srn-expressions)).
 
 ### Project Segment and Policy Scoping
 
 The `<project_id>` segment is the primary project restriction. A [project policy](./policies.md#project-and-global-policies) may name only its own project, and an `Allow` there without `resource` grants every resource of that project; a global policy may name any:
 
 - `resource: ["*"]` — all resources in **all projects**
-- `resource: ["srn:proj_ABC:*:*"]` — `proj_ABC` only
-- `resource: ["srn:*:document:*"]` — all documents across all projects
-- `resource: ["srn:proj_AB*:document:*"]` — documents in every project whose id matches the glob (`*`, `?`), in a list without `project_id` too
+- `resource: ["srn:project/proj_ABC"]` — `proj_ABC` only
+- `resource: ["srn:project/*/document"]` — all documents across all projects
+- `resource: ["srn:project/proj_AB*/document"]` — documents in every project whose id matches the glob (`*`, `?`), in a list without `project_id` too
 
 :::tip
-Grant a **user** (JWT) a project with `resource: ["srn:proj_ABC:*:*"]`. API keys are scoped via `project_id` (see [API Keys](./api-keys.md#project-scoping)).
+Grant a **user** (JWT) a project with `resource: ["srn:project/proj_ABC"]`. API keys are scoped via `project_id` (see [API Keys](./api-keys.md#project-scoping)).
 :::
 
 ### Resource Types
 
-| Resource Type   | Public ID Prefix | Module          |
-| --------------- | ---------------- | --------------- |
-| `document`      | `doc_`           | Documents       |
-| `file`          | `file_`          | Files           |
-| `actor`         | `actor_`         | Actors          |
-| `conversation`  | `conv_`          | Conversations   |
-| `project`       | `proj_`          | Projects        |
-| `policy`        | `pol_`           | Policies        |
-| `api-key`       | `key_`           | API Keys        |
-| `agent`         | `agent_`         | Agents          |
-| `session`       | `sess_`          | Sessions        |
-| `memory_store`  | `mstore_`        | Memories        |
-| `tool`          | `tool_`          | Tools           |
-| `guardrail`     | `guard_`         | Guardrails      |
-| `orchestration` | `orch_`          | Orchestrations  |
-| `dataset`       | `dset_`          | Evaluations     |
-| `eval`          | `eval_`          | Evaluations     |
-| `decider`       | `dcd_`           | Deciders        |
-| `decision`      | `dec_`           | Deciders        |
-| `generation`    | `gen_`           | Generations     |
-| `trace`         | `trace_`         | Traces          |
-| `chain`         | `chain_`         | Chains          |
-| `quota`         | `quota_`         | Quotas          |
-| `model_route`   | `route_`         | Model Routes    |
-| `ingestionRule` | `igr_`           | Ingestion Rules |
-| `audit`         | `audit_`         | Audit Log       |
-| `usage`         | `uthr_`          | Usage           |
-| `share`         | `shr_`           | Shares          |
+| Resource Type    | Public ID Prefix | Module          |
+| ---------------- | ---------------- | --------------- |
+| `document`       | `doc_`           | Documents       |
+| `file`           | `file_`          | Files           |
+| `actor`          | `actor_`         | Actors          |
+| `conversation`   | `conv_`          | Conversations   |
+| `project`        | `proj_`          | Projects        |
+| `policy`         | `pol_`           | Policies        |
+| `api_key`        | `key_`           | API Keys        |
+| `agent`          | `agent_`         | Agents          |
+| `session`        | `sess_`          | Sessions        |
+| `memory_store`   | `mstore_`        | Memories        |
+| `tool`           | `tool_`          | Tools           |
+| `guardrail`      | `guard_`         | Guardrails      |
+| `orchestration`  | `orch_`          | Orchestrations  |
+| `dataset`        | `dset_`          | Evaluations     |
+| `eval`           | `eval_`          | Evaluations     |
+| `decider`        | `dcd_`           | Deciders        |
+| `decision`       | `dec_`           | Deciders        |
+| `generation`     | `gen_`           | Generations     |
+| `trace`          | `trace_`         | Traces          |
+| `chain`          | `chain_`         | Chains          |
+| `quota`          | `quota_`         | Quotas          |
+| `model_route`    | `route_`         | Model Routes    |
+| `ingestion_rule` | `igr_`           | Ingestion Rules |
+| `audit`          | `audit_`         | Audit Log       |
+| `usage`          | `uthr_`          | Usage           |
+| `share`          | `shr_`           | Shares          |
 
-A child resource has no type of its own: it is named through the parent its
-routes authorize against. A **memory** and a **memory rule** are named by their
-`memory_store`; an orchestration **run** by its `orchestration`; a dataset
-**item** by its `dataset`; an eval **run** by its `eval`.
+A child resource is named under its parent, so a grant or `Deny` on the parent reaches its children:
 
-Three types are spelled camelCase — `aiProvider`, `ingestionRule` and `apiKey` —
-where every other type is snake_case. `srn:<project_id>:ingestion_rule:…` matches
-nothing; the spelling in this table is the one that works.
+| Child type          | Parent          | Example                                                                  |
+| ------------------- | --------------- | ------------------------------------------------------------------------ |
+| `task`              | `workflow`      | `srn:project/proj_ABC/workflow/wf_1/task/task_1`                         |
+| `orchestration_run` | `orchestration` | `srn:project/proj_ABC/orchestration/orch_1/orchestration_run/orch_run_1` |
+| `eval_run`          | `eval`          | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                      |
+| `dataset_item`      | `dataset`       | `srn:project/proj_ABC/dataset/dset_1/dataset_item/dsit_1`                |
+| `trigger_firing`    | `trigger`       | `srn:project/proj_ABC/trigger/trg_1/trigger_firing/trg_fire_1`           |
+| `playbook_case`     | `playbook`      | `srn:project/proj_ABC/playbook/pbk_1/playbook_case/pbk_case_1`           |
+
+- A list of one parent's children, or a create in it, is checked on that parent's collection: `srn:project/proj_ABC/workflow/wf_1/task`.
+- A list across parents ([`GET /api/v1/tasks`](/docs/api/tasks/list-tasks) without `workflow_id`) is checked on the collection of every parent, `*` as the parent id: `srn:project/proj_ABC/workflow/*/task`. `srn:project/proj_ABC/workflow/*/task` and `srn:project/proj_ABC/workflow` reach it; a grant on one workflow does not.
+- A list shows only the rows evaluation allows on each row's name: a `Deny` on `srn:project/proj_ABC/workflow/wf_2` drops that workflow's tasks from a list across workflows. Across parents, a pattern with `**` before the parent id is not narrowed per parent: as an `Allow` it shows none of the rows it names, as a `Deny` it hides every row.
+- A task's dependencies and dependents show only the edges whose other task the caller may read (`tasks:GetTask`).
+
+### Price books
+
+Each scope holds one price book, id `default`: the global book `srn:price_book/default` and each project's `srn:project/<project_id>/price_book/default`. A `price` sits in its book or under its AI provider:
+
+| A price row                | SRN                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Global                     | `srn:price_book/default/price/<price_id>`                                |
+| A project's own            | `srn:project/<project_id>/price_book/default/price/<price_id>`           |
+| One AI provider's override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` |
+
+A policy on a book reaches its prices and no other book's; a project policy reaches its own book. The project price routes and a formation `price` check `projects:GetProjectPrices` / `projects:ManageProjectPrices` on the project's book, the global ones `usage:ManagePriceBook` on `srn:price_book/default`, and a provider's on the provider. See [Usage - Pricing](./usage.md#pricing).
 
 ## Actions
 
@@ -231,20 +255,23 @@ A caller may invoke an operation iff the resolved policy grants the action, on a
 
 ### Deployment-registered Actions
 
-A deployment fronting SOAT with routes of its own registers their actions and resource types in the file `IAM_REGISTRATIONS_CONFIG` names (see [Configuration](#configuration)). Policies may then name them like built-in ones (`channels:GetChannel`, `channels:*`, `srn:<project_id>:channel:<id>`), and the deployment asks the engine before serving its own route with [`POST /api/v1/iam/check`](/docs/api/iam/check-iam-permission):
+A deployment fronting SOAT with routes of its own registers their actions and resource types in the file `IAM_REGISTRATIONS_CONFIG` names (see [Configuration](#configuration)). Policies may then name them like built-in ones (`channels:GetChannel`, `channels:*`, `srn:project/<project_id>/channel/<id>`), and the deployment asks the engine before serving its own route with [`POST /api/v1/iam/check`](/docs/api/iam/check-iam-permission):
 
 ```json
 {
   "action": "channels:GetChannel",
-  "resource": "srn:proj_V1StGXR8Z5jdHi6B:channel:ch_1",
+  "resource": "srn:project/proj_V1StGXR8Z5jdHi6B/channel/ch_1",
   "context": { "tags": { "team": "red" } }
 }
 ```
+
+Every type a module names is an SRN type: a built-in one (`model`), or one the file declares in `types`, each with the types it sits under (`parents`, `null` for the top level), its `cardinality` (`collection`, the default, `singleton` or `collection_only`) and whether it carries tags (`tagged`, default `false`). A declared type joins the one SRN registry: names of it parse and are checked like a built-in type's.
 
 A module may also register project group actions in `project_group_actions`, each with the [project group](./project-groups.md#registered-project-group-actions) types it is checked on, `*` for the whole project group. A module declares `actions` (with `resource_types`), `project_group_actions`, or both:
 
 ```json
 {
+  "types": [{ "type": "top_up", "parents": ["project_group"] }],
   "modules": [
     {
       "module": "billing",
@@ -257,27 +284,28 @@ A module may also register project group actions in `project_group_actions`, eac
 }
 ```
 
-- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a project group type a built-in project group action is checked on (`api_key`, `balance`) or that another module registered.
+- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a type that is neither built in nor declared in `types`, a project group type a built-in project group action is checked on (`api_key`, `statement`) or that another module registered.
+- The boot fails on a `types` entry naming a built-in type (`agent`) or one declared twice, a name outside the SRN type grammar (`[a-z][a-z0-9_]*`, so never `channelRoute`), a parent that is no type, or a field other than `type`, `parents`, `cardinality` and `tagged`.
 - A policy naming an action no module registered and no built-in module serves is `400`.
 
 - The answer is `200 { "allowed": true | false }`, never `403`: the caller's own policies (owner, key or OAuth boundary, project scope), evaluated as for a built-in route.
 - `action` must be a registered `module:Operation` or a built-in action (`agents:DeleteAgent`); an unknown action or a wildcard is `400 VALIDATION_FAILED`.
-- The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory_store` (pinned by `memory_store_ids`) and `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:<project_id>:*:*`, as the project's own routes check it, and that SRN takes no `context.tags`; `users:*` is an admin gate, not a policy, so it is always `400`. `<id>` may be `*` for a create or a list. The project and resource are not looked up.
-- `context.tags` feeds `iam:ResourceTag/<key>` conditions, and `iam:ResourceType` is the SRN's type.
-- A [project group action](./project-groups.md#project-group-actions), built-in or registered, is checked on its project group's SRN, `srn:project-group:<project_group_id>:<type>/<id|*>` or `srn:project-group:<project_group_id>:*`, and nowhere else; it takes no `context.tags`. A credential pinned to a project is never allowed one.
+- The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:project/<project_id>`, as the project's own routes check it; `users:*` is an admin gate, not a policy, so it is always `400`. A type alone as the last step names the collection, for a create or a list. Every step must be a registered type under a parent the registry places it under (`srn:project/<project_id>/agent/<id>/channel/<id>` is `400 VALIDATION_FAILED` when `channel` sits under `project`). The project and resource are not looked up.
+- `context.tags` holds one bag per tagged node of the name, root first (`srn:project/<project_id>/memory_store/<id>/memory/<id>` takes two: the store's, then the memory's), and each node's evaluation must allow: a tag `Deny` on a memory store hides its memories. A type the deployment declares with `tagged: true` carries tags. Any other count is `400 VALIDATION_FAILED`; omitted, every node is untagged. `iam:ResourceType` is the leaf's type.
+- A [project group action](./project-groups.md#project-group-actions), built-in or registered, is checked on a name in its project group, `srn:project_group/<project_group_id>/<type>[/<id>]` or the whole project group `srn:project_group/<project_group_id>`, and nowhere else. A credential pinned to a project is never allowed one.
 - A check is not an action, so it writes no [audit log](./audit-log.md) entry.
 
 ### The writer rule
 
 A resource that acts after the write that made it does no more than whoever writes it. Every create and every edit of an agent, trigger, webhook, user, [project group](./project-groups.md), API key, orchestration, share, decider, eval, guardrail, ingestion rule, memory rule, playbook version, tool or [registered formation resource](./formations.md#what-a-write-performs) is checked against the resource as the write leaves it, whichever fields the request names:
 
-| The resource           | The writer must hold                                                                                                                                                                              | Refusal                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| carries `policy_ids`   | every grant of each policy, where the resource acts (an API key is instead capped by its owner, see [API keys](./api-keys.md))                                                                    | `403 POLICY_GRANT_NOT_HELD` |
-| starts a target        | the target's start action: `agents:CreateAgentGeneration`, `tools:CallTool`, `deciders:CreateDecision`, `tasks:CreateTask`, `orchestrations:StartRun`, `evaluations:RunEval`                      | `403 ACTION_NOT_HELD`       |
-| grants a shared action | that action on the shared resource                                                                                                                                                                | `403 ACTION_NOT_HELD`       |
-| calls actions          | each action calling it performs: a [`builtin` tool](./tools.md#who-may-write-a-tool)'s, or what a [registered MCP server](#registered-mcp-servers) declares for each of an `mcp` tool's `actions` | `403 ACTION_NOT_HELD`       |
-| sends a secret         | `secrets:UseSecret` on it                                                                                                                                                                         | `403 FORBIDDEN`             |
+| The resource         | The writer must hold                                                                                                                                                                              | Refusal                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| carries `policy_ids` | every grant of each policy, where the resource acts (an API key is instead capped by its owner, see [API keys](./api-keys.md))                                                                    | `403 POLICY_GRANT_NOT_HELD` |
+| starts a target      | the target's start action: `agents:CreateAgentGeneration`, `tools:CallTool`, `deciders:CreateDecision`, `tasks:CreateTask`, `orchestrations:StartRun`, `evaluations:RunEval`                      | `403 ACTION_NOT_HELD`       |
+| shares a resource    | each share-link action of its type on the shared resource                                                                                                                                         | `403 ACTION_NOT_HELD`       |
+| calls actions        | each action calling it performs: a [`builtin` tool](./tools.md#who-may-write-a-tool)'s, or what a [registered MCP server](#registered-mcp-servers) declares for each of an `mcp` tool's `actions` | `403 ACTION_NOT_HELD`       |
+| sends a secret       | `secrets:UseSecret` on it                                                                                                                                                                         | `403 FORBIDDEN`             |
 
 An `ACTION_NOT_HELD` refused by a `Deny` carrying a [`denial`](#denial-codes) answers that denial instead. A version restore or a release is an edit. A deployment's own resource deployed through a formation is checked by the runtime from its registration (`writer`, see [Formations](./formations.md#what-a-write-performs)); written through the deployment's own routes, the deployment asks the same of its writer with [`POST /api/v1/iam/check`](/docs/api/iam/check-iam-permission), from the same declaration.
 
@@ -304,12 +332,16 @@ A deployment that gates runtime writes for its own reasons (a plan limit, a cap)
   "project_id": "proj_...",
   "resource_type": "trigger",
   "resource_id": null,
+  "resource_chain": [
+    { "type": "project", "id": "proj_..." },
+    { "type": "trigger" }
+  ],
   "body": { "name": "nightly", "type": "schedule", "cron": "0 3 * * *" },
   "principal": { "type": "user", "id": "user_..." }
 }
 ```
 
-`project_id` is the project the write lands in: the one the request names, else a project-scoped credential's own. `resource_id` names the resource an edit targets (`null` on a create); `body` is the write as it will be applied: the request body, or a formation resource's properties once resolved.
+`project_id` is the project the write lands in: the one the request names, else a project-scoped credential's own. `resource_chain` is the SRN the write was authorized on, step by step from the top (`null` when it named none, or a path), and `resource_id` its last id: the resource an edit targets (`null` on a create); `body` is the write as it will be applied: the request body, or a formation resource's properties once resolved.
 
 `principal.type` is one of `user`, `api_key`, `trigger`, `eval`, `decider`, `ingestion_rule`, `memory_rule`, `playbook_version` (`ActingPrincipalType`). The question is the `AdmissionRequest` schema and a refusal's body the `AdmissionRefusal` schema, both in the spec `GET /api/v1/openapi.json` serves (source: `admission.yaml`).
 
@@ -450,8 +482,8 @@ A key with policies, or an OAuth token with a consented scope, **never exceeds i
 | Scenario                                                            | Result  | Reason                                   |
 | ------------------------------------------------------------------- | ------- | ---------------------------------------- |
 | Admin accessing any resource                                        | Allowed | The unrestricted grant allows it         |
-| User with `resource: ["srn:proj_A:*:*"]` accessing proj_A           | Allowed | Policy covers the SRN                    |
-| User with `resource: ["srn:proj_A:*:*"]` accessing proj_B           | Denied  | Policy does not cover proj_B SRN         |
+| User with `resource: ["srn:project/proj_A"]` accessing proj_A       | Allowed | Policy covers the SRN                    |
+| User with `resource: ["srn:project/proj_A"]` accessing proj_B       | Denied  | Policy does not cover proj_B SRN         |
 | API key scoped to proj_A, accessing proj_B                          | Denied  | Key is hard-locked to proj_A             |
 | API key with key policy allowed, but user policy denied             | Denied  | Intersection semantics — both must allow |
 | API key without policies, accessing resource allowed by user policy | Allowed | Key inherits user permissions            |
@@ -482,10 +514,10 @@ Every `403 FORBIDDEN` has one shape, whoever was refused: the caller's credentia
 {
   "error": {
     "code": "FORBIDDEN",
-    "message": "Forbidden: API key key_01HXYZ's policies deny tools:DeleteTool on srn:proj_01HXYZ:tool:tool_01HXYZ",
+    "message": "Forbidden: API key key_01HXYZ's policies deny tools:DeleteTool on srn:project/proj_01HXYZ/tool/tool_01HXYZ",
     "meta": {
       "action": "tools:DeleteTool",
-      "resource": "srn:proj_01HXYZ:tool:tool_01HXYZ",
+      "resource": "srn:project/proj_01HXYZ/tool/tool_01HXYZ",
       "denied_by": { "type": "api_key", "id": "key_01HXYZ" }
     }
   }
@@ -544,11 +576,11 @@ A credential scoped to one project reaches nothing outside it, so every resource
 
 ## Cross-project shares
 
-A policy grants actions inside the projects it names; it never lets one project act on another's resources. A [share](./shares.md) is the resource-side counterpart: the publishing project records that another project may invoke one of its tools or agents with a fixed set of actions, and the grantee accepts it.
+A policy grants actions inside the projects it names; it never lets one project act on another's resources. A [share](./shares.md) is the resource-side counterpart: the publishing project records that another project may use one of its tools, agents or AI providers with its type's share-link actions, and the grantee accepts it. An accepted share links the grantee project to the resource's own name for those actions, so the grantee's policies reach it there ([Policies on a shared resource](./shares.md#policies-on-a-shared-resource)).
 
-The two sides authorize in their own projects. The publisher's `shares:*` actions are evaluated against `srn:<publisher>:share:<id>`, the grantee's `shares:AcceptShare`, `shares:GetShare` and `shares:RevokeShare` against `srn:<grantee>:share:<id>`. A scoped key or OAuth token acts for its own project on either side, so it creates shares only for that project and accepts them only into it.
+The two sides authorize in their own projects. The publisher's `shares:*` actions are evaluated against `srn:project/<publisher>/share/<id>`, the grantee's `shares:AcceptShare`, `shares:GetShare` and `shares:RevokeShare` against `srn:project/<grantee>/received_share/<id>`. A scoped key or OAuth token acts for its own project on either side, so it creates shares only for that project and accepts them only into it.
 
-A share grants only what its [type allows](./shares.md#shareable-types) — never a write action — and grants nothing while it is unaccepted, suspended or revoked.
+A share carries its [type's share-link actions](./shares.md#shareable-types) — never a write action — and grants nothing while it is unaccepted, suspended or revoked.
 
 ## Policy Evaluation
 
@@ -563,16 +595,24 @@ Policy evaluation (Layer 2) follows AWS IAM semantics:
 A statement matches a request when **all** of the following are true:
 
 1. At least one pattern in `action` matches the requested action.
-2. At least one pattern in `resource` matches the target SRN (or `resource` is omitted / `["*"]`). An `Allow` without `resource` in a project policy matches its project only, as `srn:<project_id>:*:*`.
+2. At least one pattern in `resource` matches the target SRN (or `resource` is omitted / `["*"]`). An `Allow` without `resource` in a project policy matches its project only, as `srn:project/<project_id>`.
 3. All `condition` blocks evaluate to true (or `condition` is omitted).
 
 ### Pattern Matching
 
 - `*` matches everything.
 - `module:*` matches all actions in a module.
-- `srn:proj_ABC:document:*` matches all documents in a project.
-- `*` and `?` glob within any segment, partial ones included: `srn:proj_AB*:document:doc_X*`.
-- **Path-based patterns**: when a resource has a `path` field, the resource ID segment of the SRN may be a logical path. Both the resource's `id` and its `path` are tested when evaluating a single-resource check. Glob patterns (`/reports/*`) are expanded to SQL `LIKE` for list queries.
+- `srn:project/proj_ABC/document` matches all documents in a project.
+- `*` and `?` glob within one segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
+- `**` spans whole steps, never last, and the segment after it is a type: `srn:**/memory/*` is every memory.
+- A type in a pattern matches only a type, never an id or a path segment: `srn:**/agent` does not reach a collection item keyed `agent`.
+- A pattern naming a type no registration declares is `400 VALIDATION_FAILED` when the policy is written. A `Deny` whose pattern is malformed denies.
+- **Path-based patterns**: a file or document with a `path` is reached by its id and by its path alias, `srn:project/<project_id>/path/<segments>`; a check tests both and a list filters on both, alike.
+  - A path is stored normalized: case-sensitive, `.` resolved, a trailing slash stripped; a `..` segment is `400 VALIDATION_FAILED`.
+  - Only a pattern naming `path` reaches an alias (`srn:**/path/reports/*`); a wildcard type and a `**` before `path` never do, so `srn:**/reports/*` reaches no path.
+  - After `path`, `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
+  - Each segment is percent-encoded: an escape is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only, and `%C3%A9` is one character, `é`. `?` matches one character however many bytes encode it: `…/path/caf?` reaches `/café`. An escape that is not canonical (`%41`, `%2F`) or not a whole character (`%C3` alone) names nothing.
+  - A path names a place, not a type: `iam:ResourceType` is the resource's own type, so `document` on a path pattern reaches documents and no file, on a read, a list and a write at that path.
 
 ## Tags
 
@@ -717,7 +757,7 @@ Read access to one project's resources; attach to a user or API key.
         "files:GetFile",
         "files:ListFiles"
       ],
-      "resource": ["srn:proj_ABC:*:*"]
+      "resource": ["srn:project/proj_ABC"]
     }
   ]
 }
@@ -731,12 +771,12 @@ Read access to one project's resources; attach to a user or API key.
     {
       "effect": "Allow",
       "action": ["files:*"],
-      "resource": ["srn:proj_ABC:file:*"]
+      "resource": ["srn:project/proj_ABC/file"]
     },
     {
       "effect": "Deny",
       "action": ["files:DeleteFile"],
-      "resource": ["srn:proj_ABC:file:*"]
+      "resource": ["srn:project/proj_ABC/file"]
     }
   ]
 }
@@ -752,7 +792,7 @@ Allow only actors tagged `"internal"`:
     {
       "effect": "Allow",
       "action": ["actors:GetActor"],
-      "resource": ["srn:proj_ABC:actor:*"],
+      "resource": ["srn:project/proj_ABC/actor"],
       "condition": {
         "StringEquals": {
           "iam:ResourceTag/visibility": "internal"
@@ -771,13 +811,14 @@ For user identity management, roles, authentication, and bootstrap, see the [Use
 
 ## Configuration
 
-| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment actions](#deployment-registered-actions) (`modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`) and [denial codes](#denial-codes) (`denial_codes`). Unset (the default) registers none and offers every native action. |
-| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                              |
+| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`) and [denial codes](#denial-codes) (`denial_codes`). Unset (the default) registers none and offers every native action. |
+| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                 |
 
 ```json
 {
+  "types": [{ "type": "channel", "parents": ["project"], "tagged": true }],
   "modules": [
     {
       "module": "channels",

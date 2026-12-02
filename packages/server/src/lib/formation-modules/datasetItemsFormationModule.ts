@@ -5,7 +5,10 @@ import {
   findDatasetItemById,
   updateDatasetItem,
 } from '../evaluationDatasets';
-import { toNullableString } from '../resource-inputs/normalizers';
+import {
+  toNullableString,
+  toOptionalString,
+} from '../resource-inputs/normalizers';
 import { defineFormationModule } from './defineFormationModule';
 import { isObjectRecord } from './formationSpecLoader';
 
@@ -51,10 +54,19 @@ export const datasetItemsFormationModule = defineFormationModule({
   // Items are authorized as writes to their dataset, exactly as the
   // `/datasets/{id}/items` routes are.
   authorization: {
-    srnResourceType: 'dataset',
-    create: 'evaluations:CreateDataset',
-    update: 'evaluations:CreateDataset',
-    delete: 'evaluations:CreateDataset',
+    srnResourceType: 'dataset_item',
+    parent: {
+      type: 'dataset',
+      declared: (properties) => {
+        return toOptionalString(properties.dataset_id);
+      },
+      stored: async (itemId) => {
+        return (await findDatasetItemById({ itemId }))?.dataset_id ?? null;
+      },
+    },
+    create: 'evaluations:CreateDatasetItem',
+    update: 'evaluations:UpdateDatasetItem',
+    delete: 'evaluations:DeleteDatasetItem',
   },
   propertiesLabel: 'DatasetItem',
 

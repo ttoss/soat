@@ -18,20 +18,19 @@
 import createDebug from 'debug';
 
 import { DomainError } from '../../errors';
-import { assertAdmitted, isAdmissionDeclared } from '../admission';
 import { normalizeDeclaredProperties } from '../formationsProperties';
 import type {
+  FormationActionAuthorization,
   FormationActor,
   FormationModule,
-  FormationModuleAuthorization,
   ValidationError,
 } from '../formationsTypes';
 import { applySchemaDefaults } from '../openapiSchemaDefaults';
 import { nullableFields } from '../openapiSchemaFields';
 import { resolveSchemaRef } from '../openapiSpec';
-import { findProjectPublicId } from '../projects';
 import type { StoredError } from '../storedError';
-import { checkCreatePath } from './formationCreatePath';
+import { admitWrite } from './formationAdmission';
+import { checkCreateTarget } from './formationCreateTarget';
 import type { ModuleOpenApiSpec } from './formationSpecLoader';
 import {
   isObjectRecord,
@@ -77,7 +76,7 @@ export type FormationModuleDefinition<TResource> = {
    * so a new module cannot be reachable from a template without saying what
    * permission applying it needs.
    */
-  authorization: FormationModuleAuthorization;
+  authorization: FormationActionAuthorization;
   /**
    * Noun used in the "Unknown <label> field" message. Defaults to
    * `resourceType`; declare it only where the prose differs (`ingestion rule`).
@@ -293,32 +292,6 @@ const buildReader = <TResource>(args: {
 };
 
 /**
- * Asks the deployment's admission service about a create or update, with the
- * properties as resolved for this apply, so a deferred value is seen resolved.
- */
-const admitWrite = async (args: {
-  authorization: FormationModuleAuthorization;
-  operation: 'create' | 'update';
-  properties: Record<string, unknown>;
-  projectId: number;
-  resourceId: string | null;
-  actor: FormationActor;
-}): Promise<void> => {
-  const { authorization } = args;
-  if ('operatorRegistered' in authorization) return;
-  const action = authorization[args.operation];
-  if (action === undefined || !isAdmissionDeclared(action)) return;
-  await assertAdmitted({
-    action,
-    projectPublicId: await findProjectPublicId({ id: args.projectId }),
-    resourceType: authorization.srnResourceType,
-    targetId: args.resourceId,
-    body: args.properties,
-    principal: args.actor.author,
-  });
-};
-
-/**
  * The three write operations. Each re-validates first — `create`/`update` are
  * public entry points of their own, so a bad bag surfaces as the
  * `VALIDATION_FAILED` `formationsApply` records against the failing resource — then delegates to the
@@ -338,7 +311,7 @@ const buildOperations = <TResource>(args: {
   return {
     create: async ({ properties: raw, projectId, actor }) => {
       const properties = assertValid({ properties: raw, forUpdate: false });
-      await checkCreatePath({ ...definition, properties, projectId, actor });
+      await checkCreateTarget({ ...definition, properties, projectId, actor });
       await admitWrite({
         authorization: definition.authorization,
         operation: 'create',
@@ -471,7 +444,6 @@ const assertAuthorizationMatchesOperations = <TResource>(
   definition: FormationModuleDefinition<TResource>
 ): void => {
   const { authorization, resourceType } = definition;
-  if ('operatorRegistered' in authorization) return;
 
   const hasUpdateAction = authorization.update !== undefined;
   const hasUpdateOperation = definition.update !== undefined;

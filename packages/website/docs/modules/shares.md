@@ -11,7 +11,7 @@ Grant another project actions on one of your project's tools or agents.
 
 ## Overview
 
-Every resource belongs to one project. A **share** is the publisher project's record that another project — or any project — may invoke one of its resources with a fixed set of actions. It grants nothing until the grantee writes an **acceptance**, so the publisher always has one row per consumer to list and revoke.
+Every resource belongs to one project. A **share** is the publisher project's record that another project — or any project — may use one of its resources with the share-link actions of its type. It grants nothing until the grantee writes an **acceptance**, so the publisher always has one row per consumer to list and revoke.
 
 A share is the record and its lifecycle. What a share lets a grantee reference and invoke is described on the pages of the resource types it names.
 
@@ -25,8 +25,8 @@ A share is the record and its lifecycle. What a share lets a grantee reference a
 | -------------- | -------------- | ------------------------------------------------------------------------------------------ |
 | `id`           | string         | Public identifier (e.g. `shr_…`)                                                           |
 | `project_id`   | string         | The publishing project                                                                     |
-| `resource`     | string         | SRN of the shared resource, `srn:<project_id>:<type>:<id>`                                 |
-| `actions`      | string[]       | The actions granted                                                                        |
+| `resource`     | string         | SRN of the shared resource, `srn:project/<project_id>/<type>/<id>`                         |
+| `actions`      | string[]       | The share-link actions of the resource's type, which an accepted share carries             |
 | `grantee`      | string         | The project the share is offered to, or `*`                                                |
 | `cap`          | object \| null | `{ calls, window }`: the calls each accepting project may make per window; `null` for none |
 | `suspended_at` | string \| null | Set while the share is suspended                                                           |
@@ -54,17 +54,25 @@ A share is the record and its lifecycle. What a share lets a grantee reference a
 
 ### Shareable types
 
-The types a share may name, and what it may grant on each, are one fixed table. An action outside it is `400 VALIDATION_FAILED`, and no write action is grantable.
+The types a share may name, and the actions an accepted share of each carries, are one fixed table. Every share of a type carries all of its share-link actions; `actions` on create is optional, and an action outside them is `400 VALIDATION_FAILED`. No write action is a share-link action.
 
-| Type         | Grantable actions              | `projection`                                                                                                     |
-| ------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `tool`       | `tools:CallTool`               | `id`, `name`, `description`, `parameters` — never `execute`, `mcp`, headers or `output_mapping`                  |
-| `agent`      | `agents:CreateAgentGeneration` | `id`, `name` — never instructions, provider or tools                                                             |
-| `aiProvider` | `ai-providers:UseAiProvider`   | `id`, `name`, `provider`, `default_model`, `model_alias_names`, `model_input_modalities`, `model_input_limits` — never the secret, `base_url`, `config` or prices |
+| Type          | Share-link actions                                                        | `projection`                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tool`        | `tools:CallTool`, `tools:GetTool`                                         | `id`, `name`, `description`, `parameters` — never `execute`, `mcp`, headers or `output_mapping`                                                                   |
+| `agent`       | `agents:CreateAgentGeneration`, `agents:GetAgent`, `agents:CreateSession` | `id`, `name` — never instructions, provider or tools                                                                                                              |
+| `ai_provider` | `ai-providers:UseAiProvider`, `ai-providers:GetAiProvider`                | `id`, `name`, `provider`, `default_model`, `model_alias_names`, `model_input_modalities`, `model_input_limits` — never the secret, `base_url`, `config` or prices |
 
-`resource` names one concrete resource in the publishing project. There is no wildcard: `srn:proj_P:tool:*` would grant tools that do not exist yet, so ten tools are ten shares. A resource in another project is `400 VALIDATION_FAILED`, and one that does not exist is `400 TOOL_NOT_FOUND` / `400 AGENT_NOT_FOUND` / `400 AI_PROVIDER_NOT_FOUND`.
+`resource` names one concrete resource in the publishing project. There is no wildcard: `srn:project/proj_P/tool` would grant tools that do not exist yet, so ten tools are ten shares. A resource in another project is `400 VALIDATION_FAILED`, and one that does not exist is `400 TOOL_NOT_FOUND` / `400 AGENT_NOT_FOUND` / `400 AI_PROVIDER_NOT_FOUND`.
 
-A share grants no more than its writer holds. Creating one, or changing its `cap`, needs every action it grants on the resource and `secrets:UseSecret` on every secret the resource sends (a tool's `execute`, `mcp` and `pipeline`; an agent's inline tools; an AI provider's credential), else `403 ACTION_NOT_HELD` or `403 FORBIDDEN`.
+A share grants no more than its writer holds. Creating one, or changing its `cap`, needs every share-link action of its type on the resource and `secrets:UseSecret` on every secret the resource sends (a tool's `execute`, `mcp` and `pipeline`; an agent's inline tools; an AI provider's credential), else `403 ACTION_NOT_HELD` or `403 FORBIDDEN`.
+
+### Policies on a shared resource
+
+An accepted share makes the grantee project an ancestor of the shared resource itself, for the share-link actions of its type and for calls acting in the grantee project only. The resource keeps its one name, `srn:project/<publisher>/<type>/<id>`; there is no grantee-side name.
+
+- A grantee-project policy reaches the resource through that link: `Allow tools:*` with no resource calls and reads a shared tool, and never updates it.
+- An `Allow` naming another project's resource grants nothing unless an accepted share links it, and then only the share-link actions.
+- A `Deny` naming the resource by its publisher name refuses its use in the grantee project.
 
 ### Grantee and acceptance
 
@@ -74,7 +82,7 @@ A share grants no more than its writer holds. Creating one, or changing its `cap
 
 ### Which side a call acts for
 
-The publisher authorizes against `srn:<publisher>:share:<id>`, a grantee against `srn:<grantee>:share:<id>`. The acting project is the one the request names in `project_id`, else the one a scoped credential is bound to. With neither, or when it is the publisher, the call is the publisher's. So a key scoped to the grantee project needs no `project_id`, and a share not addressed to the acting project reads as `404`.
+The publisher authorizes against `srn:project/<publisher>/share/<id>`, a grantee against `srn:project/<grantee>/received_share/<id>`, which exists once the share is addressed to the grantee (a public share: every project), accepted or not. The acting project is the one the request names in `project_id`, else the one a scoped credential is bound to. With neither, or when it is the publisher, the call is the publisher's. So a key scoped to the grantee project needs no `project_id`, and a share not addressed to the acting project reads as `404`.
 
 [`GET /api/v1/shares/{share_id}`](/docs/api/shares/get-share) and [`POST /api/v1/shares/{share_id}/revoke`](/docs/api/shares/revoke-share) serve both sides. Suspend, resume, delete and the acceptance routes are the publisher's.
 
@@ -96,21 +104,21 @@ Accepting a suspended share records the acceptance, which grants nothing until t
 
 [`GET /api/v1/shares/{share_id}/references`](/docs/api/shares/list-share-references), with the grantee project as `project_id`, lists the same resources as `{ type, id }`: every resource of that project a run reaches the shared resource from, directly or through a chain of the project's own resources. A resource is listed when it names the shared resource or a listed one:
 
-| `type`           | Names it in                                                       |
-| ---------------- | ----------------------------------------------------------------- |
+| `type`           | Names it in                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
 | `agent`          | `tool_bindings`, `active_tool_ids`, `step_rules`, `guardrail_ids`, `ai_provider_id`, `model_route_id` |
-| `chat`           | `ai_provider_id`                                                  |
-| `model_route`    | a target                                                          |
-| `tool`           | a `pipeline` step, `preset_parameters`, `guardrail_ids`           |
-| `guardrail`      | `context_tool_id`                                                 |
-| `decider`        | `agent_id`, `tool_id`                                             |
-| `ingestion_rule` | `agent_id`, `tool_id`                                             |
-| `orchestration`  | a node                                                            |
-| `workflow`       | a state's `dispatch`                                              |
-| `playbook`       | a node's `executor`                                               |
-| `eval`           | `agent_id`, a scorer                                              |
-| `trigger`        | `target_id`                                                       |
-| `formation`      | `template`                                                        |
+| `chat`           | `ai_provider_id`                                                                                      |
+| `model_route`    | a target                                                                                              |
+| `tool`           | a `pipeline` step, `preset_parameters`, `guardrail_ids`                                               |
+| `guardrail`      | `context_tool_id`                                                                                     |
+| `decider`        | `agent_id`, `tool_id`                                                                                 |
+| `ingestion_rule` | `agent_id`, `tool_id`                                                                                 |
+| `orchestration`  | a node                                                                                                |
+| `workflow`       | a state's `dispatch`                                                                                  |
+| `playbook`       | a node's `executor`                                                                                   |
+| `eval`           | `agent_id`, a scorer                                                                                  |
+| `trigger`        | `target_id`                                                                                           |
+| `formation`      | `template`                                                                                            |
 
 An agent is also listed when a version its [release](./agents.md#staged-rollout) serves names it; a workflow, an orchestration or a playbook when a version an open task, an unfinished run or a case is pinned to does. Other archived versions are not.
 
@@ -145,7 +153,7 @@ Once a project accepts a share of a tool, it names that tool by id like one of i
 
 Every other reference to a tool — a decider, inline decision or eval scorer backend, a memory rule, a workflow dispatch, a guardrail's `context_tool_id` — names one of the project's own tools only.
 
-A key or OAuth token scoped to the grantee project also reaches the shared tool on its own routes, when its policies allow the action in that project:
+A key or OAuth token scoped to the grantee project also reaches the shared tool on its own routes, when its policies allow the action in that project ([Policies on a shared resource](#policies-on-a-shared-resource)):
 
 - [`POST /api/v1/tools/{tool_id}/call`](/docs/api/tools/call-tool) runs it in the grantee project;
 - [`GET /api/v1/tools/{tool_id}`](/docs/api/tools/get-tool) and [`GET /api/v1/agents/{agent_id}`](/docs/api/agents/get-agent) answer the consumer projection: `id`, `name`, `description` and `parameters` for a tool, `id` and `name` for an agent;
@@ -225,8 +233,7 @@ Deleting a consumer project removes its acceptances; deleting the publisher proj
 ```bash
 soat create-share \
   --project-id proj_P \
-  --resource "srn:proj_P:tool:tool_OCR" \
-  --actions '["tools:CallTool"]' \
+  --resource "srn:project/proj_P/tool/tool_OCR" \
   --grantee proj_Q
 ```
 
@@ -243,8 +250,7 @@ const soat = new SoatClient({
 const { data, error } = await soat.shares.createShare({
   body: {
     project_id: 'proj_P',
-    resource: 'srn:proj_P:tool:tool_OCR',
-    actions: ['tools:CallTool'],
+    resource: 'srn:project/proj_P/tool/tool_OCR',
     grantee: 'proj_Q',
   },
 });
@@ -258,7 +264,7 @@ if (error) throw new Error(JSON.stringify(error));
 curl -X POST https://api.example.com/api/v1/shares \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"project_id": "proj_P", "resource": "srn:proj_P:tool:tool_OCR", "actions": ["tools:CallTool"], "grantee": "proj_Q"}'
+  -d '{"project_id": "proj_P", "resource": "srn:project/proj_P/tool/tool_OCR", "grantee": "proj_Q"}'
 ```
 
 </TabItem>

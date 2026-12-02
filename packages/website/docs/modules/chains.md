@@ -78,7 +78,7 @@ The exception rides a `generations.chain_limit` [webhook event](./webhooks.md) o
 ### Who may act on a chain
 
 Every route that acts on one chain is authorized against **that chain's** SRN,
-`srn:<project_id>:chain:<chain_id>`, not against the project. A policy may therefore name the chains it
+`srn:project/<project_id>/chain/<chain_id>`, not against the project. A policy may therefore name the chains it
 covers:
 
 ```json
@@ -87,7 +87,7 @@ covers:
     {
       "effect": "Allow",
       "action": ["chains:GetChain"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:chain:chain_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/chain/chain_V1StGXR8Z5jdHi6B"]
     }
   ]
 }

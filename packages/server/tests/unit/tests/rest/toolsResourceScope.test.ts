@@ -68,7 +68,7 @@ describe('a policy scoped to one tool does not reach another', () => {
             {
               effect: 'Allow',
               action: TOOL_ACTIONS,
-              resource: [`srn:${projectId}:tool:${allowedToolId}`],
+              resource: [`srn:project/${projectId}/tool/${allowedToolId}`],
             },
           ],
         },
@@ -144,7 +144,7 @@ describe('a policy scoped to one tool does not reach another', () => {
 
   describe('GET /api/v1/tools', () => {
     // The listing is project-scoped for every module: it probes the caller's
-    // policy with `srn:<project>:tool:*`, which a statement naming one tool
+    // policy with `srn:project/<project>/tool`, which a statement naming one tool
     // cannot match. Narrowing a listing by resource is a shared-IAM change,
     // so it is deliberately not this one.
     test('a policy scoped to one tool cannot list tools', async () => {
@@ -186,7 +186,7 @@ describe('a policy scoped to one tool does not reach another', () => {
               {
                 effect: 'Allow',
                 action: TOOL_ACTIONS,
-                resource: [`srn:${otherProject.body.id}:*:*`],
+                resource: [`srn:project/${otherProject.body.id}`],
               },
             ],
           },

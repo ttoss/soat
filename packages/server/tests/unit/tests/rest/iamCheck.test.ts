@@ -1,12 +1,14 @@
 import { flushAuditQueue } from 'src/lib/auditQueue';
 import {
   parseIamRegistrationConfig,
-  registerIamModules,
-  unregisterIamModules,
+  registerIamRegistrations,
+  unregisterIamRegistrations,
 } from 'src/lib/iamRegistrations';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
+
+const TYPES = [{ type: 'channel', parents: ['project'], tagged: true }];
 
 const CHANNELS = {
   module: 'channels',
@@ -48,9 +50,9 @@ describe('POST /api/v1/iam/check', () => {
   };
 
   beforeAll(async () => {
-    registerIamModules({
+    registerIamRegistrations({
       registrations: parseIamRegistrationConfig({
-        config: { modules: [CHANNELS] },
+        config: { types: TYPES, modules: [CHANNELS] },
         source: 'test',
       }),
     });
@@ -66,7 +68,7 @@ describe('POST /api/v1/iam/check', () => {
   });
 
   afterAll(() => {
-    unregisterIamModules({ modules: ['channels'] });
+    unregisterIamRegistrations({ modules: ['channels'], types: ['channel'] });
   });
 
   test('a policy may name a registered action', async () => {
@@ -80,14 +82,14 @@ describe('POST /api/v1/iam/check', () => {
       {
         effect: 'Allow',
         action: ['channels:GetChannel'],
-        resource: [`srn:${projectId}:channel:ch_1`],
+        resource: [`srn:project/${projectId}/channel/ch_1`],
       },
     ]);
     const key = await mintKey({ policyIds: [policyId] });
 
     const res = await check(key, {
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_1`,
+      resource: `srn:project/${projectId}/channel/ch_1`,
     });
 
     expect(res.status).toBe(200);
@@ -99,18 +101,18 @@ describe('POST /api/v1/iam/check', () => {
       {
         effect: 'Allow',
         action: ['channels:GetChannel'],
-        resource: [`srn:${projectId}:channel:ch_1`],
+        resource: [`srn:project/${projectId}/channel/ch_1`],
       },
     ]);
     const key = await mintKey({ policyIds: [policyId] });
 
     const otherChannel = await check(key, {
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_2`,
+      resource: `srn:project/${projectId}/channel/ch_2`,
     });
     const otherAction = await check(key, {
       action: 'channels:CreateChannel',
-      resource: `srn:${projectId}:channel:*`,
+      resource: `srn:project/${projectId}/channel`,
     });
 
     expect(otherChannel.status).toBe(200);
@@ -127,8 +129,8 @@ describe('POST /api/v1/iam/check', () => {
         effect: 'Allow',
         action: ['agents:DeleteAgent', 'secrets:UseSecret'],
         resource: [
-          `srn:${projectId}:agent:agt_1`,
-          `srn:${projectId}:secret:sec_1`,
+          `srn:project/${projectId}/agent/agt_1`,
+          `srn:project/${projectId}/secret/sec_1`,
         ],
       },
     ]);
@@ -136,12 +138,18 @@ describe('POST /api/v1/iam/check', () => {
 
     const answers = await Promise.all(
       [
-        ['agents:DeleteAgent', `srn:${projectId}:agent:agt_1`],
-        ['agents:DeleteAgent', `srn:${projectId}:agent:agt_2`],
-        ['agents:CreateAgentGeneration', `srn:${projectId}:agent:agt_1`],
-        ['secrets:UseSecret', `srn:${projectId}:secret:sec_1`],
-        ['secrets:GetSecret', `srn:${projectId}:secret:sec_1`],
-        ['ai-providers:GetAiProvider', `srn:${projectId}:aiProvider:aip_1`],
+        ['agents:DeleteAgent', `srn:project/${projectId}/agent/agt_1`],
+        ['agents:DeleteAgent', `srn:project/${projectId}/agent/agt_2`],
+        [
+          'agents:CreateAgentGeneration',
+          `srn:project/${projectId}/agent/agt_1`,
+        ],
+        ['secrets:UseSecret', `srn:project/${projectId}/secret/sec_1`],
+        ['secrets:GetSecret', `srn:project/${projectId}/secret/sec_1`],
+        [
+          'ai-providers:GetAiProvider',
+          `srn:project/${projectId}/ai_provider/aip_1`,
+        ],
       ].map(([action, resource]) => {
         return check(key, { action, resource });
       })
@@ -166,14 +174,14 @@ describe('POST /api/v1/iam/check', () => {
       {
         effect: 'Allow',
         action: ['projects:GetProject'],
-        resource: [`srn:${projectId}:*:*`],
+        resource: [`srn:project/${projectId}`],
       },
     ]);
     const key = await mintKey({ policyIds: [policyId] });
 
     const answers = await Promise.all(
       ['projects:GetProject', 'projects:UpdateProject'].map((action) => {
-        return check(key, { action, resource: `srn:${projectId}:*:*` });
+        return check(key, { action, resource: `srn:project/${projectId}` });
       })
     );
 
@@ -190,7 +198,7 @@ describe('POST /api/v1/iam/check', () => {
   test('a caller with no policies is denied', async () => {
     const res = await check(noPermToken, {
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_1`,
+      resource: `srn:project/${projectId}/channel/ch_1`,
     });
 
     expect(res.status).toBe(200);
@@ -206,17 +214,17 @@ describe('POST /api/v1/iam/check', () => {
       },
     ]);
     const key = await mintKey({ policyIds: [policyId] });
-    const resource = `srn:${projectId}:channel:ch_1`;
+    const resource = `srn:project/${projectId}/channel/ch_1`;
 
     const red = await check(key, {
       action: 'channels:GetChannel',
       resource,
-      context: { tags: { team: 'red' } },
+      context: { tags: [{ team: 'red' }] },
     });
     const blue = await check(key, {
       action: 'channels:GetChannel',
       resource,
-      context: { tags: { team: 'blue' } },
+      context: { tags: [{ team: 'blue' }] },
     });
     const untagged = await check(key, {
       action: 'channels:GetChannel',
@@ -234,14 +242,14 @@ describe('POST /api/v1/iam/check', () => {
       {
         effect: 'Deny',
         action: ['channels:GetChannel'],
-        resource: [`srn:${projectId}:channel:ch_secret`],
+        resource: [`srn:project/${projectId}/channel/ch_secret`],
       },
     ]);
     const key = await mintKey({ policyIds: [policyId] });
 
     const res = await check(key, {
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_secret`,
+      resource: `srn:project/${projectId}/channel/ch_secret`,
     });
 
     expect(res.body).toEqual({ allowed: false });
@@ -255,11 +263,11 @@ describe('POST /api/v1/iam/check', () => {
 
     const own = await check(key, {
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_1`,
+      resource: `srn:project/${projectId}/channel/ch_1`,
     });
     const other = await check(key, {
       action: 'channels:GetChannel',
-      resource: `srn:${otherProjectId}:channel:ch_1`,
+      resource: `srn:project/${otherProjectId}/channel/ch_1`,
     });
 
     expect(own.body).toEqual({ allowed: true });
@@ -270,7 +278,7 @@ describe('POST /api/v1/iam/check', () => {
   test('an admin is allowed', async () => {
     const res = await check(adminToken, {
       action: 'channels:CreateChannel',
-      resource: `srn:${projectId}:channel:*`,
+      resource: `srn:project/${projectId}/channel`,
     });
 
     expect(res.body).toEqual({ allowed: true });
@@ -279,7 +287,7 @@ describe('POST /api/v1/iam/check', () => {
   test('records no audit entry, since nothing was performed', async () => {
     const res = await check(adminToken, {
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_audit`,
+      resource: `srn:project/${projectId}/channel/ch_audit`,
     });
     expect(res.status).toBe(200);
 
@@ -295,7 +303,7 @@ describe('POST /api/v1/iam/check', () => {
   test('returns 401 without a credential', async () => {
     const res = await testClient.post('/api/v1/iam/check').send({
       action: 'channels:GetChannel',
-      resource: `srn:${projectId}:channel:ch_1`,
+      resource: `srn:project/${projectId}/channel/ch_1`,
     });
 
     expect(res.status).toBe(401);
@@ -306,7 +314,7 @@ describe('POST /api/v1/iam/check', () => {
       [
         'a missing action',
         () => {
-          return { resource: `srn:${projectId}:channel:ch_1` };
+          return { resource: `srn:project/${projectId}/channel/ch_1` };
         },
       ],
       [
@@ -314,7 +322,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'channels:DeleteEverything',
-            resource: `srn:${projectId}:channel:ch_1`,
+            resource: `srn:project/${projectId}/channel/ch_1`,
           };
         },
       ],
@@ -323,7 +331,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'agents:DeleteEverything',
-            resource: `srn:${projectId}:agent:agt_1`,
+            resource: `srn:project/${projectId}/agent/agt_1`,
           };
         },
       ],
@@ -332,7 +340,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'agents:DeleteAgent',
-            resource: `srn:${projectId}:tool:tool_1`,
+            resource: `srn:project/${projectId}/tool/tool_1`,
           };
         },
       ],
@@ -341,7 +349,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'projects:UpdateProject',
-            resource: `srn:${projectId}:project:${projectId}`,
+            resource: `srn:project/${projectId}/project/${projectId}`,
           };
         },
       ],
@@ -350,7 +358,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'agents:GetAgent',
-            resource: `srn:${projectId}:*:*`,
+            resource: `srn:project/${projectId}`,
           };
         },
       ],
@@ -359,7 +367,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'users:GetUser',
-            resource: `srn:${projectId}:*:*`,
+            resource: `srn:project/${projectId}`,
           };
         },
       ],
@@ -368,7 +376,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'projects:GetProject',
-            resource: `srn:${projectId}:*:prj_1`,
+            resource: `srn:project/${projectId}/*/prj_1`,
           };
         },
       ],
@@ -377,8 +385,8 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'projects:GetProject',
-            resource: `srn:${projectId}:*:*`,
-            context: { tags: { team: 'a' } },
+            resource: `srn:project/${projectId}`,
+            context: { tags: [{ team: 'a' }] },
           };
         },
       ],
@@ -387,7 +395,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'channels:*',
-            resource: `srn:${projectId}:channel:ch_1`,
+            resource: `srn:project/${projectId}/channel/ch_1`,
           };
         },
       ],
@@ -408,7 +416,25 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'channels:GetChannel',
-            resource: 'srn:*:channel:ch_1',
+            resource: 'srn:project/*/channel/ch_1',
+          };
+        },
+      ],
+      [
+        'an unregistered type in a step above the leaf',
+        () => {
+          return {
+            action: 'channels:GetChannel',
+            resource: `srn:project/${projectId}/bogus/b_1/channel/ch_1`,
+          };
+        },
+      ],
+      [
+        'a step under a parent the registry does not place it under',
+        () => {
+          return {
+            action: 'channels:GetChannel',
+            resource: `srn:project/${projectId}/agent/agt_1/channel/ch_1`,
           };
         },
       ],
@@ -417,7 +443,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'channels:GetChannel',
-            resource: `srn:${projectId}:secret:sec_1`,
+            resource: `srn:project/${projectId}/secret/sec_1`,
           };
         },
       ],
@@ -426,8 +452,28 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'channels:GetChannel',
-            resource: `srn:${projectId}:channel:ch_1`,
-            context: { tags: { team: 1 } },
+            resource: `srn:project/${projectId}/channel/ch_1`,
+            context: { tags: [{ team: 1 }] },
+          };
+        },
+      ],
+      [
+        'a tag bag for a node that carries none',
+        () => {
+          return {
+            action: 'agents:GetAgent',
+            resource: `srn:project/${projectId}/agent/agt_1`,
+            context: { tags: [{ team: 'a' }] },
+          };
+        },
+      ],
+      [
+        'tags that are not one bag per tagged node',
+        () => {
+          return {
+            action: 'channels:GetChannel',
+            resource: `srn:project/${projectId}/channel/ch_1`,
+            context: { tags: { team: 'a' } },
           };
         },
       ],
@@ -436,7 +482,7 @@ describe('POST /api/v1/iam/check', () => {
         () => {
           return {
             action: 'channels:GetChannel',
-            resource: `srn:${projectId}:channel:ch_1`,
+            resource: `srn:project/${projectId}/channel/ch_1`,
             context: { actor_id: 'act_1' },
           };
         },
@@ -448,6 +494,20 @@ describe('POST /api/v1/iam/check', () => {
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('for a tag bag per node that miscounts the tagged nodes, naming them', async () => {
+      const res = await check(adminToken, {
+        action: 'channels:GetChannel',
+        resource: `srn:project/${projectId}/channel/ch_1`,
+        context: { tags: [{ team: 'a' }, { team: 'b' }] },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.message).toBe(
+        'context.tags holds one bag per tagged node of the resource, root first: 1 here (channel)'
+      );
     });
   });
 });

@@ -12,8 +12,8 @@ import type { AddressInfo } from 'node:net';
 
 import type { FormationResourceTypeRegistration } from 'src/lib/formationResourceTypeConfig';
 import {
-  registerIamModules,
-  unregisterIamModules,
+  registerIamRegistrations,
+  unregisterIamRegistrations,
 } from 'src/lib/iamRegistrations';
 
 export const HANDLER_SECRET = 'handler-signing-secret';
@@ -188,22 +188,28 @@ export const startFakeFormationHandler =
 
     const { port } = server.address() as AddressInfo;
     handler.baseUrl = `http://127.0.0.1:${String(port)}`;
-    registerIamModules({
-      registrations: [
-        {
-          module: 'test-channels',
-          resourceTypes: new Set(['test_channel']),
-          projectGroupActions: new Map(),
-          actions: new Map(
-            TEST_CHANNEL_ACTIONS.map((action) => {
-              return [action, ''];
-            })
-          ),
-        },
-      ],
+    registerIamRegistrations({
+      registrations: {
+        types: [{ type: 'test_channel', parents: ['project'], tagged: true }],
+        modules: [
+          {
+            module: 'test-channels',
+            resourceTypes: new Set(['test_channel']),
+            projectGroupActions: new Map(),
+            actions: new Map(
+              TEST_CHANNEL_ACTIONS.map((action) => {
+                return [action, ''];
+              })
+            ),
+          },
+        ],
+      },
     });
     handler.close = async () => {
-      unregisterIamModules({ modules: ['test-channels'] });
+      unregisterIamRegistrations({
+        modules: ['test-channels'],
+        types: ['test_channel'],
+      });
       await new Promise<void>((resolve) => {
         server.closeAllConnections();
         server.close(() => {

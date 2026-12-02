@@ -999,10 +999,12 @@ An `approval` node proposes a guarded tool call, files an [ApprovalItem](./appro
 ### Who may act on an orchestration
 
 Every route that acts on one orchestration — read it, change it, delete it, read
-or restore its [versions](#versioning), or act on one of its **runs** — is
-authorized against **that orchestration's** SRN,
-`srn:<project_id>:orchestration:<orchestration_id>`, not against the project. A
-policy may therefore name the orchestrations it covers:
+or restore its [versions](#versioning) — is authorized against **that
+orchestration's** SRN, `srn:project/<project_id>/orchestration/<orchestration_id>`,
+not against the project; a route acting on one of its **runs** against the run's
+name under it, `…/orchestration/<orchestration_id>/orchestration_run/<orchestration_run_id>`
+([child resources](./iam.md#resource-types)). A policy may therefore name the
+orchestrations it covers:
 
 ```json
 {
@@ -1010,19 +1012,19 @@ policy may therefore name the orchestrations it covers:
     {
       "effect": "Allow",
       "action": ["orchestrations:GetRun", "orchestrations:CancelRun"],
-      "resource": ["srn:proj_V1StGXR8Z5jdHi6B:orchestration:orch_V1StGXR8Z5jdHi6B"]
+      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/orchestration/orch_V1StGXR8Z5jdHi6B"]
     }
   ]
 }
 ```
 
-A run has no SRN of its own: it authorizes through the orchestration it runs, the
-way a [memory](./memories.md) authorizes through its store. So the statement
-above covers every run of that orchestration and no run of another.
+A run's name sits under its orchestration's, so the statement above covers every
+run of that orchestration and no run of another; one naming
+`…/orchestration_run/<orchestration_run_id>` covers that run alone.
 
 Refusals keep the shapes [IAM](./iam.md#what-a-denial-looks-like) defines: a read the caller may not perform, and sees through no other read it holds, is `404` (`ORCHESTRATION_NOT_FOUND`, or `ORCHESTRATION_RUN_NOT_FOUND` on a run route), a write is `403`. A resource outside a scoped credential's project is `404` to it on every route, and `403 API_KEY_PROJECT_SCOPE` only answers a request that names another project. A write on a resource in a project none of the caller's policies name is `404` too — the same answer their read would get, so a refusal never confirms existence across a tenant boundary.
 
-Listing orchestrations and runs stays project-scoped: [`GET /api/v1/orchestrations`](/docs/api/orchestrations/list-orchestrations) and [`GET /api/v1/orchestration-runs`](/docs/api/orchestrations/list-orchestration-runs) ask whether the caller may list in a project at all, so a policy that names individual orchestrations grants no listing. Starting a run ([`POST /api/v1/orchestration-runs`](/docs/api/orchestrations/start-orchestration-run)) is project-scoped for the same reason — it names its orchestration in the body, not in the path.
+[`GET /api/v1/orchestrations`](/docs/api/orchestrations/list-orchestrations) asks whether the caller may list in a project at all, so a policy that names individual orchestrations grants no listing. [`GET /api/v1/orchestration-runs`](/docs/api/orchestrations/list-orchestration-runs) is checked on one orchestration's runs with `orchestration_id`, `…/orchestration/<orchestration_id>/orchestration_run`, else on every orchestration's, `…/orchestration/*/orchestration_run`, and shows only the runs evaluation allows. Starting a run ([`POST /api/v1/orchestration-runs`](/docs/api/orchestrations/start-orchestration-run)) is project-scoped for the same reason — it names its orchestration in the body, not in the path.
 
 ## Configuration
 

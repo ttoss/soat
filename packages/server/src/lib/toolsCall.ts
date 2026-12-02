@@ -389,11 +389,12 @@ const gateResolvedCall = async (args: {
   call: CallResolvedToolArgs;
 }): Promise<void> => {
   const { call } = args;
+  const publicId = call.toolPublicId;
   const calling = await db.Project.findByPk(call.callerProjectId, {
     attributes: ['publicId'],
   });
   await gateToolCall({
-    tool: call.toolPublicId ? { publicId: call.toolPublicId } : 'inline',
+    tool: publicId ? { publicId, projectId: call.toolProjectId } : 'inline',
     callingProjectPublicId: (calling?.publicId as string | undefined) ?? '',
     authority: call.authority,
     agentAuthority: call.agentAuthority,

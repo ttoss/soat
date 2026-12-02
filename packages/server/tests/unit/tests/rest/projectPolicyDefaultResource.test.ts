@@ -3,7 +3,7 @@ import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 /**
  * A project policy's `Allow` with no `resource` grants every resource of the
  * policy's project, never wider: every writer accepts it, the document is
- * stored as sent, and evaluation reads it as `srn:<project>:*:*`.
+ * stored as sent, and evaluation reads it as `srn:project/<project>`.
  */
 describe('a project policy whose Allow omits resource', () => {
   let adminToken: string;
@@ -70,7 +70,7 @@ describe('a project policy whose Allow omits resource', () => {
               {
                 effect: 'Allow',
                 action: ['documents:GetDocument'],
-                resource: [`srn:${projectId}:document:*`],
+                resource: [`srn:project/${projectId}/document`],
               },
             ],
           },
@@ -170,16 +170,33 @@ describe('a project policy whose Allow omits resource', () => {
       };
     };
 
+    test('validation accepts an Allow on `*`, which means the project', async () => {
+      const res = await admin()
+        .post('/api/v1/formations/validate')
+        .send({
+          template: {
+            resources: {
+              Wide: {
+                type: 'policy',
+                properties: { document: allowOn(['*']) },
+              },
+            },
+          },
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ valid: true, errors: [] });
+    });
+
     test.each([
-      ['an Allow on `*`', allowOn(['*']), /outside the policy's project/],
       [
         'an Allow on every project',
-        allowOn(['srn:*:document:*']),
+        allowOn(['srn:project/*/document']),
         /outside the policy's project/,
       ],
       [
         'an Allow on a project glob',
-        allowOn(['srn:proj_*:document:*']),
+        allowOn(['srn:project/proj_*/document']),
         /outside the policy's project/,
       ],
       ['an Allow on a non-SRN pattern', allowOn(['doc_123']), /is invalid/],

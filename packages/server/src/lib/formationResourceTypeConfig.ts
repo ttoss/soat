@@ -26,17 +26,12 @@ import {
   isObjectRecord,
 } from './openapiSchemaFields';
 import { resolveInlineSchema } from './openapiUnknownFields';
+import { isSrnTypeName } from './srn';
 
 export const FORMATION_RESOURCE_TYPES_CONFIG_ENV =
   'FORMATION_RESOURCE_TYPES_CONFIG';
 
 const DEFAULT_TIMEOUT_SECONDS = 30;
-
-/**
- * A type name is spelled like a built-in (`model_route`), because a template
- * author cannot tell the two apart and should not have to.
- */
-const NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
 
 // ── Capabilities ──────────────────────────────────────────────────────────
 
@@ -310,10 +305,11 @@ const parseEntry = (args: {
   if (typeof name !== 'string' || name.length === 0) {
     return fail({ source, message: `${at}\`name\` is required` });
   }
-  if (!NAME_PATTERN.test(name)) {
+  // Spelled like a built-in (`model_route`): a template author cannot tell the two apart.
+  if (!isSrnTypeName({ value: name, qualified: false })) {
     return fail({
       source,
-      message: `${at}\`name\` must match ${NAME_PATTERN.source} — the same spelling built-in types use`,
+      message: `${at}\`name\` must match [a-z][a-z0-9_]*, the spelling of an unqualified SRN type`,
     });
   }
   const overridesBuiltin = parseOverridesBuiltin({
