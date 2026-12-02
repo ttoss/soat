@@ -141,7 +141,8 @@ Every addressable entity has an SRN, its containment chain from the top:
 
 ```
 srn   = "srn:" step *("/" step)
-step  = type "/" id            ; the last step may be a type alone
+step  = type "/" id            ; the last step may be a type alone, and
+                               ; its parent's id "*" (every parent)
 alias = "srn:project/" pid "/path" 1*("/" segment)
 ```
 
@@ -201,10 +202,21 @@ Grant a **user** (JWT) a project with `resource: ["srn:project/proj_ABC"]`. API 
 | `usage`          | `uthr_`          | Usage           |
 | `share`          | `shr_`           | Shares          |
 
-A child resource has no type of its own: it is named through the parent its
-routes authorize against. A **memory** and a **memory rule** are named by their
-`memory_store`; an orchestration **run** by its `orchestration`; a dataset
-**item** by its `dataset`; an eval **run** by its `eval`.
+A child resource is named under its parent, so a grant or `Deny` on the parent reaches its children:
+
+| Child type          | Parent          | Example                                                     |
+| ------------------- | --------------- | ----------------------------------------------------------- |
+| `task`              | `workflow`      | `srn:project/proj_ABC/workflow/wf_1/task/task_1`            |
+| `orchestration_run` | `orchestration` | `srn:project/proj_ABC/orchestration/orch_1/orchestration_run/orch_run_1` |
+| `eval_run`          | `eval`          | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`         |
+| `dataset_item`      | `dataset`       | `srn:project/proj_ABC/dataset/dset_1/dataset_item/dsit_1`   |
+| `trigger_firing`    | `trigger`       | `srn:project/proj_ABC/trigger/trg_1/trigger_firing/trg_fire_1` |
+| `playbook_case`     | `playbook`      | `srn:project/proj_ABC/playbook/pbk_1/playbook_case/pbk_case_1` |
+
+- A list of one parent's children, or a create in it, is checked on that parent's collection: `srn:project/proj_ABC/workflow/wf_1/task`.
+- A list across parents ([`GET /api/v1/tasks`](/docs/api/tasks/list-tasks) without `workflow_id`) is checked on the collection of every parent, `*` as the parent id: `srn:project/proj_ABC/workflow/*/task`. `srn:project/proj_ABC/workflow/*/task` and `srn:project/proj_ABC/workflow` reach it; a grant on one workflow does not.
+- A list shows only the rows evaluation allows on each row's name: a `Deny` on `srn:project/proj_ABC/workflow/wf_2` drops that workflow's tasks from a list across workflows. Across parents, a pattern with `**` before the parent id is not narrowed per parent: as an `Allow` it shows none of the rows it names, as a `Deny` it hides every row.
+- A task's dependencies and dependents show only the edges whose other task the caller may read (`tasks:GetTask`).
 
 ### Price books
 

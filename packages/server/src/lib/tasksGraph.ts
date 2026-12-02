@@ -31,8 +31,10 @@ export const getTaskGraph = async (args: TaskListFilters) => {
     args.upstreamOf
   );
   const where = await taskListWhere(args);
+  // The read policy may name a task's workflow, reached through this join.
+  const include = [{ model: db.Workflow, as: 'workflow', attributes: [] }];
   const limit = graphLimit();
-  const count = await db.Task.count({ where });
+  const count = await db.Task.count({ where, include });
   if (count > limit) {
     throw new DomainError(
       'TASK_GRAPH_TOO_LARGE',
@@ -43,6 +45,7 @@ export const getTaskGraph = async (args: TaskListFilters) => {
 
   const rows = (await db.Task.findAll({
     where,
+    include,
     attributes: [
       'id',
       'publicId',

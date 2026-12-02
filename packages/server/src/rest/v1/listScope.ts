@@ -1,5 +1,6 @@
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
+import type { SrnParent } from 'src/lib/srnNames';
 
 import { resolveReadProjectIds, resolveWriteProjectPublicId } from './helpers';
 
@@ -53,6 +54,8 @@ export const resolveListScope = async (args: {
   ctx: Context;
   action: string;
   resourceType: string;
+  /** The parent a nested `resourceType` sits under; with no `id`, every parent. */
+  resourceParent?: SrnParent;
   projectSelector: ProjectSelector;
 }): Promise<ListScope> => {
   const projectPublicId = selectedProjectPublicId(args);
@@ -61,6 +64,7 @@ export const resolveListScope = async (args: {
     projectPublicId,
     action: args.action,
     resourceType: args.resourceType,
+    resourceParent: args.resourceParent,
   });
 
   return { projectIds, projectPublicId };

@@ -1,12 +1,16 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
+import { emptyPage } from 'src/lib/pagination';
 import {
   addTaskDependency,
+  DEPENDENCY_OTHER_END,
+  type DependencyDirection,
   listTaskDependencies,
   removeTaskDependency,
 } from 'src/lib/taskDependencies';
 
-import { parsePagination } from './helpers';
+import { parsePagination, requireAuth } from './helpers';
+import { compileReadPolicy } from './readPolicy';
 import { assertTaskWithinPins, authorizeTask } from './taskAccess';
 import { principalFromCtx } from './tasks';
 
@@ -40,35 +44,49 @@ taskDependenciesRouter.post(
   }
 );
 
+/**
+ * One direction of a task's edges, each shown only when the caller may read
+ * the task at its other end.
+ */
+const listEdges = async (args: {
+  ctx: Context;
+  direction: DependencyDirection;
+}) => {
+  const { ctx } = args;
+  const task = await authorizeTask({
+    ctx,
+    action: 'tasks:GetTask',
+    id: ctx.params.task_id,
+  });
+  requireAuth(ctx);
+  const { where: policyWhere, hasAccess } = await compileReadPolicy({
+    ctx,
+    projectPublicId: task.project_id,
+    projectIds: undefined,
+    action: 'tasks:GetTask',
+    resourceType: 'task',
+    columnRoot: DEPENDENCY_OTHER_END[args.direction],
+  });
+  if (!hasAccess) return emptyPage(parsePagination(ctx));
+  return listTaskDependencies({
+    taskId: ctx.params.task_id,
+    direction: args.direction,
+    policyWhere,
+    ...parsePagination(ctx),
+  });
+};
+
 taskDependenciesRouter.get(
   '/tasks/:task_id/dependencies',
   async (ctx: Context) => {
-    await authorizeTask({
-      ctx,
-      action: 'tasks:GetTask',
-      id: ctx.params.task_id,
-    });
-    ctx.body = await listTaskDependencies({
-      taskId: ctx.params.task_id,
-      direction: 'dependencies',
-      ...parsePagination(ctx),
-    });
+    ctx.body = await listEdges({ ctx, direction: 'dependencies' });
   }
 );
 
 taskDependenciesRouter.get(
   '/tasks/:task_id/dependents',
   async (ctx: Context) => {
-    await authorizeTask({
-      ctx,
-      action: 'tasks:GetTask',
-      id: ctx.params.task_id,
-    });
-    ctx.body = await listTaskDependencies({
-      taskId: ctx.params.task_id,
-      direction: 'dependents',
-      ...parsePagination(ctx),
-    });
+    ctx.body = await listEdges({ ctx, direction: 'dependents' });
   }
 );
 

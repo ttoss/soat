@@ -3,6 +3,7 @@
  * no other module assembles or splits an SRN (`srnChokepoint.test.mjs`).
  */
 import {
+  ANY_PARENT_ID,
   buildPathAlias,
   buildSrn,
   isSrnId,
@@ -10,7 +11,15 @@ import {
   type SrnStep,
 } from './srn';
 
-type ProjectTarget = { projectId: string; type?: string; id?: string };
+/** The parent a nested type sits under; with no `id`, every parent of its type. */
+export type SrnParent = { type: string; id?: string };
+
+type ProjectTarget = {
+  projectId: string;
+  type?: string;
+  id?: string;
+  parent?: SrnParent;
+};
 
 /** The one book each scope holds: the global one, and each project's own. */
 export const DEFAULT_PRICE_BOOK_ID = 'default';
@@ -32,8 +41,15 @@ const PROJECT_FIXED_PARENTS: Readonly<Record<string, SrnStep>> = {
 export const projectSteps = (args: ProjectTarget): SrnStep[] => {
   const steps: SrnStep[] = [{ type: 'project', id: args.projectId }];
   if (args.type === undefined) return steps;
-  const parent = PROJECT_FIXED_PARENTS[args.type];
-  if (parent) steps.push(parent);
+  if (args.parent) {
+    steps.push({
+      type: args.parent.type,
+      id: args.parent.id ?? ANY_PARENT_ID,
+    });
+  } else {
+    const fixed = PROJECT_FIXED_PARENTS[args.type];
+    if (fixed) steps.push(fixed);
+  }
   steps.push({ type: args.type, id: args.id });
   return steps;
 };

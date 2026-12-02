@@ -46,6 +46,8 @@ export type AuthUser = {
      * the target, e.g. `projects:*` actions.
      */
     resourceType?: string;
+    /** The parent a nested `resourceType` sits under; with no `id`, every parent. */
+    resourceParent?: { type: string; id?: string };
     /** The resource a write names within `resourceType`: the probe asks on it instead. */
     resourceId?: string;
     /** The path a path-addressed write names: the probe asks on its alias instead. */

@@ -745,7 +745,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: triggers:ListTriggerFirings
-      x-iam-resource-type: trigger
+      x-iam-resource-type: trigger_firing
       parameters:
         - name: trigger_id
           in: query

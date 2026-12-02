@@ -52,6 +52,7 @@ export const authorizeTask = async (args: {
       resource: projectSrn({
         projectId: task.project_id!,
         type: 'task',
+        parent: { type: 'workflow', id: task.workflow_id! },
         id: task.id,
       }),
     },
