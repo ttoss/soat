@@ -1,4 +1,10 @@
 {
+  "types": [
+    {
+      "type": "smoke_channel",
+      "parents": ["project"]
+    }
+  ],
   "modules": [
     {
       "module": "smoke-channels",
