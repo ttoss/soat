@@ -7,6 +7,9 @@ import {
   isDeclaredDenialCode,
   parseDenialCodes,
 } from 'src/errors';
+import { FORMATION_RESOURCE_TYPES_CONFIG_ENV } from 'src/lib/formationResourceTypeConfig';
+import { loadFormationResourceTypeConfig } from 'src/lib/formationResourceTypeConfigFile';
+import { builtInResourceTypes } from 'src/lib/formationsRegistry';
 import {
   findActionResourceTypes,
   findProjectGroupActionResourceTypes,
@@ -457,6 +460,44 @@ describe('loadIamRegistrationConfig', () => {
     });
 
     expect(registration.module).toBe('channels');
+  });
+
+  // The smoke stack mounts both files at boot, where a refusal stops the server.
+  test('the smoke stack registrations load in boot order', () => {
+    const mocks = path.join(__dirname, '../../../../../../tests/mocks');
+    const registrations = loadIamRegistrationConfig({
+      env: {
+        [IAM_REGISTRATIONS_CONFIG_ENV]: path.join(
+          mocks,
+          'iamRegistrations.json'
+        ),
+      },
+    });
+    registerIamRegistrations({ registrations });
+    try {
+      const { registrations: formationTypes } = loadFormationResourceTypeConfig(
+        {
+          builtInTypes: builtInResourceTypes(),
+          env: {
+            [FORMATION_RESOURCE_TYPES_CONFIG_ENV]: path.join(
+              mocks,
+              'formationResourceTypes.json'
+            ),
+            FORMATION_HANDLER_SECRET: 'smoke',
+          },
+        }
+      );
+      expect(
+        formationTypes.map(({ name }) => {
+          return name;
+        })
+      ).toEqual(['smoke_channel']);
+    } finally {
+      unregisterIamRegistrations({
+        modules: ['smoke-channels'],
+        types: ['smoke_channel'],
+      });
+    }
   });
 
   test('fails on a file that is not JSON', () => {
