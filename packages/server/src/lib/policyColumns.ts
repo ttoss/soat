@@ -94,7 +94,13 @@ export const buildRowFragment = (
       : { [col]: fragment.id };
   }
   const col = colRef(fieldMap.pathColumn!);
-  const under = fragment.path.map(segmentRegex).join('/');
+  // `**` is never last, so every run ends in a segment.
+  const under = fragment.path
+    .map((segment) => {
+      return segment === '**' ? '(?:[^/]+/)*' : `${segmentRegex(segment)}/`;
+    })
+    .join('')
+    .slice(0, -1);
   return {
     [col]: {
       [Op.regexp]: under === '' ? '^/' : `^/${under}(/|$)`,

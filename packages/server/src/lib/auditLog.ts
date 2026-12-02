@@ -16,7 +16,8 @@ import { type Page, type PageBounds, paginatedList } from './pagination';
 import type { ActingPrincipalType } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
-import { isPathAliasPattern, srnPatternError, srnPatternRegex } from './srn';
+import { srnPatternError } from './srn';
+import { isPathAliasPattern, srnPatternRegex } from './srnPatternRegex';
 import { timeRangeWhere } from './timeRange';
 
 const log = createDebug('soat:audit');

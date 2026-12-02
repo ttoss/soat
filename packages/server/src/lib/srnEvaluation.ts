@@ -18,6 +18,7 @@ import {
   matchSrnPattern,
   parseSrn,
   srnLeafType,
+  srnPatternError,
 } from './srn';
 
 /**
@@ -104,6 +105,8 @@ const statementApplies = (args: {
   const resources = statement.resource ?? ['*'];
   if (
     !resources.some((pattern) => {
+      // A Deny fails closed on a pattern nothing can read.
+      if (statement.effect === 'Deny' && srnPatternError(pattern)) return true;
       return chainMatches({ pattern, chain, action });
     })
   ) {

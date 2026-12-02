@@ -10,6 +10,7 @@ import {
   srnPatternError,
   srnPatternsOverlap,
 } from './srn';
+import { srnPatternPathIndex } from './srnPatternRegex';
 
 export type RowScope = {
   projectPublicId: string;
@@ -24,7 +25,8 @@ export type RowScope = {
 
 /**
  * A row matches when its id matches `id` (a glob), or its path sits at or
- * under `path` (encoded segment globs, `[]` for any path).
+ * under `path` (encoded segment globs and whole-segment `**`, `[]` for any
+ * path).
  */
 export type RowFragment = { id: string } | { path: string[] };
 
@@ -34,7 +36,6 @@ export type RowFragment = { id: string } | { path: string[] };
  */
 export type RowMatch = 'all' | 'uncertain' | RowFragment[];
 
-const ANY_SEGMENTS = '**';
 const PROBE = 'srn_row_probe';
 /** A parent id no pattern names, standing for any parent. */
 const ANY_PARENT = 'srn_row_any_parent';
@@ -97,22 +98,18 @@ const matchIdentity = (pattern: string[], scope: RowScope): RowMatch => {
 
 /**
  * Against the path alias, a pattern matches the alias root (every row with a
- * path) or a run of path segments once a head matches the root exactly; a
- * `**` may straddle the root and the path, which no fragment states.
+ * path) or, once its head through the `path` node matches the root exactly,
+ * the path segments after it.
  */
 const matchAlias = (pattern: string[], scope: RowScope): RowMatch => {
   const root = `srn:project/${scope.projectPublicId}/${PATH_TYPE}`;
-  if (matchSrnPattern({ pattern: joinSegments(pattern), name: root })) {
+  const joined = joinSegments(pattern);
+  if (matchSrnPattern({ pattern: joined, name: root })) {
     return [{ path: [] }];
   }
-  if (pattern.includes(ANY_SEGMENTS)) return 'uncertain';
-  const fragments: RowFragment[] = [];
-  for (let split = 1; split < pattern.length; split += 1) {
-    if (matchesExactly(pattern.slice(0, split), root)) {
-      fragments.push({ path: pattern.slice(split) });
-    }
-  }
-  return fragments;
+  const at = srnPatternPathIndex({ pattern: joined });
+  if (at === -1 || !matchesExactly(pattern.slice(0, at + 1), root)) return [];
+  return [{ path: pattern.slice(at + 1) }];
 };
 
 const combine = (a: RowMatch, b: RowMatch): RowMatch => {

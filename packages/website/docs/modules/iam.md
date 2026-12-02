@@ -579,8 +579,11 @@ A statement matches a request when **all** of the following are true:
 - `*` matches everything.
 - `module:*` matches all actions in a module.
 - `srn:project/proj_ABC/document` matches all documents in a project.
-- `*` and `?` glob within any segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
-- **Path-based patterns**: when a resource has a `path` field, the resource ID segment of the SRN may be a logical path. Both the resource's `id` and its `path` are tested when evaluating a single-resource check. Glob patterns (`/reports/*`) are expanded to SQL `LIKE` for list queries.
+- `*` and `?` glob within one segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
+- `**` spans whole steps, never last, and the segment after it is a type: `srn:**/memory/*` is every memory.
+- A type in a pattern matches only a type, never an id or a path segment: `srn:**/agent` does not reach a collection item keyed `agent`.
+- **Path-based patterns**: a resource with a `path` is checked on its identity name and on its path alias. Only a pattern naming `path` reaches an alias (`srn:project/proj_ABC/path/reports/*`, `srn:**/path/reports`); a wildcard type never does. After `path`, `**` spans any run of path segments. List queries filter the stored path by the same pattern.
+- A pattern naming a type no registration declares is `400 VALIDATION_FAILED` when the policy is written. A `Deny` whose pattern is malformed denies.
 
 ## Tags
 

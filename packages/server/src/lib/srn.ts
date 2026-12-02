@@ -303,7 +303,56 @@ export const matchGlob = (args: {
 };
 
 const ANY_SEGMENTS = Symbol('any_segments');
-type Segment = Unit[] | typeof ANY_SEGMENTS;
+
+/**
+ * Where a segment sits: a step's type or id, an alias's `path` node, or one
+ * of its path segments. A pattern segment matches only a segment of its kind.
+ */
+export type SrnSegmentKind = 'type' | 'id' | 'path' | 'data';
+type Kind = SrnSegmentKind;
+type Segment = { units: Unit[]; kind: Kind } | typeof ANY_SEGMENTS;
+
+const kindAfter = (kind: Kind): Kind => {
+  if (kind === 'type') return 'id';
+  if (kind === 'id') return 'type';
+  return 'data';
+};
+
+/** Types and ids alternate, a type follows `**`, and `path` turns the rest into path segments. */
+const kindsOf = (parts: string[]): Kind[] => {
+  let next: Kind = 'type';
+  return parts.map((part) => {
+    const kind = next === 'type' && part === PATH_TYPE ? 'path' : next;
+    if (part !== '**') next = kindAfter(kind);
+    else if (kind !== 'data') next = 'type';
+    return kind;
+  });
+};
+
+const isGlob = (part: string): boolean => {
+  return part.includes('*') || part.includes('?');
+};
+
+/** The types a pattern names literally, its wildcards aside. */
+const literalTypes = (parts: string[]): string[] => {
+  const kinds = kindsOf(parts);
+  return parts.filter((part, index) => {
+    return kinds[index] === 'type' && !isGlob(part);
+  });
+};
+
+const segmentShapeError = (parts: string[]): string | null => {
+  for (const part of parts) {
+    if (part === '') return 'a segment is never empty';
+    if (isDotSegment(part)) return "'.' and '..' are refused";
+    if (part.includes('**') && part !== '**') return "'**' is a whole segment";
+    if (PATTERN_ESCAPE.test(part)) {
+      return "'%' is followed by two uppercase hex digits";
+    }
+  }
+  if (parts[parts.length - 1] === '**') return "'**' is never the last segment";
+  return null;
+};
 
 /** Validates a resource pattern; `null` when it is well formed. */
 export const srnPatternError = (pattern: string): string | null => {
@@ -312,47 +361,36 @@ export const srnPatternError = (pattern: string): string | null => {
     return `a resource pattern is '*' or starts with '${SRN_PREFIX}'`;
   }
   const parts = pattern.slice(SRN_PREFIX.length).split('/');
-  if (
-    parts.some((part) => {
-      return part === '';
-    })
-  )
-    return 'a segment is never empty';
-  if (
-    parts.some((part) => {
-      return isDotSegment(part);
-    })
-  )
-    return "'.' and '..' are refused";
-  if (
-    parts.some((part) => {
-      return part.includes('**') && part !== '**';
-    })
-  ) {
-    return "'**' is a whole segment";
-  }
-  if (parts[parts.length - 1] === '**') return "'**' is never the last segment";
-  if (
-    parts.some((part) => {
-      return PATTERN_ESCAPE.test(part);
-    })
-  ) {
-    return "'%' is followed by two uppercase hex digits";
+  const shapeError = segmentShapeError(parts);
+  if (shapeError) return shapeError;
+  const badType = literalTypes(parts).find((type) => {
+    return !TYPE.test(type);
+  });
+  if (badType !== undefined) {
+    return `type '${badType}' must match ${TYPE.source}`;
   }
   return null;
+};
+
+/** The types a well-formed pattern names literally, for a registry to check. */
+export const srnPatternTypes = (pattern: string): string[] => {
+  if (pattern === '*' || srnPatternError(pattern)) return [];
+  return literalTypes(pattern.slice(SRN_PREFIX.length).split('/'));
 };
 
 const segmentsOf = (pattern: string): Segment[] => {
   const error = srnPatternError(pattern);
   if (error) throw new Error(error);
-  return pattern
-    .slice(SRN_PREFIX.length)
-    .split('/')
-    .map((part) => {
-      return part === '**'
-        ? ANY_SEGMENTS
-        : units({ text: part, glob: true, percent: true });
-    });
+  const parts = pattern.slice(SRN_PREFIX.length).split('/');
+  const kinds = kindsOf(parts);
+  return parts.map((part, index) => {
+    return part === '**'
+      ? ANY_SEGMENTS
+      : {
+          units: units({ text: part, glob: true, percent: true }),
+          kind: kinds[index],
+        };
+  });
 };
 
 /** True when `pattern` matches `name` or any of its ancestors. */
@@ -365,18 +403,21 @@ export const matchSrnPattern = (args: {
     return false;
   }
   const pattern = segmentsOf(args.pattern);
-  const name = args.name
-    .slice(SRN_PREFIX.length)
-    .split('/')
-    .map((part) => {
-      return units({ text: part, glob: false, percent: true });
-    });
+  const parts = args.name.slice(SRN_PREFIX.length).split('/');
+  const kinds = kindsOf(parts);
+  const name = parts.map((part) => {
+    return units({ text: part, glob: false, percent: true });
+  });
   return memoizedWalk((walk, i, j) => {
     if (i === pattern.length) return true;
     if (j === name.length) return false;
     const segment = pattern[i];
     if (segment === ANY_SEGMENTS) return walk(i + 1, j) || walk(i, j + 1);
-    return unitsMatch(segment, name[j]) && walk(i + 1, j + 1);
+    return (
+      segment.kind === kinds[j] &&
+      unitsMatch(segment.units, name[j]) &&
+      walk(i + 1, j + 1)
+    );
   });
 };
 
@@ -396,7 +437,23 @@ export const srnPatternCovers = (args: {
     const n = inner[j];
     if (o === ANY_SEGMENTS) return walk(i + 1, j) || walk(i, j + 1);
     if (n === ANY_SEGMENTS) return false;
-    return unitsCover(o, n) && walk(i + 1, j + 1);
+    return (
+      o.kind === n.kind && unitsCover(o.units, n.units) && walk(i + 1, j + 1)
+    );
+  });
+};
+
+/**
+ * Whether the names past a matched pattern can still meet `rest`: past path
+ * segments only path segments follow.
+ */
+const continues = (args: { ended: Segment[]; rest: Segment[] }): boolean => {
+  const last = args.ended[args.ended.length - 1];
+  if (last === ANY_SEGMENTS || (last.kind !== 'path' && last.kind !== 'data')) {
+    return true;
+  }
+  return args.rest.every((segment) => {
+    return segment === ANY_SEGMENTS || segment.kind === 'data';
   });
 };
 
@@ -406,54 +463,31 @@ export const srnPatternsOverlap = (args: { a: string; b: string }): boolean => {
   const a = segmentsOf(args.a);
   const b = segmentsOf(args.b);
   return memoizedWalk((walk, i, j) => {
-    if (i === a.length || j === b.length) return true;
+    if (i === a.length) return continues({ ended: a, rest: b.slice(j) });
+    if (j === b.length) return continues({ ended: b, rest: a.slice(i) });
     const x = a[i];
     const y = b[j];
     if (x === ANY_SEGMENTS) return walk(i + 1, j) || walk(i, j + 1);
     if (y === ANY_SEGMENTS) return walk(i, j + 1) || walk(i + 1, j);
-    return unitsOverlap(x, y) && walk(i + 1, j + 1);
+    return (
+      x.kind === y.kind && unitsOverlap(x.units, y.units) && walk(i + 1, j + 1)
+    );
   });
 };
 
-// One `%XX` or one other character of a segment: the unit the matcher reads.
-const UNIT_SOURCE = '(?:%[0-9A-F]{2}|[^/%])';
+/** A pattern segment for a store to compile: `**`, or its units of a kind, `*` and `?` the wildcards. */
+export type SrnPatternSegment =
+  { any: true } | { any: false; kind: SrnSegmentKind; units: string[] };
 
-const escapeUnit = (unit: string): string => {
-  return unit.replace(/[\\^$.|?*+()[\]{}]/g, '\\$&');
-};
-
-const segmentSource = (segment: Unit[]): string => {
-  return segment
-    .map((unit) => {
-      if (unit === STAR) return `${UNIT_SOURCE}*`;
-      if (unit === ONE) return UNIT_SOURCE;
-      return escapeUnit(unit);
-    })
-    .join('');
-};
-
-/**
- * The regular expression matching exactly the names {@link matchSrnPattern}
- * says `pattern` reaches, for a store that filters rows by it; JavaScript and
- * PostgreSQL (`~`) read it alike.
- */
-export const srnPatternRegex = (args: { pattern: string }): string => {
-  if (args.pattern === '*') return `^${SRN_PREFIX}`;
-  let body = '';
-  let joined = false;
-  for (const segment of segmentsOf(args.pattern)) {
-    if (segment === ANY_SEGMENTS) {
-      body += joined ? '(?:/[^/]+)*' : '(?:[^/]+/)*';
-      continue;
-    }
-    body += `${joined ? '/' : ''}${segmentSource(segment)}`;
-    joined = true;
-  }
-  return `^${SRN_PREFIX}${body}(?:/.*)?$`;
-};
-
-/** Whether `pattern` names path aliases: its third segment is the `path` type. */
-export const isPathAliasPattern = (args: { pattern: string }): boolean => {
-  if (args.pattern === '*' || srnPatternError(args.pattern)) return false;
-  return args.pattern.slice(SRN_PREFIX.length).split('/')[2] === PATH_TYPE;
+/** A well-formed pattern's segments as the matcher reads them; throws on a malformed one. */
+export const srnPatternSegments = (pattern: string): SrnPatternSegment[] => {
+  return segmentsOf(pattern).map((segment) => {
+    if (segment === ANY_SEGMENTS) return { any: true };
+    const unitTexts = segment.units.map((unit) => {
+      if (unit === STAR) return '*';
+      if (unit === ONE) return '?';
+      return unit;
+    });
+    return { any: false, kind: segment.kind, units: unitTexts };
+  });
 };

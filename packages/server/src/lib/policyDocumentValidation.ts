@@ -7,7 +7,8 @@ import {
 } from './iamConditionKeys';
 import { validateDenialField } from './policyDenial';
 import { unknownPolicyVariables } from './policyVariables';
-import { srnPatternError } from './srn';
+import { srnPatternError, srnPatternTypes } from './srn';
+import { findSrnType } from './srnRegistry';
 
 const VALID_EFFECTS: Effect[] = ['Allow', 'Deny'];
 const VALID_OPERATORS: ConditionOperator[] = [
@@ -71,6 +72,25 @@ const validateActionField = (
   }
 };
 
+const resourcePatternErrors = (args: {
+  res: unknown;
+  prefix: string;
+  form: string;
+}): string[] => {
+  const { res, prefix } = args;
+  if (typeof res !== 'string' || srnPatternError(res) !== null) {
+    return [`${prefix}.resource: "${res}" is invalid — must be ${args.form}`];
+  }
+  // An unknown type matches nothing, so a typo would silently void a Deny.
+  return srnPatternTypes(res)
+    .filter((type) => {
+      return !findSrnType(type);
+    })
+    .map((type) => {
+      return `${prefix}.resource: "${res}" names type '${type}', which no registration declares`;
+    });
+};
+
 const validateResourceField = (args: {
   resource: unknown;
   effect: unknown;
@@ -91,11 +111,7 @@ const validateResourceField = (args: {
     errors.push(`${prefix}.resource: must be a non-empty array when present`);
   } else {
     for (const res of resource) {
-      if (typeof res !== 'string' || srnPatternError(res) !== null) {
-        errors.push(
-          `${prefix}.resource: "${res}" is invalid — must be ${form}`
-        );
-      }
+      errors.push(...resourcePatternErrors({ res, prefix, form }));
     }
   }
 };

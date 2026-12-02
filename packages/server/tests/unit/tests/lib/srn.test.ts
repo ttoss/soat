@@ -3,7 +3,6 @@ import {
   buildSrn,
   decodePathSegment,
   encodePathSegment,
-  isPathAliasPattern,
   matchGlob,
   matchSrnPattern,
   parseSrn,
@@ -11,7 +10,6 @@ import {
   srnLeafType,
   srnPatternCovers,
   srnPatternError,
-  srnPatternRegex,
   srnPatternsOverlap,
 } from 'src/lib/srn';
 import {
@@ -24,6 +22,7 @@ import {
   srnWithLeafId,
   topLevelSrn,
 } from 'src/lib/srnNames';
+import { isPathAliasPattern, srnPatternRegex } from 'src/lib/srnPatternRegex';
 
 import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 
@@ -278,6 +277,8 @@ describe('isPathAliasPattern', () => {
   test.each([
     ['srn:project/p/path/docs/*', true],
     ['srn:project/*/path/docs', true],
+    ['srn:**/path/docs', true],
+    ['srn:project/p/*/docs', false],
     ['srn:project/p/secret/*', false],
     ['srn:project/p', false],
     ['*', false],
@@ -298,6 +299,9 @@ describe('srnPatternError', () => {
     ['srn:project/a%2', 'two uppercase hex'],
     ['srn:project/a%2a', 'two uppercase hex'],
     ['agent/*', "starts with 'srn:'"],
+    ['srn:project/prj_a/Agent', "type 'Agent'"],
+    ['srn:**/Agent/*', "type 'Agent'"],
+    ['srn:project/prj_a/path/Docs', null],
   ])('%s', (pattern, message) => {
     const error = srnPatternError(pattern);
     if (message === null) expect(error).toBeNull();
@@ -335,6 +339,8 @@ describe('srnPatternsOverlap', () => {
     ['srn:project/prj_a/agent', 'srn:**/agent', true],
     ['srn:project/prj_?', 'srn:project/*b', true],
     ['srn:project/prj_a?', 'srn:project/prj_a', false],
+    ['srn:**/memory/*', 'srn:project/prj_a/path/memory/*', false],
+    ['srn:project/*/*/memory', 'srn:project/prj_a/path/memory', false],
     ['*', 'srn:project/prj_a', true],
     ['srn:project/prj_a', '*', true],
   ])('%s and %s: %s', (a, b, overlap) => {

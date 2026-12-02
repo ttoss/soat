@@ -130,6 +130,24 @@ describe('IAM', () => {
       expect(result.valid).toBe(true);
     });
 
+    test.each(['Allow', 'Deny'])(
+      'a type the registry does not know is rejected in an %s',
+      (effect) => {
+        const result = validatePolicyDocument({
+          statement: [
+            {
+              effect,
+              action: ['files:GetFile'],
+              resource: ['srn:project/proj_123/fiel/*', 'srn:**/file/*'],
+            },
+          ],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.errors).toHaveLength(1);
+        expect(result.errors[0]).toContain("'fiel'");
+      }
+    );
+
     test('the retired soat: resource prefix is rejected', () => {
       const doc = {
         statement: [
