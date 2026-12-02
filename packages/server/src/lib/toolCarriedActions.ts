@@ -53,7 +53,7 @@ const builtinActions = (actions: string[]): CarriedAction[] => {
     if (!found) return [];
     if (found.kind === 'added') {
       return found.declared.map(({ action, resourceType }) => {
-        return { action, resourceType, resourceId: '*' };
+        return { action, resourceType };
       });
     }
     const { def } = found;
@@ -62,7 +62,6 @@ const builtinActions = (actions: string[]): CarriedAction[] => {
       {
         action,
         resourceType: writerResourceType({ name, action, def }),
-        resourceId: '*',
       },
     ];
   });
@@ -94,7 +93,7 @@ const registeredMcpActions = (args: {
       );
     }
     return declared.map(({ action, resourceType }) => {
-      return { action, resourceType, resourceId: '*' };
+      return { action, resourceType };
     });
   });
 };

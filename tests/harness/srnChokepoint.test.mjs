@@ -46,6 +46,9 @@ const HAND_SPLIT =
 /** A `price` or `price_book` step, which only the names module places. */
 const PRICE_STEP = /\btype:\s*['"`]price(?:_book)?['"`]/;
 
+/** A `*` id: no name holds one; a create or "every resource" names the collection. */
+const STAR_ID = /\b(?:resourceId|id)\s*(?::|\?\?)\s*['"`]\*['"`]|\?\?\s*['"`]\*['"`],|_ID\s*=\s*['"`]\*['"`]/;
+
 describe('SRN chokepoint', () => {
   test('no module assembles a name by hand', () => {
     assert.deepEqual(filesMatching(HAND_BUILT), ['lib/srnRowPattern.ts']);
@@ -59,7 +62,20 @@ describe('SRN chokepoint', () => {
     assert.deepEqual(filesMatching(PRICE_STEP), []);
   });
 
+  test('no module names a resource by a `*` id', () => {
+    assert.deepEqual(filesMatching(STAR_ID), []);
+  });
+
   test('the detectors catch the shapes they name', () => {
+    for (const sample of [
+      "{ action, resourceType, resourceId: '*' }",
+      "resourceId: args.physicalResourceId ?? '*',",
+      "projectSrn({ projectId, type, id: '*' })",
+      "const NEW_RESOURCE_ID = '*';",
+    ]) {
+      assert.match(sample, STAR_ID);
+    }
+    assert.doesNotMatch("resource: ['*']", STAR_ID);
     for (const sample of [
       "topLevelSrn({ type: 'price_book' })",
       "projectSrn({ projectId, type: 'price', id })",

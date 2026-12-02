@@ -554,6 +554,8 @@ Plan and apply share one change rule:
 
 A formation is authorized twice: for the request (`formations:CreateFormation`, `formations:UpdateFormation`, `formations:DeleteFormation`, `formations:PlanFormation`) and **once per declared resource**, as the action a direct call would need: declaring a guardrail needs `guardrails:CreateGuardrail`, removing one needs `guardrails:DeleteGuardrail`. A `Deny` on a resource action applies to the formation path as to the route.
 
+Each action is asked on the name the route asks it on: a create on the type's collection (`srn:project/<project_id>/guardrail`), or on the path a document or file writes; an update or delete on the resource; a [child](./iam.md#resource-types) under its parent (a `dataset_item` on `…/dataset/<dataset_id>/dataset_item`, a `memory` on `…/memory_store/<memory_store_id>/memory`). A child whose parent the template creates, or a path a `ref` or `sub` builds, is asked on the parent's collection (or the type's) first, and again on the resolved name when it is applied.
+
 The check runs over the whole template **before anything is applied**: no formation is created, and a refused update or teardown leaves the stack `active`. The `403` names every missing action at once:
 
 ```json

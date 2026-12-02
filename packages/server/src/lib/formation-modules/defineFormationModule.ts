@@ -30,7 +30,7 @@ import { nullableFields } from '../openapiSchemaFields';
 import { resolveSchemaRef } from '../openapiSpec';
 import type { StoredError } from '../storedError';
 import { admitWrite } from './formationAdmission';
-import { checkCreatePath } from './formationCreatePath';
+import { checkCreateTarget } from './formationCreateTarget';
 import type { ModuleOpenApiSpec } from './formationSpecLoader';
 import {
   isObjectRecord,
@@ -311,7 +311,7 @@ const buildOperations = <TResource>(args: {
   return {
     create: async ({ properties: raw, projectId, actor }) => {
       const properties = assertValid({ properties: raw, forUpdate: false });
-      await checkCreatePath({ ...definition, properties, projectId, actor });
+      await checkCreateTarget({ ...definition, properties, projectId, actor });
       await admitWrite({
         authorization: definition.authorization,
         operation: 'create',

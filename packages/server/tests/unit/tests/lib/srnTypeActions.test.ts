@@ -281,7 +281,7 @@ describe('the writer rule on a native builtin action', () => {
 
     expect(def?.iamResourceType).toBeUndefined();
     expect(carried('get-project')).toEqual([
-      { action: 'projects:GetProject', resourceType: '*', resourceId: '*' },
+      { action: 'projects:GetProject', resourceType: '*' },
     ]);
   });
 
