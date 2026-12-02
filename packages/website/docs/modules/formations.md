@@ -111,12 +111,12 @@ One record per deploy (create, update, delete); [`GET /api/v1/formations/{format
 
 A template has four top-level keys. Complete 14-resource template: [Deploy a Multi-Agent App with Agent Formation — Step 3 (Write the formation template)](/docs/tutorials/formations#step-3--write-the-formation-template).
 
-| Key          | Required | Description                                                                                                                              |
-| ------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `parameters` | No       | Map of parameter names → parameter declarations                                                                                          |
-| `resources`  | Yes      | Map of logical resource ID → resource declaration                                                                                        |
+| Key          | Required | Description                                                                                                                                     |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parameters` | No       | Map of parameter names → parameter declarations                                                                                                 |
+| `resources`  | Yes      | Map of logical resource ID → resource declaration                                                                                               |
 | `outputs`    | No       | Map of output names → values; each value is a string or one `ref`, `srn`, `param`, `sub` or `ref_attr` expression, else `400 VALIDATION_FAILED` |
-| `metadata`   | No       | Arbitrary metadata; supports `sub`/`param`/`ref` substitution (see [Metadata Substitution](#metadata-substitution))                      |
+| `metadata`   | No       | Arbitrary metadata; supports `sub`/`param`/`ref` substitution (see [Metadata Substitution](#metadata-substitution))                             |
 
 A request carrying a template may be up to 10 MB, so documents can be declared with their content inline; every other route keeps a 1 MB body limit.
 
@@ -293,7 +293,7 @@ Rules:
 - A supplied value **always overrides** it, so rotation works by passing the parameter.
 - It satisfies the required-parameter check **on update only**; on create an omitted parameter still returns `400 Missing required parameters`, as does a parameter **without** `use_previous_value` that is neither supplied nor defaulted.
 - The value is reused only where the resource retains it: a `secret` resource's encrypted value is preserved untouched (its plaintext is never stored); other resources reuse the **last-applied** value of the field; never-stored fields are dropped.
-- A plan previews the same last-applied value, so a resource changed since the last deploy plans as an `update` back to it.
+- A plan previews the same last-applied value in `diff.desired`.
 - `resolved_parameters` keeps the value the last deploy recorded for it (`***` when `no_echo`).
 
 ### Resource Declaration
@@ -529,14 +529,16 @@ An **unforeseeable** error surfaces mid-teardown: resources removed before it st
 
 ### Plan Diff
 
-Each entry in `plan-formation`'s `changes[]` carries a `diff` object alongside `logical_id`, `resource_type`, `action`, and `physical_resource_id`:
+Each entry in `plan-formation`'s `changes[]` carries `logical_id`, `resource_type`, `action`, `physical_resource_id`, `drifted` and a `diff` object:
 
-| Field          | Type           | Description                                                                                                                                                                                      |
-| -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `diff.desired` | object         | Resolved desired-state properties, after parameter and `ref`/`sub` substitution — credential-bearing properties read as `{ "no_echo": true }`, see [Secrets in Templates](#secrets-in-templates) |
-| `diff.current` | object \| null | Current properties being compared against — `null` when there is nothing to compare (a `create`, an unregistered resource type, or a failed read)                                                |
+| Field          | Type            | Description                                                                                                                                                                                      |
+| -------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `action`       | string          | What the deploy does: `create`, `update`, `delete` or `no-op`                                                                                                                                    |
+| `drifted`      | boolean \| null | On an `update` or `no-op`: whether the resource differs from what the last deploy applied, or no longer exists; `null` when its live state cannot be read                                        |
+| `diff.desired` | object          | Resolved desired-state properties, after parameter and `ref`/`sub` substitution — credential-bearing properties read as `{ "no_echo": true }`, see [Secrets in Templates](#secrets-in-templates) |
+| `diff.current` | object \| null  | The live properties — `null` for a `create`, an unregistered resource type, a resource that no longer exists, or a failed read                                                                   |
 
-For a type whose live state can be read back (most), `diff.current` is the resource as it exists today; for a write-only type (`secret`), it is the last-applied snapshot on the formation resource, which `update-formation` also diffs against.
+An `update` or `no-op` is decided against the properties the last deploy applied, never the live ones, so the plan's action is the deploy's. A change made outside the formation is reported as `drifted: true` and left alone: the deploy writes the resource only when the template changes it, and then sends every declared property, overwriting the out-of-band edit. A write-only type (`secret`) has no live state to read: its `diff.current` is the last-applied snapshot and `drifted` is `null`.
 
 The `formation_id` a plan compares against is looked up in the plan's project only. An id that names no formation there, including one owned by another project, is treated as absent: every resource plans as a `create`, and nothing about the other project's formation is returned.
 
