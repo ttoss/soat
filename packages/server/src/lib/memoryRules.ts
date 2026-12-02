@@ -17,12 +17,13 @@ import { assertWriterHolds, startsOfRow, type Writer } from './writerRule';
 
 const log = createDebug('soat:memoryRules');
 
-// A list spanning stores decides each rule's store bag from its `memoryStore`
-// join; a rule carries no bag of its own.
+// A list spanning stores names each rule's store and decides its bag from its
+// `memoryStore` join; a rule carries no bag of its own.
 registerResourceFieldMap({
   resourceType: 'memory_rule',
   parentType: 'memory_store',
   publicIdColumn: { column: 'publicId' },
+  parentIdColumn: { column: 'publicId', alias: 'memoryStore' },
   parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
 });
 

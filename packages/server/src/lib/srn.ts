@@ -14,6 +14,17 @@
  * which is the registry's (`srnRegistry.ts`); this module is syntax only.
  */
 
+import {
+  memoizedWalk,
+  ONE,
+  STAR,
+  type Unit,
+  units,
+  unitsCover,
+  unitsMatch,
+  unitsOverlap,
+} from './globUnits';
+
 export const SRN_PREFIX = 'srn:';
 
 /** The reserved type naming a project's path alias. */
@@ -203,122 +214,40 @@ export const srnAncestors = (value: string): string[] => {
   });
 };
 
-// One tokenizer for every glob: SRN segments read `%XX` as one unit; actions
-// and condition values read characters, with `*` crossing anything.
+const ANY_SEGMENTS = Symbol('any_segments');
+type Segment = Unit[] | typeof ANY_SEGMENTS;
 
-const STAR = Symbol('star');
-const ONE = Symbol('one');
-type Unit = string | typeof STAR | typeof ONE;
-
-const units = (args: { text: string; glob: boolean; percent: boolean }) => {
-  const out: Unit[] = [];
-  const { text } = args;
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    if (args.glob && char === '*') out.push(STAR);
-    else if (args.glob && char === '?') out.push(ONE);
-    else if (args.percent && char === '%') {
-      out.push(text.slice(i, i + 3));
-      i += 2;
-    } else out.push(char);
-  }
-  return out;
+const segmentUnits = (segment: string): Unit[] => {
+  return units({ text: segment, glob: true, percent: true });
 };
 
-type Walk = (i: number, j: number) => boolean;
-
-const memoizedWalk = (step: (walk: Walk, i: number, j: number) => boolean) => {
-  const memo = new Map<string, boolean>();
-  const walk: Walk = (i, j) => {
-    const key = `${i},${j}`;
-    const known = memo.get(key);
-    if (known !== undefined) return known;
-    const result = step(walk, i, j);
-    memo.set(key, result);
-    return result;
-  };
-  return walk(0, 0);
-};
-
-const unitsMatch = (pattern: Unit[], value: Unit[]): boolean => {
-  return memoizedWalk((walk, i, j) => {
-    if (i === pattern.length) return j === value.length;
-    if (pattern[i] === STAR) {
-      return walk(i + 1, j) || (j < value.length && walk(i, j + 1));
-    }
-    if (j === value.length) return false;
-    return (
-      (pattern[i] === ONE || pattern[i] === value[j]) && walk(i + 1, j + 1)
-    );
+/** One pattern segment's units: `*`, `?`, else one encoded character. */
+export const splitSrnSegment = (segment: string): string[] => {
+  return segmentUnits(segment).map((unit) => {
+    if (unit === STAR) return '*';
+    if (unit === ONE) return '?';
+    return unit;
   });
 };
 
-/** Sound: `true` is never wrong; an exotic pair may answer `false`. */
-const unitsCover = (outer: Unit[], inner: Unit[]): boolean => {
-  return memoizedWalk((walk, i, j) => {
-    if (i === outer.length) return j === inner.length;
-    if (outer[i] === STAR) {
-      return walk(i + 1, j) || (j < inner.length && walk(i, j + 1));
-    }
-    if (j === inner.length || inner[j] === STAR) return false;
-    if (outer[i] === ONE) return walk(i + 1, j + 1);
-    return inner[j] === outer[i] && walk(i + 1, j + 1);
-  });
-};
-
-/** A `*` on either side matches empty or swallows the other side's next unit. */
-const starOverlap = (args: {
-  a: Unit[];
-  b: Unit[];
-  walk: Walk;
-  i: number;
-  j: number;
-}): boolean | undefined => {
-  const { a, b, walk, i, j } = args;
-  if (a[i] === STAR) return walk(i + 1, j) || (j < b.length && walk(i, j + 1));
-  if (b[j] === STAR) return walk(i, j + 1) || (i < a.length && walk(i + 1, j));
-  return undefined;
-};
-
-const unitsOverlap = (a: Unit[], b: Unit[]): boolean => {
-  return memoizedWalk((walk, i, j) => {
-    const starred = starOverlap({ a, b, walk, i, j });
-    if (starred !== undefined) return starred;
-    if (i === a.length || j === b.length) {
-      return i === a.length && j === b.length;
-    }
-    const same = a[i] === ONE || b[j] === ONE || a[i] === b[j];
-    return same && walk(i + 1, j + 1);
-  });
-};
-
-const chars = (text: string, glob: boolean): Unit[] => {
-  return units({ text, glob, percent: false });
-};
-
-/** True when every value `inner` matches, `outer` matches. Sound, like `unitsCover`. */
-export const globCovers = (args: { outer: string; inner: string }): boolean => {
-  return unitsCover(chars(args.outer, true), chars(args.inner, true));
-};
-
-/** True when some value matches both globs. */
-export const globOverlaps = (args: { a: string; b: string }): boolean => {
-  return unitsOverlap(chars(args.a, true), chars(args.b, true));
-};
-
-/** An action or condition-value glob: `*` any run, `?` one character. */
-export const matchGlob = (args: {
+/** True when one pattern segment (never `**`) matches one name segment. */
+export const matchSrnSegment = (args: {
   pattern: string;
-  value: string;
+  segment: string;
 }): boolean => {
   return unitsMatch(
-    units({ text: args.pattern, glob: true, percent: false }),
-    units({ text: args.value, glob: false, percent: false })
+    segmentUnits(args.pattern),
+    units({ text: args.segment, glob: false, percent: true })
   );
 };
 
-const ANY_SEGMENTS = Symbol('any_segments');
-type Segment = Unit[] | typeof ANY_SEGMENTS;
+/** The raw character one name unit stands for; `null` for a unit no name holds. */
+export const decodeSrnUnit = (unit: string): string | null => {
+  if (UNRESERVED.test(unit)) return unit;
+  if (!unit.startsWith('%')) return null;
+  const raw = decodePathSegment(unit);
+  return raw === null || raw === '/' ? null : raw;
+};
 
 /** Validates a resource pattern; `null` when it is well formed. */
 export const srnPatternError = (pattern: string): string | null => {
@@ -357,17 +286,17 @@ export const srnPatternError = (pattern: string): string | null => {
   return null;
 };
 
-const segmentsOf = (pattern: string): Segment[] => {
+/** A well-formed pattern's segments, `**` among them. */
+export const splitSrnPattern = (pattern: string): string[] => {
   const error = srnPatternError(pattern);
   if (error) throw new Error(error);
-  return pattern
-    .slice(SRN_PREFIX.length)
-    .split('/')
-    .map((part) => {
-      return part === '**'
-        ? ANY_SEGMENTS
-        : units({ text: part, glob: true, percent: true });
-    });
+  return pattern.slice(SRN_PREFIX.length).split('/');
+};
+
+const segmentsOf = (pattern: string): Segment[] => {
+  return splitSrnPattern(pattern).map((part) => {
+    return part === '**' ? ANY_SEGMENTS : segmentUnits(part);
+  });
 };
 
 /** True when `pattern` matches `name` or any of its ancestors. */
@@ -430,8 +359,9 @@ export const srnPatternsOverlap = (args: { a: string; b: string }): boolean => {
   });
 };
 
-// One `%XX` or one other character of a segment: the unit the matcher reads.
-const UNIT_SOURCE = '(?:%[0-9A-F]{2}|[^/%])';
+// One character of a canonical name segment: the unit the matcher reads.
+const UNIT_SOURCE =
+  '(?:[^/%]|%[0-7][0-9A-F]|%[C-D][0-9A-F]%[89AB][0-9A-F]|%E[0-9A-F](?:%[89AB][0-9A-F]){2}|%F[0-7](?:%[89AB][0-9A-F]){3})';
 
 const escapeUnit = (unit: string): string => {
   return unit.replace(/[\\^$.|?*+()[\]{}]/g, '\\$&');

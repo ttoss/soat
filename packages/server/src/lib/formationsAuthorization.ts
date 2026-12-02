@@ -1,69 +1,29 @@
 /**
- * The per-resource authorization pre-flight.
- *
- * A formation was authorized once — `formations:CreateFormation` on the request
- * — and then applied every resource its template declared by calling the
- * module's lib function directly, so the per-action check every REST route
- * performs never ran for anything a template declared. `formations:CreateFormation`
- * was in practice `*` within the project.
- *
- * The check runs here, over the whole template, **before** anything is applied,
- * rather than per resource inside the engine: an apply is ordered and unwinds on
- * failure, so authorizing resource by resource would mean discovering the
- * refusal at resource seven and rolling six back. Asking first refuses the
- * request having changed nothing, and names every action the caller lacks in one
- * answer. It also keeps the engine and the modules free of the principal.
+ * The per-resource authorization pre-flight: every action applying a template
+ * performs, asked as its REST route asks it, before anything is applied. An
+ * apply is ordered and unwinds on failure, so asking first refuses the request
+ * having changed nothing and names every action the caller lacks in one answer.
  */
 import createDebug from 'debug';
 import type { db } from 'src/db';
 
 import { authorizationDenied } from './authorizationDenial';
 import { isCreateChange } from './formationsApplyHelpers';
-import { normalizeDeclaredProperties } from './formationsProperties';
 import { getFormationModule } from './formationsRegistry';
 import {
   authorizationDenialToWire,
   type FormationAuthorizationDenial,
   type FormationAuthorizationRequest,
   type FormationAuthorizer,
-  type FormationCreatePath,
-  type FormationParent,
   type FormationResourceOperation,
   type FormationTemplate,
 } from './formationsTypes';
+import { formationTarget } from './formationTarget';
 import { isPlainObject } from './plainObject';
 
 const log = createDebug('soat:formations');
 
 type ResourceRow = InstanceType<(typeof db)['FormationResource']>;
-
-/** A create has no resource yet, so it is authorized against the type's SRN. */
-const NEW_RESOURCE_ID = '*';
-
-/**
- * The path a create declares by literal values, asked on as the REST create
- * asks on it; `*` when it has none or a value resolves only at deploy, where
- * the apply asks again on the resolved path.
- */
-const declaredCreatePath = (args: {
-  createPath: FormationCreatePath | undefined;
-  properties: unknown;
-}): string => {
-  if (!args.createPath || !isPlainObject(args.properties)) {
-    return NEW_RESOURCE_ID;
-  }
-  const properties = normalizeDeclaredProperties(args.properties);
-  const literal = args.createPath.fields.every((field) => {
-    const value = properties[field];
-    return value === undefined || value === null || typeof value === 'string';
-  });
-  if (!literal) return NEW_RESOURCE_ID;
-  try {
-    return args.createPath.key(properties) ?? NEW_RESOURCE_ID;
-  } catch {
-    return NEW_RESOURCE_ID;
-  }
-};
 
 /**
  * One authorization question, or `null` when the type has no SOAT action to ask
@@ -71,40 +31,6 @@ const declaredCreatePath = (args: {
  * all — the apply refuses that itself, and inventing a denial for it would
  * report the wrong reason.
  */
-type RequestName = Pick<
-  FormationAuthorizationRequest,
-  'srnResourceType' | 'resourceId' | 'parent'
->;
-
-/**
- * The name a nested type's request is asked on: a create on its parent, as
- * its REST create is; an edit on its own name under its parent.
- */
-const nestedRequestName = async (args: {
-  parent: FormationParent;
-  srnResourceType: string;
-  physicalResourceId?: string | null;
-  properties?: unknown;
-}): Promise<RequestName> => {
-  const { parent } = args;
-  const parentId = args.physicalResourceId
-    ? await parent.stored(args.physicalResourceId)
-    : isPlainObject(args.properties)
-      ? parent.declared(normalizeDeclaredProperties(args.properties))
-      : undefined;
-  if (!args.physicalResourceId || !parentId) {
-    return {
-      srnResourceType: parent.type,
-      resourceId: parentId ?? NEW_RESOURCE_ID,
-    };
-  }
-  return {
-    srnResourceType: args.srnResourceType,
-    resourceId: args.physicalResourceId,
-    parent: { type: parent.type, id: parentId },
-  };
-};
-
 const buildAuthorizationRequest = async (args: {
   logicalId: string;
   resourceType: string;
@@ -125,29 +51,16 @@ const buildAuthorizationRequest = async (args: {
   // no permission to demand — see `FormationModuleAuthorization`.
   if (!action) return null;
 
-  const name: RequestName = authorization.parent
-    ? await nestedRequestName({
-        parent: authorization.parent,
-        srnResourceType: authorization.srnResourceType,
-        physicalResourceId: args.physicalResourceId,
-        properties: args.properties,
-      })
-    : {
-        srnResourceType: authorization.srnResourceType,
-        resourceId:
-          authorization.srnResourceId ??
-          args.physicalResourceId ??
-          declaredCreatePath({
-            createPath: authorization.createPath,
-            properties: args.properties,
-          }),
-      };
   return {
     logicalId: args.logicalId,
     resourceType: args.resourceType,
     operation: args.operation,
     action,
-    ...name,
+    target: await formationTarget({
+      authorization,
+      resourceId: args.physicalResourceId ?? null,
+      properties: args.properties,
+    }),
   };
 };
 
@@ -186,10 +99,13 @@ const buildReferenceRequests = (args: {
     resourceType: args.request.resourceType,
   })?.authorization;
   if (!authorization || 'operatorRegistered' in authorization) return [];
-  const { parent: _parent, ...request } = args.request;
   return (authorization.references?.(args.decl.properties) ?? []).map(
-    (reference) => {
-      return { ...request, ...reference };
+    ({ action, srnResourceType, resourceId }) => {
+      return {
+        ...args.request,
+        action,
+        target: { type: srnResourceType, id: resourceId },
+      };
     }
   );
 };

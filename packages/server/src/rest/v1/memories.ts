@@ -156,6 +156,7 @@ memoriesRouter.post('/memories', async (ctx: Context) => {
     ctx,
     memoryStorePublicId: body.memory_store_id,
     action: 'memories:CreateMemory',
+    child: 'memory',
   });
 
   // A declared supersede retires a memory the write grant alone does not

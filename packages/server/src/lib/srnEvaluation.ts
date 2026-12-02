@@ -4,6 +4,7 @@
  * its owner's reach; a `Deny` applies wherever it matches; every tagged node
  * is evaluated with its own bag and each must allow.
  */
+import { matchGlob } from './globUnits';
 import {
   evaluateCondition,
   type OwnedPolicy,
@@ -12,13 +13,7 @@ import {
   type Statement,
 } from './iam';
 import { RESOURCE_TYPE_KEY, resourceTagKey } from './iamConditionKeys';
-import {
-  buildSrn,
-  matchGlob,
-  matchSrnPattern,
-  parseSrn,
-  srnLeafType,
-} from './srn';
+import { buildSrn, matchSrnPattern, parseSrn, srnLeafType } from './srn';
 
 /**
  * A live ancestor outside the name: the project's current group, or the

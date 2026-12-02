@@ -1,10 +1,10 @@
+import { matchGlob } from 'src/lib/globUnits';
 import {
   buildPathAlias,
   buildSrn,
   decodePathSegment,
   encodePathSegment,
   isPathAliasPattern,
-  matchGlob,
   matchSrnPattern,
   parseSrn,
   srnAncestors,

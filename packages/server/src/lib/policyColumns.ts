@@ -74,10 +74,14 @@ export const buildRowFragment = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Record<string, any> => {
   if (!('pathRegex' in fragment)) {
+    const { parentIdColumn } = fieldMap;
+    if (fragment.parentId !== undefined && !parentIdColumn) {
+      throw new Error(`'${fieldMap.resourceType}' has no parentIdColumn`);
+    }
     const parts = [
-      ...(fragment.parentId === undefined
+      ...(fragment.parentId === undefined || !parentIdColumn
         ? []
-        : [idCondition(fieldMap.parentIdColumn!, fragment.parentId)]),
+        : [idCondition(parentIdColumn, fragment.parentId)]),
       ...(fragment.id === undefined
         ? []
         : [idCondition(fieldMap.publicIdColumn, fragment.id)]),

@@ -4,16 +4,16 @@ import { DomainError, notFound } from 'src/errors';
 import { getMemory } from 'src/lib/memories';
 import { getMemoryStore } from 'src/lib/memoryStores';
 import { projectSrn } from 'src/lib/srnNames';
-import { buildResourceTagContext } from 'src/lib/tags';
 
 import { requireAuth } from './helpers';
 import { memoryPins } from './memoryPins';
+import {
+  authorizeMemoryStore,
+  type LoadedMemoryStore,
+  type MemoryStoreChild,
+} from './memoryStoreAccess';
 import { compileReadPolicy } from './readPolicy';
-import { requireAllowed, resourceRefusal } from './resourceAccess';
-
-type LoadedMemoryStore = NonNullable<
-  Awaited<ReturnType<typeof getMemoryStore>>
->;
+import { resourceRefusal } from './resourceAccess';
 
 /**
  * A memory store id no row can carry, so a listing matches nothing: a caller
@@ -35,34 +35,18 @@ const loadStore = async (args: {
 };
 
 /**
- * Resolves the memory store a request targets (by public id) and verifies the
- * caller may perform `action` on it, with the store's own tags as the
- * condition context. Returns the store and its internal id.
+ * Resolves the memory store a request targets (by public id) and authorizes
+ * `action` on it, or on its `child` collection. Returns the store and its
+ * internal id.
  */
 export const resolveMemoryStoreForAction = async (args: {
   ctx: Context;
   memoryStorePublicId: string | undefined;
   action: string;
+  child: MemoryStoreChild | null;
 }): Promise<{ memoryStore: LoadedMemoryStore; memoryStoreRowId: number }> => {
   const loaded = await loadStore(args);
-  const { memoryStore } = loaded;
-  await requireAllowed({
-    ctx: args.ctx,
-    check: {
-      projectPublicId: memoryStore.project_id!,
-      action: args.action,
-      resource: projectSrn({
-        projectId: memoryStore.project_id!,
-        type: 'memory_store',
-        id: memoryStore.id,
-      }),
-      context: buildResourceTagContext({
-        resourceType: 'memory_store',
-        tags: memoryStore.tags,
-      }),
-    },
-    notFound: notFound({ noun: 'Memory store', id: memoryStore.id }),
-  });
+  await authorizeMemoryStore({ ...args, memoryStore: loaded.memoryStore });
   return loaded;
 };
 
@@ -91,7 +75,7 @@ export const resolveMemoryListing = async (args: {
     parent: { id: memoryStore.id, tags: memoryStore.tags ?? null },
   });
   if (hasAccess) return { memoryStore, memoryStoreRowId, policyWhere: where };
-  await resolveMemoryStoreForAction(args);
+  await resolveMemoryStoreForAction({ ...args, child: null });
   return { memoryStore, memoryStoreRowId: NO_MEMORY, policyWhere: {} };
 };
 
