@@ -267,16 +267,131 @@ describe('rewritePolicyDocument', () => {
     }).toThrow('policies row 1');
   });
 
-  test('a child-checked action under a parent type condition is reported', () => {
-    const result = rewrite([
-      {
-        effect: 'Allow',
-        action: ['orchestrations:GetRun'],
-        resource: ['srn:proj_A:*:*'],
-        condition: { StringEquals: { 'iam:ResourceType': 'orchestration' } },
-      },
-    ]);
-    expect(result.reports).toHaveLength(1);
+  describe("an action a parent's type gated before and its child's after", () => {
+    const onType = (operator: string, type: string) => {
+      return { [operator]: { 'iam:ResourceType': type } };
+    };
+
+    test('a condition on the parent also names the child for it', () => {
+      const result = rewrite([
+        {
+          effect: 'Deny',
+          action: ['orchestrations:GetRun', 'orchestrations:GetOrchestration'],
+          resource: ['*'],
+          condition: onType('StringLike', 'orch*'),
+        },
+      ]);
+      expect(result.value).toEqual({
+        statement: [
+          {
+            effect: 'Deny',
+            action: [
+              'orchestrations:GetRun',
+              'orchestrations:GetOrchestration',
+            ],
+            resource: ['*'],
+            condition: onType('StringLike', 'orch*'),
+          },
+        ],
+      });
+    });
+
+    test('a condition matching the parent but not the child gains a sibling on the child', () => {
+      const result = rewrite([
+        {
+          effect: 'Deny',
+          action: ['orchestrations:*'],
+          resource: ['*'],
+          condition: {
+            StringLike: { 'iam:ResourceType': 'orchestratio?' },
+            StringEquals: { 'iam:ResourceTag/team': 'a' },
+          },
+        },
+      ]);
+      expect(result.reports).toEqual([]);
+      expect(result.value).toEqual({
+        statement: [
+          {
+            effect: 'Deny',
+            action: ['orchestrations:*'],
+            resource: ['*'],
+            condition: {
+              StringLike: { 'iam:ResourceType': 'orchestratio?' },
+              StringEquals: { 'iam:ResourceTag/team': 'a' },
+            },
+          },
+          {
+            effect: 'Deny',
+            action: [
+              'orchestrations:CancelRun',
+              'orchestrations:GetRun',
+              'orchestrations:ListRuns',
+              'orchestrations:PauseRun',
+              'orchestrations:ResumeRun',
+              'orchestrations:SubmitHumanInput',
+            ],
+            resource: ['*'],
+            condition: {
+              StringEquals: {
+                'iam:ResourceTag/team': 'a',
+                'iam:ResourceType': 'orchestration_run',
+              },
+            },
+          },
+        ],
+      });
+    });
+
+    test('a negated condition on the child keeps the action through a sibling', () => {
+      const result = rewrite([
+        {
+          effect: 'Allow',
+          action: ['memories:GetMemory'],
+          resource: ['*'],
+          condition: onType('StringNotEquals', 'memory'),
+        },
+      ]);
+      expect(result.value).toEqual({
+        statement: [
+          {
+            effect: 'Allow',
+            action: ['memories:GetMemory'],
+            resource: ['*'],
+            condition: onType('StringNotEquals', 'memory'),
+          },
+          {
+            effect: 'Allow',
+            action: ['memories:GetMemory'],
+            resource: ['*'],
+            condition: onType('StringEquals', 'memory'),
+          },
+        ],
+      });
+    });
+
+    test('a negated condition on the parent cannot be kept from a glob action, and is reported', () => {
+      const result = rewrite([
+        {
+          effect: 'Allow',
+          action: ['triggers:*'],
+          resource: ['*'],
+          condition: onType('StringNotEquals', 'trigger'),
+        },
+      ]);
+      expect(result.value).toEqual({
+        statement: [
+          {
+            effect: 'Allow',
+            action: ['triggers:*'],
+            resource: ['*'],
+            condition: onType('StringNotEquals', 'trigger'),
+          },
+        ],
+      });
+      expect(result.reports).toEqual([
+        "policies row 1: statement's iam:ResourceType StringNotEquals 'trigger' now matches 'trigger_firing' for triggers:ListTriggerFirings",
+      ]);
+    });
   });
 
   test('a document already in the hierarchical form is unchanged', () => {

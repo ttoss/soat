@@ -64,9 +64,9 @@ export const datasetItemsFormationModule = defineFormationModule({
         return (await findDatasetItemById({ itemId }))?.dataset_id ?? null;
       },
     },
-    create: 'evaluations:CreateDataset',
-    update: 'evaluations:CreateDataset',
-    delete: 'evaluations:CreateDataset',
+    create: 'evaluations:CreateDatasetItem',
+    update: 'evaluations:UpdateDatasetItem',
+    delete: 'evaluations:DeleteDatasetItem',
   },
   propertiesLabel: 'DatasetItem',
 

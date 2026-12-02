@@ -84,6 +84,7 @@ describe('Writer rule: what a resource starts', () => {
         'deciders:UpdateDecider',
         'deciders:RestoreDeciderVersion',
         'evaluations:CreateEval',
+        'evaluations:UpdateEval',
         'guardrails:CreateGuardrail',
         'guardrails:UpdateGuardrail',
         'guardrails:RestoreGuardrailVersion',

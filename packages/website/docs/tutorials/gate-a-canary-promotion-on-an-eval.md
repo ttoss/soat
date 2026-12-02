@@ -669,7 +669,7 @@ Expected output (the promoted version records which run cleared it):
 
 ## Step 8 — Keep feeding the gate after you stop watching
 
-A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on a cadence. Declare it in the same template and subscribe a [webhook](/docs/modules/webhooks) to the verdict, under a policy that may read eval runs (`evaluations:GetEval`). Creating an eval-target trigger requires `evaluations:RunEval` on top of `triggers:CreateTrigger`, and the trigger acts under its own [`policy_ids`](/docs/modules/triggers#execution-identity): a policy declared beside it that allows `evaluations:RunEval`.
+A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on a cadence. Declare it in the same template and subscribe a [webhook](/docs/modules/webhooks) to the verdict, under a policy that may read eval runs (`evaluations:GetEvalRun`). Creating an eval-target trigger requires `evaluations:RunEval` on top of `triggers:CreateTrigger`, and the trigger acts under its own [`policy_ids`](/docs/modules/triggers#execution-identity): a policy declared beside it that allows `evaluations:RunEval`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -677,7 +677,7 @@ A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on
 ```bash
 HOOK_POLICY_ID=$(soat create-policy \
   --name "eval-verdicts-reader" \
-  --document '{"statement":[{"effect":"Allow","action":["evaluations:GetEval"]}]}' | jq -r '.id')
+  --document '{"statement":[{"effect":"Allow","action":["evaluations:GetEvalRun"]}]}' | jq -r '.id')
 WEBHOOK_ID=$(soat create-webhook --project-id "$PROJECT_ID" \
   --name "eval-verdicts" \
   --url "http://127.0.0.1:9/eval-verdicts" \
@@ -700,7 +700,7 @@ echo "TRIGGER_ID: $TRIGGER_ID"
 const { data: hookPolicy } = await adminSoat.policies.createPolicy({
   body: {
     name: 'eval-verdicts-reader',
-    document: { statement: [{ effect: 'Allow', action: ['evaluations:GetEval'] }] },
+    document: { statement: [{ effect: 'Allow', action: ['evaluations:GetEvalRun'] }] },
   },
 });
 const { data: webhook } = await adminSoat.webhooks.createWebhook({
@@ -755,7 +755,7 @@ const TRIGGER_ID = withNightly.outputs?.trigger_id as string;
 ```bash
 HOOK_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"name":"eval-verdicts-reader","document":{"statement":[{"effect":"Allow","action":["evaluations:GetEval"]}]}}' | jq -r '.id')
+  -d '{"name":"eval-verdicts-reader","document":{"statement":[{"effect":"Allow","action":["evaluations:GetEvalRun"]}]}}' | jq -r '.id')
 WEBHOOK_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/webhooks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"eval-verdicts\",\"url\":\"https://example.com/eval-verdicts\",\"events\":[\"eval_runs.completed\",\"eval_runs.failed\"],\"policy_ids\":[\"$HOOK_POLICY_ID\"]}" | jq -r '.id')

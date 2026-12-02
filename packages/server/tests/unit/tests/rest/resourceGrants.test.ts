@@ -148,6 +148,7 @@ describe('Resource grants', () => {
       username: 'rgwriter',
       actions: [
         'evaluations:CreateEval',
+        'evaluations:UpdateEval',
         'deciders:CreateDecider',
         'ingestion-rules:CreateIngestionRule',
         'memories:CreateMemoryRule',

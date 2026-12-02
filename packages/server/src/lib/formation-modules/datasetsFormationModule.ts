@@ -12,12 +12,10 @@ import { defineFormationModule } from './defineFormationModule';
 
 export const datasetsFormationModule = defineFormationModule({
   resourceType: 'dataset',
-  // `PUT /datasets/{id}` authorizes `CreateDataset`; there is no
-  // `UpdateDataset` action to mirror.
   authorization: {
     srnResourceType: 'dataset',
     create: 'evaluations:CreateDataset',
-    update: 'evaluations:CreateDataset',
+    update: 'evaluations:UpdateDataset',
     delete: 'evaluations:DeleteDataset',
   },
 

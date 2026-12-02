@@ -509,7 +509,7 @@ is deleted.
   one is deleted, or a message is inserted among them, it answers
   `409 GENERATION_INPUT_NOT_REPRODUCIBLE`.
 
-The call requires `generations:GetGeneration` in addition to `evaluations:CreateDataset`.
+The call requires `generations:GetGeneration` in addition to `evaluations:CreateDatasetItem`.
 The generation must belong to the same project as the dataset.
 
 ### Version pinning
@@ -1169,11 +1169,21 @@ therefore name the datasets and evals it covers:
 }
 ```
 
-A dataset **item** and an eval **run** have no SRN of their own: they authorize
-through the parent named in the path, so the statement above covers every run of
-that eval, and a dataset grant covers every item in that dataset.
+A dataset **item** and an eval **run** are named under their parent, so a
+statement on the eval or the dataset reaches them, but each operation on them has
+an action of its own: the statement above reads and runs the eval, and reads none
+of its runs.
 
-Curating an item from a generation ([`POST /api/v1/datasets/{dataset_id}/items/from-generation`](/docs/api/evaluations/create-dataset-item-from-generation)) checks both halves: `evaluations:CreateDataset` against the dataset, and `generations:GetGeneration` against the generation being copied — so it can never become a way to read a turn the caller could not fetch directly.
+| Operation | Action |
+|---|---|
+| Update a dataset or an eval | `evaluations:UpdateDataset`, `evaluations:UpdateEval` |
+| List, add, update, delete dataset items | `evaluations:ListDatasetItems`, `evaluations:CreateDatasetItem`, `evaluations:UpdateDatasetItem`, `evaluations:DeleteDatasetItem` |
+| List an eval's runs | `evaluations:ListEvalRuns` |
+| Read a run and its calibration | `evaluations:GetEvalRun` |
+| List a run's results | `evaluations:ListEvalResults` |
+| Label a result, cancel a run | `evaluations:LabelEvalResult`, `evaluations:CancelEvalRun` |
+
+Curating an item from a generation ([`POST /api/v1/datasets/{dataset_id}/items/from-generation`](/docs/api/evaluations/create-dataset-item-from-generation)) checks both halves: `evaluations:CreateDatasetItem` against the dataset, and `generations:GetGeneration` against the generation being copied — so it can never become a way to read a turn the caller could not fetch directly.
 
 Refusals keep the shapes [IAM](./iam.md#what-a-denial-looks-like) defines: a read the caller may not perform, and sees through no other read it holds, is `404` (a dataset or eval it may not see does not announce itself, across projects or within one), a write or a run is `403`. A resource outside a scoped credential's project is `404` to it on every route, and `403 API_KEY_PROJECT_SCOPE` only answers a request that names another project. A write on a resource in a project none of the caller's policies name is `404` too — the same answer their read would get, so a refusal never confirms existence across a tenant boundary.
 

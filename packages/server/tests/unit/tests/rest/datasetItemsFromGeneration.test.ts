@@ -142,7 +142,12 @@ describe('POST /api/v1/datasets/:dataset_id/items/from-generation', () => {
       prefix: 'curation',
       policyActions: [
         'evaluations:CreateDataset',
+        'evaluations:UpdateDataset',
+        'evaluations:CreateDatasetItem',
+        'evaluations:UpdateDatasetItem',
+        'evaluations:DeleteDatasetItem',
         'evaluations:ListDatasets',
+        'evaluations:ListDatasetItems',
         'evaluations:GetDataset',
         'agents:CreateAgent',
         'agents:CreateAgentGeneration',
