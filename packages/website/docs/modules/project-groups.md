@@ -45,7 +45,7 @@ Each is checked on its project group's SRN alone; `iam/check` refuses one on a p
 | `project-groups:CreateApiKey`, `project-groups:RotateApiKey`, `project-groups:RevokeApiKey`                                                            | `api_key`           |
 | `project-groups:ListMembers`, `project-groups:AddMember`, `project-groups:UpdateMember`, `project-groups:RemoveMember`                                 | `member`            |
 | `project-groups:GetUsage`                                                                                                                              | `usage`             |
-| `project-groups:ListStatements`                                                                                                                        | `statement`         |
+| `project-groups:ListStatements`, `project-groups:GetStatement`                                                                                         | `statement`         |
 | `project-groups:ListPolicies`, `project-groups:CreatePolicy`, `project-groups:GetPolicy`, `project-groups:UpdatePolicy`, `project-groups:DeletePolicy` | `policy`            |
 
 The runtime serves `GetProjectGroup`, `UpdateProjectGroup`, `CreateProject` ([`POST /api/v1/project-groups/{project_group_id}/projects`](/docs/api/project-groups/create-project-group-project)), `CreateApiKey` and `RevokeApiKey` (a key's `project_group_id`), and the policy actions ([project group policies](./policies.md#project-group-policies)); a service fronting the runtime asks `iam/check` for the rest.
