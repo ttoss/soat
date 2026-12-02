@@ -234,7 +234,7 @@ FULL_POLICY_ID=$(soat create-policy \
       {
         "effect": "Allow",
         "action": ["*"],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       }
     ]
   }' | jq -r '.id')
@@ -314,7 +314,7 @@ READ_POLICY_ID=$(soat create-policy \
           "documents:ListDocuments",
           "documents:GetDocument"
         ],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       }
     ]
   }' | jq -r '.id')

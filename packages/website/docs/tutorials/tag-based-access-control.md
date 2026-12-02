@@ -277,7 +277,7 @@ POLICY_ID=$(soat create-policy \
           "memories:ListMemories",
           "knowledge:SearchKnowledge"
         ],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"],
+        "resource": ["srn:project/'"$PROJECT_ID"'"],
         "condition": {
           "StringNotEquals": { "iam:ResourceTag/team": "finance" }
         }
@@ -285,7 +285,7 @@ POLICY_ID=$(soat create-policy \
       {
         "effect": "Allow",
         "action": ["embeddings:CreateEmbeddings"],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       }
     ]
   }' | jq -r '.id')
@@ -750,7 +750,7 @@ soat create-policy \
       {
         "effect": "Deny",
         "action": ["documents:ListDocuments"],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"],
+        "resource": ["srn:project/'"$PROJECT_ID"'"],
         "condition": {
           "StringEquals": { "iam:ResourceTags/team": "finance" }
         }

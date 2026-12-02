@@ -234,7 +234,7 @@ POLICY_ID=$(soat create-policy \
           "traces:GetTrace",
           "traces:ListTraces"
         ],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       }
     ]
   }' | jq -r '.id')

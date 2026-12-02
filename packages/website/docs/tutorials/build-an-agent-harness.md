@@ -314,7 +314,7 @@ RUNNER_POLICY_ID=$(soat create-policy \
       {
         "effect": "Allow",
         "action": ["agents:CreateAgentGeneration", "generations:ResumeGeneration"],
-        "resource": ["srn:'"$PROJECT_ID"':*:*"]
+        "resource": ["srn:project/'"$PROJECT_ID"'"]
       }
     ]
   }' | jq -r '.id')
@@ -386,7 +386,7 @@ RUNNER_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
         {
           "effect": "Allow",
           "action": ["agents:CreateAgentGeneration", "generations:ResumeGeneration"],
-          "resource": ["srn:'"$PROJECT_ID"':*:*"]
+          "resource": ["srn:project/'"$PROJECT_ID"'"]
         }
       ]
     }

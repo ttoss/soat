@@ -789,7 +789,7 @@ started.
 ```bash
 CLOSE_POLICY_ID=$(soat create-policy \
   --name "month-end-close" \
-  --document '{"statement":[{"effect":"Allow","action":["*"],"resource":["srn:'"$PROJECT_ID"':*:*"]}]}' | jq -r '.id')
+  --document '{"statement":[{"effect":"Allow","action":["*"],"resource":["srn:project/'"$PROJECT_ID"'"]}]}' | jq -r '.id')
 
 MANUAL_TRIGGER_ID=$(soat create-trigger \
   --project-id "$PROJECT_ID" \
@@ -894,7 +894,7 @@ console.log(monthlyTrigger.next_fire_at);
 CLOSE_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name":"month-end-close","document":{"statement":[{"effect":"Allow","action":["*"],"resource":["srn:'"$PROJECT_ID"':*:*"]}]}}' | jq -r '.id')
+  -d '{"name":"month-end-close","document":{"statement":[{"effect":"Allow","action":["*"],"resource":["srn:project/'"$PROJECT_ID"'"]}]}}' | jq -r '.id')
 
 MANUAL_TRIGGER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
