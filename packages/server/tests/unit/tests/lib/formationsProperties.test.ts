@@ -34,8 +34,6 @@ describe('formationsProperties', () => {
 
     const merge = (args: {
       resolved: Record<string, unknown>;
-      /** Defaults to `lastApplied`, as a deploy compares. */
-      current?: Record<string, unknown>;
       lastApplied?: Record<string, unknown>;
       clearable?: string[];
       settled?: string[];
@@ -43,9 +41,9 @@ describe('formationsProperties', () => {
     }) => {
       return mergeWithPrevious({
         resolved: args.resolved,
-        current: args.current ?? args.lastApplied ?? {},
         lastApplied: args.lastApplied ?? {},
         clearable: new Set(args.clearable),
+        uncleared: 'keep',
         comparison: buildPropertyComparison({
           withSchemaDefaults: (properties) => {
             return applySchemaDefaults({
@@ -106,7 +104,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { definition: { nodes: [{ id: 'a' }] } },
-          current: { definition: { nodes: [{ id: 'a', final: false }] } },
+          lastApplied: { definition: { nodes: [{ id: 'a', final: false }] } },
         })
       ).toEqual({
         merged: { definition: { nodes: [{ id: 'a' }] } },
@@ -119,7 +117,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { definition: { nodes: [{ id: 'a' }] } },
-          current: { definition: { nodes: [{ id: 'a', final: true }] } },
+          lastApplied: { definition: { nodes: [{ id: 'a', final: true }] } },
         }).changed
       ).toBe(true);
     });
@@ -128,7 +126,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { definition: { param: 'Definition' } },
-          current: { definition: { param: 'Definition' } },
+          lastApplied: { definition: { param: 'Definition' } },
         }).changed
       ).toBe(false);
     });
@@ -137,7 +135,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', metadata: null },
-          current: { name: 'a' },
+          lastApplied: { name: 'a' },
         }).changed
       ).toBe(false);
     });
@@ -146,7 +144,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', metadata: null },
-          current: { name: 'a', metadata: { topic: 'x' } },
+          lastApplied: { name: 'a', metadata: { topic: 'x' } },
         }).changed
       ).toBe(true);
     });
@@ -156,14 +154,14 @@ describe('formationsProperties', () => {
       [[{ id: 'a' }], [{ id: 'a', text: null }], false],
       [{ text: null }, { text: 'hi' }, true],
     ])('a nested null field compares as absent: %j against %j', (d, p, c) => {
-      expect(merge({ resolved: { d }, current: { d: p } }).changed).toBe(c);
+      expect(merge({ resolved: { d }, lastApplied: { d: p } }).changed).toBe(c);
     });
 
     test('a write-only property declared null is a change unless settled', () => {
       expect(
         merge({
           resolved: { name: 'a', auth: null },
-          current: { name: 'a' },
+          lastApplied: { name: 'a' },
           writeOnly: ['auth'],
         }).changed
       ).toBe(true);
@@ -173,7 +171,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', auth: { type: 'oauth' } },
-          current: { name: 'a' },
+          lastApplied: { name: 'a' },
           settled: ['auth'],
         })
       ).toEqual({
@@ -187,29 +185,16 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', auth: { type: 'oauth' } },
-          current: { name: 'a' },
+          lastApplied: { name: 'a' },
         }).changed
       ).toBe(true);
-    });
-
-    test('a previous key the template omits is not a change', () => {
-      expect(
-        merge({
-          resolved: { name: 'kept' },
-          current: { name: 'kept', description: 'set out of band' },
-        })
-      ).toEqual({
-        merged: { name: 'kept' },
-        changed: false,
-        snapshot: expect.any(Object),
-      });
     });
 
     test('key order is not a change', () => {
       expect(
         merge({
           resolved: { name: 'a', description: 'b' },
-          current: { description: 'b', name: 'a' },
+          lastApplied: { description: 'b', name: 'a' },
         }).changed
       ).toBe(false);
     });
@@ -244,7 +229,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'new' },
-          current: { name: 'old' },
+          lastApplied: { name: 'old' },
         })
       ).toEqual({
         merged: { name: 'new' },
@@ -257,7 +242,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a', description: 'added' },
-          current: { name: 'a' },
+          lastApplied: { name: 'a' },
         }).changed
       ).toBe(true);
     });
@@ -266,7 +251,7 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { document: { statement: [{ effect: 'allow' }] } },
-          current: { document: { statement: [{ effect: 'allow' }] } },
+          lastApplied: { document: { statement: [{ effect: 'allow' }] } },
         }).changed
       ).toBe(false);
     });
@@ -275,7 +260,6 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a' },
-          current: { name: 'a', guardrail_ids: ['guard_1'] },
           lastApplied: { name: 'a', guardrail_ids: ['guard_1'] },
           clearable: ['guardrail_ids'],
         })
@@ -290,7 +274,6 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a' },
-          current: { name: 'a', trusted_output: true },
           lastApplied: { name: 'a', trusted_output: true },
         })
       ).toEqual({
@@ -304,7 +287,6 @@ describe('formationsProperties', () => {
       expect(
         merge({
           resolved: { name: 'a' },
-          current: { name: 'a', guardrail_ids: ['guard_1'] },
           lastApplied: { name: 'a' },
           clearable: ['guardrail_ids'],
         })

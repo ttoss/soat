@@ -7,6 +7,7 @@ import {
 } from './formationsComparison';
 import { resolveParamExpressions, resolveRefs } from './formationsHelpers';
 import {
+  driftedFrom,
   mergeWithPrevious,
   normalizeDeclaredProperties,
 } from './formationsProperties';
@@ -45,55 +46,40 @@ const resolveParamExpressionsForDiff = (args: {
   }
 };
 
-// Builds the `update` / `no-op` change result for an existing resource by
-// diffing its resolved template properties against a known current-state
-// snapshot (either a live `read()` or a persisted `lastAppliedProperties`).
-const buildComparedChange = (args: {
-  logicalId: string;
-  decl: ResourceDeclaration;
+// What a plan reads of an existing resource: its live properties, `gone` when
+// the read says it no longer exists, `unknown` when nothing can be read, and
+// `write-only` for a resource whose state of record is its last-applied one.
+type LiveState = Record<string, unknown> | 'gone' | 'unknown' | 'write-only';
+
+const readLive = async (args: {
+  resourceType: string;
   physicalResourceId: string;
-  resolvedParams: Map<string, unknown>;
-  existingMap: Map<string, string>;
-  templateResourceKeys: Set<string>;
-  current: Record<string, unknown>;
+  projectId: number;
+}): Promise<LiveState> => {
+  const module = getFormationModule({ resourceType: args.resourceType });
+  if (!module?.read) return 'unknown';
+  try {
+    const live = await module.read({
+      physicalResourceId: args.physicalResourceId,
+      projectId: args.projectId,
+    });
+    if (live !== null) return live;
+    // A write-only resource reads null on every call, not on deletion.
+    return module.writeOnly ? 'write-only' : 'gone';
+  } catch {
+    return 'unknown';
+  }
+};
+
+const driftOf = (args: {
+  live: LiveState;
   lastApplied: Record<string, unknown>;
-  deployed: DeployedResource | undefined;
-}): PlanChange => {
-  const {
-    logicalId,
-    decl,
-    physicalResourceId,
-    resolvedParams,
-    existingMap,
-    templateResourceKeys,
-    current,
-    lastApplied,
-  } = args;
-  const resolvedProperties = resolveParamExpressionsForDiff({
-    decl,
-    resolvedParams,
-    templateResourceKeys,
-    existingMap,
-  });
-  // The same predicate apply runs, not a restatement of it: a plan that
-  // decides "changed" differently from the apply it previews is a lie.
-  const { merged: desired, changed } = mergeWithPrevious({
-    resolved: resolvedProperties,
-    current,
-    lastApplied,
-    clearable: clearablePropertiesOf(decl.type),
-    comparison: propertyComparisonFor({
-      declared: { type: decl.type, properties: resolvedProperties },
-      deployed: args.deployed,
-    }),
-  });
-  return {
-    logicalId,
-    resourceType: decl.type,
-    physicalResourceId,
-    action: changed ? 'update' : 'no-op',
-    diff: { desired, current },
-  };
+  comparison: ReturnType<typeof propertyComparisonFor>;
+}): boolean | null => {
+  const { live } = args;
+  if (live === 'gone') return true;
+  if (typeof live === 'string') return null;
+  return driftedFrom({ ...args, live });
 };
 
 export const planResourceChange = async (args: {
@@ -108,73 +94,52 @@ export const planResourceChange = async (args: {
   /** This resource in the formation's last deploy. */
   deployed: DeployedResource | undefined;
 }): Promise<PlanChange> => {
-  const {
-    logicalId,
-    decl,
-    physicalResourceId,
-    resolvedParams,
-    existingMap,
-    templateResourceKeys,
-    lastAppliedProperties,
-  } = args;
+  const { logicalId, decl, physicalResourceId, lastAppliedProperties } = args;
+  const resolvedProperties = resolveParamExpressionsForDiff(args);
 
   if (!physicalResourceId) {
-    const desired = resolveParamExpressionsForDiff({
-      decl,
-      resolvedParams,
-      templateResourceKeys,
-      existingMap,
-    });
     return {
       logicalId,
       resourceType: decl.type,
       action: 'create',
-      diff: { desired, current: null },
+      diff: { desired: resolvedProperties, current: null },
     };
   }
 
-  const compare = (current: Record<string, unknown>): PlanChange => {
-    return buildComparedChange({
-      ...args,
-      physicalResourceId,
-      current,
-      lastApplied: lastAppliedProperties ?? {},
-    });
-  };
-
-  // Attempt a property-level diff using the module's read method.
-  const module = getFormationModule({ resourceType: decl.type });
-  if (module?.read) {
-    try {
-      const liveProperties = await module.read({
-        physicalResourceId,
-        projectId: args.projectId,
-      });
-      if (liveProperties !== null) return compare(liveProperties);
-
-      // For a write-only resource a null `read` is expected on every call, not
-      // external deletion — diff against the last-applied snapshot instead,
-      // the same source of truth `applyUpdateChange` uses.
-      if (module.writeOnly && lastAppliedProperties) {
-        return compare(lastAppliedProperties);
-      }
-    } catch {
-      // read failed — fall through to 'update'
-    }
-  }
-
-  const desired = resolveParamExpressionsForDiff({
-    decl,
-    resolvedParams,
-    templateResourceKeys,
-    existingMap,
+  const lastApplied = lastAppliedProperties ?? {};
+  const comparison = propertyComparisonFor({
+    declared: { type: decl.type, properties: resolvedProperties },
+    deployed: args.deployed,
+  });
+  // The verdict apply takes, from the same inputs: live state never decides
+  // the action, so the plan previews what the deploy does.
+  const { merged: desired, changed } = mergeWithPrevious({
+    resolved: resolvedProperties,
+    lastApplied,
+    clearable: clearablePropertiesOf(decl.type),
+    uncleared: 'keep',
+    comparison,
+  });
+  const live = await readLive({
+    resourceType: decl.type,
+    physicalResourceId,
+    projectId: args.projectId,
   });
   return {
     logicalId,
     resourceType: decl.type,
     physicalResourceId,
-    action: 'update',
-    diff: { desired, current: null },
+    action: changed ? 'update' : 'no-op',
+    drifted: driftOf({ live, lastApplied, comparison }),
+    diff: {
+      desired,
+      current:
+        live === 'write-only'
+          ? (lastAppliedProperties ?? null)
+          : typeof live === 'object'
+            ? live
+            : null,
+    },
   };
 };
 

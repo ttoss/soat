@@ -3633,7 +3633,7 @@ resources:
       expect(docChange.action).toBe('no-op');
     });
 
-    test('plan reports update when the underlying document was deleted externally', async () => {
+    test('plan flags drift when the underlying document was deleted externally', async () => {
       const getRes = await authenticatedTestClient(userToken).get(
         `/api/v1/formations/${documentFormationId}`
       );
@@ -3660,8 +3660,7 @@ resources:
       const docChange = res.body.changes.find((c: { logical_id: string }) => {
         return c.logical_id === 'MyDoc';
       });
-      expect(docChange).toBeDefined();
-      expect(docChange.action).toBe('update');
+      expect(docChange).toMatchObject({ action: 'no-op', drifted: true });
     });
 
     test('deletes formation and cleans up document resource', async () => {
@@ -3855,7 +3854,7 @@ resources:
       expect(entryResource.status).toBe('updated');
     });
 
-    test('plan reports update when the underlying memory was deleted externally', async () => {
+    test('plan flags drift when the underlying memory was deleted externally', async () => {
       const getRes = await authenticatedTestClient(userToken).get(
         `/api/v1/formations/${memoryFormationId}`
       );
@@ -3892,8 +3891,7 @@ resources:
       const entryChange = res.body.changes.find((c: { logical_id: string }) => {
         return c.logical_id === 'MyEntry';
       });
-      expect(entryChange).toBeDefined();
-      expect(entryChange.action).toBe('update');
+      expect(entryChange).toMatchObject({ action: 'no-op', drifted: true });
     });
 
     test('validates template with memory missing required fields', async () => {

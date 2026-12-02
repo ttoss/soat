@@ -241,7 +241,7 @@ describe('Formation with workflow resources', () => {
       expect(res.body.changes[0].action).toBe('no-op');
     });
 
-    test('a workflow deleted out of band plans as an update with no current state', async () => {
+    test('a workflow deleted out of band plans as a drifted no-op with no current state', async () => {
       const properties = workflowProperties('Drifted flow');
       const { formationId, workflowId } = await deploy(properties);
       const deleted = await authenticatedTestClient(userToken).delete(
@@ -251,8 +251,11 @@ describe('Formation with workflow resources', () => {
 
       const res = await plan({ formationId, properties });
       expect(res.status).toBe(200);
-      expect(res.body.changes[0].action).toBe('update');
-      expect(res.body.changes[0].diff.current).toBeNull();
+      expect(res.body.changes[0]).toMatchObject({
+        action: 'no-op',
+        drifted: true,
+        diff: { current: null },
+      });
     });
   });
 

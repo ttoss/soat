@@ -121,9 +121,9 @@ const restoreProperties = (args: {
       ...args.update.previousProperties,
       ...args.update.previousWriteOnly,
     },
-    current: {},
     lastApplied: args.resourceRow.lastAppliedProperties ?? {},
     clearable: clearablePropertiesOf(args.resourceRow.resourceType),
+    uncleared: 'omit',
     comparison: propertyComparisonFor({
       declared: {
         type: args.resourceRow.resourceType,

@@ -452,10 +452,14 @@ export type PlanChange = {
   /** The physical resource ID for existing resources (update / no-op / delete). */
   physicalResourceId?: string;
   /**
-   * Resolved desired-state properties (post parameter/ref substitution) and,
-   * when available, the current live/last-applied properties they are being
-   * compared against. Omitted when neither side could be computed (e.g. an
-   * unregistered resource type).
+   * On an update or no-op: whether the live resource differs from what the
+   * last deploy applied, `null` when it cannot be read.
+   */
+  drifted?: boolean | null;
+  /**
+   * Resolved desired-state properties (post parameter/ref substitution) and
+   * the live properties, `null` when they cannot be read (a write-only
+   * resource shows its last-applied ones). Omitted for a delete.
    */
   diff?: {
     desired: Record<string, unknown>;
@@ -529,6 +533,7 @@ export type PlanChangeWire = {
   resource_type: string;
   action: 'create' | 'update' | 'delete' | 'no-op';
   physical_resource_id?: string;
+  drifted?: boolean | null;
   diff?: {
     desired: Record<string, unknown>;
     current: Record<string, unknown> | null;
@@ -559,6 +564,7 @@ export const planChangeToWire = (change: PlanChange): PlanChangeWire => {
     ...(change.physicalResourceId !== undefined
       ? { physical_resource_id: change.physicalResourceId }
       : {}),
+    ...(change.drifted !== undefined ? { drifted: change.drifted } : {}),
     ...(change.diff !== undefined ? { diff: change.diff } : {}),
   };
 };

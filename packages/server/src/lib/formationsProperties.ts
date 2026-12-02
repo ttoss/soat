@@ -65,39 +65,51 @@ const keepUnresolved = (args: {
   return value;
 };
 
+const differs = (args: {
+  keys: string[];
+  from: Record<string, unknown>;
+  to: Record<string, unknown>;
+  comparison: PropertyComparison;
+}): boolean => {
+  const from = args.comparison.comparable(args.from);
+  const to = args.comparison.comparable(args.to);
+  return args.keys.some((key) => {
+    if (args.comparison.settled.has(key)) return false;
+    return !isDeepStrictEqual(from[key], to[key]);
+  });
+};
+
 /**
  * Applies the "an undefined value reuses the last-applied value" rule and
- * reports whether the result differs from `current`.
+ * reports whether the result differs from `lastApplied`.
  *
  * A value resolving to `undefined`, at any depth, means its parameter was kept:
  * reuse the `lastApplied` value at the same path where there is one, otherwise
  * drop the field so the underlying resource preserves what it has (a secret's
- * encrypted value is never re-applied). `lastApplied` is the only source, so a
- * plan comparing against live state previews the value its deploy writes.
+ * encrypted value is never re-applied).
  *
  * A property `lastApplied` declared that the template no longer declares is
  * removed: `null` when `clearable` names it (left out of `snapshot`, the
- * `lastAppliedProperties` to persist), else kept at its `current` value so the
- * plan shows it.
+ * `lastAppliedProperties` to persist), else kept at its last-applied value, or
+ * left out when `uncleared` is `omit` (a rollback restores only what it held).
  *
- * `plan-formation` and apply both need this verdict, so it is defined once: two
- * implementations disagree, and comparing `JSON.stringify` of the whole object
- * reports a change on differing key order alone. Both sides are compared
- * through `comparison` (`formationsComparison.ts`).
+ * `plan-formation` and apply both take this verdict, and neither passes live
+ * state: a plan deciding against what it read would preview an action its
+ * deploy never takes. Live state is `driftedFrom`'s question. Both sides are
+ * compared through `comparison` (`formationsComparison.ts`).
  */
 export const mergeWithPrevious = (args: {
   resolved: Record<string, unknown>;
-  /** What the result is compared with: live state for a plan, `lastApplied` for a deploy. */
-  current: Record<string, unknown>;
   lastApplied: Record<string, unknown>;
   clearable: ReadonlySet<string>;
+  uncleared: 'keep' | 'omit';
   comparison: PropertyComparison;
 }): {
   merged: Record<string, unknown>;
   changed: boolean;
   snapshot: Record<string, unknown>;
 } => {
-  const { resolved, current, lastApplied, clearable } = args;
+  const { resolved, lastApplied, clearable } = args;
   const merged: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(resolved)) {
     const kept = keepUnresolved({ value, previous: lastApplied[key] });
@@ -109,15 +121,15 @@ export const mergeWithPrevious = (args: {
     if (clearable.has(key)) {
       merged[key] = null;
       cleared.add(key);
-    } else if (key in current) {
-      merged[key] = current[key];
+    } else if (args.uncleared === 'keep') {
+      merged[key] = lastApplied[key];
     }
   }
-  const desired = args.comparison.comparable(merged);
-  const compared = args.comparison.comparable(current);
-  const changed = Object.keys(merged).some((key) => {
-    if (args.comparison.settled.has(key)) return false;
-    return !isDeepStrictEqual(compared[key], desired[key]);
+  const changed = differs({
+    keys: Object.keys(merged),
+    from: lastApplied,
+    to: merged,
+    comparison: args.comparison,
   });
   const snapshot = Object.fromEntries(
     Object.entries(merged).filter(([key]) => {
@@ -125,4 +137,18 @@ export const mergeWithPrevious = (args: {
     })
   );
   return { merged, changed, snapshot };
+};
+
+/** Whether the live resource moved away from what its last deploy applied. */
+export const driftedFrom = (args: {
+  live: Record<string, unknown>;
+  lastApplied: Record<string, unknown>;
+  comparison: PropertyComparison;
+}): boolean => {
+  return differs({
+    keys: Object.keys(args.lastApplied),
+    from: args.live,
+    to: args.lastApplied,
+    comparison: args.comparison,
+  });
 };

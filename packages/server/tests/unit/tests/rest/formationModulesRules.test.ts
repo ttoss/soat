@@ -731,7 +731,8 @@ describe('POST /api/v1/formations/plan — a resource removed out of band reads 
 
     const change = await planOne(created.id, declared);
 
-    expect(change.action).toBe('update');
+    expect(change.action).toBe('no-op');
+    expect(change.drifted).toBe(true);
     expect(change.diff.current).toBeNull();
   });
 });

@@ -2647,6 +2647,11 @@ components:
           type: string
         action:
           type: string
+          description: >-
+            What the deploy does to the resource. An update or no-op is decided
+            against the properties the last deploy applied, never the live
+            ones, so a deploy leaves a change made outside the formation alone
+            unless the template changes that property.
           enum:
             - create
             - update
@@ -2657,14 +2662,20 @@ components:
           description: >-
             The existing resource's physical ID. Present for update / no-op /
             delete actions, absent for create.
+        drifted:
+          type: boolean
+          nullable: true
+          description: >-
+            Whether the live resource differs from what the last deploy
+            applied, or no longer exists. `null` when its live state cannot be
+            read. Present for update and no-op actions.
         diff:
           type: object
           description: >-
             Resolved desired-state properties (post parameter/ref
-            substitution) and, when available, the current live or
-            last-applied properties they were compared against. Omitted when
-            neither side could be computed (e.g. an unregistered resource
-            type).
+            substitution) and the live properties, `null` when they cannot be
+            read (a write-only resource shows its last-applied ones). Absent
+            for a delete.
           properties:
             desired:
               type: object
