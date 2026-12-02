@@ -6,7 +6,7 @@ import {
 import { authenticatedTestClient } from '../../testClient';
 
 /**
- * The `project_price` formation resource: a price row at the project +
+ * The `price` formation resource: a price row at the project +
  * provider-slug tier, so a freshly deployed stack meters billing-grade cost
  * with no manual pricing step. Unlike the price routes, a formation's
  * `effective_from` may lie in the past and defaults to deploy time.
@@ -20,7 +20,7 @@ type PriceRow = {
   effective_from: string;
 };
 
-describe('Formations — project_price resources', () => {
+describe('Formations — price resources', () => {
   let adminToken: string;
   let projectId: string;
   let stub: StubChatProvider;
@@ -53,7 +53,7 @@ describe('Formations — project_price resources', () => {
 
   const template = (properties: Record<string, unknown>) => {
     return {
-      resources: { Price: { type: 'project_price', properties } },
+      resources: { Price: { type: 'price', properties } },
     };
   };
 
