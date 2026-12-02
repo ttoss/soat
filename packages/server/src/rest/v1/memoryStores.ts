@@ -164,6 +164,7 @@ memoryStoresRouter.get(
     ctx.body = await requireMemoryStore({
       ctx,
       memoryStorePublicId: ctx.params.memory_store_id,
+      child: null,
       action: 'memories:GetMemoryStore',
     });
   }
@@ -220,6 +221,7 @@ memoryStoresRouter.put(
     await requireMemoryStore({
       ctx,
       memoryStorePublicId: ctx.params.memory_store_id,
+      child: null,
       action: 'memories:UpdateMemoryStore',
     });
 
@@ -276,6 +278,7 @@ memoryStoresRouter.get(
     await requireMemoryStore({
       ctx,
       memoryStorePublicId: ctx.params.memory_store_id,
+      child: null,
       action: 'memories:ListMemoryAssertions',
     });
 
@@ -311,6 +314,7 @@ const resolveMemoryStore = async (args: {
   return requireMemoryStore({
     ctx: args.ctx,
     memoryStorePublicId: args.ctx.params.memory_store_id,
+    child: null,
     action:
       args.access === 'read'
         ? 'memories:GetMemoryStore'
@@ -338,6 +342,7 @@ memoryStoresRouter.delete(
     await requireMemoryStore({
       ctx,
       memoryStorePublicId: ctx.params.memory_store_id,
+      child: null,
       action: 'memories:DeleteMemoryStore',
     });
 
