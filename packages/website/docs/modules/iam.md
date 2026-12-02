@@ -206,6 +206,18 @@ routes authorize against. A **memory** and a **memory rule** are named by their
 `memory_store`; an orchestration **run** by its `orchestration`; a dataset
 **item** by its `dataset`; an eval **run** by its `eval`.
 
+### Price books
+
+Each scope holds one price book, id `default`: the global book `srn:price_book/default` and each project's `srn:project/<project_id>/price_book/default`. A `price` sits in its book or under its AI provider:
+
+| A price row                | SRN                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Global                     | `srn:price_book/default/price/<price_id>`                                |
+| A project's own            | `srn:project/<project_id>/price_book/default/price/<price_id>`           |
+| One AI provider's override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` |
+
+A policy on a book reaches its prices and no other book's; a project policy reaches its own book. The project price routes and a formation `price` check `projects:GetProjectPrices` / `projects:ManageProjectPrices` on the project's book, the global ones `usage:ManagePriceBook` on `srn:price_book/default`, and a provider's on the provider. See [Usage - Pricing](./usage.md#pricing).
+
 ## Actions
 
 Actions follow `module:Operation`. Full list: [Permissions Reference](../permissions.md).

@@ -61,7 +61,7 @@ const groupActions = (...operations: string[]): string[] => {
 
 export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   user: def(TOP),
-  price_book: def(TOP),
+  price_book: def([null, 'project'], { checkedBy: ['projects'] }),
   price: def(['price_book', 'ai_provider']),
   project: def(TOP, {
     checkedBy: ['projects'],

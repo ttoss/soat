@@ -1427,7 +1427,7 @@ describe('Audit Log — global admin-gated mutations', () => {
 
     const entries = await listEntries({ action: 'usage:ManagePriceBook' });
     expect(entries.length).toBeGreaterThan(0);
-    expect(entries[0].resource_srn).toBe('srn:price_book');
+    expect(entries[0].resource_srn).toBe('srn:price_book/default');
   });
 
   test('creating, updating, and deleting an API key are all audited', async () => {

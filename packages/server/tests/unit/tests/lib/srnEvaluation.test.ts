@@ -1,6 +1,7 @@
 import type { OwnedPolicy, PolicyDocument, PolicyOwner } from 'src/lib/iam';
 import { parseSrn } from 'src/lib/srn';
 import { decideOnChain, type SrnChain } from 'src/lib/srnEvaluation';
+import { priceBookSrn, projectSrn } from 'src/lib/srnNames';
 import {
   BUILT_IN_SRN_TYPES,
   findSrnType,
@@ -93,6 +94,98 @@ describe('decideOnChain', () => {
         action: 'a:B',
       })
     ).toBe(false);
+  });
+
+  describe('a price book', () => {
+    const ownPrice = projectSrn({
+      projectId: 'prj_a',
+      type: 'price',
+      id: 'prc_1',
+    });
+    const otherBookPrice = projectSrn({
+      projectId: 'prj_b',
+      type: 'price',
+      id: 'prc_2',
+    });
+    const globalPrice = 'srn:price_book/default/price/prc_3';
+    const providerPrice = 'srn:project/prj_a/ai_provider/aip_1/price/prc_4';
+
+    test("reaches its prices by ancestry, not another book's", () => {
+      const policies = [
+        {
+          owner: PROJECT_A,
+          document: allow(
+            ['projects:ManageProjectPrices'],
+            [priceBookSrn({ projectId: 'prj_a' })]
+          ),
+        },
+      ];
+      const decide = (name: string) => {
+        return allowed({
+          policies,
+          chain: chain(name),
+          action: 'projects:ManageProjectPrices',
+        });
+      };
+      expect(decide(priceBookSrn({ projectId: 'prj_a' }))).toBe(true);
+      expect(decide(ownPrice)).toBe(true);
+      expect(decide(otherBookPrice)).toBe(false);
+      expect(decide(globalPrice)).toBe(false);
+      expect(decide(providerPrice)).toBe(false);
+    });
+
+    test('the global book reaches the global prices only', () => {
+      const policies = [
+        {
+          owner: TOP,
+          document: allow(['usage:ManagePriceBook'], [priceBookSrn({})]),
+        },
+      ];
+      const decide = (name: string) => {
+        return allowed({
+          policies,
+          chain: chain(name),
+          action: 'usage:ManagePriceBook',
+        });
+      };
+      expect(decide(globalPrice)).toBe(true);
+      expect(decide(ownPrice)).toBe(false);
+    });
+
+    test('a project policy reaches its own book and no other', () => {
+      const policies = [
+        {
+          owner: PROJECT_A,
+          document: allow(['projects:*'], ['srn:project/prj_a']),
+        },
+      ];
+      const decide = (name: string) => {
+        return allowed({
+          policies,
+          chain: chain(name),
+          action: 'projects:GetProjectPrices',
+        });
+      };
+      expect(decide(priceBookSrn({ projectId: 'prj_a' }))).toBe(true);
+      expect(decide(priceBookSrn({ projectId: 'prj_b' }))).toBe(false);
+      expect(decide(priceBookSrn({}))).toBe(false);
+    });
+
+    test('a Deny on a book denies its prices', () => {
+      const policies = [
+        { owner: PROJECT_A, document: allow(['*']) },
+        {
+          owner: PROJECT_A,
+          document: deny(['*'], [priceBookSrn({ projectId: 'prj_a' })]),
+        },
+      ];
+      expect(allowed({ policies, chain: chain(ownPrice), action: 'x:Y' })).toBe(
+        false
+      );
+      expect(
+        allowed({ policies, chain: chain(providerPrice), action: 'x:Y' })
+      ).toBe(true);
+    });
   });
 
   describe('a group policy', () => {

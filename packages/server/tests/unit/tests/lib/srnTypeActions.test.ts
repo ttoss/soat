@@ -2,7 +2,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { load } from 'js-yaml';
-import { findProjectGroupActionResourceTypes } from 'src/lib/iamRegistrations';
+import {
+  findActionResourceTypes,
+  findProjectGroupActionResourceTypes,
+} from 'src/lib/iamRegistrations';
 import { listAllActions } from 'src/lib/permissionCatalog';
 import { soatTools } from 'src/lib/soatTools';
 import {
@@ -221,13 +224,14 @@ describe('x-iam-resource-type', () => {
     expect(wrong).toEqual([]);
   });
 
-  // An item operation resolves its SRN from the id it names;
+  // An item operation resolves its SRN from the id it names, and a module
+  // checked on the whole project declares none;
   // `soatToolResourceKinds.test.ts` checks those through a real turn.
   test('every collection operation of a multi-type module declares a type its route checks', () => {
     const wrong = operations.filter(
       ({ module, action, resourceType, item }) => {
         const types = listModuleCheckedTypes(module);
-        if (item || types.length < 2) return false;
+        if (item || types.length < 2 || namesNoType(module)) return false;
         return !routeTypes.get(action)?.has(String(resourceType));
       }
     );
@@ -276,6 +280,14 @@ describe('the writer rule on a native builtin action', () => {
     expect(() => {
       return carried('check-iam-permission');
     }).toThrow('declares no resource type');
+  });
+});
+
+describe('a project price book', () => {
+  test('is checked with the project actions, beside the whole project', () => {
+    expect(
+      findActionResourceTypes('projects:ManageProjectPrices')?.types
+    ).toEqual(new Set([WHOLE_ROOT, 'price_book']));
   });
 });
 

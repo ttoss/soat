@@ -4,7 +4,7 @@ import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import { readsShowing } from 'src/lib/permissionCatalog';
 import { listPrices, upsertPrices } from 'src/lib/priceBook';
-import { projectSrn, topLevelSrn } from 'src/lib/srnNames';
+import { priceBookSrn, projectSrn } from 'src/lib/srnNames';
 import type { UsageNarrowings } from 'src/lib/usage';
 import {
   aggregateUsage,
@@ -388,11 +388,7 @@ usageRouter.get('/usage/prices', async (ctx: Context) => {
  * first price may be dated now or earlier.
  */
 usageRouter.put('/usage/prices', async (ctx: Context) => {
-  await requireAdmin(
-    ctx,
-    'usage:ManagePriceBook',
-    topLevelSrn({ type: 'price_book' })
-  );
+  await requireAdmin(ctx, 'usage:ManagePriceBook', priceBookSrn({}));
   const body = ctx.request.body as UpsertPricesBody;
   ctx.body = await upsertPrices({
     prices: (body.prices ?? []).map((price) => {
