@@ -432,7 +432,7 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
       });
     });
 
-    test('a handler that cannot be reached leaves the drift unknown rather than failing the plan', async () => {
+    test('a handler that cannot be reached reads as drift rather than failing the plan', async () => {
       const formationId = await deployed();
       unregister();
       register({ capabilities: ['read'] }, 'http://127.0.0.1:1/nope');
@@ -445,7 +445,7 @@ describe('POST /api/v1/formations/plan — operator-registered type', () => {
       expect(res.status).toBe(200);
       expect(res.body.changes[0]).toMatchObject({
         action: 'no-op',
-        drifted: null,
+        drifted: true,
       });
     });
   });
