@@ -7,6 +7,7 @@ export type PathWriteIsAllowed = ((args: {
   projectPublicId: string;
   action: string;
   resource?: string;
+  resourceType?: string;
   context?: Record<string, string>;
 }) => Promise<boolean>) & { refusedBy?: RefusedBy };
 
@@ -60,6 +61,7 @@ export const assertPathWriteAllowed = async (args: {
     projectPublicId: args.projectPublicId,
     action,
     resource,
+    resourceType: args.resourceType,
     context:
       'resource' in args.tags
         ? buildResourceTagContext({

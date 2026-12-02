@@ -1,6 +1,5 @@
 import { Op } from '@ttoss/postgresdb';
 
-import { decodePathSegment } from './srn';
 import type { RowFragment } from './srnRowPattern';
 
 /**
@@ -58,29 +57,6 @@ const isGlob = (s: string): boolean => {
   return /[*?]/.test(s);
 };
 
-const escapeRegex = (text: string): string => {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
-
-/**
- * One encoded segment glob as a regex over the raw segment: `*` any run
- * within it, `?` one ASCII character (one unit), `%XX` runs the bytes they
- * encode.
- */
-const segmentRegex = (segment: string): string => {
-  return segment
-    .split(/(\*|\?|(?:%[0-9A-F]{2})+)/)
-    .map((part) => {
-      if (part === '*') return '[^/]*';
-      if (part === '?') return '[ -.0-~]';
-      if (part.startsWith('%')) {
-        return escapeRegex(decodePathSegment(part) ?? part);
-      }
-      return escapeRegex(part);
-    })
-    .join('');
-};
-
 /** A WHERE fragment for the rows one pattern fragment matches. */
 export const buildRowFragment = (
   fragment: RowFragment,
@@ -94,10 +70,5 @@ export const buildRowFragment = (
       : { [col]: fragment.id };
   }
   const col = colRef(fieldMap.pathColumn!);
-  const under = fragment.path.map(segmentRegex).join('/');
-  return {
-    [col]: {
-      [Op.regexp]: under === '' ? '^/' : `^/${under}(/|$)`,
-    },
-  };
+  return { [col]: { [Op.regexp]: fragment.pathRegex } };
 };
