@@ -3,6 +3,7 @@ import type {
   FormationActor,
   FormationModuleAuthorization,
 } from '../formationsTypes';
+import { formationTarget } from '../formationTarget';
 import { findProjectPublicId } from '../projects';
 import { projectSteps } from '../srnNames';
 
@@ -23,16 +24,18 @@ export const admitWrite = async (args: {
   const action = authorization[args.operation];
   if (action === undefined || !isAdmissionDeclared(action)) return;
   const projectPublicId = await findProjectPublicId({ id: args.projectId });
+  // A path is asked on its alias; the admission chain names the collection.
+  const { path: _path, ...target } = await formationTarget({
+    authorization,
+    resourceId: args.resourceId,
+    properties: args.properties,
+  });
   await assertAdmitted({
     action,
     projectPublicId,
     resourceType: authorization.srnResourceType,
     chain: projectPublicId
-      ? projectSteps({
-          projectId: projectPublicId,
-          type: authorization.srnResourceType,
-          id: args.resourceId ?? undefined,
-        })
+      ? projectSteps({ projectId: projectPublicId, ...target })
       : null,
     body: args.properties,
     principal: args.actor.author,

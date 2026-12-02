@@ -19,6 +19,9 @@ export type EventEnvelope = {
   project_id: string;
   resource_type: string;
   resource_id: string;
+  srn: string;
+  path?: string;
+  previous_path?: string;
   data: Record<string, unknown>;
   timestamp: string;
 };
@@ -34,6 +37,11 @@ export const buildEventEnvelope = (args: {
     project_id: event.projectPublicId,
     resource_type: event.resourceType,
     resource_id: event.resourceId,
+    srn: event.name,
+    ...(event.path === undefined ? {} : { path: event.path }),
+    ...(event.previousPath === undefined
+      ? {}
+      : { previous_path: event.previousPath }),
     data: event.data,
     timestamp: event.timestamp,
   };

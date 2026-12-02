@@ -1,6 +1,7 @@
 import type { OwnedPolicy, PolicyDocument, PolicyOwner } from 'src/lib/iam';
 import { parseSrn } from 'src/lib/srn';
 import { decideOnChain, type SrnChain } from 'src/lib/srnEvaluation';
+import { priceBookSrn, projectSrn } from 'src/lib/srnNames';
 import {
   BUILT_IN_SRN_TYPES,
   findSrnType,
@@ -51,11 +52,14 @@ describe('decideOnChain', () => {
   test.each(SRN_PATTERN_CASES)(
     'agrees with the pattern table: $pattern on $name',
     ({ pattern, name, matches }) => {
-      if (!parseSrn(name).ok) return;
+      const parsed = parseSrn(name);
+      if (!parsed.ok) return;
       const policies = [{ owner: TOP, document: allow(['*'], [pattern]) }];
-      expect(allowed({ policies, chain: chain(name), action: 'x:Y' })).toBe(
-        matches
+      const named = chain(
+        name,
+        parsed.value.kind === 'alias' ? { resourceType: 'file' } : {}
       );
+      expect(allowed({ policies, chain: named, action: 'x:Y' })).toBe(matches);
     }
   );
 
@@ -90,6 +94,98 @@ describe('decideOnChain', () => {
         action: 'a:B',
       })
     ).toBe(false);
+  });
+
+  describe('a price book', () => {
+    const ownPrice = projectSrn({
+      projectId: 'prj_a',
+      type: 'price',
+      id: 'prc_1',
+    });
+    const otherBookPrice = projectSrn({
+      projectId: 'prj_b',
+      type: 'price',
+      id: 'prc_2',
+    });
+    const globalPrice = 'srn:price_book/default/price/prc_3';
+    const providerPrice = 'srn:project/prj_a/ai_provider/aip_1/price/prc_4';
+
+    test("reaches its prices by ancestry, not another book's", () => {
+      const policies = [
+        {
+          owner: PROJECT_A,
+          document: allow(
+            ['projects:ManageProjectPrices'],
+            [priceBookSrn({ projectId: 'prj_a' })]
+          ),
+        },
+      ];
+      const decide = (name: string) => {
+        return allowed({
+          policies,
+          chain: chain(name),
+          action: 'projects:ManageProjectPrices',
+        });
+      };
+      expect(decide(priceBookSrn({ projectId: 'prj_a' }))).toBe(true);
+      expect(decide(ownPrice)).toBe(true);
+      expect(decide(otherBookPrice)).toBe(false);
+      expect(decide(globalPrice)).toBe(false);
+      expect(decide(providerPrice)).toBe(false);
+    });
+
+    test('the global book reaches the global prices only', () => {
+      const policies = [
+        {
+          owner: TOP,
+          document: allow(['usage:ManagePriceBook'], [priceBookSrn({})]),
+        },
+      ];
+      const decide = (name: string) => {
+        return allowed({
+          policies,
+          chain: chain(name),
+          action: 'usage:ManagePriceBook',
+        });
+      };
+      expect(decide(globalPrice)).toBe(true);
+      expect(decide(ownPrice)).toBe(false);
+    });
+
+    test('a project policy reaches its own book and no other', () => {
+      const policies = [
+        {
+          owner: PROJECT_A,
+          document: allow(['projects:*'], ['srn:project/prj_a']),
+        },
+      ];
+      const decide = (name: string) => {
+        return allowed({
+          policies,
+          chain: chain(name),
+          action: 'projects:GetProjectPrices',
+        });
+      };
+      expect(decide(priceBookSrn({ projectId: 'prj_a' }))).toBe(true);
+      expect(decide(priceBookSrn({ projectId: 'prj_b' }))).toBe(false);
+      expect(decide(priceBookSrn({}))).toBe(false);
+    });
+
+    test('a Deny on a book denies its prices', () => {
+      const policies = [
+        { owner: PROJECT_A, document: allow(['*']) },
+        {
+          owner: PROJECT_A,
+          document: deny(['*'], [priceBookSrn({ projectId: 'prj_a' })]),
+        },
+      ];
+      expect(allowed({ policies, chain: chain(ownPrice), action: 'x:Y' })).toBe(
+        false
+      );
+      expect(
+        allowed({ policies, chain: chain(providerPrice), action: 'x:Y' })
+      ).toBe(true);
+    });
   });
 
   describe('a group policy', () => {
@@ -312,6 +408,53 @@ describe('decideOnChain', () => {
           chain: chain('srn:project/prj_a/memory_store/mst_1'),
           action: 'm:G',
         })
+      ).toBe(false);
+    });
+  });
+
+  describe('iam:ResourceType on a path pattern', () => {
+    const DOCUMENTS_UNDER_REPORTS = [
+      {
+        owner: TOP,
+        document: {
+          statement: [
+            {
+              effect: 'Allow' as const,
+              action: ['*'],
+              resource: ['srn:project/prj_a/path/reports/**/*.pdf'],
+              condition: { StringEquals: { 'iam:ResourceType': 'document' } },
+            },
+          ],
+        },
+      },
+    ];
+    const ALIAS = 'srn:project/prj_a/path/reports/q1.pdf';
+    const decide = (named: SrnChain): boolean => {
+      return allowed({
+        policies: DOCUMENTS_UNDER_REPORTS,
+        chain: named,
+        action: 'x:Y',
+      });
+    };
+
+    test('reaches a document at the path and not a file', () => {
+      expect(
+        decide(chain('srn:project/prj_a/document/doc_1', { aliases: [ALIAS] }))
+      ).toBe(true);
+      expect(
+        decide(chain('srn:project/prj_a/file/fil_1', { aliases: [ALIAS] }))
+      ).toBe(false);
+    });
+
+    test('a write named by its path alone is decided on the type it states', () => {
+      expect(decide(chain(ALIAS, { resourceType: 'document' }))).toBe(true);
+      expect(decide(chain(ALIAS, { resourceType: 'file' }))).toBe(false);
+    });
+
+    test('a chain named by a path alone with no type is refused', () => {
+      const everything = [{ owner: TOP, document: allow(['*']) }];
+      expect(
+        allowed({ policies: everything, chain: chain(ALIAS), action: 'x:Y' })
       ).toBe(false);
     });
   });

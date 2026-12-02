@@ -1,0 +1,112 @@
+import type { SoatResourceType } from './soatEvents';
+import { projectPathSrn, projectSrn, type SrnParent } from './srnNames';
+
+/**
+ * The parent each child resource's events are named under, its one parent in
+ * `srnRegistry.ts`; `eventPlacementContract.test.ts` keeps the two equal.
+ */
+export const EVENT_PARENT_TYPES = {
+  eval_run: 'eval',
+  memory: 'memory_store',
+  orchestration_run: 'orchestration',
+  task: 'workflow',
+} as const satisfies Partial<Record<SoatResourceType, string>>;
+
+/** Resource types addressed by a path as well as by their name. */
+export const PATH_EVENT_TYPES = [
+  'document',
+  'file',
+] as const satisfies readonly SoatResourceType[];
+
+type ParentedType = keyof typeof EVENT_PARENT_TYPES;
+type PathType = (typeof PATH_EVENT_TYPES)[number];
+
+/**
+ * What an emit site states beyond the resource's id: a child its parent's id,
+ * a path-addressed resource its path (and the one it left, on a move).
+ */
+export type EventPlacement<R extends SoatResourceType> = R extends ParentedType
+  ? { parentId: string | undefined; path?: never; previousPath?: never }
+  : R extends PathType
+    ? {
+        parentId?: never;
+        path: string | null | undefined;
+        previousPath?: string | null;
+      }
+    : { parentId?: never; path?: never; previousPath?: never };
+
+const parentTypeOf = (resourceType: string): string | undefined => {
+  return (EVENT_PARENT_TYPES as Readonly<Record<string, string>>)[resourceType];
+};
+
+const isPathType = (resourceType: string): boolean => {
+  return (PATH_EVENT_TYPES as readonly string[]).includes(resourceType);
+};
+
+/**
+ * The placement an emit carries onto the bus, or `null` when a child arrives
+ * without its parent: such an event has no name and is never emitted.
+ */
+export const readEventPlacement = (args: {
+  resourceType: SoatResourceType;
+  parentId?: string;
+  path?: string | null;
+  previousPath?: string | null;
+}): { parentId?: string; path?: string; previousPath?: string } | null => {
+  if (parentTypeOf(args.resourceType) !== undefined) {
+    return args.parentId ? { parentId: args.parentId } : null;
+  }
+  const { path, previousPath } = args;
+  if (!isPathType(args.resourceType) || !path) return {};
+  return previousPath && previousPath !== path
+    ? { path, previousPath }
+    : { path };
+};
+
+/** The identity name of the resource an event is about. */
+export const eventResourceName = (args: {
+  projectPublicId: string;
+  resourceType: SoatResourceType;
+  resourceId: string;
+  parentId?: string;
+}): string => {
+  // A project is the root of its own name, never an item under itself.
+  if (args.resourceType === 'project') {
+    return projectSrn({ projectId: args.projectPublicId });
+  }
+  const parentType = parentTypeOf(args.resourceType);
+  return projectSrn({
+    projectId: args.projectPublicId,
+    type: args.resourceType,
+    id: args.resourceId,
+    parent:
+      parentType === undefined
+        ? undefined
+        : { type: parentType, id: args.parentId },
+  });
+};
+
+/** The collection of one resource type, across every parent of a child type. */
+export const eventTypeScope = (args: {
+  projectPublicId: string;
+  resourceType: SoatResourceType;
+}): string => {
+  const parentType = parentTypeOf(args.resourceType);
+  const parent: SrnParent | undefined =
+    parentType === undefined ? undefined : { type: parentType };
+  return projectSrn({
+    projectId: args.projectPublicId,
+    type: args.resourceType,
+    parent,
+  });
+};
+
+/** The path alias of a stored path, `null` for none or the root. */
+export const eventPathAlias = (args: {
+  projectPublicId: string;
+  path: string | undefined;
+}): string | null => {
+  return args.path
+    ? projectPathSrn({ projectId: args.projectPublicId, path: args.path })
+    : null;
+};

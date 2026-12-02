@@ -27,7 +27,7 @@ import { parameterValueErrors } from 'src/lib/formationsParameters';
 import type { FormationAuthorizationRequest } from 'src/lib/formationsTypes';
 import { namesRequestTag } from 'src/lib/iamConditionKeys';
 import { readNullableMetadataBag } from 'src/lib/metadataBag';
-import { projectSrn } from 'src/lib/srnNames';
+import { projectPathSrn, projectSrn } from 'src/lib/srnNames';
 import { buildRequestTagContext } from 'src/lib/tags';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
@@ -79,11 +79,12 @@ const formationAuthorizer = (args: {
   const { authUser } = args.ctx;
   return {
     check: async (request) => {
-      const resource = projectSrn({
-        projectId: args.projectPublicId,
-        type: request.srnResourceType,
-        id: request.resourceId,
-      });
+      const { path, ...target } = request.target;
+      const resource =
+        (path === undefined
+          ? null
+          : projectPathSrn({ projectId: args.projectPublicId, path })) ??
+        projectSrn({ projectId: args.projectPublicId, ...target });
       const unknownTag = await writesUnknownRequestTag({ ...args, request });
       const allowed =
         !unknownTag &&
@@ -91,6 +92,7 @@ const formationAuthorizer = (args: {
           projectPublicId: args.projectPublicId,
           action: request.action,
           resource,
+          resourceType: target.type,
           context: buildRequestTagContext(request.requestTags ?? {}),
         }));
 

@@ -17,12 +17,18 @@ const MEMORY_MAP = {
   parentType: 'memory_store',
   publicIdColumn: { column: 'publicId' },
   tagsColumn: { column: 'tags' },
+  parentIdColumn: { column: 'publicId', alias: 'memoryStore' },
   parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
 };
 registerResourceFieldMap(MEMORY_MAP);
 
 type Bag = Record<string, string>;
-type Row = { publicId: string; tags: Bag | null; storeTags?: Bag | null };
+type Row = {
+  publicId: string;
+  tags: Bag | null;
+  storeId?: string;
+  storeTags?: Bag | null;
+};
 
 const PROJECT = 'prj_1';
 const ACTION = 'memories:ListMemories';
@@ -62,6 +68,7 @@ const rowMatches = (where: Record<string | symbol, unknown>, row: Row) => {
       if (value === null) return row.tags === null;
       return contains(row.tags, (value as Record<symbol, Bag>)[Op.contains]);
     }
+    if (key === '$memoryStore.public_id$') return row.storeId === value;
     if (key === '$memoryStore.tags$') {
       const storeTags = row.storeTags ?? null;
       if (value === null) return storeTags === null;
@@ -92,6 +99,7 @@ const listed = (args: {
 /** Every store's memories in one list: the store's bag is read per row. */
 const listedAcrossStores = (args: {
   statement: PolicyDocument['statement'];
+  storeId: string;
   storeTags: Bag | null;
   row: Row;
 }): boolean => {
@@ -104,7 +112,11 @@ const listedAcrossStores = (args: {
   });
   return (
     compiled.hasAccess &&
-    rowMatches(compiled.where, { ...args.row, storeTags: args.storeTags })
+    rowMatches(compiled.where, {
+      ...args.row,
+      storeId: args.storeId,
+      storeTags: args.storeTags,
+    })
   );
 };
 
@@ -208,28 +220,12 @@ describe('a compiled memory list decides the store bag as evaluation does', () =
   });
 });
 
-/** A pattern naming one store states no rows across stores, so its `Allow` lists none. */
-const NAMES_ONE_STORE = 'Allow one store on a tag';
-
 describe("a compiled list across stores decides each row's store bag as evaluation does", () => {
-  test.each(
-    cases.filter(({ policy }) => {
-      return policy !== NAMES_ONE_STORE;
-    })
-  )('$policy, $storeId $storeTags, memory $row.tags', ({ policy, ...rest }) => {
-    const args = { statement: STATEMENTS[policy], ...rest };
-    expect(listedAcrossStores(args)).toBe(evaluated(args));
-  });
-
-  test.each(
-    cases.filter(({ policy }) => {
-      return policy === NAMES_ONE_STORE;
-    })
-  )(
-    'never lists what evaluation refuses: $storeId $storeTags, memory $row.tags',
+  test.each(cases)(
+    '$policy, $storeId $storeTags, memory $row.tags',
     ({ policy, ...rest }) => {
       const args = { statement: STATEMENTS[policy], ...rest };
-      expect(!listedAcrossStores(args) || evaluated(args)).toBe(true);
+      expect(listedAcrossStores(args)).toBe(evaluated(args));
     }
   );
 
@@ -240,6 +236,7 @@ describe("a compiled list across stores decides each row's store bag as evaluati
       expect(() => {
         return listedAcrossStores({
           statement: STATEMENTS['Allow on a tag'],
+          storeId: 'mst_a',
           storeTags: null,
           row: { publicId: 'mem_1', tags: null },
         });
@@ -247,5 +244,69 @@ describe("a compiled list across stores decides each row's store bag as evaluati
     } finally {
       registerResourceFieldMap(MEMORY_MAP);
     }
+  });
+});
+
+describe('compilePolicy on an untagged child of a tagged parent', () => {
+  // A memory rule carries no bag; only its store's decides a tag condition.
+  registerResourceFieldMap({
+    resourceType: 'memory_rule',
+    parentType: 'memory_store',
+    publicIdColumn: { column: 'publicId' },
+    parentIdColumn: { column: 'publicId', alias: 'memoryStore' },
+    parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
+  });
+  const denyRed: PolicyDocument['statement'] = [
+    { effect: 'Allow', action: ['test:Do'] },
+    {
+      effect: 'Deny',
+      action: ['test:Do'],
+      condition: { StringEquals: { 'iam:ResourceTag/team': 'red' } },
+    },
+  ];
+  const compile = (parent?: { id: string; tags: Record<string, string> }) => {
+    return compilePolicy({
+      policies: [owned(denyRed)],
+      links: [],
+      action: 'test:Do',
+      resourceType: 'memory_rule',
+      projectPublicId: 'prj_1',
+      parent,
+    });
+  };
+
+  test('across stores, a tag Deny reads each rule store bag only', () => {
+    expect(compile()).toEqual({
+      hasAccess: true,
+      where: {
+        [Op.and]: [
+          {
+            [Op.not]: {
+              [Op.or]: [
+                {
+                  [Op.and]: [
+                    {
+                      '$memoryStore.tags$': {
+                        [Op.contains]: JSON.stringify({ team: 'red' }),
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  test('in one store, its bag alone decides', () => {
+    expect(compile({ id: 'mst_1', tags: { team: 'blue' } })).toEqual({
+      hasAccess: true,
+      where: {},
+    });
+    expect(compile({ id: 'mst_1', tags: { team: 'red' } }).hasAccess).toBe(
+      false
+    );
   });
 });

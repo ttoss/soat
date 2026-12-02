@@ -5,6 +5,7 @@ import { assertSourceAgentIds, resolveMemoryRuleRefs } from '../memoryRuleRefs';
 import {
   createMemoryRule,
   deleteMemoryRule,
+  findMemoryRuleStoreId,
   getMemoryRule,
   updateMemoryRule,
   validateMemoryRule,
@@ -13,6 +14,7 @@ import {
   toNullableArray,
   toNullableObject,
   toNullableString,
+  toOptionalString,
 } from '../resource-inputs/normalizers';
 import { defineFormationModule } from './defineFormationModule';
 
@@ -73,10 +75,17 @@ const writeArgs = (properties: Record<string, unknown>) => {
 
 export const memoryRulesFormationModule = defineFormationModule({
   resourceType: 'memory_rule',
-  // A rule is its store's ingestion policy, so it is governed by the store's
-  // SRN — the same resource the REST routes authorize against.
   authorization: {
-    srnResourceType: 'memory_store',
+    srnResourceType: 'memory_rule',
+    parent: {
+      type: 'memory_store',
+      declared: (properties) => {
+        return toOptionalString(properties.memory_store_id);
+      },
+      stored: (id) => {
+        return findMemoryRuleStoreId({ id });
+      },
+    },
     create: 'memories:CreateMemoryRule',
     update: 'memories:UpdateMemoryRule',
     delete: 'memories:DeleteMemoryRule',

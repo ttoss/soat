@@ -141,7 +141,8 @@ Every addressable entity has an SRN, its containment chain from the top:
 
 ```
 srn   = "srn:" step *("/" step)
-step  = type "/" id            ; the last step may be a type alone
+step  = type "/" id            ; the last step may be a type alone, and
+                               ; its parent's id "*" (every parent)
 alias = "srn:project/" pid "/path" 1*("/" segment)
 ```
 
@@ -201,10 +202,33 @@ Grant a **user** (JWT) a project with `resource: ["srn:project/proj_ABC"]`. API 
 | `usage`          | `uthr_`          | Usage           |
 | `share`          | `shr_`           | Shares          |
 
-A child resource has no type of its own: it is named through the parent its
-routes authorize against. A **memory** and a **memory rule** are named by their
-`memory_store`; an orchestration **run** by its `orchestration`; a dataset
-**item** by its `dataset`; an eval **run** by its `eval`.
+A child resource is named under its parent, so a grant or `Deny` on the parent reaches its children:
+
+| Child type          | Parent          | Example                                                                  |
+| ------------------- | --------------- | ------------------------------------------------------------------------ |
+| `task`              | `workflow`      | `srn:project/proj_ABC/workflow/wf_1/task/task_1`                         |
+| `orchestration_run` | `orchestration` | `srn:project/proj_ABC/orchestration/orch_1/orchestration_run/orch_run_1` |
+| `eval_run`          | `eval`          | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                      |
+| `dataset_item`      | `dataset`       | `srn:project/proj_ABC/dataset/dset_1/dataset_item/dsit_1`                |
+| `trigger_firing`    | `trigger`       | `srn:project/proj_ABC/trigger/trg_1/trigger_firing/trg_fire_1`           |
+| `playbook_case`     | `playbook`      | `srn:project/proj_ABC/playbook/pbk_1/playbook_case/pbk_case_1`           |
+
+- A list of one parent's children, or a create in it, is checked on that parent's collection: `srn:project/proj_ABC/workflow/wf_1/task`.
+- A list across parents ([`GET /api/v1/tasks`](/docs/api/tasks/list-tasks) without `workflow_id`) is checked on the collection of every parent, `*` as the parent id: `srn:project/proj_ABC/workflow/*/task`. `srn:project/proj_ABC/workflow/*/task` and `srn:project/proj_ABC/workflow` reach it; a grant on one workflow does not.
+- A list shows only the rows evaluation allows on each row's name: a `Deny` on `srn:project/proj_ABC/workflow/wf_2` drops that workflow's tasks from a list across workflows. Across parents, a pattern with `**` before the parent id is not narrowed per parent: as an `Allow` it shows none of the rows it names, as a `Deny` it hides every row.
+- A task's dependencies and dependents show only the edges whose other task the caller may read (`tasks:GetTask`).
+
+### Price books
+
+Each scope holds one price book, id `default`: the global book `srn:price_book/default` and each project's `srn:project/<project_id>/price_book/default`. A `price` sits in its book or under its AI provider:
+
+| A price row                | SRN                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Global                     | `srn:price_book/default/price/<price_id>`                                |
+| A project's own            | `srn:project/<project_id>/price_book/default/price/<price_id>`           |
+| One AI provider's override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` |
+
+A policy on a book reaches its prices and no other book's; a project policy reaches its own book. The project price routes and a formation `price` check `projects:GetProjectPrices` / `projects:ManageProjectPrices` on the project's book, the global ones `usage:ManagePriceBook` on `srn:price_book/default`, and a provider's on the provider. See [Usage - Pricing](./usage.md#pricing).
 
 ## Actions
 
@@ -266,7 +290,7 @@ A module may also register project group actions in `project_group_actions`, eac
 
 - The answer is `200 { "allowed": true | false }`, never `403`: the caller's own policies (owner, key or OAuth boundary, project scope), evaluated as for a built-in route.
 - `action` must be a registered `module:Operation` or a built-in action (`agents:DeleteAgent`); an unknown action or a wildcard is `400 VALIDATION_FAILED`.
-- The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:project/<project_id>`, as the project's own routes check it; `users:*` is an admin gate, not a policy, so it is always `400`. A type alone as the last step names the collection, for a create or a list. The project and resource are not looked up.
+- The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:project/<project_id>`, as the project's own routes check it; `users:*` is an admin gate, not a policy, so it is always `400`. A type alone as the last step names the collection, for a create or a list. Every step must be a registered type under a parent the registry places it under (`srn:project/<project_id>/agent/<id>/channel/<id>` is `400 VALIDATION_FAILED` when `channel` sits under `project`). The project and resource are not looked up.
 - `context.tags` holds one bag per tagged node of the name, root first (`srn:project/<project_id>/memory_store/<id>/memory/<id>` takes two: the store's, then the memory's), and each node's evaluation must allow: a tag `Deny` on a memory store hides its memories. A type the deployment declares with `tagged: true` carries tags. Any other count is `400 VALIDATION_FAILED`; omitted, every node is untagged. `iam:ResourceType` is the leaf's type.
 - A [project group action](./project-groups.md#project-group-actions), built-in or registered, is checked on a name in its project group, `srn:project_group/<project_group_id>/<type>[/<id>]` or the whole project group `srn:project_group/<project_group_id>`, and nowhere else. A credential pinned to a project is never allowed one.
 - A check is not an action, so it writes no [audit log](./audit-log.md) entry.
@@ -582,8 +606,13 @@ A statement matches a request when **all** of the following are true:
 - `*` and `?` glob within one segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
 - `**` spans whole steps, never last, and the segment after it is a type: `srn:**/memory/*` is every memory.
 - A type in a pattern matches only a type, never an id or a path segment: `srn:**/agent` does not reach a collection item keyed `agent`.
-- **Path-based patterns**: a resource with a `path` is checked on its identity name and on its path alias. Only a pattern naming `path` reaches an alias (`srn:project/proj_ABC/path/reports/*`, `srn:**/path/reports`); a wildcard type never does. After `path`, `**` spans any run of path segments. List queries filter the stored path by the same pattern.
 - A pattern naming a type no registration declares is `400 VALIDATION_FAILED` when the policy is written. A `Deny` whose pattern is malformed denies.
+- **Path-based patterns**: a file or document with a `path` is reached by its id and by its path alias, `srn:project/<project_id>/path/<segments>`; a check tests both and a list filters on both, alike.
+  - A path is stored normalized: case-sensitive, `.` resolved, a trailing slash stripped; a `..` segment is `400 VALIDATION_FAILED`.
+  - Only a pattern naming `path` reaches an alias (`srn:**/path/reports/*`); a wildcard type and a `**` before `path` never do, so `srn:**/reports/*` reaches no path.
+  - After `path`, `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
+  - Each segment is percent-encoded: an escape is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only, and `%C3%A9` is one character, `é`. `?` matches one character however many bytes encode it: `…/path/caf?` reaches `/café`. An escape that is not canonical (`%41`, `%2F`) or not a whole character (`%C3` alone) names nothing.
+  - A path names a place, not a type: `iam:ResourceType` is the resource's own type, so `document` on a path pattern reaches documents and no file, on a read, a list and a write at that path.
 
 ## Tags
 

@@ -4,6 +4,8 @@ import { db } from 'src/db';
 import { DomainError } from '../errors';
 import { nullableInWhere } from './nullableFilter';
 import { firstPageOnly, paginatedList } from './pagination';
+import { registerResourceFieldMap } from './policyCompiler';
+import { hasPolicyConstraints } from './policyWhere';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import {
   applyFilterWhere,
@@ -29,6 +31,14 @@ const log = createDebug('soat:tasks');
  * fragments spell the column, the containment halves Sequelize qualifies.
  */
 const TASK_METADATA_COLUMN = '"Task"."metadata"';
+
+// A list spanning workflows joins each task's workflow as `workflow`.
+registerResourceFieldMap({
+  resourceType: 'task',
+  parentType: 'workflow',
+  publicIdColumn: { column: 'publicId' },
+  parentIdColumn: { column: 'publicId', alias: 'workflow' },
+});
 
 /** The filters `listTasks` and `getTaskGraph` share. */
 export type TaskListFilters = {
@@ -56,6 +66,8 @@ export type TaskListFilters = {
   linkKind?: string;
   /** Structured question about the bag; see {@link compileStructuredWhere}. */
   metadata?: StructuredFilter;
+  /** The compiled read policy: only the tasks evaluation allows. */
+  policyWhere?: Record<string, unknown>;
 };
 
 type TaskOrder = NonNullable<Parameters<typeof db.Task.findAll>[0]>['order'];
@@ -79,6 +91,10 @@ const linkFragments = (args: TaskListFilters & ResolvedIds) => {
       ),
     ];
   });
+};
+
+const policyFragments = (where: Record<string, unknown> | undefined) => {
+  return hasPolicyConstraints(where) ? [where] : [];
 };
 
 const listWhere = (
@@ -114,6 +130,7 @@ const listWhere = (
         ? []
         : [db.sequelize.literal(upstreamWhereSql(args.upstreamOfId))]),
       ...linkFragments(args),
+      ...policyFragments(args.policyWhere),
     ],
   });
   return where;

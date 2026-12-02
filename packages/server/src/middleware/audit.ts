@@ -152,6 +152,7 @@ const instrumentAuthUser = (
       const target = {
         projectPublicId: reqArgs.projectPublicId,
         resourceType: reqArgs.resourceType,
+        resourceParent: reqArgs.resourceParent,
         resourceId: reqArgs.resourceId,
       };
       checks.push({

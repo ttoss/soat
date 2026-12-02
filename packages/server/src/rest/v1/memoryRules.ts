@@ -1,6 +1,7 @@
 import type { MemoryRuleEvent } from '@soat/postgresdb';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
+import { notFound } from 'src/errors';
 import {
   assertSourceAgentIds,
   resolveMemoryRuleRefs,
@@ -12,13 +13,20 @@ import {
   listMemoryRules,
   updateMemoryRule,
 } from 'src/lib/memoryRules';
-import { findMemoryStoreScope } from 'src/lib/memoryStores';
+import {
+  findMemoryStoreScope,
+  getMemoryStore,
+  type MemoryStoreChild,
+} from 'src/lib/memoryStores';
+import { emptyPage } from 'src/lib/pagination';
 import { projectSrn } from 'src/lib/srnNames';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
 import { parsePagination, requireAuth } from './helpers';
 import { resolveListScope } from './listScope';
 import { requireMemoryStore } from './memoryStoreAccess';
+import { compileReadPolicy } from './readPolicy';
+import { resourceRefusal } from './resourceAccess';
 
 const memoryRulesRouter = new Router<Context>();
 
@@ -49,51 +57,75 @@ type StoreScope = {
   projectId: number;
   publicId: string;
   projectPublicId: string;
+  tags: Record<string, string> | null;
+};
+
+/** A store's internal scope, read before any check; `404` when it is gone. */
+const findStore = async (args: {
+  memoryStorePublicId: string;
+}): Promise<StoreScope> => {
+  const id = args.memoryStorePublicId;
+  const store = await getMemoryStore({ id });
+  const scope = await findMemoryStoreScope({ id });
+  if (!store || !scope) throw notFound({ noun: 'Memory store', id });
+  return {
+    ...scope,
+    publicId: id,
+    projectPublicId: store.project_id!,
+    tags: store.tags ?? null,
+  };
 };
 
 /**
- * Authorizes `action` against the memory store and returns its internal scope.
- *
- * A rule is a store's ingestion policy, so it is governed by the store's SRN —
- * the resource `memories:UpdateMemoryStore` already names, with the store's tags
- * as the condition context. It has no SRN of its own precisely because "who may
- * change what feeds this corpus?" is a question about the corpus.
+ * Authorizes `action` on the memory store, or on its `child` collection
+ * (`requireMemoryStore`), and returns its internal scope.
  */
 const authorizeStore = async (args: {
   ctx: Context;
   memoryStorePublicId: string;
   action: string;
+  child: MemoryStoreChild | null;
 }): Promise<StoreScope> => {
-  const store = await requireMemoryStore({
-    ctx: args.ctx,
-    memoryStorePublicId: args.memoryStorePublicId,
-    action: args.action,
-  });
-  const scope = await findMemoryStoreScope({ id: args.memoryStorePublicId });
-  return {
-    ...scope!,
-    publicId: args.memoryStorePublicId,
-    projectPublicId: store.project_id!,
-  };
+  await requireMemoryStore(args);
+  return findStore(args);
 };
 
 /**
- * Loads the rule a request names and authorizes it through its store. The rule
- * is read unscoped first because its project *is* its store's — there is
- * nothing to scope the read by until the store is in hand, and the store's own
- * check is what converges "elsewhere" and "absent" into one refusal.
+ * Loads the rule a request names and authorizes `action` on
+ * `srn:project/<pid>/memory_store/<sid>/memory_rule/<id>`, with its store's
+ * tags: a grant or `Deny` on the store reaches it. The rule is read unscoped:
+ * its project is its store's.
  */
 const authorizeRule = async (args: {
   ctx: Context;
   ruleId: string;
   action: string;
 }): Promise<StoreScope> => {
+  requireAuth(args.ctx);
   const rule = await getMemoryRule({ id: args.ruleId });
-  return authorizeStore({
-    ctx: args.ctx,
-    memoryStorePublicId: rule.memory_store_id,
-    action: args.action,
+  const store = await findStore({ memoryStorePublicId: rule.memory_store_id });
+  const resource = projectSrn({
+    projectId: store.projectPublicId,
+    parent: { type: 'memory_store', id: store.publicId },
+    type: 'memory_rule',
+    id: rule.id,
   });
+  const allowed = await args.ctx.authUser.isAllowed({
+    projectPublicId: store.projectPublicId,
+    action: args.action,
+    resource,
+    tagBags: [store.tags ?? {}],
+  });
+  if (!allowed) {
+    throw await resourceRefusal({
+      ctx: args.ctx,
+      projectPublicId: store.projectPublicId,
+      notFound: notFound({ noun: 'MemoryRule', id: args.ruleId }),
+      action: args.action,
+      resource,
+    });
+  }
+  return store;
 };
 
 const resolveWriteRefs = async (args: {
@@ -130,17 +162,28 @@ memoryRulesRouter.get('/memory-rules', async (ctx: Context) => {
 
   const memoryStorePublicId = ctx.query.memory_store_id as string | undefined;
 
-  // Scoped to one store, the store itself authorizes and the listing is a read
-  // of that store's policy. Unscoped, it falls back to the project scope every
-  // listing uses, where no access yields an empty page rather than an error.
+  // Each rule is narrowed by the compiled clause, as its by-id read decides
+  // it. Scoped to one store reaching no rule, the store gate answers the
+  // refusal; unscoped, no access yields an empty page rather than an error.
+  const action = 'memories:ListMemoryRules';
   if (memoryStorePublicId) {
-    const store = await authorizeStore({
+    const store = await findStore({ memoryStorePublicId });
+    const { where: policyWhere, hasAccess } = await compileReadPolicy({
       ctx,
-      memoryStorePublicId,
-      action: 'memories:ListMemoryRules',
+      projectPublicId: store.projectPublicId,
+      projectIds: undefined,
+      action,
+      resourceType: 'memory_rule',
+      parent: { id: store.publicId, tags: store.tags },
     });
+    if (!hasAccess) {
+      await authorizeStore({ ctx, memoryStorePublicId, action, child: null });
+      ctx.body = emptyPage(parsePagination(ctx));
+      return;
+    }
     ctx.body = await listMemoryRules({
       memoryStoreId: store.id,
+      policyWhere,
       ...parsePagination(ctx),
     });
     return;
@@ -149,13 +192,26 @@ memoryRulesRouter.get('/memory-rules', async (ctx: Context) => {
   // Passed through, never defaulted to `[]`: `undefined` is an unrestricted
   // (admin) scope, and collapsing it into an empty array would answer an
   // empty page instead of everything.
-  const { projectIds } = await resolveListScope({
+  const { projectIds, projectPublicId } = await resolveListScope({
     ctx,
     action: 'memories:ListMemoryRules',
     resourceType: 'memory_store',
     projectSelector: 'optional',
   });
-  ctx.body = await listMemoryRules({ projectIds, ...parsePagination(ctx) });
+  const { where: policyWhere, hasAccess } = await compileReadPolicy({
+    ctx,
+    projectPublicId,
+    projectIds,
+    action,
+    resourceType: 'memory_rule',
+  });
+  ctx.body = hasAccess
+    ? await listMemoryRules({
+        projectIds,
+        policyWhere,
+        ...parsePagination(ctx),
+      })
+    : emptyPage(parsePagination(ctx));
 });
 
 memoryRulesRouter.get('/memory-rules/:memory_rule_id', async (ctx: Context) => {
@@ -178,6 +234,7 @@ memoryRulesRouter.post('/memory-rules', async (ctx: Context) => {
     ctx,
     memoryStorePublicId: body.memory_store_id,
     action: 'memories:CreateMemoryRule',
+    child: 'memory_rule',
   });
 
   const refs = await resolveWriteRefs({ body, projectId: store.projectId });
@@ -226,14 +283,14 @@ memoryRulesRouter.delete(
     });
 
     // `204 No Content` leaves the audit middleware no body to backfill the
-    // project and SRN from, so it is handed the resolved resource first. The
-    // SRN is the store's, which is what the request was authorized against.
+    // project and SRN from, so it is handed the resolved resource first.
     setAuditResourceHint(ctx, {
       projectPublicId: store.projectPublicId,
       resourceSrn: projectSrn({
         projectId: store.projectPublicId,
-        type: 'memory_store',
-        id: store.publicId,
+        parent: { type: 'memory_store', id: store.publicId },
+        type: 'memory_rule',
+        id: ctx.params.memory_rule_id,
       }),
       resourcePublicId: ctx.params.memory_rule_id,
     });

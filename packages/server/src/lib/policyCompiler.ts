@@ -1,6 +1,7 @@
 import { Op } from '@ttoss/postgresdb';
 
-import type { PolicyDocument, PolicyOwner, PolicySets } from './iam';
+import { matchGlob } from './globUnits';
+import type { PolicyDocument, PolicyOwner, PolicySets, Statement } from './iam';
 import { evaluateCondition } from './iam';
 import { REQUEST_TAG_KEY_PREFIX, RESOURCE_TYPE_KEY } from './iamConditionKeys';
 import {
@@ -10,7 +11,7 @@ import {
 } from './policyColumns';
 import { passTagFragments, type TagPass } from './policyTagFragments';
 import { hasUnboundPolicyVariable } from './policyVariables';
-import { matchGlob } from './srn';
+import { srnPatternError } from './srn';
 import { type SrnLink, withinReach } from './srnEvaluation';
 import { projectSrn } from './srnNames';
 import { findSrnType } from './srnRegistry';
@@ -66,6 +67,8 @@ const rootedFieldMap = (
     resourceType: map.resourceType,
     parentType: map.parentType,
     publicIdColumn: prefixColumn(map.publicIdColumn, root),
+    parentIdColumn:
+      map.parentIdColumn && prefixColumn(map.parentIdColumn, root),
     pathColumn: map.pathColumn && prefixColumn(map.pathColumn, root),
     tagsColumn: map.tagsColumn && prefixColumn(map.tagsColumn, root),
     parentTagsColumn:
@@ -76,14 +79,10 @@ const rootedFieldMap = (
 /** Where a compiled list lands: its rows' scope and the project's live links. */
 type ListScope = { rows: RowScope; links: readonly SrnLink[] };
 
-/**
- * The rows a statement's patterns reach. A pattern no fragment states exactly
- * reaches every row for a `Deny` and none for an `Allow`, so the list never
- * shows a row evaluation refuses.
- */
+/** The rows a statement's patterns reach, as evaluation decides each row. */
 const processStatementResources = (args: {
+  effect: Statement['effect'];
   resources: string[] | undefined;
-  effect: 'Allow' | 'Deny';
   fieldMap: ResourceFieldMap;
   scope: ListScope;
 }): {
@@ -93,11 +92,12 @@ const processStatementResources = (args: {
 } => {
   const frags: Array<Record<string, unknown>> = [];
   for (const pattern of args.resources ?? ['*']) {
-    const match = matchRows({ pattern, scope: args.scope.rows });
-    if (match === 'all' || (match === 'uncertain' && args.effect === 'Deny')) {
+    // A Deny fails closed on a pattern nothing can read, as evaluation does.
+    if (args.effect === 'Deny' && srnPatternError(pattern)) {
       return { frags, unrestricted: true, applies: true };
     }
-    if (match === 'uncertain') continue;
+    const match = matchRows({ pattern, scope: args.scope.rows });
+    if (match === 'all') return { frags, unrestricted: true, applies: true };
     for (const fragment of match) {
       frags.push(buildRowFragment(fragment, args.fieldMap));
     }
@@ -235,8 +235,8 @@ const statementFragments = (
     unrestricted,
     applies,
   } = processStatementResources({
+    effect: args.statement.effect,
     resources: args.statement.resource,
-    effect,
     fieldMap: args.fieldMap,
     scope: args.scope,
   });
@@ -336,7 +336,13 @@ const listScopeOf = (args: {
   links: readonly SrnLink[];
   parent?: ListParent;
 }): ListScope => {
-  const { parentType, resourceType, pathColumn } = args.registered;
+  const { parentType, resourceType, pathColumn, parentIdColumn } =
+    args.registered;
+  if (parentType && !args.parent && !parentIdColumn) {
+    throw new Error(
+      `ResourceFieldMap '${resourceType}' lists across '${parentType}' parents with no parentIdColumn`
+    );
+  }
   return {
     rows: {
       projectPublicId: args.projectPublicId,
@@ -367,7 +373,8 @@ const andWheres = (compiled: CompiledPolicy[]): Record<string, any> => {
 /**
  * Evaluation decides each tagged node of a row's chain with its own bag: one
  * listed parent's bag is decided once, before each row's own; across parents,
- * each row's parent bag is read from the parent's tags column.
+ * each row's parent bag is read from the parent's tags column. An untagged
+ * row under a tagged parent has no bag of its own to decide.
  */
 const tagPassesOf = (args: {
   registered: ResourceFieldMap;
@@ -375,13 +382,14 @@ const tagPassesOf = (args: {
 }): TagPass[] => {
   const { parentType, resourceType, parentTagsColumn } = args.registered;
   if (!parentType || !findSrnType(parentType)?.tagged) return ['row'];
-  if (args.parent) return [args.parent.tags ?? {}, 'row'];
+  const own: TagPass[] = findSrnType(resourceType)?.tagged ? ['row'] : [];
+  if (args.parent) return [args.parent.tags ?? {}, ...own];
   if (!parentTagsColumn) {
     throw new Error(
       `ResourceFieldMap '${resourceType}' lists across tagged '${parentType}' parents with no parentTagsColumn`
     );
   }
-  return ['parent', 'row'];
+  return ['parent', ...own];
 };
 
 /**

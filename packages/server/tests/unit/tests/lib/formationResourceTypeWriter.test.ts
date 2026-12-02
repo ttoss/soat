@@ -35,7 +35,6 @@ describe('carriedActionsOfRegisteredWrite', () => {
       {
         action: 'channels:CreateChannel',
         resourceType: 'channel',
-        resourceId: '*',
       },
       {
         action: 'agents:CreateAgentGeneration',
@@ -107,10 +106,9 @@ describe('a property carrying actions keyed by its value', () => {
       {
         action: 'channels:CreateChannel',
         resourceType: 'channel',
-        resourceId: '*',
       },
-      { action: 'tasks:GetTask', resourceType: 'task', resourceId: '*' },
-      { action: 'agents:GetAgent', resourceType: 'agent', resourceId: '*' },
+      { action: 'tasks:GetTask', resourceType: 'task' },
+      { action: 'agents:GetAgent', resourceType: 'agent' },
     ]);
   });
 

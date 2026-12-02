@@ -22,7 +22,7 @@ import { oauthClientsFormationModule } from './formation-modules/oauthClientsFor
 import { orchestrationsFormationModule } from './formation-modules/orchestrationsFormationModule';
 import { playbooksFormationModule } from './formation-modules/playbooksFormationModule';
 import { policiesFormationModule } from './formation-modules/policiesFormationModule';
-import { projectPricesFormationModule } from './formation-modules/projectPricesFormationModule';
+import { pricesFormationModule } from './formation-modules/pricesFormationModule';
 import { quotasFormationModule } from './formation-modules/quotasFormationModule';
 import { buildRegisteredFormationModule } from './formation-modules/registeredFormationModule';
 import { secretsFormationModule } from './formation-modules/secretsFormationModule';
@@ -36,18 +36,36 @@ import { loadFormationResourceTypeConfig } from './formationResourceTypeConfigFi
 import { declaredActionsOf } from './formationResourceTypeWriter';
 import type { FormationModule } from './formationsTypes';
 import { assertDeclaredActionsCheckable } from './iamCheck';
+import { findSrnType } from './srnRegistry';
 
+/** Per SRN type a template may declare, the module that deploys it. */
 const registeredModules = new Map<string, FormationModule>();
 
-const registerFormationModule = (args: { module: FormationModule }): void => {
-  const existing = registeredModules.get(args.module.resourceType);
-  /* istanbul ignore next */
-  if (existing) {
+/**
+ * The one writer of `registeredModules`: a formation type is an SRN type, so a
+ * module for a type the SRN registry lacks is refused.
+ */
+const setFormationModule = (args: {
+  module: FormationModule;
+  replaces: boolean;
+}): void => {
+  const { resourceType } = args.module;
+  if (!findSrnType(resourceType)) {
     throw new Error(
-      `Duplicate formation module registration for resource type: ${args.module.resourceType}`
+      `Cannot register formation resource type '${resourceType}': it is not an SRN type`
     );
   }
-  registeredModules.set(args.module.resourceType, args.module);
+  /* istanbul ignore next */
+  if (!args.replaces && registeredModules.has(resourceType)) {
+    throw new Error(
+      `Duplicate formation module registration for resource type: ${resourceType}`
+    );
+  }
+  registeredModules.set(resourceType, args.module);
+};
+
+const registerFormationModule = (args: { module: FormationModule }): void => {
+  setFormationModule({ module: args.module, replaces: false });
 };
 
 registerFormationModule({ module: actorsFormationModule });
@@ -68,7 +86,7 @@ registerFormationModule({ module: filesFormationModule });
 registerFormationModule({ module: guardrailsFormationModule });
 registerFormationModule({ module: ingestionRulesFormationModule });
 registerFormationModule({ module: policiesFormationModule });
-registerFormationModule({ module: projectPricesFormationModule });
+registerFormationModule({ module: pricesFormationModule });
 registerFormationModule({ module: metadataSchemasFormationModule });
 registerFormationModule({ module: quotasFormationModule });
 registerFormationModule({ module: secretsFormationModule });
@@ -153,8 +171,9 @@ export const supportedResourceTypes = (): ReadonlySet<string> => {
  * A registration replaces a built-in only when it declares `overridesBuiltin`,
  * and declares it only for a built-in name; anything else throws. The parser
  * rejects both earlier with a message naming the file; this is the backstop for
- * any other caller. Every action its `writer` declares must be one `iam/check`
- * answers, so IAM modules are registered first.
+ * any other caller. Its name must be an SRN type, which a deployment declares
+ * in its IAM registrations' `types`, and every action its `writer` declares
+ * must be one `iam/check` answers, so IAM registrations load first.
  */
 export const registerFormationResourceTypes = (args: {
   registrations: FormationResourceTypeRegistration[];
@@ -177,12 +196,10 @@ export const registerFormationResourceTypes = (args: {
       owner: `Formation resource type '${registration.name}'`,
       actions: declaredActionsOf(registration.writer),
     });
-    const module = buildRegisteredFormationModule({ registration });
-    if (isBuiltIn) {
-      registeredModules.set(registration.name, module);
-    } else {
-      registerFormationModule({ module });
-    }
+    setFormationModule({
+      module: buildRegisteredFormationModule({ registration }),
+      replaces: isBuiltIn,
+    });
   }
 };
 
@@ -197,7 +214,7 @@ export const unregisterFormationResourceTypes = (args: {
   for (const name of args.names) {
     const builtIn = BUILT_IN_MODULES.get(name);
     if (builtIn) {
-      registeredModules.set(name, builtIn);
+      setFormationModule({ module: builtIn, replaces: true });
     } else {
       registeredModules.delete(name);
     }

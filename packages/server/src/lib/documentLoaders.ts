@@ -74,6 +74,8 @@ export const emitDocumentLifecycleEvent = (args: {
   type: SoatEventTypeFor<'document'>;
   doc: LoadedDoc;
   data: Record<string, unknown>;
+  /** The path the document left, on a move. */
+  previousPath?: string | null;
 }) => {
   const project = args.doc.file?.project;
   /* istanbul ignore next -- `file_id` is NOT NULL on a document and
@@ -87,6 +89,8 @@ export const emitDocumentLifecycleEvent = (args: {
     projectPublicId: project.publicId,
     resourceType: 'document',
     resourceId: args.doc.publicId,
+    path: args.doc.file?.path,
+    previousPath: args.previousPath,
     data: args.data,
   });
 };

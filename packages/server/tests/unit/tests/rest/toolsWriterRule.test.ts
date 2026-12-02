@@ -240,6 +240,23 @@ describe('a builtin action is held on the type its route authorizes on', () => {
     const res = await write(adminToken, 'revoke-iam-principal');
     expect(res.status).toBe(400);
   });
+
+  test('an action on the whole project is asked on the project', async () => {
+    const res = await createTool({ type: 'builtin', actions: ['get-project'] });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatchObject({
+      code: 'ACTION_NOT_HELD',
+      meta: {
+        action: 'projects:GetProject',
+        resource: `srn:project/${projectId}`,
+      },
+    });
+  });
+
+  test('an action on the whole project is written by a writer holding it', async () => {
+    const res = await write(adminToken, 'get-project');
+    expect(res.status).toBe(201);
+  });
 });
 
 describe('a pipeline tool', () => {

@@ -63,7 +63,7 @@ export type FormationProjectPriceInput = {
   effectiveFrom?: string;
 };
 
-// Upserts the project-scoped price row for a formation `project_price` resource
+// Upserts the project-scoped price row for a formation `price` resource
 // and returns it (its public ID is the formation physical resource id).
 export const createFormationProjectPrice = async (
   args: FormationProjectPriceInput

@@ -18,6 +18,7 @@ import {
   assertCallerPath,
   buildPath,
   filenameFromPath,
+  normalizeCallerPath,
   normalizePath,
   pathPrefixPattern,
   prefixFromPath,
@@ -151,7 +152,7 @@ export const uploadFile = async (args: {
 
   const normalizedPath = assertCallerPath(
     args.path !== undefined
-      ? normalizePath(args.path)
+      ? normalizeCallerPath(args.path)
       : buildPath({ prefix: args.prefix, filename: args.filename })
   );
 
@@ -366,7 +367,11 @@ export const updateFileMetadata = async (args: {
   }
   const mapped = mapFile(file);
 
-  void emitFileEvent({ type: 'files.updated', file });
+  void emitFileEvent({
+    type: 'files.updated',
+    file,
+    previousPath: movedFrom,
+  });
 
   return mapped;
 };

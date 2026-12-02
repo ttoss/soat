@@ -71,6 +71,7 @@ export const emitIngestionSettled = async (args: {
     projectPublicId: project.publicId,
     resourceType: 'document',
     resourceId: fetched.publicId,
+    path: fetched.file?.path,
     data: { ...mapDocument(fetched), ...args.data },
   });
 };
@@ -249,10 +250,10 @@ export const finalizeIngestedPages = async (
       projectPublicId: project.publicId,
       resourceType: 'document',
       resourceId: fetched.publicId,
+      path: fetched.file?.path,
       data: {
         ...mapDocument(fetched),
-        // A webhook payload uses the same names the REST response does. This
-        // one shipped as `chunkCount`, the only camelCase key in the envelope.
+        // A webhook payload uses the same names the REST response does.
         chunk_count: chunks.length,
       },
     });

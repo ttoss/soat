@@ -233,6 +233,9 @@ export const emitGuardrailTripwireEvent = (args: {
       agent_id: args.agentId ?? null,
       generation_id: args.generationId ?? null,
     },
+    place: () => {
+      return {};
+    },
   });
 };
 
@@ -273,6 +276,9 @@ export const emitChainLimitEvent = (args: {
       limit_source: args.limitSource,
       refused_agent_id: args.agentId,
       refused_initiator_generation_id: args.initiatorGenerationId,
+    },
+    place: () => {
+      return {};
     },
   });
 };

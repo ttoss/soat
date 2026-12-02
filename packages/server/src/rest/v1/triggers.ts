@@ -2,6 +2,7 @@ import { Router } from '@ttoss/http-server';
 import type { AuthUser, Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
+import { emptyPage } from 'src/lib/pagination';
 import { projectSrn } from 'src/lib/srnNames';
 import { mayStart, startCheck } from 'src/lib/startActions';
 import { sanitizeCallerToolContext } from 'src/lib/toolContext';
@@ -32,6 +33,7 @@ import {
   resolveWriteProjectId,
 } from './helpers';
 import { resolveListScope } from './listScope';
+import { compileChildList } from './readPolicy';
 import { requireAllowed } from './resourceAccess';
 
 const triggersRouter = new Router<Context>();
@@ -324,20 +326,39 @@ triggersRouter.get('/trigger-firings', async (ctx: Context) => {
     throw new DomainError('VALIDATION_FAILED', 'trigger_id is required.');
   }
 
-  // Authorize against the trigger's project: 404 if the trigger is missing,
-  // 403 if the caller lacks access (a permission-less JWT user resolves to an
-  // empty project set, which would otherwise read as "not found").
+  // The list is judged on the trigger's firings, then narrowed to the firings
+  // evaluation allows.
   const trigger = await getTrigger({ id: triggerPublicId });
-  await authorizeTrigger({
+  const projectPublicId = trigger.project_id!;
+  await requireAllowed({
     ctx,
-    trigger,
+    check: {
+      projectPublicId,
+      action: 'triggers:ListTriggerFirings',
+      resource: projectSrn({
+        projectId: projectPublicId,
+        type: 'trigger_firing',
+        parent: { type: 'trigger', id: trigger.id },
+      }),
+    },
+    notFound: notFound({ noun: 'Trigger', id: trigger.id }),
+  });
+  const policyWhere = await compileChildList({
+    ctx,
+    projectPublicId,
     action: 'triggers:ListTriggerFirings',
+    resourceType: 'trigger_firing',
+    parentId: trigger.id,
   });
 
-  ctx.body = await listTriggerFirings({
-    triggerPublicId,
-    ...parsePagination(ctx),
-  });
+  ctx.body =
+    policyWhere === null
+      ? emptyPage(parsePagination(ctx))
+      : await listTriggerFirings({
+          triggerPublicId,
+          policyWhere,
+          ...parsePagination(ctx),
+        });
 });
 
 triggersRouter.get('/trigger-firings/:firing_id', async (ctx: Context) => {
@@ -353,6 +374,7 @@ triggersRouter.get('/trigger-firings/:firing_id', async (ctx: Context) => {
       resource: projectSrn({
         projectId: firing.project_id!,
         type: 'trigger_firing',
+        parent: { type: 'trigger', id: firing.trigger_id! },
         id: firing.id,
       }),
     },

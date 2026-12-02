@@ -12,7 +12,7 @@ import {
   listProjects,
   updateProject,
 } from 'src/lib/projects';
-import { projectSrn, topLevelSrn } from 'src/lib/srnNames';
+import { priceBookSrn, projectSrn, topLevelSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 
 import {
@@ -41,27 +41,34 @@ type ProjectPriceBody = {
   effective_from?: string;
 };
 
-// An IAM-authorized action on one project, returning its public id. Existence
-// is the lib's to resolve — it 404s an unknown project the caller can reach.
+const projectRootSrn = (projectId: string): string => {
+  return projectSrn({ projectId });
+};
+
+const projectPriceBookSrn = (projectId: string): string => {
+  return priceBookSrn({ projectId });
+};
+
+// An IAM-authorized action on one project, or on a resource of it, returning
+// its public id. Existence is the lib's to resolve — it 404s an unknown
+// project the caller can reach.
 const authorizeProjectAction = async (args: {
   ctx: Context;
   action: string;
+  resourceOf?: (projectPublicId: string) => string;
 }): Promise<string> => {
   const { ctx, action } = args;
   requireAuth(ctx);
 
   const projectPublicId = ctx.params.project_id;
+  const resource = (args.resourceOf ?? projectRootSrn)(projectPublicId);
   const allowed = await ctx.authUser.isAllowed({
     projectPublicId,
     action,
-    resource: projectSrn({ projectId: projectPublicId }),
+    resource,
   });
   if (!allowed) {
-    throw callerDenied({
-      authUser: ctx.authUser,
-      action,
-      resource: projectSrn({ projectId: projectPublicId }),
-    });
+    throw callerDenied({ authUser: ctx.authUser, action, resource });
   }
 
   return projectPublicId;
@@ -308,6 +315,7 @@ projectsRouter.get('/projects/:project_id/prices', async (ctx: Context) => {
   const projectPublicId = await authorizeProjectAction({
     ctx,
     action: 'projects:GetProjectPrices',
+    resourceOf: projectPriceBookSrn,
   });
 
   ctx.body = await listProjectPrices({ projectId: projectPublicId });
@@ -317,6 +325,7 @@ projectsRouter.put('/projects/:project_id/prices', async (ctx: Context) => {
   const projectPublicId = await authorizeProjectAction({
     ctx,
     action: 'projects:ManageProjectPrices',
+    resourceOf: projectPriceBookSrn,
   });
 
   const body = ctx.request.body as { prices?: ProjectPriceBody[] };

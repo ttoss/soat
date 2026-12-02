@@ -29,10 +29,10 @@ components:
       items:
         type: string
       description: >-
-        SRN patterns with IAM wildcards (`srn:<project>:<type>:<id>` or `*`);
+        SRN patterns with IAM wildcards (`srn:project/<project>/<type>/<id>` or `*`);
         an event is received only when its resource matches one. Null or
         omitted matches any resource in the project.
-      example: ['srn:prj_V1StGXR8Z5jdHi6B:document:*']
+      example: ['srn:project/prj_V1StGXR8Z5jdHi6B/document']
     EventDataFilter:
       description: >-
         A filter the event's `data` must match: a top-level field to a value,

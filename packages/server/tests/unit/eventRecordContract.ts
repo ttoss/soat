@@ -1,5 +1,7 @@
 import { eventBus, type SoatEvent } from 'src/lib/eventBus';
 import { isSoatEventType, type SoatResourceType } from 'src/lib/soatEvents';
+import { parseSrn } from 'src/lib/srn';
+import { srnPlacementError } from 'src/lib/srnRegistry';
 
 /**
  * Holds every event the suite emits to the payload contract `webhooks.md`
@@ -12,6 +14,9 @@ import { isSoatEventType, type SoatResourceType } from 'src/lib/soatEvents';
  * Top-level keys only, the depth `responseContract` checks: below it sit the
  * record's opaque bags (`tags`, `metadata`, a task `payload`), whose keys are
  * whatever their writer chose.
+ *
+ * Every event's `name` is a placed name whose leaf is its resource, so a child
+ * is named under its parent whichever emitter announced it.
  */
 
 /**
@@ -22,16 +27,36 @@ const IDENTITY_KEY: Partial<Record<SoatResourceType, string>> = {
   conversation_message: 'document_id',
 };
 
+/** Types no name of their own carries: a conversation message is its document. */
+const UNNAMED: readonly SoatResourceType[] = ['conversation_message'];
+
+const nameFinding = (event: SoatEvent): string | null => {
+  if (UNNAMED.includes(event.resourceType)) return null;
+  const parsed = parseSrn(event.name);
+  if (!parsed.ok || parsed.value.kind !== 'name') return 'is not a name';
+  const placement = srnPlacementError(parsed.value);
+  if (placement) return placement;
+  const leaf = parsed.value.steps[parsed.value.steps.length - 1];
+  const id =
+    event.resourceType === 'project' ? event.projectPublicId : event.resourceId;
+  return leaf.type === event.resourceType && leaf.id === id
+    ? null
+    : 'does not end in the resource';
+};
+
 const isCamelCase = (key: string): boolean => {
   return /[a-z][A-Z]/.test(key);
 };
 
 /** What is wrong with one event's `data`; empty when it holds the contract. */
 export const eventRecordFindings = (event: SoatEvent): string[] => {
-  // A user-authored `emit_event` name carries whatever its template wrote.
-  if (!isSoatEventType(event.type)) return [];
-
   const where = `${event.type} (${event.resourceId})`;
+  const misnamed = nameFinding(event);
+  const named = misnamed ? [`${where}: name '${event.name}' ${misnamed}`] : [];
+
+  // A user-authored `emit_event` name carries whatever its template wrote.
+  if (!isSoatEventType(event.type)) return named;
+
   const { data } = event;
 
   const findings = Object.keys(data)
@@ -47,7 +72,7 @@ export const eventRecordFindings = (event: SoatEvent): string[] => {
     );
   }
 
-  return findings;
+  return [...named, ...findings];
 };
 
 /**

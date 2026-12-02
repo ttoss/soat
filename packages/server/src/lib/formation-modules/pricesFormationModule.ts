@@ -5,19 +5,20 @@ import {
   updateFormationProjectPrice,
 } from '../priceBookFormation';
 import { toOptionalString } from '../resource-inputs/normalizers';
+import { DEFAULT_PRICE_BOOK_ID } from '../srnNames';
 import { defineFormationModule } from './defineFormationModule';
 
-export const projectPricesFormationModule = defineFormationModule({
-  resourceType: 'project_price',
-  // Prices are the project's own resource, so the probe is the project
-  // wildcard SRN the price routes use rather than a per-price one.
+export const pricesFormationModule = defineFormationModule({
+  resourceType: 'price',
+  // Checked on the project's price book, as the project price routes are.
   authorization: {
-    srnResourceType: '*',
+    srnResourceType: 'price_book',
+    srnResourceId: DEFAULT_PRICE_BOOK_ID,
     create: 'projects:ManageProjectPrices',
     update: 'projects:ManageProjectPrices',
     delete: 'projects:ManageProjectPrices',
   },
-  resourceLabel: 'project price',
+  resourceLabel: 'price',
 
   create: ({ properties, projectId }) => {
     return createFormationProjectPrice({

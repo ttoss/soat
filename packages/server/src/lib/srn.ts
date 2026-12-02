@@ -3,7 +3,8 @@
  *
  * ```
  * srn   = "srn:" step *("/" step)
- * step  = type "/" id            ; the last step may be a type alone
+ * step  = type "/" id            ; the last step may be a type alone, and
+ *                                ; its parent's id "*" (every parent)
  * type  = [product "."] name     ; name [a-z][a-z0-9_]*
  * alias = "srn:project/" pid "/path" 1*("/" segment)
  * ```
@@ -12,6 +13,17 @@
  * a name when it matches the name or any prefix of it. Which types may follow
  * which is the registry's (`srnRegistry.ts`); this module is syntax only.
  */
+
+import {
+  memoizedWalk,
+  ONE,
+  STAR,
+  type Unit,
+  units,
+  unitsCover,
+  unitsMatch,
+  unitsOverlap,
+} from './globUnits';
 
 export const SRN_PREFIX = 'srn:';
 
@@ -97,6 +109,19 @@ export const decodePathSegment = (encoded: string): string | null => {
   return encodePathSegment(raw) === encoded ? raw : null;
 };
 
+/** The parent id of a collection that spans every parent of its type. */
+export const ANY_PARENT_ID = '*';
+
+/** Only the parent of a collection leaf, below the root, may be every parent. */
+const isAnyParent = (steps: SrnStep[], index: number): boolean => {
+  return (
+    steps[index].id === ANY_PARENT_ID &&
+    index > 0 &&
+    index === steps.length - 2 &&
+    steps[index + 1].id === undefined
+  );
+};
+
 const stepsError = (steps: SrnStep[]): string | null => {
   if (steps.length === 0) return 'an SRN has at least one step';
   for (const [index, step] of steps.entries()) {
@@ -108,6 +133,7 @@ const stepsError = (steps: SrnStep[]): string | null => {
       if (index < steps.length - 1) return 'only the last step may omit its id';
       continue;
     }
+    if (isAnyParent(steps, index)) continue;
     const error = idError(step.id);
     if (error) return error;
   }
@@ -188,120 +214,6 @@ export const srnAncestors = (value: string): string[] => {
   });
 };
 
-// One tokenizer for every glob: SRN segments read `%XX` as one unit; actions
-// and condition values read characters, with `*` crossing anything.
-
-const STAR = Symbol('star');
-const ONE = Symbol('one');
-type Unit = string | typeof STAR | typeof ONE;
-
-const units = (args: { text: string; glob: boolean; percent: boolean }) => {
-  const out: Unit[] = [];
-  const { text } = args;
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    if (args.glob && char === '*') out.push(STAR);
-    else if (args.glob && char === '?') out.push(ONE);
-    else if (args.percent && char === '%') {
-      out.push(text.slice(i, i + 3));
-      i += 2;
-    } else out.push(char);
-  }
-  return out;
-};
-
-type Walk = (i: number, j: number) => boolean;
-
-const memoizedWalk = (step: (walk: Walk, i: number, j: number) => boolean) => {
-  const memo = new Map<string, boolean>();
-  const walk: Walk = (i, j) => {
-    const key = `${i},${j}`;
-    const known = memo.get(key);
-    if (known !== undefined) return known;
-    const result = step(walk, i, j);
-    memo.set(key, result);
-    return result;
-  };
-  return walk(0, 0);
-};
-
-const unitsMatch = (pattern: Unit[], value: Unit[]): boolean => {
-  return memoizedWalk((walk, i, j) => {
-    if (i === pattern.length) return j === value.length;
-    if (pattern[i] === STAR) {
-      return walk(i + 1, j) || (j < value.length && walk(i, j + 1));
-    }
-    if (j === value.length) return false;
-    return (
-      (pattern[i] === ONE || pattern[i] === value[j]) && walk(i + 1, j + 1)
-    );
-  });
-};
-
-/** Sound: `true` is never wrong; an exotic pair may answer `false`. */
-const unitsCover = (outer: Unit[], inner: Unit[]): boolean => {
-  return memoizedWalk((walk, i, j) => {
-    if (i === outer.length) return j === inner.length;
-    if (outer[i] === STAR) {
-      return walk(i + 1, j) || (j < inner.length && walk(i, j + 1));
-    }
-    if (j === inner.length || inner[j] === STAR) return false;
-    if (outer[i] === ONE) return walk(i + 1, j + 1);
-    return inner[j] === outer[i] && walk(i + 1, j + 1);
-  });
-};
-
-/** A `*` on either side matches empty or swallows the other side's next unit. */
-const starOverlap = (args: {
-  a: Unit[];
-  b: Unit[];
-  walk: Walk;
-  i: number;
-  j: number;
-}): boolean | undefined => {
-  const { a, b, walk, i, j } = args;
-  if (a[i] === STAR) return walk(i + 1, j) || (j < b.length && walk(i, j + 1));
-  if (b[j] === STAR) return walk(i, j + 1) || (i < a.length && walk(i + 1, j));
-  return undefined;
-};
-
-const unitsOverlap = (a: Unit[], b: Unit[]): boolean => {
-  return memoizedWalk((walk, i, j) => {
-    const starred = starOverlap({ a, b, walk, i, j });
-    if (starred !== undefined) return starred;
-    if (i === a.length || j === b.length) {
-      return i === a.length && j === b.length;
-    }
-    const same = a[i] === ONE || b[j] === ONE || a[i] === b[j];
-    return same && walk(i + 1, j + 1);
-  });
-};
-
-const chars = (text: string, glob: boolean): Unit[] => {
-  return units({ text, glob, percent: false });
-};
-
-/** True when every value `inner` matches, `outer` matches. Sound, like `unitsCover`. */
-export const globCovers = (args: { outer: string; inner: string }): boolean => {
-  return unitsCover(chars(args.outer, true), chars(args.inner, true));
-};
-
-/** True when some value matches both globs. */
-export const globOverlaps = (args: { a: string; b: string }): boolean => {
-  return unitsOverlap(chars(args.a, true), chars(args.b, true));
-};
-
-/** An action or condition-value glob: `*` any run, `?` one character. */
-export const matchGlob = (args: {
-  pattern: string;
-  value: string;
-}): boolean => {
-  return unitsMatch(
-    units({ text: args.pattern, glob: true, percent: false }),
-    units({ text: args.value, glob: false, percent: false })
-  );
-};
-
 const ANY_SEGMENTS = Symbol('any_segments');
 
 /**
@@ -329,15 +241,11 @@ const kindsOf = (parts: string[]): Kind[] => {
   });
 };
 
-const isGlob = (part: string): boolean => {
-  return part.includes('*') || part.includes('?');
-};
-
 /** The types a pattern names literally, its wildcards aside. */
 const literalTypes = (parts: string[]): string[] => {
   const kinds = kindsOf(parts);
   return parts.filter((part, index) => {
-    return kinds[index] === 'type' && !isGlob(part);
+    return kinds[index] === 'type' && !/[*?]/.test(part);
   });
 };
 
@@ -352,6 +260,38 @@ const segmentShapeError = (parts: string[]): string | null => {
   }
   if (parts[parts.length - 1] === '**') return "'**' is never the last segment";
   return null;
+};
+
+const segmentUnits = (segment: string): Unit[] => {
+  return units({ text: segment, glob: true, percent: true });
+};
+
+/** One pattern segment's units: `*`, `?`, else one encoded character. */
+export const splitSrnSegment = (segment: string): string[] => {
+  return segmentUnits(segment).map((unit) => {
+    if (unit === STAR) return '*';
+    if (unit === ONE) return '?';
+    return unit;
+  });
+};
+
+/** True when one pattern segment (never `**`) matches one name segment. */
+export const matchSrnSegment = (args: {
+  pattern: string;
+  segment: string;
+}): boolean => {
+  return unitsMatch(
+    segmentUnits(args.pattern),
+    units({ text: args.segment, glob: false, percent: true })
+  );
+};
+
+/** The raw character one name unit stands for; `null` for a unit no name holds. */
+export const decodeSrnUnit = (unit: string): string | null => {
+  if (UNRESERVED.test(unit)) return unit;
+  if (!unit.startsWith('%')) return null;
+  const raw = decodePathSegment(unit);
+  return raw === null || raw === '/' ? null : raw;
 };
 
 /** Validates a resource pattern; `null` when it is well formed. */
@@ -378,18 +318,25 @@ export const srnPatternTypes = (pattern: string): string[] => {
   return literalTypes(pattern.slice(SRN_PREFIX.length).split('/'));
 };
 
-const segmentsOf = (pattern: string): Segment[] => {
+/** A well-formed pattern's segments, `**` among them. */
+export const splitSrnPattern = (pattern: string): string[] => {
   const error = srnPatternError(pattern);
   if (error) throw new Error(error);
-  const parts = pattern.slice(SRN_PREFIX.length).split('/');
+  return pattern.slice(SRN_PREFIX.length).split('/');
+};
+
+/** The kind of each segment of a well-formed pattern, aligned with {@link splitSrnPattern}. */
+export const srnPatternKinds = (pattern: string): SrnSegmentKind[] => {
+  return kindsOf(splitSrnPattern(pattern));
+};
+
+const segmentsOf = (pattern: string): Segment[] => {
+  const parts = splitSrnPattern(pattern);
   const kinds = kindsOf(parts);
   return parts.map((part, index) => {
     return part === '**'
       ? ANY_SEGMENTS
-      : {
-          units: units({ text: part, glob: true, percent: true }),
-          kind: kinds[index],
-        };
+      : { units: segmentUnits(part), kind: kinds[index] };
   });
 };
 
@@ -475,19 +422,70 @@ export const srnPatternsOverlap = (args: { a: string; b: string }): boolean => {
   });
 };
 
-/** A pattern segment for a store to compile: `**`, or its units of a kind, `*` and `?` the wildcards. */
-export type SrnPatternSegment =
-  { any: true } | { any: false; kind: SrnSegmentKind; units: string[] };
+// One character of a canonical name segment: the unit the matcher reads.
+const UNIT_SOURCE =
+  '(?:[^/%]|%[0-7][0-9A-F]|%[C-D][0-9A-F]%[89AB][0-9A-F]|%E[0-9A-F](?:%[89AB][0-9A-F]){2}|%F[0-7](?:%[89AB][0-9A-F]){3})';
 
-/** A well-formed pattern's segments as the matcher reads them; throws on a malformed one. */
-export const srnPatternSegments = (pattern: string): SrnPatternSegment[] => {
-  return segmentsOf(pattern).map((segment) => {
-    if (segment === ANY_SEGMENTS) return { any: true };
-    const unitTexts = segment.units.map((unit) => {
-      if (unit === STAR) return '*';
-      if (unit === ONE) return '?';
-      return unit;
-    });
-    return { any: false, kind: segment.kind, units: unitTexts };
+const escapeUnit = (unit: string): string => {
+  return unit.replace(/[\\^$.|?*+()[\]{}]/g, '\\$&');
+};
+
+const segmentSource = (segment: Unit[]): string => {
+  return segment
+    .map((unit) => {
+      if (unit === STAR) return `${UNIT_SOURCE}*`;
+      if (unit === ONE) return UNIT_SOURCE;
+      return escapeUnit(unit);
+    })
+    .join('');
+};
+
+// A type position whose segment is not the alias's `path` node.
+const NOT_PATH = `(?!${PATH_TYPE}(?:/|$))`;
+// One whole step: a type other than `path`, then its id.
+const STEP = `${NOT_PATH}[^/]+/[^/]+`;
+
+const elementSource = (segment: { units: Unit[]; kind: Kind }): string => {
+  const glob = segment.units.some((unit) => {
+    return unit === STAR || unit === ONE;
   });
+  const guard = segment.kind === 'type' && glob ? NOT_PATH : '';
+  return `${guard}${segmentSource(segment.units)}`;
+};
+
+/** `**` outside path segments: whole steps, so the next segment is a type. */
+const stepsSource = (args: { atStart: boolean; atType: boolean }): string => {
+  if (args.atStart) return `(?:${STEP}/)*`;
+  return `${args.atType ? '' : '/[^/]+'}(?:/${STEP})*`;
+};
+
+/**
+ * The regular expression matching exactly the names {@link matchSrnPattern}
+ * says `pattern` reaches, for a store that filters rows by it; JavaScript and
+ * PostgreSQL (`~`) read it alike.
+ */
+export const srnPatternRegex = (args: { pattern: string }): string => {
+  if (args.pattern === '*') return `^${SRN_PREFIX}`;
+  let body = '';
+  let atStart = true;
+  let atType = true;
+  let inPath = false;
+  for (const segment of segmentsOf(args.pattern)) {
+    if (segment === ANY_SEGMENTS) {
+      body += inPath ? '(?:/[^/]+)*' : stepsSource({ atStart, atType });
+      atType = true;
+      continue;
+    }
+    body += `${atStart ? '' : '/'}${elementSource(segment)}`;
+    atStart = false;
+    atType = !atType;
+    inPath = inPath || segment.kind === 'path';
+  }
+  return `^${SRN_PREFIX}${body}(?:/.*)?$`;
+};
+
+/** Whether `pattern` names path aliases: it names the `path` node. */
+export const isPathAliasPattern = (args: { pattern: string }): boolean => {
+  if (args.pattern === '*' || srnPatternError(args.pattern)) return false;
+  return srnPatternKinds(args.pattern).includes('path');
 };

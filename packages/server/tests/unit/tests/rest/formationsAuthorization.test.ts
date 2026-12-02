@@ -540,6 +540,71 @@ describe('Formation resource authorization', () => {
     });
   });
 
+  describe('a memory is authorized on its name under its store', () => {
+    test('a Deny on the store’s memories refuses deleting a declared memory', async () => {
+      const store = await authenticatedTestClient(adminToken)
+        .post('/api/v1/memory-stores')
+        .send({ project_id: projectId, name: 'fra-nested-store' });
+      expect(store.status).toBe(201);
+      const userRes = await authenticatedTestClient(adminToken)
+        .post('/api/v1/users')
+        .send({ username: 'franested', password: 'nestedpass' });
+      const policyRes = await authenticatedTestClient(adminToken)
+        .post('/api/v1/policies')
+        .send({
+          document: {
+            statement: [
+              { effect: 'Allow', action: [...FORMATION_ACTIONS, 'memories:*'] },
+              {
+                effect: 'Deny',
+                action: ['memories:DeleteMemory'],
+                resource: [
+                  `srn:project/${projectId}/memory_store/${store.body.id}/memory/*`,
+                ],
+              },
+            ],
+          },
+        });
+      expect(policyRes.status).toBe(201);
+      await authenticatedTestClient(adminToken)
+        .put(`/api/v1/users/${userRes.body.id}/policies`)
+        .send({ policy_ids: [policyRes.body.id] });
+      const token = await loginAs('franested', 'nestedpass');
+
+      const created = await authenticatedTestClient(token)
+        .post('/api/v1/formations')
+        .send({
+          project_id: projectId,
+          name: 'nested-memory-stack',
+          template: {
+            resources: {
+              MyMemory: {
+                type: 'memory',
+                properties: {
+                  memory_store_id: store.body.id,
+                  content: 'A fact a formation declares.',
+                },
+              },
+            },
+          },
+        });
+      expect(created.status).toBe(201);
+
+      const res = await authenticatedTestClient(token).delete(
+        `/api/v1/formations/${created.body.id}`
+      );
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.meta.denied_actions).toEqual([
+        {
+          logical_id: 'MyMemory',
+          resource_type: 'memory',
+          action: 'memories:DeleteMemory',
+        },
+      ]);
+    });
+  });
+
   describe('cross-project references', () => {
     test('a template cannot link a secret from another project', async () => {
       const secret = await authenticatedTestClient(adminToken)

@@ -24,6 +24,8 @@ export type AuthUser = {
     resource?: string;
     /** Other names of the resource (its path alias): any Allow wins, any Deny loses. */
     resources?: string[];
+    /** The resource's type, required when its first name is a path alias. */
+    resourceType?: string;
     /** One tag bag per tagged node of the resource's chain. */
     tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;
@@ -44,6 +46,8 @@ export type AuthUser = {
      * the target, e.g. `projects:*` actions.
      */
     resourceType?: string;
+    /** The parent a nested `resourceType` sits under; with no `id`, every parent. */
+    resourceParent?: { type: string; id?: string };
     /** The resource a write names within `resourceType`: the probe asks on it instead. */
     resourceId?: string;
     /** The path a path-addressed write names: the probe asks on its alias instead. */

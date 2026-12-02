@@ -1,6 +1,5 @@
 import { Op } from '@ttoss/postgresdb';
 
-import { decodePathSegment } from './srn';
 import type { RowFragment } from './srnRowPattern';
 
 /**
@@ -24,6 +23,11 @@ export type ResourceFieldMap = {
   /** The type every row sits under, for a type nested in a parent. */
   parentType?: string;
   publicIdColumn: ColumnSpec;
+  /**
+   * The parent's public id, on the join a list spanning several parents
+   * carries, so a pattern naming one parent reaches that parent's rows.
+   */
+  parentIdColumn?: ColumnSpec;
   pathColumn?: ColumnSpec;
   tagsColumn?: ColumnSpec;
   /**
@@ -58,27 +62,9 @@ const isGlob = (s: string): boolean => {
   return /[*?]/.test(s);
 };
 
-const escapeRegex = (text: string): string => {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
-
-/**
- * One encoded segment glob as a regex over the raw segment: `*` any run
- * within it, `?` one ASCII character (one unit), `%XX` runs the bytes they
- * encode.
- */
-const segmentRegex = (segment: string): string => {
-  return segment
-    .split(/(\*|\?|(?:%[0-9A-F]{2})+)/)
-    .map((part) => {
-      if (part === '*') return '[^/]*';
-      if (part === '?') return '[ -.0-~]';
-      if (part.startsWith('%')) {
-        return escapeRegex(decodePathSegment(part) ?? part);
-      }
-      return escapeRegex(part);
-    })
-    .join('');
+const idCondition = (spec: ColumnSpec, id: string) => {
+  const col = colRef(spec);
+  return isGlob(id) ? { [col]: { [Op.like]: globToLike(id) } } : { [col]: id };
 };
 
 /** A WHERE fragment for the rows one pattern fragment matches. */
@@ -87,23 +73,21 @@ export const buildRowFragment = (
   fieldMap: ResourceFieldMap
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Record<string, any> => {
-  if ('id' in fragment) {
-    const col = colRef(fieldMap.publicIdColumn);
-    return isGlob(fragment.id)
-      ? { [col]: { [Op.like]: globToLike(fragment.id) } }
-      : { [col]: fragment.id };
+  if (!('pathRegex' in fragment)) {
+    const { parentIdColumn } = fieldMap;
+    if (fragment.parentId !== undefined && !parentIdColumn) {
+      throw new Error(`'${fieldMap.resourceType}' has no parentIdColumn`);
+    }
+    const parts = [
+      ...(fragment.parentId === undefined || !parentIdColumn
+        ? []
+        : [idCondition(parentIdColumn, fragment.parentId)]),
+      ...(fragment.id === undefined
+        ? []
+        : [idCondition(fieldMap.publicIdColumn, fragment.id)]),
+    ];
+    return parts.length === 1 ? parts[0] : { [Op.and]: parts };
   }
   const col = colRef(fieldMap.pathColumn!);
-  // `**` is never last, so every run ends in a segment.
-  const under = fragment.path
-    .map((segment) => {
-      return segment === '**' ? '(?:[^/]+/)*' : `${segmentRegex(segment)}/`;
-    })
-    .join('')
-    .slice(0, -1);
-  return {
-    [col]: {
-      [Op.regexp]: under === '' ? '^/' : `^/${under}(/|$)`,
-    },
-  };
+  return { [col]: { [Op.regexp]: fragment.pathRegex } };
 };

@@ -30,7 +30,6 @@ export const assertTrustedOutputAllowed = async (args: {
       {
         action: TRUSTED_OUTPUT_ACTION,
         resourceType: 'guardrail',
-        resourceId: '*',
       },
     ],
   });

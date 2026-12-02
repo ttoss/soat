@@ -4,6 +4,7 @@
  * its owner's reach; a `Deny` applies wherever it matches; every tagged node
  * is evaluated with its own bag and each must allow.
  */
+import { matchGlob } from './globUnits';
 import {
   evaluateCondition,
   type OwnedPolicy,
@@ -14,7 +15,6 @@ import {
 import { RESOURCE_TYPE_KEY, resourceTagKey } from './iamConditionKeys';
 import {
   buildSrn,
-  matchGlob,
   matchSrnPattern,
   parseSrn,
   srnLeafType,
@@ -32,6 +32,8 @@ export type SrnChain = {
   name: string;
   /** Other names of the same resource, such as its path alias. */
   aliases?: readonly string[];
+  /** The resource's type, `iam:ResourceType`, required when `name` is a path alias. */
+  resourceType?: string;
   links: readonly SrnLink[];
   /** One bag per tagged node of the chain, an empty bag included. */
   tagBags: readonly Record<string, string>[];
@@ -152,7 +154,11 @@ const tagContext = (args: {
   return context;
 };
 
-/** Every tagged node's evaluation must allow; the first refusal decides. */
+/**
+ * Every tagged node's evaluation must allow; the first refusal decides. A path
+ * alias names a place, not a type, so a chain named by one alone states its
+ * type or is refused.
+ */
 export const decideOnChain = (args: {
   policies: readonly OwnedPolicy[];
   chain: SrnChain;
@@ -161,7 +167,11 @@ export const decideOnChain = (args: {
 }): PolicyDecision => {
   const parsed = parseSrn(args.chain.name);
   if (!parsed.ok) return { allowed: false, denial: null };
-  const leafType = srnLeafType(parsed.value);
+  const leafType =
+    parsed.value.kind === 'alias'
+      ? args.chain.resourceType
+      : srnLeafType(parsed.value);
+  if (leafType === undefined) return { allowed: false, denial: null };
   const bags = args.chain.tagBags.length > 0 ? args.chain.tagBags : [{}];
   for (const bag of bags) {
     const context = tagContext({ leafType, bag, base: args.context ?? {} });

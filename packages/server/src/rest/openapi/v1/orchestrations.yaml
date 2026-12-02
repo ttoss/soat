@@ -933,7 +933,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: orchestrations:ListRuns
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - name: project_id
           in: query
@@ -1055,7 +1055,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: orchestrations:CancelRun
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
       responses:
@@ -1140,7 +1140,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: orchestrations:PauseRun
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
       requestBody:
@@ -1278,7 +1278,7 @@ paths:
         - VALIDATION_FAILED
         - WORK_AUTHORITY_MISSING
       x-iam-action: orchestrations:SubmitHumanInput
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
       requestBody:
@@ -1428,7 +1428,7 @@ paths:
         - VALIDATION_FAILED
         - WORK_AUTHORITY_MISSING
       x-iam-action: orchestrations:ResumeRun
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
       responses:
@@ -1491,7 +1491,7 @@ paths:
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: orchestrations:GetRun
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
       responses:
@@ -1551,7 +1551,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: orchestrations:GetRun
-      x-iam-resource-type: orchestration
+      x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
         - $ref: './pagination.yaml#/components/parameters/Limit'

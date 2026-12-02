@@ -24,13 +24,14 @@ import {
   versionConflict,
 } from 'src/lib/writePrecondition';
 
-// A read spanning stores joins each memory's store as `memoryStore` and
-// decides the store's bag from that join.
+// A read spanning stores joins each memory's store as `memoryStore`, naming
+// the store and deciding its bag from that join.
 registerResourceFieldMap({
   resourceType: 'memory',
   parentType: 'memory_store',
   publicIdColumn: { column: 'publicId' },
   tagsColumn: { column: 'tags' },
+  parentIdColumn: { column: 'publicId', alias: 'memoryStore' },
   parentTagsColumn: { column: 'tags', alias: 'memoryStore' },
 });
 

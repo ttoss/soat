@@ -25,6 +25,7 @@ import {
   orchestrationVersionStore,
 } from './orchestrationVersionSnapshot';
 import { emptyPage, type Page, paginatedList } from './pagination';
+import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
 import { toResourceRef } from './resourceVersions';
 import { getOrchestrationRunUsageRollups } from './usageReceipt';
@@ -604,6 +605,14 @@ export const deleteOrchestration = async (args: {
 
 // ── CRUD: Orchestration Runs ──────────────────────────────────────────────
 
+// A list spanning orchestrations joins each run's as `orchestration`.
+registerResourceFieldMap({
+  resourceType: 'orchestration_run',
+  parentType: 'orchestration',
+  publicIdColumn: { column: 'publicId' },
+  parentIdColumn: { column: 'publicId', alias: 'orchestration' },
+});
+
 export const findOrchestrationRun = async (args: {
   id: string;
   orchestrationId?: string;
@@ -656,6 +665,8 @@ export const listOrchestrationRuns = async (args: {
   // newer terminal ones, so an early exit on the newest page is unsound.
   statuses?: OrchestrationRunStatus[];
   projectIds?: number[];
+  /** The compiled read policy: only the runs evaluation allows. */
+  policyWhere?: Record<string, unknown>;
   limit?: number;
   cursor?: string;
 }): Promise<Page<MappedOrchestrationRun>> => {
@@ -663,7 +674,7 @@ export const listOrchestrationRuns = async (args: {
     orchestrationPublicId: args.orchestrationPublicId,
   });
 
-  const where: Record<string, unknown> = {};
+  const where: Record<string, unknown> = { ...args.policyWhere };
   if (args.projectIds) where['projectId'] = args.projectIds;
   if (args.statuses?.length) where['status'] = args.statuses;
   if (args.parentRunId !== undefined) {

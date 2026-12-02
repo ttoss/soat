@@ -281,7 +281,7 @@ export const deleteFormation = async (args: {
   // pre-flight, since a refusal here is about the caller, not the stack.
   await assertResourceActionsAuthorized({
     authorize: args.authorize,
-    requests: collectTeardownAuthorizationRequests({ existingResources }),
+    requests: await collectTeardownAuthorizationRequests({ existingResources }),
   });
 
   // Before anything is destroyed: teardown is ordered and not transactional, so
