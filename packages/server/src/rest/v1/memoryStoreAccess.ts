@@ -1,8 +1,10 @@
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
-import { getMemoryStore } from 'src/lib/memoryStores';
-import { projectSrn } from 'src/lib/srnNames';
-import { buildResourceTagContext } from 'src/lib/tags';
+import {
+  getMemoryStore,
+  type MemoryStoreChild,
+  memoryStoreTarget,
+} from 'src/lib/memoryStores';
 
 import { requireAllowed } from './resourceAccess';
 
@@ -10,36 +12,25 @@ export type LoadedMemoryStore = NonNullable<
   Awaited<ReturnType<typeof getMemoryStore>>
 >;
 
-/** A collection named under a store: `…/memory_store/<id>/<child>`. */
-export type MemoryStoreChild = 'memory' | 'memory_rule';
-
-/**
- * Authorizes `action` on the store, or on its `child` collection, with the
- * store's own tags as the condition context — a missing context makes every
- * `iam:ResourceTag/<key>` condition evaluate against nothing, which silently
- * drops a `Deny`. A create names its `child`, the name a formation create asks
- * on (`formationTarget`); a grant on the store reaches it.
- */
+/** Authorizes `action` on the store, or on its `child` collection (`memoryStoreTarget`). */
 export const authorizeMemoryStore = async (args: {
   ctx: Context;
   memoryStore: LoadedMemoryStore;
   action: string;
   child: MemoryStoreChild | null;
 }): Promise<void> => {
-  const { memoryStore, child } = args;
-  const projectId = memoryStore.project_id!;
-  const store = { type: 'memory_store', id: memoryStore.id };
+  const { memoryStore } = args;
+  const projectPublicId = memoryStore.project_id!;
   await requireAllowed({
     ctx: args.ctx,
     check: {
-      projectPublicId: projectId,
+      projectPublicId,
       action: args.action,
-      resource: child
-        ? projectSrn({ projectId, parent: store, type: child })
-        : projectSrn({ projectId, type: 'memory_store', id: memoryStore.id }),
-      context: buildResourceTagContext({
-        resourceType: child ?? 'memory_store',
+      ...memoryStoreTarget({
+        projectPublicId,
+        memoryStoreId: memoryStore.id,
         tags: memoryStore.tags,
+        child: args.child,
       }),
     },
     notFound: notFound({ noun: 'Memory store', id: memoryStore.id }),
