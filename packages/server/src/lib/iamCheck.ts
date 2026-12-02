@@ -7,7 +7,7 @@ import {
   findProjectGroupActionResourceTypes,
 } from './iamRegistrations';
 import { parseSrn, type SrnStep } from './srn';
-import { findSrnType, WHOLE_ROOT } from './srnRegistry';
+import { findSrnType, srnPlacementError, WHOLE_ROOT } from './srnRegistry';
 import { readTagBag } from './tags';
 
 const log = createDebug('soat:iam:check');
@@ -42,13 +42,10 @@ const checkedType = (name: CheckedName): string => {
     : name.steps[name.steps.length - 1].type;
 };
 
-/**
- * The steps of `name` that carry tags, root first. A type the registry does
- * not know may carry tags, so its caller states its bag.
- */
+/** The steps of `name` that carry tags, root first. */
 const taggedSteps = (name: CheckedName): SrnStep[] => {
   return name.steps.filter((step) => {
-    return step.id !== undefined && (findSrnType(step.type)?.tagged ?? true);
+    return step.id !== undefined && findSrnType(step.type)?.tagged === true;
   });
 };
 
@@ -97,6 +94,8 @@ const parseCheckedName = (resource: unknown): CheckedName => {
   ) {
     throw invalid(`resource '${resource}' is in no project or project group`);
   }
+  const misplaced = srnPlacementError(parsed.value);
+  if (misplaced) throw invalid(`resource '${resource}': ${misplaced}`);
   return { resource, steps: parsed.value.steps, rootId: root.id };
 };
 
