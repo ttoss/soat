@@ -9,6 +9,7 @@ export type IsAllowedFn = ((args: {
   projectPublicId: string;
   action: string;
   resource?: string;
+  resources?: string[];
   resourceType?: string;
 }) => Promise<boolean>) & { refusedBy?: RefusedBy };
 
@@ -33,27 +34,42 @@ const namedId = (id: unknown): string | undefined => {
   return typeof id === 'string' && isSrnId(id) ? id : undefined;
 };
 
-export const scopingSrn = (
+/** The path alias a path-addressed write names, `null` for none. */
+export const scopingPathSrn = (
   args: ScopingTarget & { projectPublicId: string }
-): string => {
-  const alias = args.resourcePath
+): string | null => {
+  return args.resourcePath
     ? projectPathSrn({
         projectId: args.projectPublicId,
         path: args.resourcePath,
       })
     : null;
-  return (
-    alias ??
-    projectSrn({
-      projectId: args.projectPublicId,
-      type: args.resourceType,
-      parent: args.resourceParent && {
-        type: args.resourceParent.type,
-        id: namedId(args.resourceParent.id),
-      },
-      id: namedId(args.resourceId),
-    })
-  );
+};
+
+/** The identity name a probe asks on: the resource, else its collection, else the project. */
+export const scopingSrn = (
+  args: ScopingTarget & { projectPublicId: string }
+): string => {
+  return projectSrn({
+    projectId: args.projectPublicId,
+    type: args.resourceType,
+    parent: args.resourceParent && {
+      type: args.resourceParent.type,
+      id: namedId(args.resourceParent.id),
+    },
+    id: namedId(args.resourceId),
+  });
+};
+
+/**
+ * Every name a probe asks on: the identity name, then the path alias a write
+ * names, so a grant on the collection or on the path admits it.
+ */
+const scopingNames = (
+  args: ScopingTarget & { projectPublicId: string }
+): { resource: string; resources: string[] } => {
+  const alias = scopingPathSrn(args);
+  return { resource: scopingSrn(args), resources: alias ? [alias] : [] };
 };
 
 /** The project ids of `projectPublicIds` (every project when `null`) it may reach. */
@@ -77,7 +93,7 @@ const filterAccessibleProjects = async (args: {
       projectPublicId: proj.publicId as string,
       action: args.action,
       resourceType: args.resourceType,
-      resource: scopingSrn({
+      ...scopingNames({
         projectPublicId: proj.publicId as string,
         resourceType: args.resourceType,
         resourceParent: args.resourceParent,

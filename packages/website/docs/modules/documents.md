@@ -426,7 +426,7 @@ Policies can target documents by `path`; the server evaluates **both** the id-ba
 | `srn:project/proj_ABC/document`              | All documents in the project (id wildcard)   |
 | `*`                                          | All resources in the project                 |
 
-Globs, `**`, encoded segments and `iam:ResourceType` on a path follow [IAM — Pattern Matching](./iam.md#pattern-matching). A write is checked on the path it writes: a grant on `srn:project/proj_ABC/path/reports/*` admits writes under `/reports/` and refuses the rest.
+Globs, `**`, encoded segments and `iam:ResourceType` on a path follow [IAM — Pattern Matching](./iam.md#pattern-matching). A write is checked on the document collection and the path it writes: a grant on `srn:project/proj_ABC/path/reports/*` admits writes under `/reports/` and refuses the rest, and a grant on `srn:project/proj_ABC/document` admits a write anywhere.
 
 | Write                                                                                                                                                                    | Checked on                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
