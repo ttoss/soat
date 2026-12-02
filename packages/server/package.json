@@ -1,6 +1,6 @@
 {
   "name": "@soat/server",
-  "version": "0.143.0",
+  "version": "0.144.0",
   "private": true,
   "description": "SOAT server — open-source infrastructure for production-ready AI agents.",
   "keywords": [
@@ -72,6 +72,7 @@
     "unpdf": "^1.8.1"
   },
   "devDependencies": {
+    "@jest/test-sequencer": "^30.5.2",
     "@stoplight/spectral-cli": "^6.16.0",
     "@testcontainers/postgresql": "^12.2.0",
     "@ttoss/config": "^4.0.1",

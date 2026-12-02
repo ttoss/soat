@@ -81,6 +81,7 @@ describe('OAuth connection events', () => {
     actorId: string;
     action: () => Promise<unknown>;
     count?: number;
+    settle?: boolean;
   }): Promise<SoatEvent[]> => {
     return captureEvents({
       type: args.type,
@@ -89,6 +90,7 @@ describe('OAuth connection events', () => {
       },
       action: args.action,
       count: args.count,
+      settle: args.settle,
     });
   };
 
@@ -128,7 +130,8 @@ describe('OAuth connection events', () => {
     const events = await capture({
       type: 'oauth_connections.connected',
       actorId,
-      count: 2,
+      count: 1,
+      settle: true,
       action: async () => {
         connectionId = await authorize({ actorId, code: 'good-code' });
       },
@@ -155,7 +158,8 @@ describe('OAuth connection events', () => {
     const events = await capture({
       type: 'oauth_connections.connected',
       actorId,
-      count: 2,
+      count: 1,
+      settle: true,
       action: () => {
         return authorize({ actorId, code: 'good-code' });
       },
@@ -170,7 +174,8 @@ describe('OAuth connection events', () => {
     const events = await capture({
       type: 'oauth_connections.disconnected',
       actorId,
-      count: 2,
+      count: 1,
+      settle: true,
       action: () => {
         return authorize({ actorId, code: 'bad-code' });
       },
@@ -193,6 +198,8 @@ describe('OAuth connection events', () => {
       capture({
         type: 'oauth_connections.disconnected',
         actorId: connectedActor,
+        count: 0,
+        settle: true,
         action: () => {
           return authorize({ actorId: connectedActor, code: 'bad-code' });
         },
@@ -200,6 +207,8 @@ describe('OAuth connection events', () => {
       capture({
         type: 'oauth_connections.disconnected',
         actorId: disconnectedActor,
+        count: 0,
+        settle: true,
         action: () => {
           return authorize({ actorId: disconnectedActor, code: 'bad-code' });
         },

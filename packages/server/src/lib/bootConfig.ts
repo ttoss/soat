@@ -1,4 +1,5 @@
 import { readActorIssuerUrlTemplate } from './actorIssuer';
+import { readBcryptRounds } from './bcryptRounds';
 import { initDeploymentRegistrations } from './deploymentRegistrations';
 import {
   EMBEDDING_INPUT_1M_TOKEN_PRICE_ENV,
@@ -24,6 +25,7 @@ export const loadBootConfig = (): void => {
   readSecretsEncryptionKey();
   readUploadUrlTemplate();
   readActorIssuerUrlTemplate();
+  readBcryptRounds();
 };
 
 /**
