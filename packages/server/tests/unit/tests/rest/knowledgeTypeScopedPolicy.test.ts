@@ -110,7 +110,7 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
         {
           effect: 'Deny',
           action: ['knowledge:SearchKnowledge'],
-          resource: [`srn:project/${projectId}/memory`],
+          resource: [`srn:project/${projectId}/memory_store/*/memory`],
         },
       ],
     });
@@ -136,7 +136,7 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
     expect(await searchAs(token)).toEqual([documentId]);
   });
 
-  test('an Allow on a store but not its memories reaches no memory', async () => {
+  test('an Allow on the stores reaches their memories', async () => {
     const token = await tokenFor({
       username: 'typescopedonedoc',
       statement: [
@@ -155,6 +155,6 @@ describe('POST /api/v1/knowledge/search — a type-scoped policy', () => {
         },
       ],
     });
-    expect(await searchAs(token)).toEqual([documentId]);
+    expect(await searchAs(token)).toEqual([documentId, memoryId].sort());
   });
 });

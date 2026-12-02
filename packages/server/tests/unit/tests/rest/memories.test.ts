@@ -4,7 +4,10 @@ import {
   createScopedPrincipal,
   setupProjectWithUsers,
 } from '../../fixtures/bootstrap';
-import { setMemorySimilarity } from '../../fixtures/memoryWrites';
+import {
+  isolateMemory,
+  setMemorySimilarity,
+} from '../../fixtures/memoryWrites';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
@@ -483,13 +486,17 @@ describe('POST /api/v1/memories is asked on its store’s memory collection', ()
     ];
   };
 
-  const write = (token: string) => {
-    return authenticatedTestClient(token)
+  // The stub embeds every text alike, so a memory left as written makes the
+  // next write in the store its duplicate.
+  const write = async (token: string) => {
+    const res = await authenticatedTestClient(token)
       .post('/api/v1/memories')
       .send({
         memory_store_id: memoryStoreId,
         content: `A collection fact ${crypto.randomUUID()}`,
       });
+    if (res.status === 201) await isolateMemory({ memoryId: res.body.id });
+    return res;
   };
 
   beforeAll(async () => {

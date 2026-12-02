@@ -61,7 +61,7 @@ describe("a project's agent_policy_ids", () => {
       {
         effect: 'Deny',
         action: ['knowledge:SearchKnowledge'],
-        resource: [`srn:project/${turn.projectId}/document/${SECRET_PATH}`],
+        resource: [`srn:project/${turn.projectId}/path${SECRET_PATH}`],
       },
     ];
   };

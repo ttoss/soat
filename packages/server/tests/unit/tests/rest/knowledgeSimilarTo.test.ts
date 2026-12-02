@@ -265,7 +265,7 @@ describe('POST /api/v1/knowledge/search — similar_to', () => {
               action: ['knowledge:SearchKnowledge'],
               resource: [
                 `srn:project/${projectId}/document/${hiddenDocumentId}`,
-                `srn:project/${projectId}/memory/${hiddenMemoryId}`,
+                `srn:project/${projectId}/memory_store/*/memory/${hiddenMemoryId}`,
               ],
             },
           ],

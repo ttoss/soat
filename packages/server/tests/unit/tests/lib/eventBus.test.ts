@@ -1,5 +1,6 @@
 import { eventBus, onEvent } from 'src/lib/eventBus';
 import { isSoatEventType, SOAT_EVENT_TYPES } from 'src/lib/soatEvents';
+import { projectSrn } from 'src/lib/srnNames';
 
 /**
  * Direct lib tests: the subscription filter has no entry point of its own. A
@@ -15,7 +16,14 @@ describe('eventBus', () => {
   // A minimal envelope that still holds the payload contract every emitted
   // event is checked against (`eventRecordContract.ts`).
   const envelope = (type: string) => {
-    return { type, resourceId: 'res_1', data: { id: 'res_1' } };
+    return {
+      type,
+      projectPublicId: 'proj_1',
+      resourceType: 'file',
+      resourceId: 'res_1',
+      name: projectSrn({ projectId: 'proj_1', type: 'file', id: 'res_1' }),
+      data: { id: 'res_1' },
+    };
   };
 
   const drain = async () => {
