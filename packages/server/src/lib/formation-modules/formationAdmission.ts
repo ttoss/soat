@@ -31,7 +31,7 @@ export const admitWrite = async (args: {
       ? projectSteps({
           projectId: projectPublicId,
           type: authorization.srnResourceType,
-          id: args.resourceId ?? undefined,
+          id: authorization.srnResourceId ?? args.resourceId ?? undefined,
         })
       : null,
     body: args.properties,

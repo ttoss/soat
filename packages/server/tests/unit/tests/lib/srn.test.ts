@@ -16,6 +16,7 @@ import {
 } from 'src/lib/srn';
 import {
   pathResourceSrns,
+  priceBookSrn,
   projectGroupSrn,
   projectSrn,
   srnChain,
@@ -24,6 +25,7 @@ import {
   srnWithLeafId,
   topLevelSrn,
 } from 'src/lib/srnNames';
+import { srnPlacementError } from 'src/lib/srnRegistry';
 
 import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 
@@ -380,7 +382,7 @@ describe('matchGlob', () => {
 
 describe('srnNames', () => {
   test('a top-level name, none for an id no name holds', () => {
-    expect(topLevelSrn({ type: 'price_book' })).toBe('srn:price_book');
+    expect(topLevelSrn({ type: 'model' })).toBe('srn:model');
     expect(topLevelSrn({ type: 'user', id: 'user_1' })).toBe('srn:user/user_1');
     expect(topLevelSrn({ type: 'user', id: 'a/b' })).toBeNull();
   });
@@ -453,6 +455,32 @@ describe('srnNames', () => {
         path: '/',
       })
     ).toEqual(['srn:project/proj_1/file/file_1']);
+  });
+
+  test('a price book: the global one, or a project own', () => {
+    expect(priceBookSrn({})).toBe('srn:price_book/default');
+    expect(priceBookSrn({ projectId: 'proj_1' })).toBe(
+      'srn:project/proj_1/price_book/default'
+    );
+  });
+
+  test('a project price is named in the project book, never flat', () => {
+    expect(
+      projectSrn({ projectId: 'proj_1', type: 'price', id: 'prc_1' })
+    ).toBe('srn:project/proj_1/price_book/default/price/prc_1');
+  });
+
+  test('every price and price book name holds its placement', () => {
+    for (const name of [
+      priceBookSrn({}),
+      priceBookSrn({ projectId: 'proj_1' }),
+      'srn:price_book/default/price/prc_1',
+      'srn:project/proj_1/ai_provider/aip_1/price/prc_1',
+      projectSrn({ projectId: 'proj_1', type: 'price', id: 'prc_1' }),
+    ]) {
+      const parsed = parseSrn(name);
+      expect(parsed.ok && srnPlacementError(parsed.value)).toBeNull();
+    }
   });
 
   test('refuses an id the grammar refuses', () => {

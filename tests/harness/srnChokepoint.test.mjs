@@ -43,6 +43,9 @@ const HAND_BUILT = /srn:(?:[a-z_-]+[/:])?\$\{|['"`]srn:['"`]\s*\+/;
 const HAND_SPLIT =
   /\b\w*(?:[Rr]esource|[Ss]rn|[Pp]attern)\w*\??\.split\(|\/\^srn:|'srn:'\.length/;
 
+/** A `price` or `price_book` step, which only the names module places. */
+const PRICE_STEP = /\btype:\s*['"`]price(?:_book)?['"`]/;
+
 describe('SRN chokepoint', () => {
   test('no module assembles a name by hand', () => {
     assert.deepEqual(filesMatching(HAND_BUILT), ['lib/srnRowPattern.ts']);
@@ -52,7 +55,18 @@ describe('SRN chokepoint', () => {
     assert.deepEqual(filesMatching(HAND_SPLIT), [...EVALUATOR_PENDING].sort());
   });
 
+  test('only the names module places a price or a price book', () => {
+    assert.deepEqual(filesMatching(PRICE_STEP), []);
+  });
+
   test('the detectors catch the shapes they name', () => {
+    for (const sample of [
+      "topLevelSrn({ type: 'price_book' })",
+      "projectSrn({ projectId, type: 'price', id })",
+    ]) {
+      assert.match(sample, PRICE_STEP);
+    }
+    assert.doesNotMatch("resourceType: 'price',", PRICE_STEP);
     for (const sample of [
       'const a = `srn:${p}:agent:${id}`;',
       'const b = `srn:project/${p}/agent`;',

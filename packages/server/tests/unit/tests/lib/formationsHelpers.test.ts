@@ -127,10 +127,14 @@ describe('formationsHelpers', () => {
     const template: FormationTemplate = {
       resources: {
         MyAgent: { type: 'agent', properties: {} },
+        MyPrice: { type: 'price', properties: {} },
         Pending: { type: 'tool', properties: {} },
       },
     };
-    const resolvedIds = new Map([['MyAgent', 'agt_1']]);
+    const resolvedIds = new Map([
+      ['MyAgent', 'agt_1'],
+      ['MyPrice', 'prc_1'],
+    ]);
     const srnOf = formationSrnOf({
       template,
       resolvedIds,
@@ -141,6 +145,12 @@ describe('formationsHelpers', () => {
       expect(
         resolveRefs({ resource: [{ srn: 'MyAgent' }] }, resolvedIds, srnOf)
       ).toEqual({ resource: ['srn:project/proj_1/agent/agt_1'] });
+    });
+
+    test('names a price in its project book', () => {
+      expect(resolveRefs({ srn: 'MyPrice' }, resolvedIds, srnOf)).toBe(
+        'srn:project/proj_1/price_book/default/price/prc_1'
+      );
     });
 
     test('is unresolved before the resource exists', () => {

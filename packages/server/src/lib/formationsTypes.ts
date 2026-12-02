@@ -170,6 +170,12 @@ export type FormationModuleAuthorization =
        * `memory_store`) and a derivation would silently probe the wrong SRN.
        */
       srnResourceType: string;
+      /**
+       * The one resource of `srnResourceType` every operation is checked on,
+       * as the REST routes check it, when the module's resources are checked
+       * on their container rather than each on itself (a price on its book).
+       */
+      srnResourceId?: string;
       create: string;
       update?: string;
       delete: string;

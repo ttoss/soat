@@ -218,6 +218,18 @@ A child resource is named under its parent, so a grant or `Deny` on the parent r
 - A list shows only the rows evaluation allows on each row's name: a `Deny` on `srn:project/proj_ABC/workflow/wf_2` drops that workflow's tasks from a list across workflows. Across parents, a pattern with `**` before the parent id is not narrowed per parent: as an `Allow` it shows none of the rows it names, as a `Deny` it hides every row.
 - A task's dependencies and dependents show only the edges whose other task the caller may read (`tasks:GetTask`).
 
+### Price books
+
+Each scope holds one price book, id `default`: the global book `srn:price_book/default` and each project's `srn:project/<project_id>/price_book/default`. A `price` sits in its book or under its AI provider:
+
+| A price row                | SRN                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Global                     | `srn:price_book/default/price/<price_id>`                                |
+| A project's own            | `srn:project/<project_id>/price_book/default/price/<price_id>`           |
+| One AI provider's override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` |
+
+A policy on a book reaches its prices and no other book's; a project policy reaches its own book. The project price routes and a formation `price` check `projects:GetProjectPrices` / `projects:ManageProjectPrices` on the project's book, the global ones `usage:ManagePriceBook` on `srn:price_book/default`, and a provider's on the provider. See [Usage - Pricing](./usage.md#pricing).
+
 ## Actions
 
 Actions follow `module:Operation`. Full list: [Permissions Reference](../permissions.md).
