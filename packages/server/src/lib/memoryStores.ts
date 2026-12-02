@@ -3,7 +3,7 @@ import { emptyPage, paginatedList } from 'src/lib/pagination';
 import { registerResourceFieldMap } from 'src/lib/policyCompiler';
 import { hasPolicyConstraints } from 'src/lib/policyWhere';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
-import { projectSrn } from 'src/lib/srnNames';
+import { projectSrn, rowSrn } from 'src/lib/srnNames';
 import {
   applyTagFilter,
   buildResourceTagContext,
@@ -11,7 +11,6 @@ import {
 } from 'src/lib/tags';
 
 import { projectScopeWhere } from './projectScope';
-import { rowSrn } from './srnNames';
 
 registerResourceFieldMap({
   resourceType: 'memory_store',
