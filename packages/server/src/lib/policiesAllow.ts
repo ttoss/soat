@@ -11,7 +11,9 @@ export const policiesAllow = (args: {
   policyIds: readonly string[] | null;
   projectPublicId: string;
   action: string;
-  resource: string;
+  resource?: string;
+  /** A resource's names, its identity first, when it also has a path alias. */
+  resources?: string[];
 }): Promise<boolean> => {
   const { isAllowed } = buildAuthority({
     terms: {
@@ -31,5 +33,6 @@ export const policiesAllow = (args: {
     projectPublicId: args.projectPublicId,
     action: args.action,
     resource: args.resource,
+    resources: args.resources,
   });
 };

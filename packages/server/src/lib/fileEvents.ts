@@ -33,6 +33,8 @@ export const emitFileEvent = (args: {
   type: SoatEventTypeFor<'file'>;
   file: InstanceType<(typeof db)['File']>;
   projectPublicId?: string;
+  /** The path the file left, on a move. */
+  previousPath?: string | null;
 }): Promise<void> => {
   const { file } = args;
   return emitLoadedRecordEvent({
@@ -43,6 +45,9 @@ export const emitFileEvent = (args: {
     resourceId: file.publicId,
     load: ({ projectPublicId }) => {
       return { ...mapFile(file), project_id: projectPublicId };
+    },
+    place: () => {
+      return { path: file.path, previousPath: args.previousPath };
     },
   });
 };

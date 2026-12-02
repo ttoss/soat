@@ -210,6 +210,8 @@ describe('Webhook delivery', () => {
         project_id: projectId,
         resource_type: 'file',
         resource_id: fileId,
+        srn: `srn:project/${projectId}/file/${fileId}`,
+        path: expect.stringMatching(/^\//),
         data: expect.objectContaining({ id: fileId }),
         timestamp: expect.any(String),
       });

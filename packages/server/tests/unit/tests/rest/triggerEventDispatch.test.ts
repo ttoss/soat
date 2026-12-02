@@ -230,6 +230,7 @@ describe('Event trigger dispatch', () => {
         event: emitter.eventName,
         project_id: projectId,
         resource_type: 'orchestration_run',
+        srn: `srn:project/${projectId}/orchestration/${emitter.orchestrationId}/orchestration_run/${String(firing.input?.resource_id)}`,
         data: { reason: 'cycle' },
       });
       // The envelope's `id` is the event's own, the half of the key that a
@@ -360,7 +361,9 @@ describe('Event trigger dispatch', () => {
         targetId: inertOrchestrationId,
         eventPattern: emitter.eventName,
         filter: {
-          event_resources: [`srn:project/${projectId}/orchestration_run`],
+          event_resources: [
+            `srn:project/${projectId}/orchestration/*/orchestration_run`,
+          ],
           event_data: { reason: { in: ['cycle', 'other'] } },
         },
       });

@@ -10,7 +10,6 @@ import { getGeneration, type PersistedGeneration } from './generations';
 import { type ActingPrincipalType, principalColumns } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
-import type { SoatEventTypeFor, SoatResourceType } from './soatEvents';
 import {
   PURGED_GENERATION_CONTENT,
   PURGED_TRACE_CONTENT,
@@ -62,24 +61,6 @@ const redactionColumns = (args: {
   };
 };
 
-// Fire-and-forget, matching every other emit site: a webhook subscriber must
-// never be able to fail the purge that already committed.
-const emitPurgeEvent = <R extends SoatResourceType>(args: {
-  type: SoatEventTypeFor<R>;
-  projectId: number;
-  resourceType: R;
-  resourceId: string;
-  data: Record<string, unknown>;
-}): void => {
-  emitResourceEvent({
-    type: args.type,
-    projectId: args.projectId,
-    resourceType: args.resourceType,
-    resourceId: args.resourceId,
-    data: args.data,
-  });
-};
-
 /**
  * Clears a single generation's content in place, leaving the auditable
  * skeleton. Idempotent — an already-redacted generation keeps its original
@@ -125,7 +106,7 @@ export const purgeGenerationContent = async (args: {
   });
 
   if (purged && !alreadyRedacted) {
-    emitPurgeEvent({
+    emitResourceEvent({
       type: 'generations.content_purged',
       projectId: gen.projectId,
       resourceType: 'generation',
@@ -340,7 +321,7 @@ export const purgeTraceContent = async (args: {
     projectIds: args.projectIds,
   });
 
-  emitPurgeEvent({
+  emitResourceEvent({
     type: 'traces.content_purged',
     projectId: target.projectId,
     resourceType: 'trace',

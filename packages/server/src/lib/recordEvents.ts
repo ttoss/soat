@@ -7,6 +7,7 @@ import {
   type SoatEventTypeFor,
   type SoatResourceType,
 } from './eventBus';
+import type { EventPlacement } from './eventPlacement';
 import { retryTransient } from './transientRetry';
 
 const log = createDebug('soat:events');
@@ -41,7 +42,8 @@ const readOrDrop = async <T>(args: {
  * Emits an event whose `data` is a record the emit site does not hold: it is
  * read through `load`, the module's own `GET` reader, after the write the
  * event announces. `facts` ride beside the record and never replace one of
- * its keys.
+ * its keys. `place` states, from the record, its parent or path
+ * ({@link EventPlacement}).
  *
  * Never throws, because the write it follows has committed: a read that
  * outlives its retries drops the event through `recordDroppedEvent`.
@@ -57,6 +59,7 @@ export const emitLoadedRecordEvent = async <
   resourceId: string;
   load: (scope: { projectPublicId: string }) => T | Promise<T>;
   facts?: Record<string, unknown> & { [K in keyof T]?: never };
+  place: (record: Awaited<T>) => EventPlacement<R>;
   timestamp?: string;
 }): Promise<void> => {
   log('emitLoadedRecordEvent: type=%s id=%s', args.type, args.resourceId);
@@ -91,5 +94,6 @@ export const emitLoadedRecordEvent = async <
     resourceId: args.resourceId,
     data: { ...record, ...args.facts },
     timestamp: args.timestamp,
+    ...args.place(record),
   });
 };

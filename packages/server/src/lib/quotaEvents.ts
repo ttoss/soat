@@ -124,6 +124,9 @@ export const fireQuotaExceeded = async (args: {
       return getQuota({ id: quota.publicId });
     },
     facts: { window_key: args.windowKey, observed_value: args.observedValue },
+    place: () => {
+      return {};
+    },
     timestamp: args.now.toISOString(),
   });
 

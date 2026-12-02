@@ -17,6 +17,8 @@ const event: SoatEvent = {
   projectPublicId: 'prj_a',
   resourceType: 'file',
   resourceId: 'file_1',
+  name: 'srn:project/prj_a/file/file_1',
+  path: '/reports/q1.pdf',
   data: { filename: 'cycle.txt', size: 3 },
   timestamp: '2026-11-10T00:00:00.000Z',
 };
@@ -57,6 +59,57 @@ describe('matchesEventFilter', () => {
     expect(matchesEventFilter({ filter: filter(overrides), event })).toBe(
       expected
     );
+  });
+});
+
+describe('matchesEventFilter on names and paths', () => {
+  const matches = (eventResources: string[], subject: Partial<SoatEvent>) => {
+    return matchesEventFilter({
+      filter: filter({ eventResources }),
+      event: { ...event, ...subject },
+    });
+  };
+
+  const moved = { path: '/archive/q1.pdf', previousPath: '/reports/q1.pdf' };
+
+  test.each<[string, string, Partial<SoatEvent>, boolean]>([
+    ['the path alias', 'srn:project/prj_a/path/reports/*', {}, true],
+    ['another folder', 'srn:project/prj_a/path/drafts/*', {}, false],
+    ['a deeper path', 'srn:project/prj_a/path/reports/**/*', {}, true],
+    ['the folder itself', 'srn:project/prj_a/path/reports', {}, true],
+    ['the folder a move left', 'srn:project/prj_a/path/reports/*', moved, true],
+    [
+      'the folder a move entered',
+      'srn:project/prj_a/path/archive/*',
+      moved,
+      true,
+    ],
+    [
+      'a folder a move never touched',
+      'srn:project/prj_a/path/drafts/*',
+      moved,
+      false,
+    ],
+  ])('a document event matches %s', (_label, pattern, subject, expected) => {
+    expect(matches([pattern], subject)).toBe(expected);
+  });
+
+  const task: Partial<SoatEvent> = {
+    type: 'tasks.created',
+    resourceType: 'task',
+    resourceId: 'task_1',
+    name: 'srn:project/prj_a/workflow/wf_1/task/task_1',
+    path: undefined,
+  };
+
+  test.each<[string, string, boolean]>([
+    ['its nested name', 'srn:project/prj_a/workflow/wf_1/task/task_1', true],
+    ['its parent', 'srn:project/prj_a/workflow/wf_1', true],
+    ['every parent', 'srn:project/prj_a/workflow/*/task/*', true],
+    ['another parent', 'srn:project/prj_a/workflow/wf_2', false],
+    ['the flat name', 'srn:project/prj_a/task/task_1', false],
+  ])('a child event matches %s', (_label, pattern, expected) => {
+    expect(matches([pattern], task)).toBe(expected);
   });
 });
 

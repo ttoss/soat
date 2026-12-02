@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { db } from 'src/db';
 import { emitEvent } from 'src/lib/eventBus';
+import { eventResourceName } from 'src/lib/eventPlacement';
 import { fileException } from 'src/lib/exceptions';
 import {
   asCustomEventName,
@@ -522,6 +523,7 @@ describe('Exceptions', () => {
           projectPublicId: projectId,
           resourceType: 'orchestration_run',
           resourceId: sentinel,
+          name: `srn:project/${projectId}/orchestration/${parentId}/orchestration_run/${sentinel}`,
           data: { id: sentinel, parent_orchestration_run_id: null },
           timestamp: new Date().toISOString(),
         });
@@ -633,6 +635,12 @@ describe('Exceptions', () => {
         projectPublicId: projectId,
         resourceType,
         resourceId,
+        name: eventResourceName({
+          projectPublicId: projectId,
+          resourceType,
+          resourceId,
+          parentId: 'orch_unused',
+        }),
         data,
         timestamp: new Date().toISOString(),
       });
@@ -792,6 +800,7 @@ describe('Exceptions', () => {
           projectPublicId: 'proj_does_not_exist',
           resourceType: 'orchestration_run',
           resourceId: 'run_fk_reject_1',
+          name: 'srn:project/proj_does_not_exist/orchestration/orch_unused/orchestration_run/run_fk_reject_1',
           data: { id: 'run_fk_reject_1' },
           timestamp: new Date().toISOString(),
         });
