@@ -1,6 +1,10 @@
 services:
+  # Every service stops within 2s: Compose waits its 10s default for each one
+  # that ignores SIGTERM, wave after wave, and nothing in this throwaway stack
+  # needs to drain (tests/harness/testStackTeardown.test.mjs).
   database:
     image: pgvector/pgvector:0.8.2-pg18-trixie
+    stop_grace_period: 2s
     environment:
       POSTGRES_DB: soat_test
       POSTGRES_USER: soat_user
@@ -17,8 +21,6 @@ services:
     image: ollama/ollama:0.20.6
     volumes:
       - ${HOME}/.ollama:/root/.ollama
-    # Ollama ignores SIGTERM until its default timeout; nothing here is worth
-    # draining.
     stop_grace_period: 2s
     entrypoint:
       - /bin/sh
@@ -114,9 +116,6 @@ services:
     build:
       context: ..
       target: production
-    # The API tier does not exit on SIGTERM within Compose's default 10s grace
-    # period, so teardown waits the full timeout for it (and for both Ollama
-    # services below). This is a throwaway stack — nothing here needs to drain.
     stop_grace_period: 2s
     # The schema step runs to completion before the server process starts, as a
     # deploy does it — `exec` so the server still receives signals. It
@@ -203,6 +202,7 @@ services:
     # Same image as `server` — only the entrypoint differs, and `command`
     # overrides that at runtime. Compose builds it once, under `server`.
     image: soat-smoke-server
+    stop_grace_period: 2s
     # The tag is local-only, produced by `server`'s build. Without this Compose
     # would try the registry when it is missing and fail with a misleading
     # "pull access denied" instead of naming the real problem.
@@ -265,6 +265,7 @@ services:
     build:
       context: ..
       target: smoke-test
+    stop_grace_period: 2s
     depends_on:
       server:
         condition: service_healthy
