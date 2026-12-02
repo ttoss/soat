@@ -51,7 +51,7 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
     if (operators[Op.like] !== undefined) {
       return likeMatches(operators[Op.like], value);
     }
-    return new RegExp(operators[Op.regexp]).test(value);
+    return new RegExp(operators[Op.regexp], 'u').test(value);
   };
 
   /** Reads the subset of a WHERE clause the compiler emits for ids and paths. */
@@ -198,11 +198,53 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
     }
   });
 
-  test('a run that is not whole UTF-8 is uncertain: an Allow shows none, a Deny hides all', () => {
-    expect(listShows('srn:project/prj_a/path/caf%C3?', '/café')).toEqual([
-      false,
-      false,
-    ]);
+  test('a path pattern compiles to the paths evaluation reaches, one character per `?`', () => {
+    const segments = [
+      'caf?',
+      'caf??',
+      'caf%C3?',
+      'caf*%A9',
+      'caf%C3%A9',
+      '?',
+      '??',
+      '*?',
+      '%F0%9F%98%80*',
+      'a%41',
+      'a+b',
+      'a%2Bb',
+      'a%2Fb',
+      'a%C0%80',
+      '%25',
+    ];
+    const paths = [
+      'café',
+      'cafe',
+      'caf',
+      'é',
+      'éé',
+      '😀',
+      '😀\t',
+      '\t',
+      'aA',
+      'a+b',
+      'a/b',
+      '%',
+    ];
+    for (const segment of segments) {
+      const pattern = `srn:project/prj_a/path/${segment}`;
+      for (const path of paths) {
+        const name = buildPathAlias({
+          projectId: 'prj_a',
+          segments: path.split('/'),
+        });
+        const matches = matchSrnPattern({ pattern, name });
+        expect([pattern, path, listShows(pattern, `/${path}`)]).toEqual([
+          pattern,
+          path,
+          [matches, !matches],
+        ]);
+      }
+    }
   });
 });
 

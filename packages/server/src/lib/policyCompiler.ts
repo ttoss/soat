@@ -1,5 +1,6 @@
 import { Op } from '@ttoss/postgresdb';
 
+import { matchGlob } from './globUnits';
 import type { PolicyDocument, PolicyOwner, PolicySets } from './iam';
 import { evaluateCondition } from './iam';
 import { REQUEST_TAG_KEY_PREFIX, RESOURCE_TYPE_KEY } from './iamConditionKeys';
@@ -10,7 +11,6 @@ import {
 } from './policyColumns';
 import { passTagFragments, type TagPass } from './policyTagFragments';
 import { hasUnboundPolicyVariable } from './policyVariables';
-import { matchGlob } from './srn';
 import { type SrnLink, withinReach } from './srnEvaluation';
 import { projectSrn } from './srnNames';
 import { findSrnType } from './srnRegistry';
@@ -78,14 +78,9 @@ const rootedFieldMap = (
 /** Where a compiled list lands: its rows' scope and the project's live links. */
 type ListScope = { rows: RowScope; links: readonly SrnLink[] };
 
-/**
- * The rows a statement's patterns reach. A pattern no fragment states exactly
- * reaches every row for a `Deny` and none for an `Allow`, so the list never
- * shows a row evaluation refuses.
- */
+/** The rows a statement's patterns reach, as evaluation decides each row. */
 const processStatementResources = (args: {
   resources: string[] | undefined;
-  effect: 'Allow' | 'Deny';
   fieldMap: ResourceFieldMap;
   scope: ListScope;
 }): {
@@ -96,10 +91,7 @@ const processStatementResources = (args: {
   const frags: Array<Record<string, unknown>> = [];
   for (const pattern of args.resources ?? ['*']) {
     const match = matchRows({ pattern, scope: args.scope.rows });
-    if (match === 'all' || (match === 'uncertain' && args.effect === 'Deny')) {
-      return { frags, unrestricted: true, applies: true };
-    }
-    if (match === 'uncertain') continue;
+    if (match === 'all') return { frags, unrestricted: true, applies: true };
     for (const fragment of match) {
       frags.push(buildRowFragment(fragment, args.fieldMap));
     }
@@ -238,7 +230,6 @@ const statementFragments = (
     applies,
   } = processStatementResources({
     resources: args.statement.resource,
-    effect,
     fieldMap: args.fieldMap,
     scope: args.scope,
   });
@@ -340,13 +331,17 @@ const listScopeOf = (args: {
 }): ListScope => {
   const { parentType, resourceType, pathColumn, parentIdColumn } =
     args.registered;
+  if (parentType && !args.parent && !parentIdColumn) {
+    throw new Error(
+      `ResourceFieldMap '${resourceType}' lists across '${parentType}' parents with no parentIdColumn`
+    );
+  }
   return {
     rows: {
       projectPublicId: args.projectPublicId,
       parent: parentType
         ? { type: parentType, id: args.parent?.id }
         : undefined,
-      parentIds: parentIdColumn !== undefined,
       resourceType,
       hasPath: pathColumn !== undefined,
     },

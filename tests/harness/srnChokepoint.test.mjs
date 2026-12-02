@@ -13,10 +13,10 @@ const srcDir = path.join(repoRoot, 'packages/server/src');
 const PARSER = ['lib/srn.ts', 'lib/srnNames.ts'];
 
 /**
- * Pattern surgery the evaluator owns (project reach, list compile): it reads
+ * Pattern surgery the evaluator owns (project reach): it reads
  * and writes patterns, which `srn.ts` does not build. Never add to this list.
  */
-const EVALUATOR_PENDING = ['lib/policyProjectIds.ts', 'lib/srnRowPattern.ts'];
+const EVALUATOR_PENDING = ['lib/policyProjectIds.ts'];
 
 const code = (file) => {
   return stripComments(fs.readFileSync(file, 'utf-8'));
@@ -51,7 +51,7 @@ const STAR_ID = /\b(?:resourceId|id)\s*(?::|\?\?)\s*['"`]\*['"`]|\?\?\s*['"`]\*[
 
 describe('SRN chokepoint', () => {
   test('no module assembles a name by hand', () => {
-    assert.deepEqual(filesMatching(HAND_BUILT), ['lib/srnRowPattern.ts']);
+    assert.deepEqual(filesMatching(HAND_BUILT), []);
   });
 
   test('no module splits a name by hand', () => {

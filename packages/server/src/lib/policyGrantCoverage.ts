@@ -2,6 +2,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
+import { globCovers, globOverlaps, matchGlob } from './globUnits';
 import type {
   Condition,
   OwnedPolicy,
@@ -17,14 +18,7 @@ import {
   type PolicyCarrierName,
 } from './policyCarriers';
 import { type StoredPolicy, storedPolicyOwner } from './projectGroupPolicies';
-import {
-  globCovers,
-  globOverlaps,
-  matchGlob,
-  srnPatternCovers,
-  srnPatternError,
-  srnPatternsOverlap,
-} from './srn';
+import { srnPatternCovers, srnPatternError, srnPatternsOverlap } from './srn';
 import { policyOwnerRoot } from './srnEvaluation';
 import { projectSrn } from './srnNames';
 

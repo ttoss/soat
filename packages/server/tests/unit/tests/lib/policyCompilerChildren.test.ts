@@ -204,18 +204,83 @@ describe.each(CHILD_TYPES)(
       expect(rows).toEqual(allowed);
     });
 
-    test('across parents, a `**` before the parent never lists a refused row', () => {
+    test('across parents, a `**` before the parent lists exactly the rows evaluation allows', () => {
       const statement = [
-        allow(`srn:project/${PROJECT}/**/${type}/c1`),
+        allow(`srn:project/${PROJECT}/**/${type}/c1`, `srn:**/b1/${type}/*`),
         deny(`srn:**/${parent}/a2`),
       ];
       const rows = listed({ statement, parent, type });
-      for (const row of rows) {
-        expect(evaluated({ statement, parent, type, row })).toBe(true);
-      }
+      const allowed = ROWS.filter((row) => {
+        return evaluated({ statement, parent, type, row });
+      });
+      expect(rows).toEqual(allowed);
     });
   }
 );
+
+describe('every pattern over a short alphabet lists exactly the rows evaluation allows', () => {
+  const { type, parent } = CHILD_TYPES[0];
+  const alphabet = [
+    '**',
+    '*',
+    'project',
+    PROJECT,
+    parent,
+    'a1',
+    'a?',
+    '*1',
+    type,
+    'c1',
+    'c%31',
+  ];
+  let level = alphabet.map((segment) => {
+    return `srn:${segment}`;
+  });
+  const all: string[] = [];
+  for (let length = 1; length <= 4; length += 1) {
+    all.push(
+      ...level.filter((pattern) => {
+        return !pattern.endsWith('**');
+      })
+    );
+    level = level.flatMap((head) => {
+      return alphabet.map((segment) => {
+        return `${head}/${segment}`;
+      });
+    });
+  }
+
+  test.each(['Allow', 'Deny'] as const)('as an %s', (effect) => {
+    for (const pattern of all) {
+      const statement =
+        effect === 'Allow' ? [allow(pattern)] : [allow('*'), deny(pattern)];
+      for (const listParent of [undefined, { id: 'a1', tags: null }]) {
+        const rows = listed({ statement, parent, type, listParent });
+        const allowed = ROWS.filter((row) => {
+          return (
+            (!listParent || row.parentId === listParent.id) &&
+            evaluated({ statement, parent, type, row })
+          );
+        });
+        expect({ pattern, listParent, rows }).toEqual({
+          pattern,
+          listParent,
+          rows: allowed,
+        });
+      }
+    }
+  });
+});
+
+test('a type listed across parents with no parent id column refuses to compile', () => {
+  expect(() => {
+    return listed({
+      statement: [allow('*')],
+      parent: 'trigger',
+      type: 'trigger_firing',
+    });
+  }).toThrow(/parentIdColumn/);
+});
 
 describe('the names the acceptance names', () => {
   const decide = (resource: string, name: string): boolean => {

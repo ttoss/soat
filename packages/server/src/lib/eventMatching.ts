@@ -2,13 +2,14 @@ import { db } from '../db';
 import { DomainError } from '../errors';
 import { recordDroppedEvent, type SoatEvent } from './eventBus';
 import { EVENT_READ_ACTIONS } from './eventReadActions';
+import { globCovers, globOverlaps, matchGlob } from './globUnits';
 import { policiesAllow } from './policiesAllow';
 import {
   SOAT_EVENT_TYPES,
   SOAT_EVENTS,
   type SoatResourceType,
 } from './soatEvents';
-import { globCovers, globOverlaps, matchGlob, srnPatternError } from './srn';
+import { srnPatternError } from './srn';
 import { projectSrn } from './srnNames';
 import {
   matchesStructuredFilter,
