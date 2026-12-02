@@ -16,6 +16,7 @@ import {
 } from './policyGrantCoverage';
 import { assertSecretUseAllowed } from './secretUse';
 import { projectSrn, type SrnParent } from './srnNames';
+import { WHOLE_ROOT } from './srnRegistry';
 import { type StartableType, startTarget } from './startActions';
 
 const log = createDebug('soat:writerRule');
@@ -26,6 +27,7 @@ export type Writer = { isAllowed: IsAllowedFn; getPolicies: GetWriterPolicies };
 /** One action the carrier will perform on a resource of its project. */
 export type CarriedAction = {
   action: string;
+  /** `WHOLE_ROOT` names the project itself. */
   resourceType: string;
   /** The parent a nested `resourceType` sits under. */
   parent?: SrnParent;
@@ -301,12 +303,16 @@ export const assertActionsHeld = async (args: {
   actions: CarriedAction[];
 }): Promise<void> => {
   for (const carried of args.actions) {
-    const resource = projectSrn({
-      projectId: args.projectPublicId,
-      type: carried.resourceType,
-      parent: carried.parent,
-      id: carried.resourceId,
-    });
+    const resource = projectSrn(
+      carried.resourceType === WHOLE_ROOT
+        ? { projectId: args.projectPublicId }
+        : {
+            projectId: args.projectPublicId,
+            type: carried.resourceType,
+            parent: carried.parent,
+            id: carried.resourceId,
+          }
+    );
     const allowed = await args.isAllowed({
       projectPublicId: args.projectPublicId,
       action: carried.action,
