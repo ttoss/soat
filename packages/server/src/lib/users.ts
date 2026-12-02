@@ -2,7 +2,7 @@ import { db } from '../db';
 import { notFound } from '../errors';
 import {
   comparePassword,
-  DUMMY_PASSWORD_HASH,
+  dummyPasswordHash,
   hashPassword,
   signUserToken,
 } from '../middleware/auth';
@@ -52,7 +52,7 @@ export const loginUser = async (args: {
 
   const valid = await comparePassword(
     args.password,
-    user ? (user.passwordHash as string) : DUMMY_PASSWORD_HASH
+    user ? (user.passwordHash as string) : await dummyPasswordHash()
   );
 
   if (!user || !valid) {

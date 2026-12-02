@@ -30,6 +30,8 @@ export default jestUnitConfig({
   // clones. See `testDatabase.ts`.
   globalSetup: '<rootDir>/globalSetup.ts',
   globalTeardown: '<rootDir>/globalTeardown.ts',
+  // CI's `--shard` split, balanced by recorded file duration.
+  testSequencer: '<rootDir>/durationSequencer.mjs',
   setupFiles: ['<rootDir>/setupTests.ts'],
   setupFilesAfterEnv: ['<rootDir>/setupTestsAfterEnv.ts'],
   transformIgnorePatterns: getTransformIgnorePatterns({

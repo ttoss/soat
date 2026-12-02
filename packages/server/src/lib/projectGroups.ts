@@ -3,6 +3,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import type { Transaction } from './dbTransaction';
 import { paginatedList } from './pagination';
 import { mapProject } from './projects';
 import { assertWriterHolds, type Writer } from './writerRule';
@@ -243,28 +244,65 @@ export const updateProjectGroup = async (args: {
   return mapProjectGroup(args.group);
 };
 
+/**
+ * Runs `write` in one transaction holding the project group's row: `SHARE` to
+ * put a project in it, `UPDATE` to delete it, so no project lands in a project
+ * group being deleted. `RESOURCE_NOT_FOUND` once the project group is gone.
+ */
+const withProjectGroupLocked = <T>(args: {
+  group: ProjectGroupRow;
+  lock: 'share' | 'update';
+  write: (transaction: Transaction) => Promise<T>;
+}): Promise<T> => {
+  return db.sequelize.transaction(async (transaction) => {
+    const held = await db.ProjectGroup.findOne({
+      where: { id: args.group.id },
+      attributes: ['id'],
+      transaction,
+      lock:
+        args.lock === 'share'
+          ? transaction.LOCK.SHARE
+          : transaction.LOCK.UPDATE,
+    });
+    if (!held) throw projectGroupNotFound(args.group.publicId as string);
+    return args.write(transaction);
+  });
+};
+
 /** Deletes a project group holding no project. */
 export const deleteProjectGroup = async (args: {
   group: ProjectGroupRow;
 }): Promise<void> => {
-  const projects = await db.Project.count({
-    where: { projectGroupId: args.group.id },
-  });
-  if (projects > 0) {
-    throw new DomainError(
-      'PROJECT_GROUP_HAS_PROJECTS',
-      'The project group holds projects.',
-      {
-        projects,
+  await withProjectGroupLocked({
+    group: args.group,
+    lock: 'update',
+    write: async (transaction) => {
+      const projects = await db.Project.count({
+        where: { projectGroupId: args.group.id },
+        transaction,
+      });
+      if (projects > 0) {
+        throw new DomainError(
+          'PROJECT_GROUP_HAS_PROJECTS',
+          'The project group holds projects.',
+          { projects }
+        );
       }
-    );
-  }
-  await args.group.destroy();
+      await args.group.destroy({ transaction });
+    },
+  });
 };
 
-const findProject = async (publicId: string) => {
-  const project = await db.Project.findOne({ where: { publicId } });
-  if (!project) throw notFound({ noun: 'Project', id: publicId });
+const findProject = async (args: {
+  publicId: string;
+  transaction: Transaction;
+}) => {
+  const project = await db.Project.findOne({
+    where: { publicId: args.publicId },
+    transaction: args.transaction,
+    lock: args.transaction.LOCK.UPDATE,
+  });
+  if (!project) throw notFound({ noun: 'Project', id: args.publicId });
   return project;
 };
 
@@ -273,30 +311,54 @@ export const createProjectGroupProject = async (args: {
   group: ProjectGroupRow;
   name: unknown;
 }) => {
-  const project = await db.Project.create({
-    name: requireName(args.name),
-    projectGroupId: args.group.id,
+  const name = requireName(args.name);
+  const project = await withProjectGroupLocked({
+    group: args.group,
+    lock: 'share',
+    write: (transaction) => {
+      return db.Project.create(
+        { name, projectGroupId: args.group.id },
+        { transaction }
+      );
+    },
   });
   return mapProject(project);
 };
 
-/** Puts a project in the project group, out of any other it was in. */
+/**
+ * Moves a project into the project group, out of any other it was in, in one
+ * write: no read sees it in two project groups or, mid-move, in none.
+ */
 export const addProjectGroupProject = async (args: {
   group: ProjectGroupRow;
   projectPublicId: string;
 }): Promise<void> => {
-  const project = await findProject(args.projectPublicId);
-  await project.update({ projectGroupId: args.group.id });
+  await withProjectGroupLocked({
+    group: args.group,
+    lock: 'share',
+    write: async (transaction) => {
+      const project = await findProject({
+        publicId: args.projectPublicId,
+        transaction,
+      });
+      await project.update({ projectGroupId: args.group.id }, { transaction });
+    },
+  });
 };
 
-/** Takes a project of the project group out of it. */
+/** Takes a project of the project group out of it; one it is not in is `404`. */
 export const removeProjectGroupProject = async (args: {
   group: ProjectGroupRow;
   projectPublicId: string;
 }): Promise<void> => {
-  const project = await findProject(args.projectPublicId);
-  if (project.projectGroupId !== args.group.id) {
-    throw notFound({ noun: 'Project', id: args.projectPublicId });
-  }
-  await project.update({ projectGroupId: null });
+  await db.sequelize.transaction(async (transaction) => {
+    const project = await findProject({
+      publicId: args.projectPublicId,
+      transaction,
+    });
+    if (project.projectGroupId !== args.group.id) {
+      throw notFound({ noun: 'Project', id: args.projectPublicId });
+    }
+    await project.update({ projectGroupId: null }, { transaction });
+  });
 };

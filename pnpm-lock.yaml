@@ -527,6 +527,9 @@ importers:
         specifier: ^1.8.1
         version: 1.8.1(@napi-rs/canvas@0.1.80)
     devDependencies:
+      '@jest/test-sequencer':
+        specifier: ^30.5.2
+        version: 30.5.2
       '@stoplight/spectral-cli':
         specifier: ^6.16.0
         version: 6.16.0(encoding@0.1.13)

@@ -336,37 +336,29 @@ describe('API Keys', () => {
       expect(response.body.policy_ids).toContain(policyId);
     });
 
-    test('owner can re-scope key to a different project via update', async () => {
-      const otherProj = await authenticatedTestClient(adminToken)
-        .post('/api/v1/projects')
-        .send({ name: 'Put Re-scope Project' });
+    test.each([
+      ['another project', 'other'],
+      ['null', null],
+    ])(
+      'project_id (%s) on update returns 400 and the binding stays',
+      async (_label, target) => {
+        const otherProj = await authenticatedTestClient(adminToken)
+          .post('/api/v1/projects')
+          .send({ name: 'Put Binding Project' });
 
-      const response = await authenticatedTestClient(aliceToken)
-        .put(`/api/v1/api-keys/${keyId}`)
-        .send({ project_id: otherProj.body.id });
+        const response = await authenticatedTestClient(aliceToken)
+          .put(`/api/v1/api-keys/${keyId}`)
+          .send({ project_id: target === null ? null : otherProj.body.id });
 
-      expect(response.status).toBe(200);
-      expect(response.body.project_id).toBe(otherProj.body.id);
-    });
+        expect(response.status).toBe(400);
+        expect(response.body.error.code).toBe('VALIDATION_FAILED');
 
-    test('owner can clear project scope with project_id null', async () => {
-      const response = await authenticatedTestClient(aliceToken)
-        .put(`/api/v1/api-keys/${keyId}`)
-        .send({ project_id: null });
-
-      expect(response.status).toBe(200);
-      expect(response.body.project_id).toBeNull();
-    });
-
-    test('owner can re-scope an unscoped key back to a project', async () => {
-      // The previous test cleared this key's scope; set it back to a project.
-      const response = await authenticatedTestClient(aliceToken)
-        .put(`/api/v1/api-keys/${keyId}`)
-        .send({ project_id: projectId });
-
-      expect(response.status).toBe(200);
-      expect(response.body.project_id).toBe(projectId);
-    });
+        const check = await authenticatedTestClient(aliceToken).get(
+          `/api/v1/api-keys/${keyId}`
+        );
+        expect(check.body.project_id).toBe(projectId);
+      }
+    );
 
     test('invalid policy_ids on update returns 400', async () => {
       const response = await authenticatedTestClient(aliceToken)
@@ -958,29 +950,18 @@ describe('API Keys', () => {
     });
 
     describe('PUT /api/v1/api-keys/:api_key_id', () => {
-      test('a scoped key cannot clear its own project binding', async () => {
+      test('a scoped key cannot rebind its own key', async () => {
         const res = await authenticatedTestClient(scopedKey)
           .put(`/api/v1/api-keys/${scopedKeyId}`)
-          .send({ project_id: null });
+          .send({ project_id: projectB });
 
-        expect(res.status).toBe(403);
-        expect(res.body.error.code).toBe('API_KEY_PROJECT_SCOPE');
-        expect(res.body.error.meta.requested_project).toBeNull();
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_FAILED');
 
         const check = await authenticatedTestClient(aliceToken).get(
           `/api/v1/api-keys/${scopedKeyId}`
         );
         expect(check.body.project_id).toBe(projectA);
-      });
-
-      test('a scoped key cannot re-scope its own key to another project', async () => {
-        const res = await authenticatedTestClient(scopedKey)
-          .put(`/api/v1/api-keys/${scopedKeyId}`)
-          .send({ project_id: projectB });
-
-        expect(res.status).toBe(403);
-        expect(res.body.error.code).toBe('API_KEY_PROJECT_SCOPE');
-        expect(res.body.error.meta.requested_project).toBe(projectB);
       });
 
       test('a scoped key cannot update a key in another project', async () => {

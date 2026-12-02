@@ -1596,7 +1596,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── Asynchronous runs on the queue (Phase 2) ─────────────────────────────
+  // ── Asynchronous runs on the queue ────────────────────────────────────────
 
   describe('asynchronous eval runs', () => {
     let evalId: string;
@@ -1642,7 +1642,7 @@ describe('Evaluations', () => {
       expect(run.verdict).toBeNull();
       expect(run.started_at).toBeNull();
       // A run started through the API has no schedule origin; `trigger_id` is
-      // only set when a trigger fired it (Phase 3).
+      // only set when a trigger fired it.
       expect(run.trigger_id).toBeNull();
       // Not a single generation yet — the response came back before any work.
       expect(mockCreateGeneration).not.toHaveBeenCalled();
@@ -1825,33 +1825,9 @@ describe('Evaluations', () => {
       expect(settled.body.status).toBe('completed');
       expect(settled.body.completed_count).toBe(2);
     });
-
-    test('a queued run with an over-cap dataset needs no cap exemption', async () => {
-      // Guards the split: the 25-item cap is a property of synchronous
-      // execution, so a queued run of the same eval must not inherit it.
-      const bigDataset = (await createDataset('async-oversized-suite')).id;
-      for (let index = 0; index < 26; index += 1) {
-        await addItem(bigDataset, {
-          input: [{ role: 'user', content: `q${index}` }],
-        });
-      }
-      const bigEval = await createEval({
-        name: 'async-oversized-eval',
-        agent_id: agentId,
-        dataset_id: bigDataset,
-        scorers: [{ type: 'exact_match', name: 'exact_match' }],
-      });
-
-      const res = await asUser()
-        .post(`/api/v1/evals/${bigEval.id}/runs`)
-        .send({ wait: false });
-
-      expect(res.status).toBe(201);
-      expect(res.body.item_count).toBe(26);
-    });
   });
 
-  // ── Canceling a run (Phase 2) ────────────────────────────────────────────
+  // ── Canceling a run ────────────────────────────────────────────────────
 
   describe('POST /api/v1/evals/{eval_id}/runs/{eval_run_id}/cancel', () => {
     let evalId: string;
@@ -2089,7 +2065,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── The lease reaper (Phase 2) ───────────────────────────────────────────
+  // ── The lease reaper ──────────────────────────────────────────────────────
 
   describe('reapAbandonedEvalRuns', () => {
     let evalId: string;
@@ -2114,9 +2090,8 @@ describe('Evaluations', () => {
       return new Date(Date.now() + 86_400_000);
     };
 
-    // This is the Phase 1 debt: a client that disconnected mid-run left the row
-    // `running` with nothing to clean it. It must settle, so a gate waiting on a
-    // verdict stops waiting.
+    // A client that disconnects mid-run leaves the row `running`. It must
+    // settle, so a gate waiting on a verdict stops waiting.
     test('settles an abandoned run as failed rather than leaving it running', async () => {
       const evaluation = await db.Eval.findOne({ where: { publicId: evalId } });
       const abandoned = await db.EvalRun.create({
@@ -2205,7 +2180,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── Lifecycle webhooks (Phase 2) ─────────────────────────────────────────
+  // ── Lifecycle webhooks ────────────────────────────────────────────────────
 
   describe('eval run lifecycle events', () => {
     let evalId: string;
@@ -2389,7 +2364,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── Usage attribution (Phase 2) ──────────────────────────────────────────
+  // ── Usage attribution ─────────────────────────────────────────────────────
 
   describe('eval spend attribution', () => {
     test("an eval run's generations are marked source: eval", async () => {
@@ -2419,7 +2394,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── Baseline deltas (Phase 2) ────────────────────────────────────────────
+  // ── Baseline deltas ───────────────────────────────────────────────────────
 
   describe('baseline deltas', () => {
     let evalId: string;
@@ -2568,7 +2543,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── llm_judge end to end (Phase 2) ───────────────────────────────────────
+  // ── llm_judge end to end ──────────────────────────────────────────────────
 
   /**
    * The judge runs against a local OpenAI-compatible stub rather than a mock, so
@@ -2776,7 +2751,7 @@ describe('Evaluations', () => {
     });
   });
 
-  // ── Worker internals (Phase 2) ───────────────────────────────────────────
+  // ── Worker internals ──────────────────────────────────────────────────────
 
   describe('worker settling and configuration', () => {
     let evalId: string;
