@@ -562,7 +562,7 @@ paths:
         being runnable.
 
 
-        Requires both `evaluations:CreateDataset` and
+        Requires both `evaluations:CreateDatasetItem` and
         `generations:GetGeneration`: the call copies content out of a generation,
         so a principal that may not read that generation may not curate it
         either.
