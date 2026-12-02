@@ -421,6 +421,24 @@ describe('POST /api/v1/iam/check', () => {
         },
       ],
       [
+        'an unregistered type in a step above the leaf',
+        () => {
+          return {
+            action: 'channels:GetChannel',
+            resource: `srn:project/${projectId}/bogus/b_1/channel/ch_1`,
+          };
+        },
+      ],
+      [
+        'a step under a parent the registry does not place it under',
+        () => {
+          return {
+            action: 'channels:GetChannel',
+            resource: `srn:project/${projectId}/agent/agt_1/channel/ch_1`,
+          };
+        },
+      ],
+      [
         'a resource type the action module does not register',
         () => {
           return {
