@@ -4,6 +4,7 @@ import { db } from 'src/db';
 import { notFound } from '../errors';
 import { paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
+import { rowSrn } from './srnNames';
 import {
   INTERNAL_FAILURE,
   type StoredError,
@@ -33,6 +34,11 @@ type TriggerFiringInstance = InstanceType<(typeof db)['TriggerFiring']> & {
 export const mapTriggerFiring = (instance: TriggerFiringInstance) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({
+      type: 'trigger_firing',
+      row: instance,
+      parent: { type: 'trigger', row: instance.trigger },
+    }),
     trigger_id: instance.trigger?.publicId,
     project_id: instance.project?.publicId,
     source: instance.source,

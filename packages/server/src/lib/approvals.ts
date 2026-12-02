@@ -20,6 +20,7 @@ import {
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { toolReferences } from './resourceReferences';
 import type { SoatEventTypeFor } from './soatEvents';
+import { rowSrn } from './srnNames';
 import { timeRangeWhere } from './timeRange';
 import { sanitizeCallerToolContext } from './toolContext';
 import { isUniqueViolation } from './uniqueViolation';
@@ -85,6 +86,7 @@ const toWireProposedAction = (
 export const mapApproval = (instance: ApprovalInstance) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'approval', row: instance }),
     project_id: instance.project?.publicId,
     origin: instance.origin,
     status: instance.status,

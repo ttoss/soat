@@ -29,6 +29,7 @@ import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { assertProjectSpendWithinQuota } from './quotaEnforcement';
 import { makeResourceAccessor } from './resourceAccessor';
 import { aiProviderReferences } from './resourceReferences';
+import { rowSrn } from './srnNames';
 import { openAiUsageFromReported, readReportedUsage } from './usageTotals';
 import { captureAuthority } from './workAuthority';
 
@@ -55,6 +56,7 @@ export type ChatMessageInput =
 
 export type MappedChat = {
   id: string;
+  srn: string;
   project_id: string;
   ai_provider_id: string | null;
   name: string | null;
@@ -72,6 +74,7 @@ type ChatRow = InstanceType<typeof db.Chat> & {
 const mapChat = (chat: ChatRow): MappedChat => {
   return {
     id: chat.publicId,
+    srn: rowSrn({ type: 'chat', row: chat }),
     project_id: chat.project.publicId,
     // Null when the chat pins no provider and inherits the project default route.
     ai_provider_id: chat.aiProvider?.publicId ?? null,

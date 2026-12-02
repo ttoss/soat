@@ -9,6 +9,7 @@ import { isPlainObject } from './plainObject';
 import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 import type { OwnStoredError } from './storedError';
 import { isUniqueViolation } from './uniqueViolation';
 
@@ -72,6 +73,7 @@ export const metadataSchemas = makeResourceAccessor<MetadataSchemaRow>({
 const mapMetadataSchema = (row: MetadataSchemaRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'metadata_schema', row }),
     project_id: row.project?.publicId,
     resource_type: row.resourceType,
     // Each type's selector is reported in the field it was written in, so a

@@ -42,6 +42,7 @@ import { projectScopeWhere } from './projectScope';
 import { parseActiveRelease } from './releaseAssignment';
 import { toResourceRef } from './resourceVersions';
 import { inlineBindingSecretIds } from './secretUse';
+import { rowSrn } from './srnNames';
 import { type InlineToolDefinition } from './tools';
 import { redactAgentToolSecrets } from './toolSecretRedaction';
 import { invalidateTraceContentModeCache } from './traceContentPolicy';
@@ -59,6 +60,7 @@ export const mapAgent = (agent: AgentRow): MappedAgent => {
 
   return {
     id: agent.publicId,
+    srn: rowSrn({ type: 'agent', row: agent }),
     project_id: agent.project.publicId,
     ai_provider_id: agent.aiProvider?.publicId ?? null,
     model_route_id: agent.modelRoute?.publicId ?? null,

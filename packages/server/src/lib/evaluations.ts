@@ -28,6 +28,7 @@ import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { agentReferences } from './resourceReferences';
+import { rowSrn } from './srnNames';
 import { rethrowAsConflict } from './uniqueViolation';
 import { assertWriterHolds, type Writer } from './writerRule';
 
@@ -42,6 +43,7 @@ export type EvalRow = InstanceType<(typeof db)['Eval']> & {
 export const mapEval = (evaluation: EvalRow) => {
   return {
     id: evaluation.publicId,
+    srn: rowSrn({ type: 'eval', row: evaluation }),
     project_id: evaluation.project?.publicId,
     name: evaluation.name,
     agent_id: evaluation.agent?.publicId,

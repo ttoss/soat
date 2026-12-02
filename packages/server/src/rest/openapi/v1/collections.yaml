@@ -808,10 +808,14 @@ components:
         actor_id: actor_V1StGXR8Z5jdHi6B
     Collection:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           example: coll_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -831,7 +835,11 @@ components:
           example: '2024-01-01T00:00:00.000Z'
     CollectionItem:
       type: object
+      required:
+        - srn
       properties:
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         collection_id:
           x-soat-ref: collections
           type: string

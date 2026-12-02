@@ -18,7 +18,7 @@ import {
   deleteProjectWithNonDependents,
   forceDeleteProjectWithDependents,
 } from './projectDependents';
-import { projectSrn } from './srnNames';
+import { projectSrn, resourceSrn } from './srnNames';
 import {
   clearTraceContentModeCache,
   validateTraceContentMode,
@@ -31,6 +31,7 @@ const log = createDebug('soat:projects');
 export const mapProject = (project: InstanceType<(typeof db)['Project']>) => {
   return {
     id: project.publicId,
+    srn: resourceSrn({ type: 'project', id: project.publicId, root: null }),
     name: project.name,
     guardrail_ids: project.guardrailIds,
     agent_policy_ids: project.agentPolicyIds,

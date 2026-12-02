@@ -1361,11 +1361,15 @@ components:
         over `window` crosses `threshold`, a `usage_thresholds.crossed` webhook
         fires. Fire state is enforced with once-per-window (calendar) / 10%
         re-arm (rolling) hysteresis.
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the threshold
           example: uthr_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -1500,11 +1504,15 @@ components:
       description: >
         A versioned unit price for one billable component of a SKU. Cost is
         uniform across meter types — quantity × unit_price.
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public ID of the price row
           example: price_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         ai_provider_id:
           x-soat-ref: ai-providers
           type: string

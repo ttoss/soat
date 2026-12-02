@@ -215,6 +215,7 @@ describe('Shared resources on their own routes', () => {
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
         id: sharedToolId,
+        srn: `srn:project/${publisherId}/tool/${sharedToolId}`,
         name: 'directTool',
         description: null,
         parameters: { type: 'object', properties: {} },
@@ -238,6 +239,7 @@ describe('Shared resources on their own routes', () => {
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
         id: sharedAgentId,
+        srn: `srn:project/${publisherId}/agent/${sharedAgentId}`,
         name: 'Shared Agent',
       });
     });

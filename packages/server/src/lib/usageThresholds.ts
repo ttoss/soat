@@ -8,6 +8,7 @@ import { loggableError } from './loggableError';
 import { emptyPage, type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:usage:thresholds');
 
@@ -40,6 +41,7 @@ const REARM_FRACTION = 0.9;
 
 export type PersistedUsageThreshold = {
   id: string;
+  srn: string;
   project_id: string;
   metric: string;
   window: string;
@@ -70,6 +72,7 @@ const mapThreshold = (
 ): PersistedUsageThreshold => {
   return {
     id: threshold.publicId,
+    srn: rowSrn({ type: 'usage_threshold', row: threshold }),
     project_id: threshold.project?.publicId ?? '',
     metric: threshold.metric,
     window: threshold.window,

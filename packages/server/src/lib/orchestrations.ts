@@ -28,6 +28,7 @@ import { emptyPage, type Page, paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
 import { toResourceRef } from './resourceVersions';
+import { rowSrn } from './srnNames';
 import { getOrchestrationRunUsageRollups } from './usageReceipt';
 import type { UsageTotals } from './usageTotals';
 import type { VersionedWrite } from './writePrecondition';
@@ -157,6 +158,7 @@ export type OrchestrationVersionAuthorship = VersionedWrite;
 
 export type MappedOrchestration = {
   id: string;
+  srn: string;
   project_id: string;
   name: string;
   description: string | null;
@@ -190,6 +192,7 @@ export type OrchestrationRunStatus =
 
 export type MappedOrchestrationRun = {
   id: string;
+  srn: string;
   orchestration_id: string;
   // The orchestration version this run executes, fixed when the run started.
   orchestration_version: number;
@@ -246,6 +249,7 @@ const mapOrchestration = (
 ): MappedOrchestration => {
   return {
     id: orch.publicId,
+    srn: rowSrn({ type: 'orchestration', row: orch }),
     project_id: orch.project.publicId,
     name: orch.name,
     description: orch.description,
@@ -313,6 +317,11 @@ export const mapOrchestrationRun = (
 ): MappedOrchestrationRun => {
   return {
     id: run.publicId,
+    srn: rowSrn({
+      type: 'orchestration_run',
+      row: run,
+      parent: { type: 'orchestration', row: run.orchestration },
+    }),
     orchestration_id: run.orchestration.publicId,
     orchestration_version: run.orchestrationVersion,
     project_id: run.project.publicId,

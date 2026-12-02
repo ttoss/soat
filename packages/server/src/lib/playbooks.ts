@@ -29,6 +29,7 @@ import {
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { toResourceRef } from './resourceVersions';
+import { rowSrn } from './srnNames';
 import type { OwnStoredError, StoredError } from './storedError';
 import type { VersionedWrite } from './writePrecondition';
 import type { Writer } from './writerRule';
@@ -54,6 +55,7 @@ export const playbooks = makeResourceAccessor<PlaybookRow>({
 export const mapPlaybook = (row: PlaybookRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'playbook', row }),
     project_id: row.project.publicId,
     name: row.name,
     description: row.description,

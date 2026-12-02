@@ -1259,11 +1259,15 @@ components:
     FileRecord:
       type: object
       description: Stored file metadata
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Unique file identifier
           example: 'abc123'
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string

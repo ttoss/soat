@@ -8,7 +8,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import type { PersistedPrice } from './priceBook';
-import { mapPrice, persistPriceRow } from './priceBook';
+import { mapPrice, persistPriceRow, priceIncludes } from './priceBook';
 import { validatePriceInput } from './priceCompute';
 
 const log = createDebug('soat:priceBookFormation');
@@ -40,10 +40,7 @@ const assertPriceInput = (args: {
 const loadPriceById = async (id: number): Promise<PersistedPrice> => {
   const row = await db.PriceBook.findOne({
     where: { id },
-    include: [
-      { model: db.AiProvider, as: 'aiProvider' },
-      { model: db.Project, as: 'project' },
-    ],
+    include: priceIncludes(),
   });
   /* istanbul ignore next */
   if (!row) {
@@ -96,10 +93,7 @@ export const getFormationProjectPrice = async (args: {
 }): Promise<PersistedPrice | null> => {
   const row = await db.PriceBook.findOne({
     where: { publicId: args.id },
-    include: [
-      { model: db.AiProvider, as: 'aiProvider' },
-      { model: db.Project, as: 'project' },
-    ],
+    include: priceIncludes(),
   });
   if (!row) return null;
   return mapPrice(row);

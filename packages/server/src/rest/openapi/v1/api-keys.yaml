@@ -373,11 +373,15 @@ components:
   schemas:
     ApiKeyRecord:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Public API key ID (key_ prefix)
           example: key_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         name:
           type: string
           example: CI/CD Pipeline

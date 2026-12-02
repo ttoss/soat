@@ -99,9 +99,14 @@ export const listFiles = async (args: {
         where: pageWhere,
         order,
         limit,
+        include: [
+          { model: db.Project, as: 'project', attributes: ['publicId'] },
+        ],
       });
     },
-    map: mapFile,
+    map: (file) => {
+      return mapFile({ file, projectId: file.project?.publicId });
+    },
   });
 };
 
@@ -117,10 +122,7 @@ export const getFile = async (args: { id: string }) => {
     return null;
   }
 
-  return {
-    ...mapFile(file),
-    project_id: file.project?.publicId,
-  };
+  return mapFile({ file, projectId: file.project?.publicId });
 };
 
 /**
@@ -197,7 +199,7 @@ export const uploadFile = async (args: {
     contentType,
   });
 
-  const mapped = mapFile(file);
+  const mapped = mapFile({ file, projectId: projectPublicId });
 
   void emitFileEvent({ type: 'files.created', file, projectPublicId });
 
@@ -243,7 +245,7 @@ export const upsertFileByPath = async (args: {
       body: bufferBody({ buffer: args.fileBuffer }),
       contentType: args.contentType,
     });
-    return mapFile(existing);
+    return mapFile({ file: existing, projectId: args.projectPublicId });
   }
 
   // Create new record on the active backend.
@@ -269,7 +271,7 @@ export const upsertFileByPath = async (args: {
     contentType: args.contentType,
   });
 
-  return mapFile(file);
+  return mapFile({ file, projectId: args.projectPublicId });
 };
 
 export const downloadFile = async (args: { id: string }) => {
@@ -365,7 +367,7 @@ export const updateFileMetadata = async (args: {
   if (file.path !== movedFrom) {
     await releaseContentBoundTagsOfMovedFile({ fileId: file.id as number });
   }
-  const mapped = mapFile(file);
+  const mapped = mapFile({ file, projectId: file.project?.publicId });
 
   void emitFileEvent({
     type: 'files.updated',
@@ -415,7 +417,11 @@ export const createFile = async (args: {
   } catch (error) {
     throw rethrowAsPathConflict(error);
   }
-  const mapped = mapFile(file);
+  const project = await db.Project.findOne({
+    where: { id: args.projectId },
+    attributes: ['publicId'],
+  });
+  const mapped = mapFile({ file, projectId: project?.publicId });
 
   void emitFileEvent({ type: 'files.created', file });
 

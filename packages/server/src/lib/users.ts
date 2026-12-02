@@ -8,11 +8,13 @@ import {
 } from '../middleware/auth';
 import { lockForTransaction } from './advisoryLocks';
 import { paginatedList } from './pagination';
+import { resourceSrn } from './srnNames';
 import { assertWriterHolds, type Writer } from './writerRule';
 
 const mapUser = (user: InstanceType<(typeof db)['User']>) => {
   return {
     id: user.publicId,
+    srn: resourceSrn({ type: 'user', id: user.publicId, root: null }),
     username: user.username,
     role: user.role,
     created_at: user.createdAt,

@@ -8,6 +8,7 @@ import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 import { DomainError, notFound } from '../errors';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { readSecretsEncryptionKey } from './secretsEncryptionKey';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:secrets');
 
@@ -95,6 +96,7 @@ export const secrets = makeResourceAccessor<SecretRow>({
 const mapSecret = (instance: SecretRow) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'secret', row: instance }),
     project_id: instance.project?.publicId,
     name: instance.name,
     has_value: instance.encryptedValue !== null,

@@ -30,6 +30,7 @@ import type { PlaybookCaseSnapshot, PlaybookNodeView } from './playbookState';
 import { parsePlaybookDefinition } from './playbookWire';
 import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
+import { rowSrn } from './srnNames';
 import { applyFilterWhere } from './structuredFilter';
 import { SYSTEM_FILE_RELEASES } from './systemFileRelease';
 
@@ -83,6 +84,19 @@ const mapNodes = (args: {
   });
 };
 
+const caseIds = (row: PlaybookCaseRow) => {
+  return {
+    id: row.publicId,
+    srn: rowSrn({
+      type: 'playbook_case',
+      row,
+      parent: { type: 'playbook', row: row.playbook },
+    }),
+    project_id: row.project.publicId,
+    playbook_id: row.playbook.publicId,
+  };
+};
+
 export const mapPlaybookCase = async (row: PlaybookCaseRow) => {
   const definition = await caseDefinition({ row });
   const { snapshot, views } = await caseNodeStates({
@@ -91,9 +105,7 @@ export const mapPlaybookCase = async (row: PlaybookCaseRow) => {
   });
 
   return {
-    id: row.publicId,
-    project_id: row.project.publicId,
-    playbook_id: row.playbook.publicId,
+    ...caseIds(row),
     playbook_version: row.playbookVersion,
     subject: row.subject,
     actor_id: row.actor?.publicId ?? null,
@@ -124,9 +136,7 @@ const mapCaseSummary = (args: {
 }) => {
   const { row, automation } = args;
   return {
-    id: row.publicId,
-    project_id: row.project.publicId,
-    playbook_id: row.playbook.publicId,
+    ...caseIds(row),
     playbook_version: row.playbookVersion,
     subject: row.subject,
     actor_id: row.actor?.publicId ?? null,

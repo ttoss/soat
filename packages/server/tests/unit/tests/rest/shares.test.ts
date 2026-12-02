@@ -173,6 +173,7 @@ describe('Shares', () => {
       expect(res.body.acceptance).toBeUndefined();
       expect(res.body.projection).toEqual({
         id: toolId,
+        srn: srn({ type: 'tool', id: toolId }),
         name: 'create-share-tool',
         description: 'Reads text off an image',
         parameters: {
@@ -233,6 +234,7 @@ describe('Shares', () => {
       expect(res.status).toBe(201);
       expect(res.body.projection).toEqual({
         id: agentId,
+        srn: srn({ type: 'agent', id: agentId }),
         name: 'create-share-agent',
       });
     });

@@ -1086,11 +1086,15 @@ components:
   schemas:
     SessionRecord:
       type: object
+      required:
+        - srn
       properties:
         id:
           type: string
           description: Session public ID
           example: sess_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         agent_id:
           x-soat-ref: agents
           type: string

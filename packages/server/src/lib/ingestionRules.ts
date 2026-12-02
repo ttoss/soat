@@ -7,40 +7,27 @@ import {
   matchesContentTypeGlob,
 } from './ingestionRuleMatching';
 import { resolveConverterTool } from './ingestionRuleRefs';
+import type {
+  FileDelivery,
+  MappedIngestionRule,
+  NativeExtraction,
+} from './ingestionRuleTypes';
 import { validateIngestionRule } from './ingestionRuleValidation';
 import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 import { isUniqueViolation } from './uniqueViolation';
 import { assertWriterHolds, startsOfRow, type Writer } from './writerRule';
 
 const log = createDebug('soat:ingestionRules');
 
+export type {
+  FileDelivery,
+  MappedIngestionRule,
+  NativeExtraction,
+} from './ingestionRuleTypes';
 export { validateIngestionRule } from './ingestionRuleValidation';
-
-// ── Mapped Types ─────────────────────────────────────────────────────────────
-
-export type NativeExtraction = 'first' | 'skip';
-export type FileDelivery = 'base64' | 'download_url';
-
-export type MappedIngestionRule = {
-  id: string;
-  project_id: string;
-  content_type_glob: string;
-  tool_id: string | null;
-  agent_id: string | null;
-  action: string | null;
-  preset_parameters: object | null;
-  native_extraction: string;
-  file_delivery: string;
-  chunk_strategy: string | null;
-  chunk_size: number | null;
-  chunk_overlap: number | null;
-  metadata?: object;
-  policy_ids: string[];
-  created_at: Date;
-  updated_at: Date;
-};
 
 // ── Map Helpers ───────────────────────────────────────────────────────────────
 
@@ -69,6 +56,7 @@ export const ingestionRules = makeResourceAccessor<IngestionRuleRow>({
 const mapIngestionRule = (rule: IngestionRuleRow): MappedIngestionRule => {
   return {
     id: rule.publicId,
+    srn: rowSrn({ type: 'ingestion_rule', row: rule }),
     project_id: rule.project?.publicId ?? '',
     content_type_glob: rule.contentTypeGlob,
     tool_id: rule.toolPublicId,

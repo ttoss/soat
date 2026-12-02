@@ -17,6 +17,7 @@ import {
   encryptValue,
   generateSecretValue,
 } from './secrets';
+import { rowSrn } from './srnNames';
 import { assertTenantHttpUrl } from './tenantUrl';
 import { assertWriterHolds, type Writer } from './writerRule';
 
@@ -38,6 +39,7 @@ const mapWebhook = (
 ) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'webhook', row: instance }),
     project_id: instance.project?.publicId,
     policy_ids: instance.policyIds ?? [],
     name: instance.name,

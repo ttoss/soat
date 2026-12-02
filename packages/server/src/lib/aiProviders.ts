@@ -33,6 +33,7 @@ import {
   type ReferenceReach,
 } from './resourceReferences';
 import { assertSecretUseAllowed } from './secretUse';
+import { rowSrn } from './srnNames';
 
 const getAiProviderIncludes = () => {
   return [
@@ -57,6 +58,7 @@ const aiProviders = makeResourceAccessor<AiProviderRow>({
 const mapAiProvider = (instance: AiProviderRow) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'ai_provider', row: instance }),
     project_id: instance.project?.publicId,
     secret_id: instance.secret?.publicId ?? null,
     name: instance.name,

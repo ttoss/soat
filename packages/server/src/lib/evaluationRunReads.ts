@@ -16,6 +16,7 @@ import { type Page, paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
 import { servedPrincipal } from './principals';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 
 const log = createDebug('soat:evaluations');
 
@@ -33,7 +34,9 @@ export const TERMINAL_EVAL_RUN_STATUSES: readonly string[] = [
 ];
 
 export type EvalRunRow = InstanceType<(typeof db)['EvalRun']> & {
-  eval?: InstanceType<(typeof db)['Eval']>;
+  eval?: InstanceType<(typeof db)['Eval']> & {
+    project?: InstanceType<(typeof db)['Project']>;
+  };
   baselineRun?: InstanceType<(typeof db)['EvalRun']> | null;
 };
 
@@ -46,6 +49,11 @@ export type EvalResultRow = InstanceType<(typeof db)['EvalResult']> & {
 export const mapEvalRun = (run: EvalRunRow) => {
   return {
     id: run.publicId,
+    srn: rowSrn({
+      type: 'eval_run',
+      row: run,
+      parent: { type: 'eval', row: run.eval },
+    }),
     eval_id: run.eval?.publicId,
     agent_id: run.agentPublicId ?? null,
     agent_version: run.agentVersion,
@@ -101,7 +109,11 @@ export const mapEvalResult = (result: EvalResultRow) => {
 
 export const evalRunIncludes = (): ResourceIncludes => {
   return [
-    { model: db.Eval, as: 'eval' },
+    {
+      model: db.Eval,
+      as: 'eval',
+      include: [{ model: db.Project, as: 'project' }],
+    },
     { model: db.EvalRun, as: 'baselineRun' },
   ];
 };

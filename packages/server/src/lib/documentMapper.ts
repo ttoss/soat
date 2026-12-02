@@ -1,4 +1,5 @@
 import type { db } from '../db';
+import { projectResourceSrn } from './srnNames';
 
 // ── Shared document mapper ───────────────────────────────────────────────
 
@@ -35,6 +36,11 @@ const mapDocumentFileFields = (doc: MappableDocument) => {
 export const mapDocument = (doc: MappableDocument) => {
   return {
     id: doc.publicId,
+    srn: projectResourceSrn({
+      type: 'document',
+      id: doc.publicId,
+      projectId: doc.file?.project?.publicId,
+    }),
     ...mapDocumentFileFields(doc),
     title: doc.title ?? undefined,
     metadata: doc.metadata ?? undefined,

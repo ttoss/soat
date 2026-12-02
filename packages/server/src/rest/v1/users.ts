@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
-import { topLevelSrn } from 'src/lib/srnNames';
+import { resourceSrn, topLevelSrn } from 'src/lib/srnNames';
 import {
   attachUserPolicies,
   createFirstAdminUser,
@@ -19,8 +19,10 @@ const usersRouter = new Router<Context>();
 usersRouter.get('/users/me', async (ctx: Context) => {
   requireAuth(ctx);
 
+  const { publicId } = ctx.authUser;
   ctx.body = {
-    id: ctx.authUser.publicId,
+    id: publicId,
+    srn: publicId && resourceSrn({ type: 'user', id: publicId, root: null }),
     username: ctx.authUser.username,
     role: ctx.authUser.role,
   };

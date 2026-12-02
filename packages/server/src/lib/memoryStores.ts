@@ -3,7 +3,7 @@ import { emptyPage, paginatedList } from 'src/lib/pagination';
 import { registerResourceFieldMap } from 'src/lib/policyCompiler';
 import { hasPolicyConstraints } from 'src/lib/policyWhere';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
-import { projectSrn } from 'src/lib/srnNames';
+import { projectSrn, rowSrn } from 'src/lib/srnNames';
 import {
   applyTagFilter,
   buildResourceTagContext,
@@ -37,6 +37,7 @@ export const memoryStores = makeResourceAccessor<MemoryStoreRow>({
 const mapMemoryStore = (instance: MemoryStoreRow) => {
   return {
     id: instance.publicId,
+    srn: rowSrn({ type: 'memory_store', row: instance }),
     project_id: instance.project?.publicId,
     name: instance.name,
     description: instance.description ?? undefined,

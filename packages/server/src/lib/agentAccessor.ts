@@ -15,6 +15,7 @@ import { makeResourceAccessor } from './resourceAccessor';
 
 export type MappedAgent = {
   id: string;
+  srn: string;
   project_id: string;
   /** Null when the agent resolves its model through `model_route_id` instead. */
   ai_provider_id: string | null;

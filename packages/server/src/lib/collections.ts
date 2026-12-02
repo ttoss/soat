@@ -8,6 +8,7 @@ import { isPlainObject } from './plainObject';
 import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 import { isUniqueViolation } from './uniqueViolation';
 
 const log = createDebug('soat:collections');
@@ -36,6 +37,7 @@ export const collections = makeResourceAccessor<CollectionRow>({
 const mapCollection = (row: CollectionRow) => {
   return {
     id: row.publicId,
+    srn: rowSrn({ type: 'collection', row }),
     project_id: row.project?.publicId,
     name: row.name,
     schema: row.schema ?? null,

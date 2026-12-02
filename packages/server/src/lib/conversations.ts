@@ -21,6 +21,7 @@ import { hasPolicyConstraints } from './policyWhere';
 import type { RequestPrincipal } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { rowSrn } from './srnNames';
 import { applyTagFilter, mergeTags } from './tags';
 
 export type { CompiledPolicy };
@@ -56,6 +57,7 @@ export const conversations = makeResourceAccessor<ConversationRow>({
 const mapConversation = (conversation: ConversationRow) => {
   return {
     id: conversation.publicId,
+    srn: rowSrn({ type: 'conversation', row: conversation }),
     project_id: conversation.project?.publicId,
     actor_id: conversation.actor?.publicId ?? null,
     name: conversation.name ?? null,

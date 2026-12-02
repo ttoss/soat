@@ -606,6 +606,7 @@ export type MappedFormationResource = {
 
 export type MappedFormation = {
   id: string;
+  srn: string;
   project_id: string;
   name: string;
   template: FormationTemplate | null;

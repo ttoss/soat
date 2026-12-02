@@ -1969,6 +1969,7 @@ components:
       type: object
       required:
         - id
+        - srn
         - project_id
         - name
         - version
@@ -1980,6 +1981,8 @@ components:
         id:
           type: string
           description: Public ID (orch_...).
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
           x-soat-ref: projects
           type: string
@@ -2234,6 +2237,7 @@ components:
       type: object
       required:
         - id
+        - srn
         - orchestration_id
         - project_id
         - status
@@ -2246,6 +2250,8 @@ components:
         id:
           type: string
           description: Public ID (run_...).
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         orchestration_id:
           x-soat-ref: orchestrations
           type: string

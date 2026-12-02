@@ -427,6 +427,7 @@ components:
       type: object
       required:
         - id
+        - srn
         - name
         - owner_id
         - policy_ids
@@ -439,6 +440,8 @@ components:
           type: string
           description: Public project group ID (pgrp_ prefix)
           example: pgrp_V1StGXR8Z5jdHi6B
+        srn:
+          $ref: './srn.yaml#/components/schemas/ResourceSrn'
         name:
           type: string
           description: The project group's name.
