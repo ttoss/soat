@@ -5,6 +5,7 @@ import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import type { PolicyDocument } from './iam';
 import { validatePolicyActions, validatePolicyDocument } from './iam';
+import { validateOrganizationPolicyDocument } from './organizationPolicies';
 import { emptyPage, paginatedList } from './pagination';
 import { findPolicyDependents } from './policyCarriers';
 import { assertMayWriteDenial } from './policyDenial';
@@ -12,7 +13,6 @@ import {
   assertWriterHoldsAttachedEdit,
   type GetWriterPolicies,
 } from './policyGrantCoverage';
-import { validateProjectGroupPolicyDocument } from './projectGroupPolicies';
 import { validateProjectPolicyDocument } from './projectPolicyValidation';
 import { projectScopeWhere } from './projectScope';
 import type { ResourceScope } from './resourceAccessor';
@@ -27,30 +27,30 @@ type PolicyRow = InstanceType<(typeof db)['Policy']>;
 /** The project a policy belongs to, or `null` for a global one. */
 type PolicyProject = { id: number; publicId: string } | null;
 
-/** A project group's database and public ids. */
+/** An organization's database and public ids. */
 type PolicyGroupRef = { id: number; publicId: string };
 
 const projectInclude = () => {
   return [
     { model: db.Project, as: 'project', attributes: ['publicId'] },
-    { model: db.ProjectGroup, as: 'projectGroup', attributes: ['publicId'] },
+    { model: db.Organization, as: 'organization', attributes: ['publicId'] },
   ];
 };
 
 /**
  * A project policy grants only on its own project's resources, and a project
- * group policy only on its project group's and its projects', so attaching
+ * organization policy only on its organization's and its projects', so attaching
  * either anywhere reaches no further.
  */
 const validatePolicy = async (args: {
   document: PolicyDocument;
   project: PolicyProject;
-  projectGroup: PolicyGroupRef | null;
+  organization: PolicyGroupRef | null;
 }): Promise<{ valid: boolean; errors: string[] }> => {
-  if (args.projectGroup) {
-    const errors = validateProjectGroupPolicyDocument({
+  if (args.organization) {
+    const errors = validateOrganizationPolicyDocument({
       document: args.document,
-      projectGroupPublicId: args.projectGroup.publicId,
+      organizationPublicId: args.organization.publicId,
     });
     return { valid: errors.length === 0, errors };
   }
@@ -66,18 +66,18 @@ const validatePolicy = async (args: {
   return validatePolicyActions(args.document);
 };
 
-/** The project or project group a stored policy belongs to. */
+/** The project or organization a stored policy belongs to. */
 const ownerOf = (
   policy: PolicyRow
-): { project: PolicyProject; projectGroup: PolicyGroupRef | null } => {
+): { project: PolicyProject; organization: PolicyGroupRef | null } => {
   return {
     project:
       policy.projectId !== null && policy.project
         ? { id: policy.projectId, publicId: policy.project.publicId }
         : null,
-    projectGroup:
-      policy.projectGroupId !== null && policy.projectGroup
-        ? { id: policy.projectGroupId, publicId: policy.projectGroup.publicId }
+    organization:
+      policy.organizationId !== null && policy.organization
+        ? { id: policy.organizationId, publicId: policy.organization.publicId }
         : null,
   };
 };
@@ -90,11 +90,11 @@ export const mapPolicy = (policy: PolicyRow) => {
       id: policy.publicId,
       root: bindingRoot({
         projectId: policy.project?.publicId,
-        projectGroupId: policy.projectGroup?.publicId,
+        organizationId: policy.organization?.publicId,
       }),
     }),
     project_id: policy.project?.publicId ?? null,
-    project_group_id: policy.projectGroup?.publicId ?? null,
+    organization_id: policy.organization?.publicId ?? null,
     name: policy.name,
     description: policy.description,
     document: policy.document as PolicyDocument | undefined,
@@ -111,35 +111,35 @@ export const mapPolicy = (policy: PolicyRow) => {
 type PolicyListScope =
   { owner: 'any' } | { owner: 'global'; publishedOnly: boolean };
 
-/** A listing's owner filter: the global policies, a project group's, or projects'. */
+/** A listing's owner filter: the global policies, an organization's, or projects'. */
 const ownerWhere = (args: {
   scope: PolicyListScope;
   projectIds?: number[];
-  projectGroupId?: number;
+  organizationId?: number;
 }): Record<string, unknown> => {
   if (args.scope.owner === 'global') {
     return {
       projectId: null,
-      projectGroupId: null,
+      organizationId: null,
       ...(args.scope.publishedOnly ? { published: true } : {}),
     };
   }
-  return args.projectGroupId === undefined
+  return args.organizationId === undefined
     ? projectScopeWhere({ projectIds: args.projectIds })
-    : { projectGroupId: args.projectGroupId };
+    : { organizationId: args.organizationId };
 };
 
 /**
  * The listing's `where`, or `null` when a filter matches nothing. An unknown
  * user, or one with no policies, matches nothing. `projectIds` narrows it to
- * those projects' policies, `projectGroupId` to that project group's and
+ * those projects' policies, `organizationId` to that organization's and
  * scope `global` to the global ones; none lists every policy.
  */
 const listWhere = async (args: {
   scope: PolicyListScope;
   userId?: string;
   projectIds?: number[];
-  projectGroupId?: number;
+  organizationId?: number;
 }): Promise<Record<string, unknown> | null> => {
   if (args.projectIds?.length === 0) return null;
   const where = ownerWhere(args);
@@ -156,7 +156,7 @@ export const listPolicies = async (args: {
   scope: PolicyListScope;
   userId?: string;
   projectIds?: number[];
-  projectGroupId?: number;
+  organizationId?: number;
   limit?: number;
   cursor?: string;
 }) => {
@@ -171,7 +171,7 @@ export const listPolicies = async (args: {
       ...args.scope,
       userId: args.userId,
       projectIds: args.projectIds,
-      projectGroupId: args.projectGroupId,
+      organizationId: args.organizationId,
     },
     where: Object.keys(where).length > 0 ? where : undefined,
     order: [['createdAt', 'ASC']],
@@ -191,7 +191,7 @@ export const listPolicies = async (args: {
 
 /**
  * Where a policy lives, for the route to authorize against before acting on
- * it: a project group's, a project's (`scope`), or global (`scope` `null`,
+ * it: an organization's, a project's (`scope`), or global (`scope` `null`,
  * with whether it is published); `null` overall names nothing.
  */
 export const findPolicyScope = async (args: {
@@ -199,7 +199,7 @@ export const findPolicyScope = async (args: {
 }): Promise<
   | { scope: ResourceScope }
   | { scope: null; published: boolean }
-  | { projectGroupPublicId: string }
+  | { organizationPublicId: string }
   | null
 > => {
   const policy = await db.Policy.findOne({
@@ -207,8 +207,8 @@ export const findPolicyScope = async (args: {
     include: projectInclude(),
   });
   if (!policy) return null;
-  if (policy.projectGroup) {
-    return { projectGroupPublicId: policy.projectGroup.publicId };
+  if (policy.organization) {
+    return { organizationPublicId: policy.organization.publicId };
   }
   if (policy.projectId === null || !policy.project) {
     return { scope: null, published: policy.published };
@@ -229,10 +229,10 @@ export const findPolicyScope = async (args: {
 const publishedOf = (args: {
   published: boolean | undefined;
   current: boolean;
-  owner: { project: PolicyProject; projectGroup: PolicyGroupRef | null };
+  owner: { project: PolicyProject; organization: PolicyGroupRef | null };
 }): boolean => {
   if (args.published === undefined) return args.current;
-  if (args.owner.project !== null || args.owner.projectGroup !== null) {
+  if (args.owner.project !== null || args.owner.organization !== null) {
     throw new DomainError(
       'VALIDATION_FAILED',
       'published is set only on a global policy.',
@@ -246,10 +246,10 @@ export const createPolicy = async (args: {
   name?: string;
   description?: string;
   document: PolicyDocument;
-  /** Omit with `projectGroup` for a global policy. */
+  /** Omit with `organization` for a global policy. */
   project?: { id: number; publicId: string };
-  /** The project group a project group policy belongs to; never with `project`. */
-  projectGroup?: PolicyGroupRef;
+  /** The organization an organization policy belongs to; never with `project`. */
+  organization?: PolicyGroupRef;
   /** Whether a global policy is published; refused on any other. */
   published?: boolean;
   /** Whether the writer may write a statement `denial`. */
@@ -259,7 +259,7 @@ export const createPolicy = async (args: {
 > => {
   const owner = {
     project: args.project ?? null,
-    projectGroup: args.projectGroup ?? null,
+    organization: args.organization ?? null,
   };
   log('createPolicy: owner=%o', owner);
   assertMayWriteDenial(args);
@@ -279,7 +279,7 @@ export const createPolicy = async (args: {
   const policy = await db.Policy.create({
     publicId: generatePublicId(PUBLIC_ID_PREFIXES.policy),
     projectId: owner.project?.id ?? null,
-    projectGroupId: owner.projectGroup?.id ?? null,
+    organizationId: owner.organization?.id ?? null,
     name: args.name ?? null,
     description: args.description ?? null,
     document: args.document as object,
@@ -308,7 +308,7 @@ export const updatePolicy = async (args: {
   const structural = await validatePolicy({
     document: args.document,
     project: null,
-    projectGroup: null,
+    organization: null,
   });
   if (!structural.valid) {
     return { invalid: true, errors: structural.errors };
@@ -340,7 +340,7 @@ export const updatePolicy = async (args: {
       id: policy.id as number,
       publicId: args.policyId,
       projectPublicId: owner.project?.publicId ?? null,
-      projectGroupPublicId: owner.projectGroup?.publicId ?? null,
+      organizationPublicId: owner.organization?.publicId ?? null,
     },
     document: args.document,
   });

@@ -53,7 +53,7 @@ Every response carries `X-Request-Id`, stored as `request_id` and named in the s
 
 ### Resource SRN precision
 
-`resource_srn` is the resource's identity SRN (`srn:project/{project}/secret/sec_…`), never its path, and `resource_public_id` its last id. A create authorizes on the collection (`srn:project/{project}/secret`) before the resource exists; a successful one records the resource it made, its id taken from the response body. An admin action records its top-level name (`srn:user/user_…`, `srn:project_group/pgrp_…`, `srn:price_book/default`). An entry whose resource type is unknown has a `null` `resource_srn` and keeps `resource_public_id`.
+`resource_srn` is the resource's identity SRN (`srn:project/{project}/secret/sec_…`), never its path, and `resource_public_id` its last id. A create authorizes on the collection (`srn:project/{project}/secret`) before the resource exists; a successful one records the resource it made, its id taken from the response body. An admin action records its top-level name (`srn:user/user_…`, `srn:organization/org_…`, `srn:price_book/default`). An entry whose resource type is unknown has a `null` `resource_srn` and keeps `resource_public_id`.
 
 A file or document checked by path also records that path's SRN in `resource_path_srn` (`srn:project/{project}/path/docs/guide.md`), as it stood when the action ran, so the entry stays findable by path after the resource is moved or deleted.
 

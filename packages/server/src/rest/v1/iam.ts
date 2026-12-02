@@ -41,7 +41,7 @@ iamRouter.post('/iam/check', async (ctx: Context) => {
   };
   ctx.body = await checkIamPermission({
     isAllowed: ctx.authUser.isAllowed,
-    isAllowedOnProjectGroup: ctx.authUser.isAllowedOnProjectGroup,
+    isAllowedOnOrganization: ctx.authUser.isAllowedOnOrganization,
     action: body.action,
     resource: body.resource,
     tags: body.context?.tags,

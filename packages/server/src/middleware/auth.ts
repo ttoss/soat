@@ -88,25 +88,25 @@ const withAuthority = async (args: {
 };
 
 /**
- * The project or project group a key is scoped to; null when the one it names is gone,
+ * The project or organization a key is scoped to; null when the one it names is gone,
  * which leaves the key not live.
  */
 const loadKeyScope = async (args: {
   db: Context['db'];
-  row: { projectId: number | null; projectGroupId: number | null };
+  row: { projectId: number | null; organizationId: number | null };
 }) => {
   const { db, row } = args;
   const [project, group] = await Promise.all([
     row.projectId === null
       ? null
       : db.Project.findOne({ where: { id: row.projectId } }),
-    row.projectGroupId === null
+    row.organizationId === null
       ? null
-      : db.ProjectGroup.findOne({ where: { id: row.projectGroupId } }),
+      : db.Organization.findOne({ where: { id: row.organizationId } }),
   ]);
   if (
     (row.projectId !== null && !project) ||
-    (row.projectGroupId !== null && !group)
+    (row.organizationId !== null && !group)
   ) {
     return null;
   }
@@ -148,8 +148,8 @@ const resolveApiKey = async (args: {
         : {}),
       ...(group
         ? {
-            apiKeyProjectGroupId: group.id as number,
-            apiKeyProjectGroupPublicId: group.publicId as string,
+            apiKeyOrganizationId: group.id as number,
+            apiKeyOrganizationPublicId: group.publicId as string,
           }
         : {}),
       ...(apiKeyPolicyIds.length > 0 ? { apiKeyPolicyIds } : {}),
@@ -169,7 +169,7 @@ const resolveApiKey = async (args: {
       key: {
         publicId: apiKeyPublicId,
         policyIds: apiKeyPolicyIds,
-        projectGroupId: row.projectGroupId,
+        organizationId: row.organizationId,
       },
     },
   };

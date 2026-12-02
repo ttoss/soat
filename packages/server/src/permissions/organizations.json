@@ -1,0 +1,45 @@
+{
+  "module": "organizations",
+  "operations": [
+    {
+      "operationId": "listOrganizations",
+      "action": "organizations:ListOrganizations",
+      "description": "List the organizations the caller owns (every organization for the admin)"
+    },
+    {
+      "operationId": "createOrganization",
+      "action": "organizations:CreateOrganization",
+      "description": "Create an organization (admin only)"
+    },
+    {
+      "operationId": "getOrganization",
+      "action": "organizations:GetOrganization",
+      "description": "Get an organization, checked on `srn:organization/<organization_id>`"
+    },
+    {
+      "operationId": "updateOrganization",
+      "action": "organizations:UpdateOrganization",
+      "description": "Update an organization's name and owner policies, checked on `srn:organization/<organization_id>`"
+    },
+    {
+      "operationId": "deleteOrganization",
+      "action": "organizations:DeleteOrganization",
+      "description": "Delete an organization holding no project (admin only)"
+    },
+    {
+      "operationId": "createOrganizationProject",
+      "action": "organizations:CreateProject",
+      "description": "Create a project in an organization, checked on `srn:organization/<organization_id>/project`"
+    },
+    {
+      "operationId": "addOrganizationProject",
+      "action": "organizations:AddOrganizationProject",
+      "description": "Add a project to an organization (admin only)"
+    },
+    {
+      "operationId": "removeOrganizationProject",
+      "action": "organizations:RemoveOrganizationProject",
+      "description": "Remove a project from an organization (admin only)"
+    }
+  ]
+}

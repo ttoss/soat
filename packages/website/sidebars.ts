@@ -62,7 +62,7 @@ const sidebars: SidebarsConfig = {
           items: [
             'modules/users',
             'modules/projects',
-            'modules/project-groups',
+            'modules/organizations',
             'modules/iam',
             'modules/policies',
             'modules/api-keys',

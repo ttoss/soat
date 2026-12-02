@@ -8,8 +8,8 @@ import {
 } from '@ttoss/postgresdb';
 
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
+import { Organization } from './Organization';
 import { Project } from './Project';
-import { ProjectGroup } from './ProjectGroup';
 import { User } from './User';
 
 @Table({
@@ -78,22 +78,22 @@ export class ApiKey extends Model {
   declare project: Project;
 
   /**
-   * The project group a project group key acts in: its project group's own resources and the
+   * The organization an organization key acts in: its organization's own resources and the
    * projects in it. Set only on a key with no `projectId`.
    */
   @ForeignKey(() => {
-    return ProjectGroup;
+    return Organization;
   })
   @Column({ type: DataType.INTEGER, allowNull: true })
-  declare projectGroupId: number | null;
+  declare organizationId: number | null;
 
   @BelongsTo(
     () => {
-      return ProjectGroup;
+      return Organization;
     },
-    { foreignKey: 'projectGroupId', as: 'projectGroup', onDelete: 'CASCADE' }
+    { foreignKey: 'organizationId', as: 'organization', onDelete: 'CASCADE' }
   )
-  declare projectGroup: ProjectGroup | null;
+  declare organization: Organization | null;
 
   /** Public ids of the policies capping the owner's grant; empty caps nothing. */
   @Column({

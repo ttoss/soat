@@ -1,6 +1,6 @@
 /**
  * Deployment-registered IAM modules: the actions of routes a deployment
- * fronting SOAT serves itself, on a project or on a project group, so its
+ * fronting SOAT serves itself, on a project or on an organization, so its
  * policies name them and `POST /api/v1/iam/check` evaluates them with the
  * runtime's engine. The SRN types they act on, and which types each action is
  * checked on, live in the SRN registry (`srnRegistry.ts`).
@@ -31,7 +31,7 @@ import {
 
 export {
   type IamModuleRegistration,
-  type IamProjectGroupAction,
+  type IamOrganizationAction,
   type IamRegistrations,
   parseIamRegistrationConfig,
 } from './iamRegistrationConfig';
@@ -45,7 +45,7 @@ const NO_REGISTRATIONS: IamRegistrations = { types: [], modules: [] };
 /** Per registered module, its action names; where each is checked is the registry's. */
 const registered = new Map<
   string,
-  { actions: ReadonlySet<string>; projectGroupActions: ReadonlySet<string> }
+  { actions: ReadonlySet<string>; organizationActions: ReadonlySet<string> }
 >();
 
 /**
@@ -63,14 +63,14 @@ export const registerIamRegistrations = (args: {
       module: registration.module,
       checkedOn: registration.resourceTypes,
       groupActions: new Map(
-        [...registration.projectGroupActions].map(([action, declared]) => {
+        [...registration.organizationActions].map(([action, declared]) => {
           return [action, declared.resourceTypes];
         })
       ),
     });
     registered.set(registration.module, {
       actions: new Set(registration.actions.keys()),
-      projectGroupActions: new Set(registration.projectGroupActions.keys()),
+      organizationActions: new Set(registration.organizationActions.keys()),
     });
   }
 };
@@ -111,23 +111,23 @@ export const findActionResourceTypes = (
 };
 
 /**
- * The project group types `action` is checked on, built-in or registered;
- * `undefined` when it is no project group action. Every reader of which
- * actions are project group actions asks here.
+ * The organization types `action` is checked on, built-in or registered;
+ * `undefined` when it is no organization action. Every reader of which
+ * actions are organization actions asks here.
  */
-export const findProjectGroupActionResourceTypes = (
+export const findOrganizationActionResourceTypes = (
   action: string
 ): ReadonlySet<string> | undefined => {
   const types = listGroupActionCheckedTypes(action);
   return types.length > 0 ? new Set(types) : undefined;
 };
 
-/** Every project group action, as the actions of a policy statement. */
-export const listProjectGroupActionPatterns = (): string[] => {
+/** Every organization action, as the actions of a policy statement. */
+export const listOrganizationActionPatterns = (): string[] => {
   return [
-    'project-groups:*',
+    'organizations:*',
     ...[...registered.values()].flatMap((registration) => {
-      return [...registration.projectGroupActions];
+      return [...registration.organizationActions];
     }),
   ];
 };

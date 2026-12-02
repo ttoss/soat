@@ -8,7 +8,7 @@ import {
 } from '@ttoss/postgresdb';
 
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
-import { ProjectGroup } from './ProjectGroup';
+import { Organization } from './Organization';
 
 @Table({
   tableName: 'projects',
@@ -40,20 +40,20 @@ export class Project extends Model {
   })
   declare name: string;
 
-  /** The project group whose policies cap the project; `null` is none. */
+  /** The organization whose policies cap the project; `null` is none. */
   @ForeignKey(() => {
-    return ProjectGroup;
+    return Organization;
   })
   @Column({ type: DataType.INTEGER, allowNull: true })
-  declare projectGroupId: number | null;
+  declare organizationId: number | null;
 
   @BelongsTo(
     () => {
-      return ProjectGroup;
+      return Organization;
     },
-    { foreignKey: 'projectGroupId', as: 'projectGroup', onDelete: 'SET NULL' }
+    { foreignKey: 'organizationId', as: 'organization', onDelete: 'SET NULL' }
   )
-  declare projectGroup: ProjectGroup | null;
+  declare organization: Organization | null;
 
   // The baseline floor governing every tool call by every agent in the project.
   @Column({ type: DataType.JSON, allowNull: true })

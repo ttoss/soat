@@ -120,7 +120,7 @@ describe('project authorizer names the set that refused', () => {
 describe('project authorizer decides on the chain', () => {
   const groupPolicy: OwnedPolicy[] = [
     {
-      owner: { kind: 'project_group', id: 'grp_g' },
+      owner: { kind: 'organization', id: 'grp_g' },
       document: {
         statement: [
           {
@@ -145,9 +145,9 @@ describe('project authorizer decides on the chain', () => {
     });
   };
 
-  test("a group policy reaches an agent of the group's current project", async () => {
+  test("a organization policy reaches an agent of the organization's current project", async () => {
     await expect(
-      authorizer([{ ancestor: 'srn:project_group/grp_g' }])({
+      authorizer([{ ancestor: 'srn:organization/grp_g' }])({
         projectPublicId: 'prj_a',
         action: 'agents:GetAgent',
         resource: 'srn:project/prj_a/agent/agt_1',
@@ -155,7 +155,7 @@ describe('project authorizer decides on the chain', () => {
     ).resolves.toBe(true);
   });
 
-  test('stops once the project leaves the group', async () => {
+  test('stops once the project leaves the organization', async () => {
     await expect(
       authorizer([])({
         projectPublicId: 'prj_a',

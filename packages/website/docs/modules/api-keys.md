@@ -57,7 +57,7 @@ Scope and `policy_ids` combine as:
 - **Scoped key** (`project_id` set): hard-locked to its project; other projects are denied regardless of policy. See [Project scope is a hard boundary, even for admins](#project-scope-is-a-hard-boundary-even-for-admins).
 - **Unscoped key** (`project_id` omitted or null): operates across every project its owner can reach, bounded by the intersection of the owner's permissions and `policy_ids`. Requests on a specific project must supply `project_id` explicitly.
 
-A key's binding (its project, its project group, or neither) is fixed at creation: [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) takes no `project_id` (`400 VALIDATION_FAILED`). Example: [Permissions in Practice - Step 6 (Create API keys)](/docs/tutorials/permissions#step-6--create-api-keys).
+A key's binding (its project, its organization, or neither) is fixed at creation: [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) takes no `project_id` (`400 VALIDATION_FAILED`). Example: [Permissions in Practice - Step 6 (Create API keys)](/docs/tutorials/permissions#step-6--create-api-keys).
 
 #### Implicit project id
 
@@ -103,7 +103,7 @@ Owner-or-unrestricted-admin applies on top: the project check decides _which_ ke
 
 ### Policy Attachment
 
-`policy_ids` are `pol_`-prefixed public IDs from the global [Policies](./policies.md) store; the REST API accepts and returns them. An unknown id is `400 POLICY_NOT_FOUND`; on a project-scoped key, another project's policy is `400 POLICY_OUTSIDE_PROJECT`, and on a project group key, any policy but a global one or its project group's own is too.
+`policy_ids` are `pol_`-prefixed public IDs from the global [Policies](./policies.md) store; the REST API accepts and returns them. An unknown id is `400 POLICY_NOT_FOUND`; on a project-scoped key, another project's policy is `400 POLICY_OUTSIDE_PROJECT`, and on an organization key, any policy but a global one or its organization's own is too.
 
 ### Narrowing a key to a capability set
 
@@ -128,9 +128,9 @@ Key management is self-service, so the boundary also guards the key being writte
 
 An OAuth access token, an [IAM token](./iam.md#iam-tokens), an `On-Behalf-Of` assertion and every call durable work makes under its stored authority narrow a request beyond its credential's own grant (the consented scope, the token's bound, the work the assertion serves, the trigger's policy or the starting key's policies), and a key cannot carry that narrowing. Under any of them, [`POST /api-keys`](/docs/api/api-keys/create-api-key), [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) and an `api_key` [formation](./formations.md) resource return `403 CREDENTIAL_NARROWED`. Create and update keys with a user token or an API key; reading, listing and deleting keys are unaffected.
 
-### Project group keys
+### Organization keys
 
-A key created with `project_group_id` in place of `project_id` acts on its [group](./project-groups.md#project-group-keys)'s own resources and the projects in it, and manages only keys of the project group or of a project in it. Creating one needs `project-groups:CreateApiKey`, deleting one `project-groups:RevokeApiKey`, on the project group's SRN.
+A key created with `organization_id` in place of `project_id` acts on its [group](./organizations.md#organization-keys)'s own resources and the projects in it, and manages only keys of the organization or of a project in it. Creating one needs `organizations:CreateApiKey`, deleting one `organizations:RevokeApiKey`, on the organization's SRN.
 
 ### Revoking a Key
 

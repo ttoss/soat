@@ -3,6 +3,7 @@ import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import type { PolicyDocument } from 'src/lib/iam';
+import { listOwnedOrganizationPublicIds } from 'src/lib/organizations';
 import { readsShowing } from 'src/lib/permissionCatalog';
 import {
   createPolicy,
@@ -12,8 +13,7 @@ import {
   listPolicies,
   updatePolicy,
 } from 'src/lib/policies';
-import { listOwnedProjectGroupPublicIds } from 'src/lib/projectGroups';
-import { projectGroupSrn, topLevelSrn } from 'src/lib/srnNames';
+import { organizationSrn, topLevelSrn } from 'src/lib/srnNames';
 import { admitAuthorized } from 'src/middleware/admission';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -28,7 +28,7 @@ import {
   resolveWriteProjectId,
   resolveWriteProjectPublicId,
 } from './helpers';
-import { authorizeProjectGroup } from './projectGroupAccess';
+import { authorizeOrganization } from './organizationAccess';
 import { authorizeResource } from './resourceAccess';
 
 const policiesRouter = new Router<Context>();
@@ -49,39 +49,39 @@ const targetsProject = (args: {
   );
 };
 
-/** The project group action each policy action is on a project group policy. */
-const PROJECT_GROUP_POLICY_ACTIONS: Readonly<Record<string, string>> = {
-  'policies:ListPolicies': 'project-groups:ListPolicies',
-  'policies:CreatePolicy': 'project-groups:CreatePolicy',
-  'policies:GetPolicy': 'project-groups:GetPolicy',
-  'policies:UpdatePolicy': 'project-groups:UpdatePolicy',
-  'policies:DeletePolicy': 'project-groups:DeletePolicy',
+/** The organization action each policy action is on an organization policy. */
+const ORGANIZATION_POLICY_ACTIONS: Readonly<Record<string, string>> = {
+  'policies:ListPolicies': 'organizations:ListPolicies',
+  'policies:CreatePolicy': 'organizations:CreatePolicy',
+  'policies:GetPolicy': 'organizations:GetPolicy',
+  'policies:UpdatePolicy': 'organizations:UpdatePolicy',
+  'policies:DeletePolicy': 'organizations:DeletePolicy',
 };
 
 /**
- * The project group a policy request names, once the caller may take the
- * project group action `action` maps to on its policies (`policyId` one of
+ * The organization a policy request names, once the caller may take the
+ * organization action `action` maps to on its policies (`policyId` one of
  * them).
  */
-const authorizeProjectGroupPolicy = (args: {
+const authorizeOrganizationPolicy = (args: {
   ctx: AuthenticatedContext;
-  projectGroupPublicId: string;
+  organizationPublicId: string;
   action: string;
   policyId?: string;
 }) => {
-  return authorizeProjectGroup({
+  return authorizeOrganization({
     ctx: args.ctx,
-    projectGroupPublicId: args.projectGroupPublicId,
-    action: PROJECT_GROUP_POLICY_ACTIONS[args.action],
-    projectGroupType: 'policy',
+    organizationPublicId: args.organizationPublicId,
+    action: ORGANIZATION_POLICY_ACTIONS[args.action],
+    organizationType: 'policy',
     resourceId: args.policyId,
   });
 };
 
-const refuseProjectGroupWith = (field: string): DomainError => {
+const refuseOrganizationWith = (field: string): DomainError => {
   return new DomainError(
     'VALIDATION_FAILED',
-    `project_group_id and ${field} are mutually exclusive.`
+    `organization_id and ${field} are mutually exclusive.`
   );
 };
 
@@ -109,31 +109,31 @@ const GLOBAL_POLICY_READS: Readonly<
 };
 
 /**
- * The project groups whose policies the caller may reach: a project group
+ * The organizations whose policies the caller may reach: an organization
  * key's own, else those its user owns.
  */
-const callerProjectGroups = (ctx: AuthenticatedContext): Promise<string[]> => {
+const callerOrganizations = (ctx: AuthenticatedContext): Promise<string[]> => {
   const { authUser } = ctx;
-  if (authUser.apiKeyProjectGroupPublicId !== undefined) {
-    return Promise.resolve([authUser.apiKeyProjectGroupPublicId]);
+  if (authUser.apiKeyOrganizationPublicId !== undefined) {
+    return Promise.resolve([authUser.apiKeyOrganizationPublicId]);
   }
-  return listOwnedProjectGroupPublicIds({ ownerUserId: authUser.id ?? -1 });
+  return listOwnedOrganizationPublicIds({ ownerUserId: authUser.id ?? -1 });
 };
 
 /**
- * Whether the caller takes `action`, as its project group action, on the
- * policies of some project group it reaches.
+ * Whether the caller takes `action`, as its organization action, on the
+ * policies of some organization it reaches.
  */
-const holdsInProjectGroup = async (args: {
+const holdsInOrganization = async (args: {
   ctx: AuthenticatedContext;
   action: string;
 }): Promise<boolean> => {
-  for (const projectGroupPublicId of await callerProjectGroups(args.ctx)) {
-    const allowed = await args.ctx.authUser.isAllowedOnProjectGroup({
-      projectGroupPublicId,
-      action: PROJECT_GROUP_POLICY_ACTIONS[args.action],
-      resource: projectGroupSrn({
-        projectGroupId: projectGroupPublicId,
+  for (const organizationPublicId of await callerOrganizations(args.ctx)) {
+    const allowed = await args.ctx.authUser.isAllowedOnOrganization({
+      organizationPublicId,
+      action: ORGANIZATION_POLICY_ACTIONS[args.action],
+      resource: organizationSrn({
+        organizationId: organizationPublicId,
         type: 'policy',
       }),
     });
@@ -154,7 +154,7 @@ const policyNotFound = (policyId: string): DomainError => {
 /**
  * Authorizes `action` on the global policies: every write for the
  * unrestricted admin only, a read for any caller holding it in a project or in
- * a project group, or in the one `projectGroupPublicId` names when given. An
+ * an organization, or in the one `organizationPublicId` names when given. An
  * unpublished one (`policy`, the one acted on) is private, `404` to all but
  * the unrestricted admin. Answers whether the caller sees only the published
  * ones.
@@ -163,15 +163,15 @@ const authorizeGlobalPolicies = async (args: {
   ctx: AuthenticatedContext;
   action: string;
   policy?: { id: string; published: boolean };
-  projectGroupPublicId?: string;
+  organizationPublicId?: string;
 }): Promise<{ publishedOnly: boolean }> => {
-  const { ctx, action, projectGroupPublicId } = args;
+  const { ctx, action, organizationPublicId } = args;
   const { unrestricted } = ctx.authUser;
   if (!unrestricted && args.policy?.published === false) {
     throw policyNotFound(args.policy.id);
   }
-  if (projectGroupPublicId !== undefined) {
-    await authorizeProjectGroupPolicy({ ctx, projectGroupPublicId, action });
+  if (organizationPublicId !== undefined) {
+    await authorizeOrganizationPolicy({ ctx, organizationPublicId, action });
     return { publishedOnly: !unrestricted };
   }
   const projectsHolding = GLOBAL_POLICY_READS[action];
@@ -182,7 +182,7 @@ const authorizeGlobalPolicies = async (args: {
   const projectIds = await projectsHolding(ctx);
   const allowed =
     (projectIds !== undefined && projectIds.length > 0) ||
-    (await holdsInProjectGroup({ ctx, action }));
+    (await holdsInOrganization({ ctx, action }));
   recordAuthorizationDecision(ctx, { action, allowed });
   if (!allowed) {
     throw callerDenied({ authUser: ctx.authUser, action, resource: null });
@@ -192,7 +192,7 @@ const authorizeGlobalPolicies = async (args: {
 };
 
 /**
- * A project group policy authorizes as a project group action, a project
+ * An organization policy authorizes as an organization action, a project
  * policy against its own SRN, a global one as the global policies do; every
  * policy for the unrestricted admin stays behind the admin gate.
  */
@@ -210,10 +210,10 @@ const authorizePolicy = async (args: {
   }
   const found = await findPolicyScope({ policyId });
   if (found === null) throw policyNotFound(policyId);
-  if ('projectGroupPublicId' in found) {
-    await authorizeProjectGroupPolicy({
+  if ('organizationPublicId' in found) {
+    await authorizeOrganizationPolicy({
       ctx,
-      projectGroupPublicId: found.projectGroupPublicId,
+      organizationPublicId: found.organizationPublicId,
       action: args.action,
       policyId,
     });
@@ -252,12 +252,12 @@ const throwIfInvalid = <T extends object>(
 
 /**
  * `GET /policies?scope=global`, which no owner or user filter narrows; a
- * `project_group_id` names the project group the read is authorized on.
+ * `organization_id` names the organization the read is authorized on.
  */
 const listGlobalPolicies = async (args: {
   ctx: AuthenticatedContext;
   filters: Record<string, string | undefined>;
-  projectGroupPublicId?: string;
+  organizationPublicId?: string;
 }): Promise<void> => {
   const { ctx } = args;
   for (const [field, value] of Object.entries(args.filters)) {
@@ -271,7 +271,7 @@ const listGlobalPolicies = async (args: {
   const { publishedOnly } = await authorizeGlobalPolicies({
     ctx,
     action: 'policies:ListPolicies',
-    projectGroupPublicId: args.projectGroupPublicId,
+    organizationPublicId: args.organizationPublicId,
   });
   ctx.body = await listPolicies({
     scope: { owner: 'global', publishedOnly },
@@ -283,7 +283,7 @@ policiesRouter.get('/policies', async (ctx: Context) => {
   const action = 'policies:ListPolicies';
   const userId = ctx.query.user_id as string | undefined;
   const projectPublicId = ctx.query.project_id as string | undefined;
-  const projectGroupPublicId = ctx.query.project_group_id as string | undefined;
+  const organizationPublicId = ctx.query.organization_id as string | undefined;
   const scope = parseEnumQuery({ ctx, name: 'scope', allowed: ['global'] });
   requireAuth(ctx);
 
@@ -291,23 +291,23 @@ policiesRouter.get('/policies', async (ctx: Context) => {
     await listGlobalPolicies({
       ctx,
       filters: { project_id: projectPublicId, user_id: userId },
-      projectGroupPublicId,
+      organizationPublicId,
     });
     return;
   }
 
-  if (projectGroupPublicId !== undefined) {
+  if (organizationPublicId !== undefined) {
     if (projectPublicId !== undefined)
-      throw refuseProjectGroupWith('project_id');
-    if (userId !== undefined) throw refuseProjectGroupWith('user_id');
-    const group = await authorizeProjectGroupPolicy({
+      throw refuseOrganizationWith('project_id');
+    if (userId !== undefined) throw refuseOrganizationWith('user_id');
+    const group = await authorizeOrganizationPolicy({
       ctx,
-      projectGroupPublicId,
+      organizationPublicId,
       action,
     });
     ctx.body = await listPolicies({
       scope: { owner: 'any' },
-      projectGroupId: group.id as number,
+      organizationId: group.id as number,
       ...parsePagination(ctx),
     });
     return;
@@ -339,7 +339,7 @@ policiesRouter.post('/policies', async (ctx: Context) => {
   const action = 'policies:CreatePolicy';
   const body = ctx.request.body as {
     project_id?: string;
-    project_group_id?: string;
+    organization_id?: string;
     name?: string;
     description?: string;
     document?: object;
@@ -348,16 +348,16 @@ policiesRouter.post('/policies', async (ctx: Context) => {
   requireAuth(ctx);
 
   let project: { id: number; publicId: string } | undefined;
-  let projectGroup: { id: number; publicId: string } | undefined;
-  if (body.project_group_id !== undefined) {
+  let organization: { id: number; publicId: string } | undefined;
+  if (body.organization_id !== undefined) {
     if (body.project_id !== undefined)
-      throw refuseProjectGroupWith('project_id');
-    const group = await authorizeProjectGroupPolicy({
+      throw refuseOrganizationWith('project_id');
+    const group = await authorizeOrganizationPolicy({
       ctx,
-      projectGroupPublicId: body.project_group_id,
+      organizationPublicId: body.organization_id,
       action,
     });
-    projectGroup = {
+    organization = {
       id: group.id as number,
       publicId: group.publicId as string,
     };
@@ -386,7 +386,7 @@ policiesRouter.post('/policies', async (ctx: Context) => {
       document: body.document as PolicyDocument,
       published: body.published,
       project,
-      projectGroup,
+      organization,
       writerUnrestricted: ctx.authUser.unrestricted,
     })
   );

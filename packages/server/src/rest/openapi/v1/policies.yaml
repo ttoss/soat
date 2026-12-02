@@ -30,16 +30,16 @@ paths:
       summary: List policies
       description: >
         Returns the policies of the project `project_id` names, or of the
-        project a project-scoped credential is bound to. `project_group_id`
-        lists that project group's policies instead, which needs
-        `project-groups:ListPolicies` on
-        `srn:project_group/<project_group_id>/policy`. Without any, the
+        project a project-scoped credential is bound to. `organization_id`
+        lists that organization's policies instead, which needs
+        `organizations:ListPolicies` on
+        `srn:organization/<organization_id>/policy`. Without any, the
         unrestricted admin lists every policy, global, project and project
         group ones. Pass `user_id` (unrestricted admin only) to list only the
         policies attached to that user. `scope=global` lists only the global
         policies: every one to the unrestricted admin, the published ones to
         any caller holding `policies:ListPolicies` in a project or
-        `project-groups:ListPolicies` in a project group.
+        `organizations:ListPolicies` in an organization.
       operationId: listPolicies
       x-raises:
         - API_KEY_PROJECT_SCOPE
@@ -57,12 +57,12 @@ paths:
           description: List only this project's policies (proj_...)
           schema:
             type: string
-        - name: project_group_id
+        - name: organization_id
           in: query
           required: false
           description: >-
-            List only this project group's policies (pgrp_...); never with
-            `project_id` or `user_id`. With `scope=global`, the project group
+            List only this organization's policies (org_...); never with
+            `project_id` or `user_id`. With `scope=global`, the organization
             the global policies are read through instead
           schema:
             type: string
@@ -77,9 +77,9 @@ paths:
           required: false
           description: >-
             `global` lists only the global policies (no `project_id` and no
-            `project_group_id`); never with `project_id` or `user_id`. A
-            `project_group_id` the caller reaches authorizes the read on that
-            project group's `project-groups:ListPolicies`
+            `organization_id`); never with `project_id` or `user_id`. A
+            `organization_id` the caller reaches authorizes the read on that
+            organization's `organizations:ListPolicies`
           schema:
             type: string
             enum:
@@ -118,7 +118,7 @@ paths:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '404':
           description: >-
-            The project group does not exist, or the caller may not read it
+            The organization does not exist, or the caller may not read it
           content:
             application/json:
               schema:
@@ -136,16 +136,16 @@ paths:
         is bound to a project: its `Allow` statements may name only that
         project's resources (`srn:project/<project_id>/<type>/<id>`), else `400`; an
         `Allow` without `resource` grants every resource of that project.
-        With `project_group_id`, creates a project group policy, which needs
-        `project-groups:CreatePolicy` on
-        `srn:project_group/<project_group_id>/policy`: its `Allow`
-        statements may name only the project group's own resources
-        (`srn:project_group/<project_group_id>/<type>/<id>`) and those of a
+        With `organization_id`, creates an organization policy, which needs
+        `organizations:CreatePolicy` on
+        `srn:organization/<organization_id>/policy`: its `Allow`
+        statements may name only the organization's own resources
+        (`srn:organization/<organization_id>/<type>/<id>`) and those of a
         project in it, else `400`; an `Allow` without `resource` grants a
-        project group action on the project group and any other action on
+        organization action on the organization and any other action on
         its projects, read when the policy is evaluated. Only the project
         group and its keys may carry it in `policy_ids`. Without a project or
-        a project group, creates a global policy, which only the unrestricted
+        an organization, creates a global policy, which only the unrestricted
         admin may.
       operationId: createPolicy
       x-raises:
@@ -175,12 +175,12 @@ paths:
                     a project-scoped credential's own project; omitted
                     otherwise, the policy is global.
                   example: proj_V1StGXR8Z5jdHi6B
-                project_group_id:
+                organization_id:
                   type: string
                   description: >-
-                    The project group the policy belongs to (pgrp_...); never
+                    The organization the policy belongs to (org_...); never
                     with `project_id`.
-                  example: pgrp_V1StGXR8Z5jdHi6B
+                  example: org_V1StGXR8Z5jdHi6B
                 name:
                   type: string
                   example: ReadOnlyAccess
@@ -224,7 +224,7 @@ paths:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '404':
           description: >-
-            The project group does not exist, or the caller may not read it
+            The organization does not exist, or the caller may not read it
           content:
             application/json:
               schema:
@@ -246,10 +246,10 @@ paths:
       summary: Get a policy
       description: >-
         Returns a policy. A project policy needs `policies:GetPolicy` in its
-        project; a project group policy, `project-groups:GetPolicy` on
-        `srn:project_group/<project_group_id>/policy/<policy_id>`; a published
+        project; an organization policy, `organizations:GetPolicy` on
+        `srn:organization/<organization_id>/policy/<policy_id>`; a published
         global one, `policies:GetPolicy` in a project or
-        `project-groups:GetPolicy` in a project group. An unpublished global
+        `organizations:GetPolicy` in an organization. An unpublished global
         one is `404` to all but the unrestricted admin.
       operationId: getPolicy
       x-raises:
@@ -308,11 +308,11 @@ paths:
       description: >-
         Updates a policy. A project policy needs `policies:UpdatePolicy` in its
         project and its `Allow` statements stay within that project; a project
-        group policy, `project-groups:UpdatePolicy` on
-        `srn:project_group/<project_group_id>/policy/<policy_id>`, and its
-        `Allow` statements stay within the project group; a global one, the
+        organization policy, `organizations:UpdatePolicy` on
+        `srn:organization/<organization_id>/policy/<policy_id>`, and its
+        `Allow` statements stay within the organization; a global one, the
         unrestricted admin, and an unpublished one is `404` to anyone else.
-        The project or project group never changes.
+        The project or organization never changes.
       operationId: updatePolicy
       x-raises:
         - AGENT_NOT_FOUND
@@ -407,8 +407,8 @@ paths:
       summary: Delete a policy
       description: >-
         Deletes a policy. A project policy needs `policies:DeletePolicy` in its
-        project; a project group policy, `project-groups:DeletePolicy` on
-        `srn:project_group/<project_group_id>/policy/<policy_id>`; a global
+        project; an organization policy, `organizations:DeletePolicy` on
+        `srn:organization/<organization_id>/policy/<policy_id>`; a global
         one, the unrestricted admin, and an unpublished one is `404` to anyone
         else. Refused with `409
         POLICY_HAS_DEPENDENTS` while a trigger, agent, webhook, user, project
@@ -503,8 +503,8 @@ components:
           description: >-
             Resource SRN patterns. Omitted, an `Allow` in a project policy
             matches every resource of the policy's project
-            (`srn:project/<project_id>`); in a project group policy, the project
-            group's own resources and those of its projects; anywhere else
+            (`srn:project/<project_id>`); in an organization policy, the project
+            organization's own resources and those of its projects; anywhere else
             every resource.
           example: ['srn:project/proj_abc/file']
         condition:
@@ -574,15 +574,15 @@ components:
           nullable: true
           description: >-
             The project the policy belongs to; `null` for a global or a
-            project group policy.
+            organization policy.
           example: proj_V1StGXR8Z5jdHi6B
-        project_group_id:
+        organization_id:
           type: string
           nullable: true
           description: >-
-            The project group the policy belongs to; `null` for a global or a
+            The organization the policy belongs to; `null` for a global or a
             project policy.
-          example: pgrp_V1StGXR8Z5jdHi6B
+          example: org_V1StGXR8Z5jdHi6B
         name:
           type: string
           nullable: true
@@ -596,7 +596,7 @@ components:
           type: boolean
           description: >-
             Whether every tenant credential may read this global policy;
-            always `false` on a project or project group policy.
+            always `false` on a project or organization policy.
           example: false
         created_at:
           type: string

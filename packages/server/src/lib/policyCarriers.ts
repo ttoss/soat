@@ -234,21 +234,21 @@ export const POLICY_CARRIERS = {
       });
     },
   },
-  // A cap on every check in the project group: its projects and its own resources.
-  projectGroups: {
-    models: ['ProjectGroup'],
+  // A cap on every check in the organization: its projects and its own resources.
+  organizations: {
+    models: ['Organization'],
     attach: 'writer_holds_grants',
     dependents: {
-      table: 'project_groups',
+      table: 'organizations',
       column: 'array',
       also: ['control_policy_ids'],
-      noun: 'project group',
-      meta: { count: 'project_groups', sample: 'project_group_sample' },
+      noun: 'organization',
+      meta: { count: 'organizations', sample: 'organization_sample' },
     },
     actsIn: (policy) => {
       return publicIdsOf({
         sql: `SELECT DISTINCT :every AS public_id
-                FROM project_groups g
+                FROM organizations g
                WHERE :id = ANY(g.policy_ids)
                   OR :id = ANY(g.control_policy_ids)`,
         replacements: { id: policy.publicId, every: EVERY_PROJECT },

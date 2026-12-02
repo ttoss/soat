@@ -21,7 +21,7 @@ const { load } = createRequire(path.join(serverRoot, 'package.json'))(
   'js-yaml'
 );
 const specDir = path.join(serverRoot, 'src/rest/openapi/v1');
-const ROOTS = new Set(['project', 'project_group']);
+const ROOTS = new Set(['project', 'organization']);
 
 const operations = () => {
   return fs

@@ -1,6 +1,6 @@
 import { matchGlob } from './globUnits';
 import {
-  findProjectGroupActionResourceTypes,
+  findOrganizationActionResourceTypes,
   isRegisteredIamAction,
   isRegisteredIamModule,
 } from './iamRegistrations';
@@ -50,7 +50,7 @@ export type PolicyDocument = {
 export type PolicyOwner =
   | { kind: 'top' }
   | { kind: 'project'; id: string }
-  | { kind: 'project_group'; id: string };
+  | { kind: 'organization'; id: string };
 
 export type OwnedPolicy = { owner: PolicyOwner; document: PolicyDocument };
 
@@ -82,7 +82,7 @@ export const ownedBy = (args: {
  * True when `action` names a real, enforceable permission: the `*` super
  * wildcard, a `module:*` wildcard for a module that exists, or an exact
  * `module:Operation` present in the permission catalog (`src/permissions/*`),
- * or a project group action, built-in or one the deployment registered
+ * or an organization action, built-in or one the deployment registered
  * (`iamRegistrations.ts`).
  *
  * Degrades safely: if the catalog could not be loaded (empty — e.g. a bundle
@@ -91,7 +91,7 @@ export const ownedBy = (args: {
  * typo check; runtime enforcement is unaffected.
  */
 const isKnownAction = (action: string): boolean => {
-  if (action === '*' || findProjectGroupActionResourceTypes(action)) {
+  if (action === '*' || findOrganizationActionResourceTypes(action)) {
     return true;
   }
   const knownActions = listAllActions();
@@ -194,6 +194,6 @@ export const evaluateCondition = (args: {
 
 export { validatePolicyDocument } from './policyDocumentValidation';
 export {
+  policySetsConcernOrganization,
   policySetsConcernProject,
-  policySetsConcernProjectGroup,
 } from './policyProjectIds';

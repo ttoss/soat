@@ -199,14 +199,14 @@ describe('policyGrantCoverage', () => {
       ).toHaveLength(1);
     });
 
-    test('a group grant reaches the members it has when written', () => {
+    test('a organization grant reaches the members it has when written', () => {
       const members = new Map([['grp_g', ['proj_a', 'proj_c']]]);
       expect(
         uncovered({
           writer: [[allow(['agents:*'], ['srn:project/proj_a'])]],
           writerOwner: { kind: 'top' },
           granted: allow(['agents:GetAgent'], ['srn:project/*/agent/*']),
-          grantedOwner: { kind: 'project_group', id: 'grp_g' },
+          grantedOwner: { kind: 'organization', id: 'grp_g' },
           projectPublicId: '*',
           members,
         })
@@ -220,11 +220,11 @@ describe('policyGrantCoverage', () => {
       ]);
     });
 
-    test("a group writer holds its members' resources", () => {
+    test("a organization writer holds its members' resources", () => {
       expect(
         uncovered({
           writer: [[allow(['agents:*'])]],
-          writerOwner: { kind: 'project_group', id: 'grp_g' },
+          writerOwner: { kind: 'organization', id: 'grp_g' },
           granted: allow(['agents:GetAgent'], ['srn:project/proj_a/agent/*']),
           members: new Map([['grp_g', ['proj_a']]]),
         })

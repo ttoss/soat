@@ -72,7 +72,7 @@ export const projectSrn = (args: ProjectTarget): string => {
 
 /** The root a resource's name sits in; `null` for the top level. */
 export type SrnRoot = {
-  type: 'project' | 'project_group' | 'user';
+  type: 'project' | 'organization' | 'user';
   id: string;
 } | null;
 
@@ -97,15 +97,15 @@ export const resourceSrn = (args: {
   return buildSrn({ steps });
 };
 
-/** A bound resource's root: its project, else its project group, else its user, else the top level. */
+/** A bound resource's root: its project, else its organization, else its user, else the top level. */
 export const bindingRoot = (args: {
   projectId?: string | null;
-  projectGroupId?: string | null;
+  organizationId?: string | null;
   userId?: string | null;
 }): SrnRoot => {
   if (args.projectId) return { type: 'project', id: args.projectId };
-  if (args.projectGroupId) {
-    return { type: 'project_group', id: args.projectGroupId };
+  if (args.organizationId) {
+    return { type: 'organization', id: args.organizationId };
   }
   if (args.userId) return { type: 'user', id: args.userId };
   return null;
@@ -179,13 +179,13 @@ export const priceSrn = (args: {
   });
 };
 
-/** `srn:project_group/<gid>`, a collection or singleton in it, or one of its items. */
-export const projectGroupSrn = (args: {
-  projectGroupId: string;
+/** `srn:organization/<gid>`, a collection or singleton in it, or one of its items. */
+export const organizationSrn = (args: {
+  organizationId: string;
   type?: string;
   id?: string;
 }): string => {
-  const steps: SrnStep[] = [{ type: 'project_group', id: args.projectGroupId }];
+  const steps: SrnStep[] = [{ type: 'organization', id: args.organizationId }];
   if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
   return buildSrn({ steps });
 };

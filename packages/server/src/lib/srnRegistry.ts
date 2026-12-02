@@ -25,7 +25,7 @@ export type SrnTypeDefinition = {
   shareActions?: readonly string[];
   /** Built-in modules whose actions a project checks on it; on `project`, the whole project. */
   checkedBy?: readonly string[];
-  /** Built-in project group actions checked on it; on `project_group`, the whole group. */
+  /** Built-in organization actions checked on it; on `organization`, the whole group. */
   groupActions?: readonly string[];
 };
 
@@ -46,7 +46,7 @@ const def = (
 
 const TOP = [null] as const;
 const PROJECT = ['project'] as const;
-const GROUP = ['project_group'] as const;
+const GROUP = ['organization'] as const;
 
 /** A project type whose actions one built-in module checks. */
 const flat = (module: string, extra: TypeExtras = {}): SrnTypeDefinition => {
@@ -55,7 +55,7 @@ const flat = (module: string, extra: TypeExtras = {}): SrnTypeDefinition => {
 
 const groupActions = (...operations: string[]): string[] => {
   return operations.map((operation) => {
-    return `project-groups:${operation}`;
+    return `organizations:${operation}`;
   });
 };
 
@@ -67,16 +67,16 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
     checkedBy: ['projects'],
     groupActions: groupActions('ArchiveProject'),
   }),
-  project_group: def(TOP, {
+  organization: def(TOP, {
     groupActions: groupActions(
-      'GetProjectGroup',
-      'UpdateProjectGroup',
+      'GetOrganization',
+      'UpdateOrganization',
       'CreateProject'
     ),
   }),
   model: def(TOP),
   audit: def([null, 'project'], { checkedBy: ['audit'] }),
-  policy: def([null, 'project_group', 'project'], {
+  policy: def([null, 'organization', 'project'], {
     checkedBy: ['policies'],
     groupActions: groupActions(
       'ListPolicies',
@@ -86,11 +86,11 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
       'DeletePolicy'
     ),
   }),
-  api_key: def(['project_group', 'project', 'user'], {
+  api_key: def(['organization', 'project', 'user'], {
     checkedBy: ['api-keys'],
     groupActions: groupActions('CreateApiKey', 'RotateApiKey', 'RevokeApiKey'),
   }),
-  usage: def(['project_group', 'project'], {
+  usage: def(['organization', 'project'], {
     cardinality: 'singleton',
     checkedBy: ['usage'],
     groupActions: groupActions('GetUsage'),
@@ -180,7 +180,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   }),
 };
 
-/** The type a check on a root name alone is answered on: the whole project or project group. */
+/** The type a check on a root name alone is answered on: the whole project or organization. */
 export const WHOLE_ROOT = '*';
 
 /**
@@ -188,8 +188,8 @@ export const WHOLE_ROOT = '*';
  * other built-in module is in some type's `checkedBy`.
  */
 export const MODULES_CHECKED_OFF_PROJECT: Readonly<Record<string, string>> = {
-  'project-groups':
-    'checked on the project group, srn:project_group/<project_group_id>/..., or an admin role gate',
+  organizations:
+    'checked on the organization, srn:organization/<organization_id>/..., or an admin role gate',
   users: 'an admin role gate, not a policy',
 };
 
@@ -289,8 +289,8 @@ const declaredOn = (type: string) => {
 
 /**
  * Declares a deployment module's actions on registry types: its project
- * actions are checked on `checkedOn`, each project group action on its types
- * (`*` the whole project group). A type the registry lacks is refused.
+ * actions are checked on `checkedOn`, each organization action on its types
+ * (`*` the whole organization). A type the registry lacks is refused.
  */
 export const declareSrnTypeActions = (args: {
   module: string;
@@ -300,7 +300,7 @@ export const declareSrnTypeActions = (args: {
   const checkedOn = [...args.checkedOn];
   const groupChecks = [...args.groupActions].flatMap(([action, types]) => {
     return [...types].map((type) => {
-      return { action, type: type === WHOLE_ROOT ? 'project_group' : type };
+      return { action, type: type === WHOLE_ROOT ? 'organization' : type };
     });
   });
   for (const type of [
@@ -368,22 +368,22 @@ export const listModuleCheckedTypes = (module: string): string[] => {
   });
 };
 
-/** The types a project group action is checked on, built-in or registered; empty for none. */
+/** The types an organization action is checked on, built-in or registered; empty for none. */
 export const listGroupActionCheckedTypes = (action: string): string[] => {
   return typesWhere({
-    root: 'project_group',
+    root: 'organization',
     holds: (definition) => {
       return definition.groupActions?.includes(action) ?? false;
     },
   });
 };
 
-/** Every type a built-in project group action is checked on below the group itself. */
+/** Every type a built-in organization action is checked on below the organization itself. */
 export const listBuiltInGroupTypes = (): string[] => {
   return Object.entries(BUILT_IN_SRN_TYPES)
     .filter(([type, definition]) => {
       return (
-        type !== 'project_group' && (definition.groupActions?.length ?? 0) > 0
+        type !== 'organization' && (definition.groupActions?.length ?? 0) > 0
       );
     })
     .map(([type]) => {

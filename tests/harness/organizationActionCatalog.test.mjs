@@ -25,11 +25,11 @@ const filesMatching = (pattern) => {
 };
 
 /**
- * Which actions are project group actions is answered once, built-in and
- * registered together, by `findProjectGroupActionResourceTypes`; a site
+ * Which actions are organization actions is answered once, built-in and
+ * registered together, by `findOrganizationActionResourceTypes`; a site
  * reading the built-in ones alone would refuse or ignore registered ones.
  */
-describe('project group action catalog', () => {
+describe('organization action catalog', () => {
   test('only the lookup reads the built-in ones', () => {
     assert.deepEqual(filesMatching(/\blistGroupActionCheckedTypes\b/), [
       'lib/iamRegistrations.ts',
@@ -37,8 +37,8 @@ describe('project group action catalog', () => {
     ]);
   });
 
-  test("the owner's grant names every project group action through the lookup", () => {
-    assert.deepEqual(filesMatching(/'project-groups:\*'/), [
+  test("the owner's grant names every organization action through the lookup", () => {
+    assert.deepEqual(filesMatching(/'organizations:\*'/), [
       'lib/iamRegistrations.ts',
     ]);
   });

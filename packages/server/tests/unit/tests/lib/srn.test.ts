@@ -15,9 +15,9 @@ import {
   srnPatternsOverlap,
 } from 'src/lib/srn';
 import {
+  organizationSrn,
   pathResourceSrns,
   priceBookSrn,
-  projectGroupSrn,
   projectSrn,
   resourceSrn,
   srnChain,
@@ -433,14 +433,14 @@ describe('srnNames', () => {
     ).toBe('srn:project/proj_1/agent/agt_1');
   });
 
-  test('a project group name', () => {
+  test('an organization name', () => {
     expect(
-      projectGroupSrn({
-        projectGroupId: 'pgrp_1',
+      organizationSrn({
+        organizationId: 'org_1',
         type: 'api_key',
         id: 'key_1',
       })
-    ).toBe('srn:project_group/pgrp_1/api_key/key_1');
+    ).toBe('srn:organization/org_1/api_key/key_1');
   });
 
   test('a path resource is named by its id, then its alias', () => {
@@ -528,9 +528,9 @@ describe('srnNames', () => {
       resourceSrn({
         type: 'api_key',
         id: 'k1',
-        root: { type: 'project_group', id: 'g' },
+        root: { type: 'organization', id: 'g' },
       })
-    ).toBe('srn:project_group/g/api_key/k1');
+    ).toBe('srn:organization/g/api_key/k1');
     expect(resourceSrn({ type: 'policy', id: 'pol_1', root: null })).toBe(
       'srn:policy/pol_1'
     );

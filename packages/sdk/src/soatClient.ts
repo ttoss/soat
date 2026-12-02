@@ -36,9 +36,9 @@ import {
   OauthClients as OauthClientsSdk,
   OauthConnections as OauthConnectionsSdk,
   Orchestrations as OrchestrationsSdk,
+  Organizations as OrganizationsSdk,
   Playbooks as PlaybooksSdk,
   Policies as PoliciesSdk,
-  ProjectGroups as ProjectGroupsSdk,
   Projects as ProjectsSdk,
   Quotas as QuotasSdk,
   Secrets as SecretsSdk,
@@ -145,7 +145,7 @@ export class SoatClient {
   readonly files: typeof FilesSdk;
   readonly formations: typeof FormationsSdk;
   readonly generations: typeof GenerationsSdk;
-  readonly projectGroups: typeof ProjectGroupsSdk;
+  readonly organizations: typeof OrganizationsSdk;
   readonly guardrails: typeof GuardrailsSdk;
   readonly iam: typeof IamSdk;
   readonly ingestionRules: typeof IngestionRulesSdk;
@@ -208,7 +208,7 @@ export class SoatClient {
     this.files = bindResource(FilesSdk, httpClient);
     this.formations = bindResource(FormationsSdk, httpClient);
     this.generations = bindResource(GenerationsSdk, httpClient);
-    this.projectGroups = bindResource(ProjectGroupsSdk, httpClient);
+    this.organizations = bindResource(OrganizationsSdk, httpClient);
     this.guardrails = bindResource(GuardrailsSdk, httpClient);
     this.iam = bindResource(IamSdk, httpClient);
     this.ingestionRules = bindResource(IngestionRulesSdk, httpClient);

@@ -246,14 +246,14 @@ describe('the srn a resource response carries', () => {
     });
   });
 
-  describe('a key: a project group key', () => {
+  describe('a key: an organization key', () => {
     let ownerToken: string;
-    let projectGroupId: string;
+    let organizationId: string;
 
     const mintGroupKey = async () => {
       const res = await authenticatedTestClient(ownerToken)
         .post('/api/v1/api-keys')
-        .send({ name: 'group key', project_group_id: projectGroupId });
+        .send({ name: 'organization key', organization_id: organizationId });
       expect(res.status).toBe(201);
       return res.body as { id: string; srn: string };
     };
@@ -263,15 +263,15 @@ describe('the srn a resource response carries', () => {
       const me =
         await authenticatedTestClient(ownerToken).get('/api/v1/users/me');
       const group = await admin()
-        .post('/api/v1/project-groups')
+        .post('/api/v1/organizations')
         .send({ name: 'srn keys', owner_id: me.body.id });
-      projectGroupId = group.body.id;
+      organizationId = group.body.id;
     });
 
     test('a key is named under its binding', async () => {
       const key = await mintGroupKey();
       expect(key.srn).toBe(
-        `srn:project_group/${projectGroupId}/api_key/${key.id}`
+        `srn:organization/${organizationId}/api_key/${key.id}`
       );
       const read = await authenticatedTestClient(ownerToken).get(
         `/api/v1/api-keys/${key.id}`
@@ -279,18 +279,18 @@ describe('the srn a resource response carries', () => {
       expect(read.body.srn).toBe(key.srn);
     });
 
-    test('a project group policy on the srn reaches that key and no other', async () => {
+    test('an organization policy on the srn reaches that key and no other', async () => {
       const allowed = await mintGroupKey();
       const other = await mintGroupKey();
       const policy = await authenticatedTestClient(ownerToken)
         .post('/api/v1/policies')
         .send({
-          project_group_id: projectGroupId,
+          organization_id: organizationId,
           document: {
             statement: [
               {
                 effect: 'Allow',
-                action: ['project-groups:RevokeApiKey'],
+                action: ['organizations:RevokeApiKey'],
                 resource: [allowed.srn],
               },
             ],
@@ -298,7 +298,7 @@ describe('the srn a resource response carries', () => {
         });
       expect(policy.status).toBe(201);
       const attached = await admin()
-        .patch(`/api/v1/project-groups/${projectGroupId}`)
+        .patch(`/api/v1/organizations/${organizationId}`)
         .send({ policy_ids: [policy.body.id] });
       expect(attached.status).toBe(200);
       const refused = await authenticatedTestClient(ownerToken).delete(

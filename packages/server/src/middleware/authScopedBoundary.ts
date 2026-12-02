@@ -7,11 +7,11 @@ import {
 import type { DeniedPrincipal } from '../lib/authorizationDenial';
 import type { OwnedPolicy, PolicyDocument } from '../lib/iam';
 import { buildConsentPolicyFromScopeClaim } from '../lib/oauthConsent';
-import type { PrincipalBound } from '../lib/principalBound';
 import {
-  loadOwnedProjectGroupsGrant,
-  loadProjectGroupConfinement,
-} from '../lib/projectGroupAuthority';
+  loadOrganizationConfinement,
+  loadOwnedOrganizationsGrant,
+} from '../lib/organizationAuthority';
+import type { PrincipalBound } from '../lib/principalBound';
 import {
   type Bound,
   type Cap,
@@ -33,7 +33,7 @@ const policiesBound = (args: { policyIds: string[] }): Bound => {
 
 /**
  * What a user holds: everything for an `admin`, else its policies and the
- * own resources of every project group it owns. A user holding neither holds nothing.
+ * own resources of every organization it owns. A user holding neither holds nothing.
  */
 export const userBound = (args: {
   role: 'admin' | 'user';
@@ -41,17 +41,17 @@ export const userBound = (args: {
   policyIds: string[];
 }): Bound => {
   if (args.role === 'admin') return EVERYTHING;
-  // Read once per request: owning a project group is not revoked mid-request.
-  let ownedProjectGroups: Promise<OwnedPolicy[]> | undefined;
+  // Read once per request: owning an organization is not revoked mid-request.
+  let ownedOrganizations: Promise<OwnedPolicy[]> | undefined;
   return {
     allows: 'policies',
     load: async () => {
-      ownedProjectGroups ??= loadOwnedProjectGroupsGrant({
+      ownedOrganizations ??= loadOwnedOrganizationsGrant({
         userPublicId: args.userPublicId,
       });
       const [own, owned] = await Promise.all([
         resolveAttachedPolicies({ policyIds: args.policyIds, actorId: null }),
-        ownedProjectGroups,
+        ownedOrganizations,
       ]);
       return [[...(own ?? []), ...owned]];
     },
@@ -69,24 +69,24 @@ export const userGrant = (args: {
 
 /**
  * A key's own `policy_ids`: a key stored with none is not narrowed. A key no
- * longer stored narrows to nothing. A project group key acts only in its project group.
+ * longer stored narrows to nothing. An organization key acts only in its organization.
  */
 export const keyBound = (args: {
   policyIds: string[] | null;
-  projectGroupId?: number | null;
+  organizationId?: number | null;
 }): Bound => {
   if (args.policyIds === null) return NOTHING;
-  const { projectGroupId } = args;
+  const { organizationId } = args;
   const own =
     args.policyIds.length === 0
       ? EVERYTHING
       : policiesBound({ policyIds: args.policyIds });
-  if (projectGroupId === undefined || projectGroupId === null) return own;
+  if (organizationId === undefined || organizationId === null) return own;
   return {
     allows: 'policies',
     load: async (pinned) => {
       const confinement = [
-        await loadProjectGroupConfinement({ projectGroupId }),
+        await loadOrganizationConfinement({ organizationId }),
       ];
       if (own.allows === 'everything') return [confinement];
       return [

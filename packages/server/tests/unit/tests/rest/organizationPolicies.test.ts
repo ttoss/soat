@@ -1,15 +1,15 @@
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
-describe('policies of a project group', () => {
+describe('policies of an organization', () => {
   let adminToken: string;
   let ownerToken: string;
   let ownerId: string;
   let noPermToken: string;
   let projectId: string;
   let otherProjectId: string;
-  let projectGroupId: string;
-  let otherProjectGroupId: string;
+  let organizationId: string;
+  let otherOrganizationId: string;
 
   const admin = () => {
     return authenticatedTestClient(adminToken);
@@ -18,13 +18,13 @@ describe('policies of a project group', () => {
   const createGroupPolicy = (args: {
     token?: string;
     document: unknown;
-    projectGroupId?: string;
+    organizationId?: string;
     projectId?: string;
   }) => {
     return authenticatedTestClient(args.token ?? ownerToken)
       .post('/api/v1/policies')
       .send({
-        project_group_id: args.projectGroupId ?? projectGroupId,
+        organization_id: args.organizationId ?? organizationId,
         ...(args.projectId ? { project_id: args.projectId } : {}),
         document: args.document,
       });
@@ -46,14 +46,14 @@ describe('policies of a project group', () => {
 
   const groupSrn = (type?: string) => {
     return type
-      ? `srn:project_group/${projectGroupId}/${type}`
-      : `srn:project_group/${projectGroupId}`;
+      ? `srn:organization/${organizationId}/${type}`
+      : `srn:organization/${organizationId}`;
   };
 
   const mintKey = async (body: Record<string, unknown>, token = ownerToken) => {
     return authenticatedTestClient(token)
       .post('/api/v1/api-keys')
-      .send({ name: 'group key', ...body });
+      .send({ name: 'organization key', ...body });
   };
 
   beforeAll(async () => {
@@ -69,35 +69,35 @@ describe('policies of a project group', () => {
     projectId = setup.projectId;
     otherProjectId = setup.otherProjectId!;
     const group = await admin()
-      .post('/api/v1/project-groups')
+      .post('/api/v1/organizations')
       .send({ name: 'Acme', owner_id: ownerId });
-    projectGroupId = group.body.id;
+    organizationId = group.body.id;
     await admin().put(
-      `/api/v1/project-groups/${projectGroupId}/projects/${projectId}`
+      `/api/v1/organizations/${organizationId}/projects/${projectId}`
     );
     const other = await admin()
-      .post('/api/v1/project-groups')
+      .post('/api/v1/organizations')
       .send({ name: 'Other', owner_id: ownerId });
-    otherProjectGroupId = other.body.id;
+    otherOrganizationId = other.body.id;
   });
 
-  describe('POST /api/v1/policies with project_group_id', () => {
+  describe('POST /api/v1/policies with organization_id', () => {
     test('401 without a credential', async () => {
       const res = await testClient.post('/api/v1/policies').send({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         document: { statement: [{ effect: 'Allow', action: ['*'] }] },
       });
       expect(res.status).toBe(401);
     });
 
-    test('the owner creates one, belonging to the project group', async () => {
+    test('the owner creates one, belonging to the organization', async () => {
       const res = await createGroupPolicy({
         document: {
           statement: [
             { effect: 'Allow', action: ['secrets:ListSecrets'] },
             {
               effect: 'Allow',
-              action: ['project-groups:GetProjectGroup'],
+              action: ['organizations:GetOrganization'],
               resource: [groupSrn()],
             },
           ],
@@ -106,28 +106,28 @@ describe('policies of a project group', () => {
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
         project_id: null,
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
       });
     });
 
-    test('the owner holds project-groups:CreatePolicy on the group policies', async () => {
+    test('the owner holds organizations:CreatePolicy on the organization policies', async () => {
       expect(
         await check(
           ownerToken,
-          'project-groups:CreatePolicy',
+          'organizations:CreatePolicy',
           groupSrn('policy')
         )
       ).toBe(true);
       expect(
         await check(
           noPermToken,
-          'project-groups:CreatePolicy',
+          'organizations:CreatePolicy',
           groupSrn('policy')
         )
       ).toBe(false);
     });
 
-    test('404 for anyone who may not read the project group', async () => {
+    test('404 for anyone who may not read the organization', async () => {
       const res = await createGroupPolicy({
         token: noPermToken,
         document: { statement: [{ effect: 'Allow', action: ['*'] }] },
@@ -135,15 +135,15 @@ describe('policies of a project group', () => {
       expect(res.status).toBe(404);
     });
 
-    test('403 when a project group policy denies CreatePolicy to its owner', async () => {
+    test('403 when an organization policy denies CreatePolicy to its owner', async () => {
       const deny = await groupPolicy({
         statement: [
           { effect: 'Allow', action: ['*'] },
-          { effect: 'Deny', action: ['project-groups:CreatePolicy'] },
+          { effect: 'Deny', action: ['organizations:CreatePolicy'] },
         ],
       });
       const { key } = (
-        await mintKey({ project_group_id: projectGroupId, policy_ids: [deny] })
+        await mintKey({ organization_id: organizationId, policy_ids: [deny] })
       ).body;
       const res = await createGroupPolicy({
         token: key,
@@ -152,7 +152,7 @@ describe('policies of a project group', () => {
       expect(res.status).toBe(403);
     });
 
-    test('400 naming both project_id and project_group_id', async () => {
+    test('400 naming both project_id and organization_id', async () => {
       const res = await createGroupPolicy({
         projectId,
         document: { statement: [{ effect: 'Allow', action: ['*'] }] },
@@ -177,10 +177,10 @@ describe('policies of a project group', () => {
       }
     });
 
-    test('400 for an Allow resource outside the project group', async () => {
+    test('400 for an Allow resource outside the organization', async () => {
       for (const resource of [
-        `srn:project_group/${otherProjectGroupId}`,
-        `srn:project_group/${otherProjectGroupId}/policy`,
+        `srn:organization/${otherOrganizationId}`,
+        `srn:organization/${otherOrganizationId}/policy`,
         'srn:user',
       ]) {
         const res = await createGroupPolicy({
@@ -195,13 +195,13 @@ describe('policies of a project group', () => {
       }
     });
 
-    test("the project group's own resources and its projects' are inside", async () => {
+    test("the organization's own resources and its projects' are inside", async () => {
       const res = await createGroupPolicy({
         document: {
           statement: [
             {
               effect: 'Allow',
-              action: ['secrets:*', 'project-groups:GetUsage'],
+              action: ['secrets:*', 'organizations:GetUsage'],
               resource: [`srn:project/${projectId}/secret`, groupSrn('usage')],
             },
           ],
@@ -229,9 +229,9 @@ describe('policies of a project group', () => {
       });
     });
 
-    test('the owner lists the project group policies, and only them', async () => {
+    test('the owner lists the organization policies, and only them', async () => {
       const res = await authenticatedTestClient(ownerToken).get(
-        `/api/v1/policies?project_group_id=${projectGroupId}`
+        `/api/v1/policies?organization_id=${organizationId}`
       );
       expect(res.status).toBe(200);
       const ids = res.body.data.map((policy: { id: string }) => {
@@ -239,18 +239,18 @@ describe('policies of a project group', () => {
       });
       expect(ids).toContain(policyId);
       for (const policy of res.body.data) {
-        expect(policy.project_group_id).toBe(projectGroupId);
+        expect(policy.organization_id).toBe(organizationId);
       }
     });
 
     test('anyone else gets 404 listing them', async () => {
       const res = await authenticatedTestClient(noPermToken).get(
-        `/api/v1/policies?project_group_id=${projectGroupId}`
+        `/api/v1/policies?organization_id=${organizationId}`
       );
       expect(res.status).toBe(404);
     });
 
-    test('a project listing holds no project group policy', async () => {
+    test('a project listing holds no organization policy', async () => {
       const res = await admin().get(`/api/v1/policies?project_id=${projectId}`);
       expect(res.status).toBe(200);
       expect(
@@ -265,14 +265,14 @@ describe('policies of a project group', () => {
         `/api/v1/policies/${policyId}`
       );
       expect(res.status).toBe(200);
-      expect(res.body.project_group_id).toBe(projectGroupId);
+      expect(res.body.organization_id).toBe(organizationId);
       const hidden = await authenticatedTestClient(noPermToken).get(
         `/api/v1/policies/${policyId}`
       );
       expect(hidden.status).toBe(404);
     });
 
-    test('an update stays inside the project group', async () => {
+    test('an update stays inside the organization', async () => {
       const outside = await authenticatedTestClient(ownerToken)
         .put(`/api/v1/policies/${policyId}`)
         .send({
@@ -281,7 +281,7 @@ describe('policies of a project group', () => {
               {
                 effect: 'Allow',
                 action: ['secrets:*'],
-                resource: [`srn:project_group/${otherProjectGroupId}`],
+                resource: [`srn:organization/${otherOrganizationId}`],
               },
             ],
           },
@@ -295,7 +295,7 @@ describe('policies of a project group', () => {
           },
         });
       expect(inside.status).toBe(200);
-      expect(inside.body.project_group_id).toBe(projectGroupId);
+      expect(inside.body.organization_id).toBe(organizationId);
     });
 
     test('anyone else updates and deletes nothing', async () => {
@@ -327,15 +327,15 @@ describe('policies of a project group', () => {
         statement: [
           {
             effect: 'Allow',
-            action: ['secrets:ListSecrets', 'project-groups:GetProjectGroup'],
+            action: ['secrets:ListSecrets', 'organizations:GetOrganization'],
           },
         ],
       });
     });
 
-    test('a key of the project group acts under it, inside the project group', async () => {
+    test('a key of the organization acts under it, inside the organization', async () => {
       const res = await mintKey({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         policy_ids: [policyId],
       });
       expect(res.status).toBe(201);
@@ -348,10 +348,10 @@ describe('policies of a project group', () => {
         )
       ).toBe(true);
       expect(
-        await check(key, 'project-groups:GetProjectGroup', groupSrn())
+        await check(key, 'organizations:GetOrganization', groupSrn())
       ).toBe(true);
       expect(
-        await check(key, 'project-groups:CreateApiKey', groupSrn('api_key'))
+        await check(key, 'organizations:CreateApiKey', groupSrn('api_key'))
       ).toBe(false);
       expect(
         await check(
@@ -362,29 +362,29 @@ describe('policies of a project group', () => {
       ).toBe(false);
     });
 
-    test("the project group's own policy_ids take it, held by its owner", async () => {
+    test("the organization's own policy_ids take it, held by its owner", async () => {
       const deny = await groupPolicy({
         statement: [
-          { effect: 'Allow', action: ['project-groups:*', 'secrets:*'] },
-          { effect: 'Deny', action: ['project-groups:GetUsage'] },
+          { effect: 'Allow', action: ['organizations:*', 'secrets:*'] },
+          { effect: 'Deny', action: ['organizations:GetUsage'] },
         ],
       });
       const res = await authenticatedTestClient(ownerToken)
-        .patch(`/api/v1/project-groups/${projectGroupId}`)
+        .patch(`/api/v1/organizations/${organizationId}`)
         .send({ policy_ids: [deny] });
       expect(res.status).toBe(200);
       expect(
-        await check(ownerToken, 'project-groups:GetUsage', groupSrn('usage'))
+        await check(ownerToken, 'organizations:GetUsage', groupSrn('usage'))
       ).toBe(false);
       const detached = await authenticatedTestClient(ownerToken)
-        .patch(`/api/v1/project-groups/${projectGroupId}`)
+        .patch(`/api/v1/organizations/${organizationId}`)
         .send({ policy_ids: [] });
       expect(detached.status).toBe(200);
     });
 
     test('an attached one cannot be deleted', async () => {
       await mintKey({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         policy_ids: [policyId],
       });
       const res = await authenticatedTestClient(ownerToken).delete(
@@ -394,14 +394,14 @@ describe('policies of a project group', () => {
       expect(res.body.error.code).toBe('POLICY_HAS_DEPENDENTS');
     });
 
-    test('another project group, a project key, an unscoped key or a user takes none of it', async () => {
+    test('another organization, a project key, an unscoped key or a user takes none of it', async () => {
       const otherGroup = await authenticatedTestClient(ownerToken)
-        .patch(`/api/v1/project-groups/${otherProjectGroupId}`)
+        .patch(`/api/v1/organizations/${otherOrganizationId}`)
         .send({ policy_ids: [policyId] });
       expect(otherGroup.status).toBe(400);
       expect(otherGroup.body.error.code).toBe('POLICY_OUTSIDE_PROJECT');
       const otherGroupKey = await mintKey({
-        project_group_id: otherProjectGroupId,
+        organization_id: otherOrganizationId,
         policy_ids: [policyId],
       });
       expect(otherGroupKey.status).toBe(400);
@@ -417,13 +417,13 @@ describe('policies of a project group', () => {
         .send({ policy_ids: [policyId] });
       expect(user.status).toBe(400);
       const fixed = await admin()
-        .patch(`/api/v1/project-groups/${projectGroupId}`)
+        .patch(`/api/v1/organizations/${organizationId}`)
         .send({ control_policy_ids: [policyId] });
       expect(fixed.status).toBe(400);
     });
   });
 
-  describe("a project group key's policy_ids", () => {
+  describe("an organization key's policy_ids", () => {
     const projectPolicy = async (project: string) => {
       const res = await admin()
         .post('/api/v1/policies')
@@ -453,7 +453,7 @@ describe('policies of a project group', () => {
     ])('take no policy of %s on create', async (_, project) => {
       const policyId = await projectPolicy(project());
       const res = await mintKey({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         policy_ids: [policyId],
       });
       expect(res.status).toBe(400);
@@ -461,7 +461,7 @@ describe('policies of a project group', () => {
     });
 
     test('take no project policy on update', async () => {
-      const created = await mintKey({ project_group_id: projectGroupId });
+      const created = await mintKey({ organization_id: organizationId });
       expect(created.status).toBe(201);
       const policyId = await projectPolicy(otherProjectId);
       const res = await authenticatedTestClient(ownerToken)
@@ -482,17 +482,17 @@ describe('policies of a project group', () => {
           {
             effect: 'Allow',
             action: [
-              'project-groups:GetProjectGroup',
-              'project-groups:CreatePolicy',
-              'project-groups:UpdatePolicy',
-              'project-groups:CreateApiKey',
+              'organizations:GetOrganization',
+              'organizations:CreatePolicy',
+              'organizations:UpdatePolicy',
+              'organizations:CreateApiKey',
               'secrets:ListSecrets',
             ],
           },
         ],
       });
       const res = await mintKey({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         policy_ids: [narrowId],
       });
       expect(res.status).toBe(201);
@@ -516,7 +516,7 @@ describe('policies of a project group', () => {
       });
       expect(created.status).toBe(201);
       const res = await mintKey(
-        { project_group_id: projectGroupId, policy_ids: [created.body.id] },
+        { organization_id: organizationId, policy_ids: [created.body.id] },
         key
       );
       expect(res.status).toBe(403);
@@ -524,7 +524,7 @@ describe('policies of a project group', () => {
     });
   });
 
-  describe('project-groups:GetStatement on one statement', () => {
+  describe('organizations:GetStatement on one statement', () => {
     const statementSrn = (id: string) => {
       return groupSrn(`statement/${id}`);
     };
@@ -532,7 +532,7 @@ describe('policies of a project group', () => {
     const narrowedKey = async (statement: unknown[]) => {
       const policyId = await groupPolicy({ statement });
       const res = await mintKey({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         policy_ids: [policyId],
       });
       expect(res.status).toBe(201);
@@ -543,21 +543,21 @@ describe('policies of a project group', () => {
       const key = await narrowedKey([
         {
           effect: 'Allow',
-          action: ['project-groups:GetStatement'],
+          action: ['organizations:GetStatement'],
           resource: [statementSrn('*')],
         },
       ]);
       expect(
-        await check(key, 'project-groups:GetStatement', statementSrn('stmt_a'))
+        await check(key, 'organizations:GetStatement', statementSrn('stmt_a'))
       ).toBe(true);
     });
 
     test('a policy without it refuses it', async () => {
       const key = await narrowedKey([
-        { effect: 'Allow', action: ['project-groups:ListStatements'] },
+        { effect: 'Allow', action: ['organizations:ListStatements'] },
       ]);
       expect(
-        await check(key, 'project-groups:GetStatement', statementSrn('stmt_a'))
+        await check(key, 'organizations:GetStatement', statementSrn('stmt_a'))
       ).toBe(false);
     });
 
@@ -565,20 +565,20 @@ describe('policies of a project group', () => {
       const key = await narrowedKey([
         {
           effect: 'Allow',
-          action: ['project-groups:GetStatement'],
+          action: ['organizations:GetStatement'],
           resource: [statementSrn('stmt_a')],
         },
       ]);
       expect(
-        await check(key, 'project-groups:GetStatement', statementSrn('stmt_a'))
+        await check(key, 'organizations:GetStatement', statementSrn('stmt_a'))
       ).toBe(true);
       expect(
-        await check(key, 'project-groups:GetStatement', statementSrn('stmt_b'))
+        await check(key, 'organizations:GetStatement', statementSrn('stmt_b'))
       ).toBe(false);
     });
   });
 
-  describe('a refusal on a project group', () => {
+  describe('a refusal on an organization', () => {
     let groupKey: string;
     let otherGroupKey: string;
 
@@ -587,39 +587,39 @@ describe('policies of a project group', () => {
         statement: [{ effect: 'Allow', action: ['secrets:ListSecrets'] }],
       });
       const res = await mintKey({
-        project_group_id: projectGroupId,
+        organization_id: organizationId,
         policy_ids: [narrow],
       });
       expect(res.status).toBe(201);
       groupKey = res.body.key;
-      const other = await mintKey({ project_group_id: otherProjectGroupId });
+      const other = await mintKey({ organization_id: otherOrganizationId });
       expect(other.status).toBe(201);
       otherGroupKey = other.body.key;
     });
 
-    test('is 403 naming the action for a key of the project group', async () => {
+    test('is 403 naming the action for a key of the organization', async () => {
       const list = await authenticatedTestClient(groupKey).get(
-        `/api/v1/policies?project_group_id=${projectGroupId}`
+        `/api/v1/policies?organization_id=${organizationId}`
       );
       expect(list.status).toBe(403);
       expect(list.body.error.code).toBe('FORBIDDEN');
-      expect(list.body.error.message).toContain('project-groups:ListPolicies');
+      expect(list.body.error.message).toContain('organizations:ListPolicies');
       const read = await authenticatedTestClient(groupKey).get(
-        `/api/v1/project-groups/${projectGroupId}`
+        `/api/v1/organizations/${organizationId}`
       );
       expect(read.status).toBe(403);
       expect(read.body.error.message).toContain(
-        'project-groups:GetProjectGroup'
+        'organizations:GetOrganization'
       );
     });
 
-    test('is 404 for a key of another project group', async () => {
+    test('is 404 for a key of another organization', async () => {
       const list = await authenticatedTestClient(otherGroupKey).get(
-        `/api/v1/policies?project_group_id=${projectGroupId}`
+        `/api/v1/policies?organization_id=${organizationId}`
       );
       expect(list.status).toBe(404);
       const read = await authenticatedTestClient(otherGroupKey).get(
-        `/api/v1/project-groups/${projectGroupId}`
+        `/api/v1/organizations/${organizationId}`
       );
       expect(read.status).toBe(404);
     });
@@ -629,7 +629,7 @@ describe('policies of a project group', () => {
       expect(projectKey.status).toBe(201);
       for (const token of [projectKey.body.key, noPermToken]) {
         const res = await authenticatedTestClient(token).get(
-          `/api/v1/policies?project_group_id=${projectGroupId}`
+          `/api/v1/policies?organization_id=${organizationId}`
         );
         expect(res.status).toBe(404);
       }
@@ -637,33 +637,33 @@ describe('policies of a project group', () => {
 
     test('is 403 naming the action for the owner an attached policy denies', async () => {
       const third = await admin()
-        .post('/api/v1/project-groups')
+        .post('/api/v1/organizations')
         .send({ name: 'Third', owner_id: ownerId });
       expect(third.status).toBe(201);
       const deny = await createGroupPolicy({
-        projectGroupId: third.body.id,
+        organizationId: third.body.id,
         document: {
           statement: [
-            { effect: 'Allow', action: ['project-groups:*'] },
-            { effect: 'Deny', action: ['project-groups:ListPolicies'] },
+            { effect: 'Allow', action: ['organizations:*'] },
+            { effect: 'Deny', action: ['organizations:ListPolicies'] },
           ],
         },
       });
       expect(deny.status).toBe(201);
       const attached = await authenticatedTestClient(ownerToken)
-        .patch(`/api/v1/project-groups/${third.body.id}`)
+        .patch(`/api/v1/organizations/${third.body.id}`)
         .send({ policy_ids: [deny.body.id] });
       expect(attached.status).toBe(200);
       const res = await authenticatedTestClient(ownerToken).get(
-        `/api/v1/policies?project_group_id=${third.body.id}`
+        `/api/v1/policies?organization_id=${third.body.id}`
       );
       expect(res.status).toBe(403);
-      expect(res.body.error.message).toContain('project-groups:ListPolicies');
+      expect(res.body.error.message).toContain('organizations:ListPolicies');
     });
 
     test('lets the owner through', async () => {
       const res = await authenticatedTestClient(ownerToken).get(
-        `/api/v1/policies?project_group_id=${projectGroupId}`
+        `/api/v1/policies?organization_id=${organizationId}`
       );
       expect(res.status).toBe(200);
     });

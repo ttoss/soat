@@ -11,28 +11,28 @@ import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
 import { User } from './User';
 
 /**
- * A project group: an authorization scope above the project. Its own
- * resources are named `srn:project-group:<project_group_id>:<type>/<id>`.
+ * An organization: an authorization scope above the project. Its own
+ * resources are named `srn:organization/<organization_id>/<type>/<id>`.
  */
 @Table({
-  tableName: 'project_groups',
+  tableName: 'organizations',
   indexes: [
     {
-      name: 'project_groups_public_id_unique',
+      name: 'organizations_public_id_unique',
       unique: true,
       fields: ['public_id'],
     },
-    { name: 'project_groups_owner_user_id_idx', fields: ['owner_user_id'] },
+    { name: 'organizations_owner_user_id_idx', fields: ['owner_user_id'] },
   ],
   hooks: {
-    beforeValidate: (instance: ProjectGroup) => {
+    beforeValidate: (instance: Organization) => {
       if (!instance.publicId) {
-        instance.publicId = generatePublicId(PUBLIC_ID_PREFIXES.projectGroup);
+        instance.publicId = generatePublicId(PUBLIC_ID_PREFIXES.organization);
       }
     },
   },
 })
-export class ProjectGroup extends Model {
+export class Organization extends Model {
   @Column({
     type: DataType.STRING(32),
     allowNull: false,
@@ -45,7 +45,7 @@ export class ProjectGroup extends Model {
   })
   declare name: string;
 
-  /** The user holding the project group's own resources. */
+  /** The user holding the organization's own resources. */
   @ForeignKey(() => {
     return User;
   })
@@ -60,7 +60,7 @@ export class ProjectGroup extends Model {
   )
   declare owner: User;
 
-  /** Public ids of the policies the owner attached; they cap the project group. */
+  /** Public ids of the policies the owner attached; they cap the organization. */
   @Column({
     type: DataType.ARRAY(DataType.STRING),
     allowNull: false,
@@ -70,7 +70,7 @@ export class ProjectGroup extends Model {
 
   /**
    * Public ids of the global policies the operator attached; they cap the
-   * project group beside `policyIds`, and only the operator writes them.
+   * organization beside `policyIds`, and only the operator writes them.
    */
   @Column({
     type: DataType.ARRAY(DataType.STRING),

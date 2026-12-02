@@ -15,9 +15,9 @@ const LOADS_POLICY_ROWS = /\bdb\.Policy\.(findAll|findOne|findByPk)\(/;
 
 /**
  * A stored policy's `Allow` acts only within its owner's reach (its project,
- * its project group, or the top level): a meaning the stored document does not
+ * its organization, or the top level): a meaning the stored document does not
  * carry. Every evaluation of a stored policy reads it with its owner, through
- * `storedPolicyOwner` (`projectGroupPolicies.ts`).
+ * `storedPolicyOwner` (`organizationPolicies.ts`).
  */
 describe('stored policy documents are evaluated under their owner', () => {
   test('only the known modules load policy rows', () => {
@@ -32,9 +32,9 @@ describe('stored policy documents are evaluated under their owner', () => {
     assert.deepEqual(loaders, [
       'attachedPolicies.ts',
       'iamTokens.ts',
+      'organizations.ts',
       'policies.ts',
       'policyGrantCoverage.ts',
-      'projectGroups.ts',
       'usageRenameBackfill.ts',
       'writerRule.ts',
     ]);
@@ -43,6 +43,6 @@ describe('stored policy documents are evaluated under their owner', () => {
   test('the evaluation loaders own every document', () => {
     assert.match(read('attachedPolicies.ts'), /\bownedPolicies\(/);
     assert.match(read('policyGrantCoverage.ts'), /\bstoredPolicyOwner\(/);
-    assert.match(read('projectGroupPolicies.ts'), /\bstoredPolicyOwner\(/);
+    assert.match(read('organizationPolicies.ts'), /\bstoredPolicyOwner\(/);
   });
 });

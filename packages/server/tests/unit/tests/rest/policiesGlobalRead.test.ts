@@ -6,15 +6,15 @@ import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
  * A published global policy carries no tenant data: any credential holding
- * the policy read in some project or project group lists and reads it. An
+ * the policy read in some project or organization lists and reads it. An
  * unpublished one is `404` to it. Only the unrestricted admin writes either.
  */
 describe('Global policies read by tenant credentials', () => {
   let adminToken: string;
   let noPermToken: string;
   let projectId: string;
-  let projectGroupId: string;
-  let foreignProjectGroupId: string;
+  let organizationId: string;
+  let foreignOrganizationId: string;
   let globalPolicyId: string;
   let unpublishedPolicyId: string;
   let projectPolicyId: string;
@@ -57,32 +57,32 @@ describe('Global policies read by tenant credentials', () => {
     const owner = await admin
       .post('/api/v1/users')
       .send({ username: 'globalreadowner', password: 'globalreadownerpass' });
-    callers['project group owner'] = await loginAs(
+    callers['organization owner'] = await loginAs(
       'globalreadowner',
       'globalreadownerpass'
     );
     const group = await admin
-      .post('/api/v1/project-groups')
+      .post('/api/v1/organizations')
       .send({ name: 'Global readers', owner_id: owner.body.id });
     expect(group.status).toBe(201);
-    projectGroupId = group.body.id;
+    organizationId = group.body.id;
     const groupKey = await authenticatedTestClient(
-      callers['project group owner']
+      callers['organization owner']
     )
       .post('/api/v1/api-keys')
-      .send({ name: 'group key', project_group_id: group.body.id });
+      .send({ name: 'organization key', organization_id: group.body.id });
     expect(groupKey.status).toBe(201);
-    callers['project group key'] = groupKey.body.key;
+    callers['organization key'] = groupKey.body.key;
 
     const foreignOwner = await admin.post('/api/v1/users').send({
       username: 'globalreadforeign',
       password: 'globalreadforeignpass',
     });
     const foreign = await admin
-      .post('/api/v1/project-groups')
+      .post('/api/v1/organizations')
       .send({ name: 'Foreign readers', owner_id: foreignOwner.body.id });
     expect(foreign.status).toBe(201);
-    foreignProjectGroupId = foreign.body.id;
+    foreignOrganizationId = foreign.body.id;
 
     const global = await admin
       .post('/api/v1/policies')
@@ -107,8 +107,8 @@ describe('Global policies read by tenant credentials', () => {
     return [
       'project member',
       'project key',
-      'project group owner',
-      'project group key',
+      'organization owner',
+      'organization key',
     ];
   };
 
@@ -136,7 +136,7 @@ describe('Global policies read by tenant credentials', () => {
         for (const policy of res.body.data) {
           expect(policy).toMatchObject({
             project_id: null,
-            project_group_id: null,
+            organization_id: null,
             published: true,
           });
         }
@@ -166,11 +166,11 @@ describe('Global policies read by tenant credentials', () => {
       expect(res.body.error.code).toBe('FORBIDDEN');
     });
 
-    test.each(['project group owner', 'project group key'])(
-      'a %s lists only the published global policies with its own project_group_id',
+    test.each(['organization owner', 'organization key'])(
+      'a %s lists only the published global policies with its own organization_id',
       async (name) => {
         const res = await authenticatedTestClient(callers[name]).get(
-          `/api/v1/policies?scope=global&project_group_id=${projectGroupId}&limit=100`
+          `/api/v1/policies?scope=global&organization_id=${organizationId}&limit=100`
         );
 
         expect(res.status).toBe(200);
@@ -183,11 +183,11 @@ describe('Global policies read by tenant credentials', () => {
       }
     );
 
-    test.each(['project group owner', 'project group key'])(
-      'a project group beyond the reach of a %s is 404',
+    test.each(['organization owner', 'organization key'])(
+      'an organization beyond the reach of a %s is 404',
       async (name) => {
         const res = await authenticatedTestClient(callers[name]).get(
-          `/api/v1/policies?scope=global&project_group_id=${foreignProjectGroupId}`
+          `/api/v1/policies?scope=global&organization_id=${foreignOrganizationId}`
         );
 
         expect(res.status).toBe(404);
@@ -195,9 +195,9 @@ describe('Global policies read by tenant credentials', () => {
       }
     );
 
-    test('the unrestricted admin lists every global policy with a project_group_id', async () => {
+    test('the unrestricted admin lists every global policy with an organization_id', async () => {
       const res = await authenticatedTestClient(adminToken).get(
-        `/api/v1/policies?scope=global&project_group_id=${projectGroupId}&limit=100`
+        `/api/v1/policies?scope=global&organization_id=${organizationId}&limit=100`
       );
 
       expect(res.status).toBe(200);
@@ -243,7 +243,7 @@ describe('Global policies read by tenant credentials', () => {
       expect(res.body).toMatchObject({
         id: globalPolicyId,
         project_id: null,
-        project_group_id: null,
+        organization_id: null,
         published: true,
         document: document(projectId),
       });
@@ -314,7 +314,7 @@ describe('Global policies read by tenant credentials', () => {
       }
     );
 
-    test.each(['project group owner', 'project group key'])(
+    test.each(['organization owner', 'organization key'])(
       'a %s cannot create one',
       async (name) => {
         const res = await authenticatedTestClient(callers[name])
@@ -391,11 +391,11 @@ describe('Global policies read by tenant credentials', () => {
       expect(tenant.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    test('a project group owner cannot set it on a project group policy', async () => {
-      const res = await authenticatedTestClient(callers['project group owner'])
+    test('an organization owner cannot set it on an organization policy', async () => {
+      const res = await authenticatedTestClient(callers['organization owner'])
         .post('/api/v1/policies')
         .send({
-          project_group_id: projectGroupId,
+          organization_id: organizationId,
           document: { statement: [{ effect: 'Allow', action: ['*'] }] },
           published: true,
         });

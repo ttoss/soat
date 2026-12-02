@@ -9,22 +9,22 @@ import { mapProject } from './projects';
 import { resourceSrn } from './srnNames';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:project-groups');
+const log = createDebug('soat:organizations');
 
-type ProjectGroupRow = InstanceType<(typeof db)['ProjectGroup']>;
+type OrganizationRow = InstanceType<(typeof db)['Organization']>;
 
-const mapProjectGroup = async (group: ProjectGroupRow) => {
+const mapOrganization = async (group: OrganizationRow) => {
   const [owner, projects] = await Promise.all([
     db.User.findByPk(group.ownerUserId, { attributes: ['publicId'] }),
     db.Project.findAll({
-      where: { projectGroupId: group.id },
+      where: { organizationId: group.id },
       attributes: ['publicId'],
       order: [['id', 'ASC']],
     }),
   ]);
   return {
     id: group.publicId,
-    srn: resourceSrn({ type: 'project_group', id: group.publicId, root: null }),
+    srn: resourceSrn({ type: 'organization', id: group.publicId, root: null }),
     name: group.name,
     owner_id: owner?.publicId ?? null,
     policy_ids: group.policyIds,
@@ -37,20 +37,20 @@ const mapProjectGroup = async (group: ProjectGroupRow) => {
   };
 };
 
-export type ProjectGroupRecord = Awaited<ReturnType<typeof mapProjectGroup>>;
+export type OrganizationRecord = Awaited<ReturnType<typeof mapOrganization>>;
 
-export const projectGroupNotFound = (publicId: string): DomainError => {
-  return notFound({ noun: 'Project group', id: publicId });
+export const organizationNotFound = (publicId: string): DomainError => {
+  return notFound({ noun: 'Organization', id: publicId });
 };
 
-/** The project group named `publicId`, or `RESOURCE_NOT_FOUND`. */
-export const findProjectGroup = async (args: {
+/** The organization named `publicId`, or `RESOURCE_NOT_FOUND`. */
+export const findOrganization = async (args: {
   publicId: string;
-}): Promise<ProjectGroupRow> => {
-  const group = await db.ProjectGroup.findOne({
+}): Promise<OrganizationRow> => {
+  const group = await db.Organization.findOne({
     where: { publicId: args.publicId },
   });
-  if (!group) throw projectGroupNotFound(args.publicId);
+  if (!group) throw organizationNotFound(args.publicId);
   return group;
 };
 
@@ -72,7 +72,7 @@ const heldControlPolicyIds = async (args: {
   writer: Writer;
 }): Promise<string[]> => {
   const policies = await assertWriterHolds({
-    carrier: 'projectGroups',
+    carrier: 'organizations',
     writer: args.writer,
     projectId: null,
     carried: { policyIds: args.controlPolicyIds as string[] | undefined },
@@ -83,15 +83,15 @@ const heldControlPolicyIds = async (args: {
         return policy.id;
       }),
     },
-    attributes: ['publicId', 'projectId', 'projectGroupId'],
+    attributes: ['publicId', 'projectId', 'organizationId'],
   });
   const scoped = rows.find((row) => {
-    return row.projectId !== null || row.projectGroupId !== null;
+    return row.projectId !== null || row.organizationId !== null;
   });
   if (scoped) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      `control_policy_ids names only global policies; '${scoped.publicId}' belongs to a project or a project group.`,
+      `control_policy_ids names only global policies; '${scoped.publicId}' belongs to a project or an organization.`,
       { field: 'control_policy_ids' }
     );
   }
@@ -102,21 +102,21 @@ const heldControlPolicyIds = async (args: {
 
 /**
  * The owner's policies once the writer holds them: global ones, the project
- * group's own, or policies of a project in the project group.
+ * organization's own, or policies of a project in the organization.
  */
 const heldPolicyIds = async (args: {
-  group: ProjectGroupRow | null;
+  group: OrganizationRow | null;
   policyIds: unknown;
   writer: Writer;
 }): Promise<string[]> => {
   const policies = await assertWriterHolds({
-    carrier: 'projectGroups',
+    carrier: 'organizations',
     writer: args.writer,
     projectId: null,
-    projectGroupId: args.group?.id ?? null,
+    organizationId: args.group?.id ?? null,
     carried: { policyIds: args.policyIds as string[] | undefined },
   });
-  // A project group being created has no projects yet.
+  // An organization being created has no projects yet.
   const outside =
     args.group === null &&
     (await db.Policy.findOne({
@@ -131,7 +131,7 @@ const heldPolicyIds = async (args: {
   if (outside) {
     throw new DomainError(
       'POLICY_OUTSIDE_PROJECT',
-      `Policy '${outside.publicId}' belongs to a project outside the project group.`,
+      `Policy '${outside.publicId}' belongs to a project outside the organization.`,
       { policy_id: outside.publicId }
     );
   }
@@ -140,13 +140,13 @@ const heldPolicyIds = async (args: {
   });
 };
 
-export const createProjectGroup = async (args: {
+export const createOrganization = async (args: {
   name: unknown;
   ownerId: unknown;
   policyIds: unknown;
   controlPolicyIds: unknown;
   writer: Writer;
-}): Promise<ProjectGroupRecord> => {
+}): Promise<OrganizationRecord> => {
   const name = requireName(args.name);
   const owner =
     typeof args.ownerId === 'string'
@@ -157,7 +157,7 @@ export const createProjectGroup = async (args: {
       field: 'owner_id',
     });
   }
-  const group = await db.ProjectGroup.create({
+  const group = await db.Organization.create({
     name,
     ownerUserId: owner.id,
     policyIds: await heldPolicyIds({
@@ -170,21 +170,21 @@ export const createProjectGroup = async (args: {
       writer: args.writer,
     }),
   });
-  log('createProjectGroup: %s owner=%s', group.publicId, owner.publicId);
-  return mapProjectGroup(group);
+  log('createOrganization: %s owner=%s', group.publicId, owner.publicId);
+  return mapOrganization(group);
 };
 
-export const getProjectGroup = async (args: {
+export const getOrganization = async (args: {
   publicId: string;
-}): Promise<ProjectGroupRecord> => {
-  return mapProjectGroup(await findProjectGroup(args));
+}): Promise<OrganizationRecord> => {
+  return mapOrganization(await findOrganization(args));
 };
 
-/** The public ids of every project group `ownerUserId` owns. */
-export const listOwnedProjectGroupPublicIds = async (args: {
+/** The public ids of every organization `ownerUserId` owns. */
+export const listOwnedOrganizationPublicIds = async (args: {
   ownerUserId: number;
 }): Promise<string[]> => {
-  const groups = await db.ProjectGroup.findAll({
+  const groups = await db.Organization.findAll({
     where: { ownerUserId: args.ownerUserId },
     attributes: ['publicId'],
   });
@@ -193,8 +193,8 @@ export const listOwnedProjectGroupPublicIds = async (args: {
   });
 };
 
-/** Every group, or the project groups `ownerUserId` owns. */
-export const listProjectGroups = async (args: {
+/** Every group, or the organizations `ownerUserId` owns. */
+export const listOrganizations = async (args: {
   ownerUserId?: number;
   limit?: number;
   cursor?: string;
@@ -210,9 +210,9 @@ export const listProjectGroups = async (args: {
     where,
     order: [['createdAt', 'DESC']],
     query: ({ where: pageWhere, limit, order }) => {
-      return db.ProjectGroup.findAll({ where: pageWhere, order, limit });
+      return db.Organization.findAll({ where: pageWhere, order, limit });
     },
-    map: mapProjectGroup,
+    map: mapOrganization,
   });
 };
 
@@ -220,13 +220,13 @@ export const listProjectGroups = async (args: {
  * Writes what the body names: `controlPolicyIds` only when the caller is the
  * operator, which the route decides.
  */
-export const updateProjectGroup = async (args: {
-  group: ProjectGroupRow;
+export const updateOrganization = async (args: {
+  group: OrganizationRow;
   name?: unknown;
   policyIds?: unknown;
   controlPolicyIds?: unknown;
   writer: Writer;
-}): Promise<ProjectGroupRecord> => {
+}): Promise<OrganizationRecord> => {
   const updates: Record<string, unknown> = {};
   if (args.name !== undefined) updates.name = requireName(args.name);
   if (args.policyIds !== undefined) {
@@ -243,21 +243,21 @@ export const updateProjectGroup = async (args: {
     });
   }
   await args.group.update(updates);
-  return mapProjectGroup(args.group);
+  return mapOrganization(args.group);
 };
 
 /**
- * Runs `write` in one transaction holding the project group's row: `SHARE` to
+ * Runs `write` in one transaction holding the organization's row: `SHARE` to
  * put a project in it, `UPDATE` to delete it, so no project lands in a project
- * group being deleted. `RESOURCE_NOT_FOUND` once the project group is gone.
+ * group being deleted. `RESOURCE_NOT_FOUND` once the organization is gone.
  */
-const withProjectGroupLocked = <T>(args: {
-  group: ProjectGroupRow;
+const withOrganizationLocked = <T>(args: {
+  group: OrganizationRow;
   lock: 'share' | 'update';
   write: (transaction: Transaction) => Promise<T>;
 }): Promise<T> => {
   return db.sequelize.transaction(async (transaction) => {
-    const held = await db.ProjectGroup.findOne({
+    const held = await db.Organization.findOne({
       where: { id: args.group.id },
       attributes: ['id'],
       transaction,
@@ -266,27 +266,27 @@ const withProjectGroupLocked = <T>(args: {
           ? transaction.LOCK.SHARE
           : transaction.LOCK.UPDATE,
     });
-    if (!held) throw projectGroupNotFound(args.group.publicId as string);
+    if (!held) throw organizationNotFound(args.group.publicId as string);
     return args.write(transaction);
   });
 };
 
-/** Deletes a project group holding no project. */
-export const deleteProjectGroup = async (args: {
-  group: ProjectGroupRow;
+/** Deletes an organization holding no project. */
+export const deleteOrganization = async (args: {
+  group: OrganizationRow;
 }): Promise<void> => {
-  await withProjectGroupLocked({
+  await withOrganizationLocked({
     group: args.group,
     lock: 'update',
     write: async (transaction) => {
       const projects = await db.Project.count({
-        where: { projectGroupId: args.group.id },
+        where: { organizationId: args.group.id },
         transaction,
       });
       if (projects > 0) {
         throw new DomainError(
-          'PROJECT_GROUP_HAS_PROJECTS',
-          'The project group holds projects.',
+          'ORGANIZATION_HAS_PROJECTS',
+          'The organization holds projects.',
           { projects }
         );
       }
@@ -308,18 +308,18 @@ const findProject = async (args: {
   return project;
 };
 
-/** Creates a project in the project group. */
-export const createProjectGroupProject = async (args: {
-  group: ProjectGroupRow;
+/** Creates a project in the organization. */
+export const createOrganizationProject = async (args: {
+  group: OrganizationRow;
   name: unknown;
 }) => {
   const name = requireName(args.name);
-  const project = await withProjectGroupLocked({
+  const project = await withOrganizationLocked({
     group: args.group,
     lock: 'share',
     write: (transaction) => {
       return db.Project.create(
-        { name, projectGroupId: args.group.id },
+        { name, organizationId: args.group.id },
         { transaction }
       );
     },
@@ -328,14 +328,14 @@ export const createProjectGroupProject = async (args: {
 };
 
 /**
- * Moves a project into the project group, out of any other it was in, in one
- * write: no read sees it in two project groups or, mid-move, in none.
+ * Moves a project into the organization, out of any other it was in, in one
+ * write: no read sees it in two organizations or, mid-move, in none.
  */
-export const addProjectGroupProject = async (args: {
-  group: ProjectGroupRow;
+export const addOrganizationProject = async (args: {
+  group: OrganizationRow;
   projectPublicId: string;
 }): Promise<void> => {
-  await withProjectGroupLocked({
+  await withOrganizationLocked({
     group: args.group,
     lock: 'share',
     write: async (transaction) => {
@@ -343,14 +343,14 @@ export const addProjectGroupProject = async (args: {
         publicId: args.projectPublicId,
         transaction,
       });
-      await project.update({ projectGroupId: args.group.id }, { transaction });
+      await project.update({ organizationId: args.group.id }, { transaction });
     },
   });
 };
 
-/** Takes a project of the project group out of it; one it is not in is `404`. */
-export const removeProjectGroupProject = async (args: {
-  group: ProjectGroupRow;
+/** Takes a project of the organization out of it; one it is not in is `404`. */
+export const removeOrganizationProject = async (args: {
+  group: OrganizationRow;
   projectPublicId: string;
 }): Promise<void> => {
   await db.sequelize.transaction(async (transaction) => {
@@ -358,9 +358,9 @@ export const removeProjectGroupProject = async (args: {
       publicId: args.projectPublicId,
       transaction,
     });
-    if (project.projectGroupId !== args.group.id) {
+    if (project.organizationId !== args.group.id) {
       throw notFound({ noun: 'Project', id: args.projectPublicId });
     }
-    await project.update({ projectGroupId: null }, { transaction });
+    await project.update({ organizationId: null }, { transaction });
   });
 };

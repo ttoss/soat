@@ -16,14 +16,14 @@ const log = createDebug('soat:apiKeys');
 type ApiKeyWithAssociations = InstanceType<(typeof db)['ApiKey']> & {
   user: InstanceType<(typeof db)['User']> | null;
   project: InstanceType<(typeof db)['Project']> | null;
-  group: InstanceType<(typeof db)['ProjectGroup']> | null;
+  group: InstanceType<(typeof db)['Organization']> | null;
 };
 
 const keyAssociations = () => {
   return [
     { model: db.User, as: 'user' },
     { model: db.Project, as: 'project' },
-    { model: db.ProjectGroup, as: 'projectGroup' },
+    { model: db.Organization, as: 'organization' },
   ];
 };
 
@@ -47,13 +47,13 @@ const mapApiKeyWithAssociations = (apiKey: ApiKeyWithAssociations) => {
       id: apiKey.publicId,
       root: bindingRoot({
         projectId: apiKey.project?.publicId,
-        projectGroupId: apiKey.projectGroup?.publicId,
+        organizationId: apiKey.organization?.publicId,
         userId: apiKey.user?.publicId,
       }),
     }),
     user_id: apiKey.user?.publicId ?? null,
     project_id: apiKey.project?.publicId ?? null,
-    project_group_id: apiKey.projectGroup?.publicId ?? null,
+    organization_id: apiKey.organization?.publicId ?? null,
     policy_ids: apiKey.policyIds,
   };
 };
@@ -101,15 +101,15 @@ export const heldKeyPolicyIds = async (args: {
   policyIds: string[] | undefined;
   writer: Writer;
   projectId: number | null;
-  /** A project group key's project group, whose own policies it may carry. */
-  projectGroupId: number | null;
+  /** An organization key's organization, whose own policies it may carry. */
+  organizationId: number | null;
 }): Promise<string[] | undefined> => {
   if (args.policyIds === undefined) return undefined;
   await assertWriterHolds({
     carrier: 'apiKeys',
     writer: args.writer,
     projectId: args.projectId,
-    projectGroupId: args.projectGroupId,
+    organizationId: args.organizationId,
     carried: { policyIds: args.policyIds },
   });
   return args.policyIds;
@@ -156,8 +156,8 @@ export const createApiKey = async (args: {
   name: string;
   /** Omit or pass null to create an unscoped key that spans projects. */
   projectId?: number | null;
-  /** A project group key acts in its project group alone; it has no project. */
-  projectGroupId?: number | null;
+  /** An organization key acts in its organization alone; it has no project. */
+  organizationId?: number | null;
   policyIds?: string[];
 }) => {
   const random = generateSecretValue();
@@ -168,7 +168,7 @@ export const createApiKey = async (args: {
     userId: args.userId,
     name: args.name,
     projectId: args.projectId ?? null,
-    projectGroupId: args.projectGroupId ?? null,
+    organizationId: args.organizationId ?? null,
     policyIds: args.policyIds ?? [],
     keyPrefix,
     keyHashSha256: hashApiKey({ rawKey: key }),
@@ -223,15 +223,15 @@ export const updateApiKey = async (args: {
   return getApiKey({ id: args.id });
 };
 
-/** The keys of a project group: its own and those of each project in it. */
-const projectGroupKeysWhere = async (projectGroupId: number) => {
+/** The keys of an organization: its own and those of each project in it. */
+const organizationKeysWhere = async (organizationId: number) => {
   const projects = await db.Project.findAll({
-    where: { projectGroupId },
+    where: { organizationId },
     attributes: ['id'],
   });
   return {
     [Op.or]: [
-      { projectGroupId },
+      { organizationId },
       {
         projectId: projects.map((project) => {
           return project.id as number;
@@ -244,8 +244,8 @@ const projectGroupKeysWhere = async (projectGroupId: number) => {
 export const listApiKeys = async (args: {
   userId?: number;
   projectId?: number;
-  /** Only the keys of this project group, for a credential acting in it. */
-  projectGroupId?: number;
+  /** Only the keys of this organization, for a credential acting in it. */
+  organizationId?: number;
   limit?: number;
   cursor?: string;
 }) => {
@@ -259,8 +259,8 @@ export const listApiKeys = async (args: {
     where.projectId = args.projectId;
   }
 
-  if (args.projectGroupId !== undefined) {
-    Object.assign(where, await projectGroupKeysWhere(args.projectGroupId));
+  if (args.organizationId !== undefined) {
+    Object.assign(where, await organizationKeysWhere(args.organizationId));
   }
 
   return paginatedList({
@@ -269,7 +269,7 @@ export const listApiKeys = async (args: {
     filters: {
       userId: args.userId,
       projectId: args.projectId,
-      projectGroupId: args.projectGroupId,
+      organizationId: args.organizationId,
     },
     where: Reflect.ownKeys(where).length > 0 ? where : undefined,
     order: [['createdAt', 'DESC']],

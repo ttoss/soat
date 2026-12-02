@@ -62,7 +62,7 @@ It answers `201 { "token", "jti", "expires_at" }`; `jti` is the id the audit log
 - `ttl_seconds` runs from 30 to 900 (default 300). An expired token is `401`.
 - Every request is checked against the key's grant **as it stands at that request** ∩ the bound: an `Allow` beyond the key grants nothing, and a permission removed from the key, or the key deleted, leaves every live token too.
 - Work the token starts keeps the bound after the token expires: a generation (its tool calls, approvals and `tool-outputs` continuations), a session turn, a task dispatch, an orchestration run, a playbook version and a manual trigger fire. `policy_ids` are re-read by id; an inline `policy` is kept as a snapshot.
-- Only an API key scoped to a project issues one, or a [project group key](./project-groups.md#project-group-keys) naming `project_id`, a project of its project group: the token acts in that one project. A user login, an unscoped key, a project-scoped token (OAuth or IAM) and a request carrying `On-Behalf-Of` get `403 IAM_TOKEN_ISSUER_NOT_ALLOWED`. A token never creates an API key (`403 CREDENTIAL_NARROWED`).
+- Only an API key scoped to a project issues one, or an [organization key](./organizations.md#organization-keys) naming `project_id`, a project of its organization: the token acts in that one project. A user login, an unscoped key, a project-scoped token (OAuth or IAM) and a request carrying `On-Behalf-Of` get `403 IAM_TOKEN_ISSUER_NOT_ALLOWED`. A token never creates an API key (`403 CREDENTIAL_NARROWED`).
 - Records name the issuing key as the principal; `principal` is opaque, grants nothing, and is recorded with the token's `jti` under `detail.iam_token` on every [audit log](./audit-log.md) entry the token makes, and as [`acts_for`](./audit-log.md#acting-for-a-principal) on every record naming who acted that the token writes.
 - An `mcp` tool called on the token, or by work it starts, carries the bound and `principal` encrypted in its [assertion](./tools.md#tool-assertions), and, when the tool sets [`mcp.forward_principal`](./tools.md#tool-assertions), `principal` signed in the clear as its `acts_for` claim; a tool server calling back with that assertion in [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call) is capped by them, and the records it writes serve `principal` as [`acts_for`](./audit-log.md#acting-for-a-principal).
 - A request on the token may itself carry [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call) of a call made in the token's project: it is held to the token's bound ∩ the assertion's authority, and so is work it starts.
@@ -154,7 +154,7 @@ A type alone as the last step names the collection (create, list) or a singleton
 | `srn:project/proj_ABC/document/doc_XYZ` | A specific document                |
 | `srn:project/proj_ABC/document`         | All documents in a project         |
 | `srn:project/proj_ABC/path/reports`     | Everything stored under `/reports` |
-| `srn:project_group/pgrp_ABC/api_key`    | A project group's API keys         |
+| `srn:organization/org_ABC/api_key`    | An organization's API keys         |
 
 A formation names a resource it declares with `{ "srn": "LogicalId" }` ([SRN Expressions](./formations.md#srn-expressions)).
 
@@ -167,7 +167,7 @@ Every resource response, a read and each row of a list, carries the resource's i
 | An agent                    | `srn:project/proj_ABC/agent/agent_1`                                        |
 | An eval run (a child)       | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                         |
 | A file (path-addressed)     | `srn:project/proj_ABC/file/file_1`                                          |
-| A key, under its binding    | `srn:project_group/pgrp_ABC/api_key/key_1`, `srn:user/user_1/api_key/key_2` |
+| A key, under its binding    | `srn:organization/org_ABC/api_key/key_1`, `srn:user/user_1/api_key/key_2` |
 | A share, read by a grantee  | `srn:project/<grantee>/received_share/shr_1`                                |
 | A shared tool, by a grantee | the publisher's `srn:project/proj_ABC/tool/tool_1`                          |
 
@@ -282,15 +282,15 @@ A deployment fronting SOAT with routes of its own registers their actions and re
 
 Every type a module names is an SRN type: a built-in one (`model`), or one the file declares in `types`, each with the types it sits under (`parents`, `null` for the top level), its `cardinality` (`collection`, the default, `singleton` or `collection_only`) and whether it carries tags (`tagged`, default `false`). A declared type joins the one SRN registry: names of it parse and are checked like a built-in type's.
 
-A module may also register project group actions in `project_group_actions`, each with the [project group](./project-groups.md#registered-project-group-actions) types it is checked on, `*` for the whole project group. A module declares `actions` (with `resource_types`), `project_group_actions`, or both:
+A module may also register organization actions in `organization_actions`, each with the [organization](./organizations.md#registered-organization-actions) types it is checked on, `*` for the whole organization. A module declares `actions` (with `resource_types`), `organization_actions`, or both:
 
 ```json
 {
-  "types": [{ "type": "top_up", "parents": ["project_group"] }],
+  "types": [{ "type": "top_up", "parents": ["organization"] }],
   "modules": [
     {
       "module": "billing",
-      "project_group_actions": [
+      "organization_actions": [
         { "action": "billing:TopUp", "resource_types": ["top_up"] },
         { "action": "billing:GetPlan", "resource_types": ["*"] }
       ]
@@ -299,7 +299,7 @@ A module may also register project group actions in `project_group_actions`, eac
 }
 ```
 
-- The boot fails on a module named like a built-in one (`project-groups`, `agents`), an action of another module or declared twice, a type that is neither built in nor declared in `types`, a project group type a built-in project group action is checked on (`api_key`, `statement`) or that another module registered.
+- The boot fails on a module named like a built-in one (`organizations`, `agents`), an action of another module or declared twice, a type that is neither built in nor declared in `types`, an organization type a built-in organization action is checked on (`api_key`, `statement`) or that another module registered.
 - The boot fails on a `types` entry naming a built-in type (`agent`) or one declared twice, a name outside the SRN type grammar (`[a-z][a-z0-9_]*`, so never `channelRoute`), a parent that is no type, or a field other than `type`, `parents`, `cardinality` and `tagged`.
 - A policy naming an action no module registered and no built-in module serves is `400`.
 
@@ -307,12 +307,12 @@ A module may also register project group actions in `project_group_actions`, eac
 - `action` must be a registered `module:Operation` or a built-in action (`agents:DeleteAgent`); an unknown action or a wildcard is `400 VALIDATION_FAILED`.
 - The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:project/<project_id>`, as the project's own routes check it; `users:*` is an admin gate, not a policy, so it is always `400`. A type alone as the last step names the collection, for a create or a list. Every step must be a registered type under a parent the registry places it under (`srn:project/<project_id>/agent/<id>/channel/<id>` is `400 VALIDATION_FAILED` when `channel` sits under `project`). The project and resource are not looked up.
 - `context.tags` holds one bag per tagged node of the name, root first (`srn:project/<project_id>/memory_store/<id>/memory/<id>` takes two: the store's, then the memory's), and each node's evaluation must allow: a tag `Deny` on a memory store hides its memories. A type the deployment declares with `tagged: true` carries tags. Any other count is `400 VALIDATION_FAILED`; omitted, every node is untagged. `iam:ResourceType` is the leaf's type.
-- A [project group action](./project-groups.md#project-group-actions), built-in or registered, is checked on a name in its project group, `srn:project_group/<project_group_id>/<type>[/<id>]` or the whole project group `srn:project_group/<project_group_id>`, and nowhere else. A credential pinned to a project is never allowed one.
+- An [organization action](./organizations.md#organization-actions), built-in or registered, is checked on a name in its organization, `srn:organization/<organization_id>/<type>[/<id>]` or the whole organization `srn:organization/<organization_id>`, and nowhere else. A credential pinned to a project is never allowed one.
 - A check is not an action, so it writes no [audit log](./audit-log.md) entry.
 
 ### The writer rule
 
-A resource that acts after the write that made it does no more than whoever writes it. Every create and every edit of an agent, trigger, webhook, user, [project group](./project-groups.md), API key, orchestration, share, decider, eval, guardrail, ingestion rule, memory rule, playbook version, tool or [registered formation resource](./formations.md#what-a-write-performs) is checked against the resource as the write leaves it, whichever fields the request names:
+A resource that acts after the write that made it does no more than whoever writes it. Every create and every edit of an agent, trigger, webhook, user, [organization](./organizations.md), API key, orchestration, share, decider, eval, guardrail, ingestion rule, memory rule, playbook version, tool or [registered formation resource](./formations.md#what-a-write-performs) is checked against the resource as the write leaves it, whichever fields the request names:
 
 | The resource         | The writer must hold                                                                                                                                                                              | Refusal                     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -517,7 +517,7 @@ A denial's status code depends on what the route does, not on which policy faile
 | **Create** ([`POST /agents`](/docs/api/agents/create-agent))                                                                                                                                      | `403 FORBIDDEN`                                                                        |
 | Scoped credential naming another project (`project_id`)                                                                                                                                           | `403 API_KEY_PROJECT_SCOPE`, naming both projects                                      |
 | Scoped credential addressing, by id, a resource in another project                                                                                                                                | `404` — the module's not-found, as for an id that names nothing                        |
-| A project group action ([Refusals](./project-groups.md#refusals))                                                                                                                                 | `404` beyond the caller's reach, else `403 FORBIDDEN`                                  |
+| An organization action ([Refusals](./organizations.md#refusals))                                                                                                                                 | `404` beyond the caller's reach, else `403 FORBIDDEN`                                  |
 
 A list without `project_id` spans every project the caller may read, which for an unrestricted admin is every project; `project_id` narrows it to one. An export reads one project, so without `project_id` it is `400 VALIDATION_FAILED`.
 
@@ -539,7 +539,7 @@ Every `403 FORBIDDEN` has one shape, whoever was refused: the caller's credentia
 }
 ```
 
-- `denied_by.type` is `user`, `api_key`, `agent`, `trigger`, `project` (`id` the project, for its [`agent_policy_ids`](./projects.md#project-agent-cap) capping an agent), `group` (`id` the project group, for its [attached policies](./project-groups.md#who-holds-what) capping every check in it), or `caller` where the check holds the caller's policies but not its id. A request narrowed beyond its credential names the set that refused: the `principal` an [IAM token](#iam-tokens) was minted for, for its bound, else `iam_token` (`id` its `jti`, `null` for work a token started), `on_behalf_of` for the credential that made the call an `On-Behalf-Of` assertion was sent for (the calling agent's `policy_ids` and its project's `agent_policy_ids` keep their own `agent` and `project` names through it), `generation` (`id` the generation) for that assertion's execution identity. The credential is named first when it refuses too. `denied_by.id` is `null` when it is unknown.
+- `denied_by.type` is `user`, `api_key`, `agent`, `trigger`, `project` (`id` the project, for its [`agent_policy_ids`](./projects.md#project-agent-cap) capping an agent), `group` (`id` the organization, for its [attached policies](./organizations.md#who-holds-what) capping every check in it), or `caller` where the check holds the caller's policies but not its id. A request narrowed beyond its credential names the set that refused: the `principal` an [IAM token](#iam-tokens) was minted for, for its bound, else `iam_token` (`id` its `jti`, `null` for work a token started), `on_behalf_of` for the credential that made the call an `On-Behalf-Of` assertion was sent for (the calling agent's `policy_ids` and its project's `agent_policy_ids` keep their own `agent` and `project` names through it), `generation` (`id` the generation) for that assertion's execution identity. The credential is named first when it refuses too. `denied_by.id` is `null` when it is unknown.
 - `resource` is `null` for a check that names none (an admin-only route, a resource-less boundary check). A refusal of several actions (a formation template, several secrets) names the first in `action`/`resource` and every one in the message.
 - The same body reaches an agent as a refused tool's result, the [MCP endpoint](../mcp/introduction.md) as an `isError` result whose text is `FORBIDDEN: <message>` and whose `structuredContent` is `{ status: 403, error }` with this body's `error`, and an `mcp` or `http` tool's caller when the server it calls answers this body: that denial is relayed with the same code, action and message.
 

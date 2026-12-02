@@ -63,22 +63,22 @@ export type AuthUser = {
   /** `getPolicies`, each set labeled with the principal that holds it. */
   getLabeledPolicies: (projectPublicId: string) => Promise<LabeledPolicySets>;
   /**
-   * Whether the caller may take a project group action on a project group's SRN: its grant ∩
-   * every cap ∩ the project group's attached policies. A credential pinned to a
-   * project acts on no project group.
+   * Whether the caller may take an organization action on an organization's SRN: its grant ∩
+   * every cap ∩ the organization's attached policies. A credential pinned to a
+   * project acts on no organization.
    */
-  isAllowedOnProjectGroup: (args: {
-    projectGroupPublicId: string;
+  isAllowedOnOrganization: (args: {
+    organizationPublicId: string;
     action: string;
     resource: string;
   }) => Promise<boolean>;
   /**
-   * The caller's effective policy sets for a project group's own resources,
-   * as `isAllowedOnProjectGroup` reads them; a set allowing nothing for a
+   * The caller's effective policy sets for an organization's own resources,
+   * as `isAllowedOnOrganization` reads them; a set allowing nothing for a
    * credential pinned to a project.
    */
-  getProjectGroupPolicies: (
-    projectGroupPublicId: string
+  getOrganizationPolicies: (
+    organizationPublicId: string
   ) => Promise<PolicySets>;
   /** The live ancestor links of a name: its project's current group. */
   getSrnLinks: (name: string) => Promise<SrnLink[]>;
@@ -108,10 +108,10 @@ export type AuthUser = {
   apiKeyProjectId?: number;
   /** Public string id of the project the API key is scoped to. */
   apiKeyProjectPublicId?: string;
-  /** Internal numeric id of the project group a project group key acts in. */
-  apiKeyProjectGroupId?: number;
-  /** Public string id of the project group a project group key acts in. */
-  apiKeyProjectGroupPublicId?: string;
+  /** Internal numeric id of the organization an organization key acts in. */
+  apiKeyOrganizationId?: number;
+  /** Public string id of the organization an organization key acts in. */
+  apiKeyOrganizationPublicId?: string;
   /**
    * Internal numeric ids of the policies the API key is narrowed to. Absent
    * when the key carries no policy boundary.

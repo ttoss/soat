@@ -2,19 +2,19 @@ import type { OwnedPolicy, PolicyDocument, PolicyOwner } from './iam';
 import { validatePolicyActions } from './iam';
 import { validatePolicyDocument } from './policyDocumentValidation';
 import { findAllowResourcesOutsideReach } from './policyProjectIds';
-import { projectGroupSrn } from './srnNames';
+import { organizationSrn } from './srnNames';
 
-/** A stored policy as its owner reads it: project, project group, or neither. */
+/** A stored policy as its owner reads it: project, organization, or neither. */
 export type StoredPolicy = {
   document: object;
   project?: { publicId: string } | null;
-  projectGroup?: { publicId: string } | null;
+  organization?: { publicId: string } | null;
 };
 
-/** The owner of a stored policy: its project group, its project, or the top level. */
+/** The owner of a stored policy: its organization, its project, or the top level. */
 export const storedPolicyOwner = (row: StoredPolicy): PolicyOwner => {
-  if (row.projectGroup) {
-    return { kind: 'project_group', id: row.projectGroup.publicId };
+  if (row.organization) {
+    return { kind: 'organization', id: row.organization.publicId };
   }
   if (row.project) return { kind: 'project', id: row.project.publicId };
   return { kind: 'top' };
@@ -34,15 +34,15 @@ export const ownedPolicies = (rows: StoredPolicy[]): OwnedPolicy[] => {
 };
 
 /**
- * Every refusal of a project group policy's document: an `Allow` resource
- * beyond the project group's reach is refused.
+ * Every refusal of an organization policy's document: an `Allow` resource
+ * beyond the organization's reach is refused.
  */
-export const validateProjectGroupPolicyDocument = (args: {
+export const validateOrganizationPolicyDocument = (args: {
   document: unknown;
-  projectGroupPublicId: string;
+  organizationPublicId: string;
 }): string[] => {
-  const root = projectGroupSrn({ projectGroupId: args.projectGroupPublicId });
-  const allowResourceForm = `${root}/..., srn:project/<project_id>/... for a project in the project group, or omit resource for the project group's reach`;
+  const root = organizationSrn({ organizationId: args.organizationPublicId });
+  const allowResourceForm = `${root}/..., srn:project/<project_id>/... for a project in the organization, or omit resource for the organization's reach`;
   const structural = validatePolicyDocument(args.document, {
     allowResourceForm,
   });
@@ -50,12 +50,12 @@ export const validateProjectGroupPolicyDocument = (args: {
   const document = args.document as PolicyDocument;
   const outside = findAllowResourcesOutsideReach({
     document,
-    owner: { kind: 'project_group', id: args.projectGroupPublicId },
+    owner: { kind: 'organization', id: args.organizationPublicId },
   });
   return [
     ...validatePolicyActions(document).errors,
     ...outside.map((resource) => {
-      return `Allow resource '${resource}' is outside the policy's project group; name ${allowResourceForm}.`;
+      return `Allow resource '${resource}' is outside the policy's organization; name ${allowResourceForm}.`;
     }),
   ];
 };
