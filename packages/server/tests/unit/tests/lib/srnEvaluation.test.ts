@@ -324,6 +324,23 @@ describe('decideOnChain', () => {
     expect(decision).toEqual({ allowed: false, denial });
   });
 
+  test.each(['srn:project/prj_z/**', 'srn:project/prj_z/Agent'])(
+    'a Deny naming a malformed pattern %s denies',
+    (pattern) => {
+      const policies = [
+        { owner: TOP, document: allow(['*']) },
+        { owner: PROJECT_A, document: deny(['agents:DeleteAgent'], [pattern]) },
+      ];
+      expect(
+        allowed({
+          policies,
+          chain: chain('srn:project/prj_z/agent/a'),
+          action: 'agents:DeleteAgent',
+        })
+      ).toBe(false);
+    }
+  );
+
   test('a resource-less Deny denies everything', () => {
     const policies = [
       { owner: TOP, document: allow(['*']) },

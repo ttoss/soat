@@ -4,7 +4,12 @@ import {
   compilePolicy as compileOwnedPolicy,
   registerResourceFieldMap,
 } from 'src/lib/policyCompiler';
-import { buildPathAlias, matchSrnPattern, parseSrn } from 'src/lib/srn';
+import {
+  buildPathAlias,
+  matchSrnPattern,
+  parseSrn,
+  srnPatternError,
+} from 'src/lib/srn';
 
 import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 
@@ -167,6 +172,8 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
     });
   };
 
+  const IDENTITY = 'srn:project/prj_a/table_file/fil_1';
+
   test('a path pattern with `**` compiles to the paths evaluation reaches', () => {
     const heads = ['srn:project/prj_a/path', 'srn:project/prj_a/**', 'srn:**'];
     const tails = ['r', '*', '**', '*.pdf', 'q?.pdf', '%3F', 'a%2Fb'];
@@ -186,12 +193,17 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
           if (pattern.endsWith('/**')) continue;
           for (const segments of paths) {
             const name = buildPathAlias({ projectId: 'prj_a', segments });
-            const matches = matchSrnPattern({ pattern, name });
+            // A malformed Deny hides every row.
+            const malformed = srnPatternError(pattern) !== null;
+            // A row is checked on its identity name and its alias.
+            const matches =
+              matchSrnPattern({ pattern, name }) ||
+              matchSrnPattern({ pattern, name: IDENTITY });
             expect([
               pattern,
               name,
               listShows(pattern, `/${segments.join('/')}`),
-            ]).toEqual([pattern, name, [matches, !matches]]);
+            ]).toEqual([pattern, name, [matches, !matches && !malformed]]);
           }
         }
       }

@@ -21,9 +21,12 @@ export {
   srnLeafType,
   srnPatternCovers,
   srnPatternError,
+  srnPatternKinds,
   srnPatternRegex,
   srnPatternsOverlap,
+  srnPatternTypes,
   type SrnResult,
+  type SrnSegmentKind,
   type SrnStep,
 } from './generated/srn.js';
 export type { SoatClientOptions } from './soatClient.js';

@@ -204,14 +204,14 @@ Grant a **user** (JWT) a project with `resource: ["srn:project/proj_ABC"]`. API 
 
 A child resource is named under its parent, so a grant or `Deny` on the parent reaches its children:
 
-| Child type          | Parent          | Example                                                     |
-| ------------------- | --------------- | ----------------------------------------------------------- |
-| `task`              | `workflow`      | `srn:project/proj_ABC/workflow/wf_1/task/task_1`            |
+| Child type          | Parent          | Example                                                                  |
+| ------------------- | --------------- | ------------------------------------------------------------------------ |
+| `task`              | `workflow`      | `srn:project/proj_ABC/workflow/wf_1/task/task_1`                         |
 | `orchestration_run` | `orchestration` | `srn:project/proj_ABC/orchestration/orch_1/orchestration_run/orch_run_1` |
-| `eval_run`          | `eval`          | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`         |
-| `dataset_item`      | `dataset`       | `srn:project/proj_ABC/dataset/dset_1/dataset_item/dsit_1`   |
-| `trigger_firing`    | `trigger`       | `srn:project/proj_ABC/trigger/trg_1/trigger_firing/trg_fire_1` |
-| `playbook_case`     | `playbook`      | `srn:project/proj_ABC/playbook/pbk_1/playbook_case/pbk_case_1` |
+| `eval_run`          | `eval`          | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                      |
+| `dataset_item`      | `dataset`       | `srn:project/proj_ABC/dataset/dset_1/dataset_item/dsit_1`                |
+| `trigger_firing`    | `trigger`       | `srn:project/proj_ABC/trigger/trg_1/trigger_firing/trg_fire_1`           |
+| `playbook_case`     | `playbook`      | `srn:project/proj_ABC/playbook/pbk_1/playbook_case/pbk_case_1`           |
 
 - A list of one parent's children, or a create in it, is checked on that parent's collection: `srn:project/proj_ABC/workflow/wf_1/task`.
 - A list across parents ([`GET /api/v1/tasks`](/docs/api/tasks/list-tasks) without `workflow_id`) is checked on the collection of every parent, `*` as the parent id: `srn:project/proj_ABC/workflow/*/task`. `srn:project/proj_ABC/workflow/*/task` and `srn:project/proj_ABC/workflow` reach it; a grant on one workflow does not.
@@ -603,10 +603,14 @@ A statement matches a request when **all** of the following are true:
 - `*` matches everything.
 - `module:*` matches all actions in a module.
 - `srn:project/proj_ABC/document` matches all documents in a project.
-- `*` and `?` glob within any segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
+- `*` and `?` glob within one segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
+- `**` spans whole steps, never last, and the segment after it is a type: `srn:**/memory/*` is every memory.
+- A type in a pattern matches only a type, never an id or a path segment: `srn:**/agent` does not reach a collection item keyed `agent`.
+- A pattern naming a type no registration declares is `400 VALIDATION_FAILED` when the policy is written. A `Deny` whose pattern is malformed denies.
 - **Path-based patterns**: a file or document with a `path` is reached by its id and by its path alias, `srn:project/<project_id>/path/<segments>`; a check tests both and a list filters on both, alike.
   - A path is stored normalized: case-sensitive, `.` resolved, a trailing slash stripped; a `..` segment is `400 VALIDATION_FAILED`.
-  - `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
+  - Only a pattern naming `path` reaches an alias (`srn:**/path/reports/*`); a wildcard type and a `**` before `path` never do, so `srn:**/reports/*` reaches no path.
+  - After `path`, `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
   - Each segment is percent-encoded: an escape is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only, and `%C3%A9` is one character, `é`. `?` matches one character however many bytes encode it: `…/path/caf?` reaches `/café`. An escape that is not canonical (`%41`, `%2F`) or not a whole character (`%C3` alone) names nothing.
   - A path names a place, not a type: `iam:ResourceType` is the resource's own type, so `document` on a path pattern reaches documents and no file, on a read, a list and a write at that path.
 
