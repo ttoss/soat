@@ -1,8 +1,12 @@
 services:
+  # Every service stops within 2s: Compose waits its 10s default for each one
+  # that ignores SIGTERM, wave after wave, and nothing in this throwaway stack
+  # needs to drain (tests/harness/testStackTeardown.test.mjs).
   # ── Infrastructure ───────────────────────────────────────────────────────────
 
   database:
     image: pgvector/pgvector:0.8.2-pg18-trixie
+    stop_grace_period: 2s
     environment:
       POSTGRES_DB: soat_tutorials
       POSTGRES_USER: soat_user
@@ -17,6 +21,7 @@ services:
 
   ollama:
     image: ollama/ollama:0.20.6
+    stop_grace_period: 2s
     volumes:
       - ${HOME}/.ollama:/root/.ollama
     entrypoint:
@@ -41,6 +46,7 @@ services:
   # See tests/mocks/ollamaToolChoiceProxy.mjs.
   ollama-tool-choice:
     image: node:26.13.0-alpine
+    stop_grace_period: 2s
     depends_on:
       ollama:
         condition: service_healthy
@@ -94,6 +100,7 @@ services:
   # text, so a broken tutorial fails loudly. See tests/mocks/mock-providers.mjs.
   mock-providers:
     image: node:26.13.0-alpine
+    stop_grace_period: 2s
     volumes:
       - ./mocks/mock-providers.mjs:/mock-providers.mjs:ro
       - ../packages/website/docs/tutorials/fixtures:/fixtures:ro
@@ -118,6 +125,7 @@ services:
     build:
       context: ..
       target: production
+    stop_grace_period: 2s
     # The schema step runs to completion before the server process starts, as a
     # deploy does it — `exec` so the server still receives signals. It
     # cannot be a service of its own here: `--exit-code-from`, which both
@@ -188,6 +196,7 @@ services:
     build:
       context: ..
       target: smoke-test
+    stop_grace_period: 2s
     depends_on:
       server:
         condition: service_healthy
