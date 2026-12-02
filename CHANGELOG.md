@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.146.0](https://github.com/ttoss/soat/compare/v0.145.0...v0.146.0) (2026-12-02)
+
+### Features
+
+* **iam:** add project-groups:GetStatement on a project group statement ([#2317](https://github.com/ttoss/soat/issues/2317)) ([502cbbd](https://github.com/ttoss/soat/commit/502cbbdf566e2f7e712c1b7ba6c9a327535b6c35))
+
 # [0.145.0](https://github.com/ttoss/soat/compare/v0.144.0...v0.145.0) (2026-12-02)
 
 * feat(iam)!: every resource has one hierarchical srn (#2306), closes [#2306](https://github.com/ttoss/soat/issues/2306) [#2288](https://github.com/ttoss/soat/issues/2288) [#2309](https://github.com/ttoss/soat/issues/2309) [#2312](https://github.com/ttoss/soat/issues/2312) [#2313](https://github.com/ttoss/soat/issues/2313) [#2308](https://github.com/ttoss/soat/issues/2308) [#2310](https://github.com/ttoss/soat/issues/2310)
