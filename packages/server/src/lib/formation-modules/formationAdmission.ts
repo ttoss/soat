@@ -4,7 +4,7 @@ import type {
   FormationModuleAuthorization,
 } from '../formationsTypes';
 import { findProjectPublicId } from '../projects';
-import { projectSteps } from '../srnNames';
+import { projectSteps, type SrnParent } from '../srnNames';
 
 type SrnAuthorization = Exclude<
   FormationModuleAuthorization,
@@ -16,14 +16,10 @@ const admittedTarget = async (args: {
   authorization: SrnAuthorization;
   properties: Record<string, unknown>;
   resourceId: string | null;
-}): Promise<{
-  parent?: { type: string; id: string };
-  type: string;
-  id?: string;
-}> => {
-  const { parent, srnResourceType } = args.authorization;
+}): Promise<{ parent?: SrnParent; type: string; id?: string }> => {
+  const { parent, srnResourceType, srnResourceId } = args.authorization;
   const id = args.resourceId ?? undefined;
-  if (!parent) return { type: srnResourceType, id };
+  if (!parent) return { type: srnResourceType, id: srnResourceId ?? id };
   const parentId = args.resourceId
     ? await parent.stored(args.resourceId)
     : parent.declared(args.properties);

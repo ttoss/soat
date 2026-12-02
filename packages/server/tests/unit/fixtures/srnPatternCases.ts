@@ -130,6 +130,90 @@ export const SRN_PATTERN_CASES: readonly {
     name: 'srn:project/prj_a/path/docs/a.md',
     matches: true,
   },
+  // A path glob stays in its segment; `**` crosses directories.
+  {
+    pattern: 'srn:project/prj_a/path/reports/*.pdf',
+    name: 'srn:project/prj_a/path/reports/q1.pdf',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/reports/*.pdf',
+    name: 'srn:project/prj_a/path/reports/2026/q1.pdf',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/reports/**/*.pdf',
+    name: 'srn:project/prj_a/path/reports/q1.pdf',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/reports/**/*.pdf',
+    name: 'srn:project/prj_a/path/reports/2026/q1.pdf',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/reports/**/*.pdf',
+    name: 'srn:project/prj_a/path/drafts/q1.pdf',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/reports/**/*.pdf',
+    name: 'srn:project/prj_a/path/reports/2026/q1.txt',
+    matches: false,
+  },
+  // A `**` before the alias root runs on into the path.
+  {
+    pattern: 'srn:project/prj_a/**/q1.pdf',
+    name: 'srn:project/prj_a/path/reports/2026/q1.pdf',
+    matches: true,
+  },
+  {
+    pattern: 'srn:**/reports/*',
+    name: 'srn:project/prj_a/path/reports/q1.pdf',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/**/path/2026/*.pdf',
+    name: 'srn:project/prj_a/path/reports/2026/q1.pdf',
+    matches: false,
+  },
+  // A percent-encoded segment is literal; a non-canonical one names nothing.
+  {
+    pattern: 'srn:project/prj_a/path/drafts/what%3F.md',
+    name: 'srn:project/prj_a/path/drafts/what%3F.md',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/drafts/what%3F.md',
+    name: 'srn:project/prj_a/path/drafts/whatX.md',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/drafts/what?.md',
+    name: 'srn:project/prj_a/path/drafts/whatX.md',
+    matches: true,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/a%2Fb',
+    name: 'srn:project/prj_a/path/a/b',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/%41',
+    name: 'srn:project/prj_a/path/A',
+    matches: false,
+  },
+  {
+    pattern: 'srn:project/prj_a/path/caf%C3%A9',
+    name: 'srn:project/prj_a/path/caf%C3%A9',
+    matches: true,
+  },
+  // Paths are case-sensitive.
+  {
+    pattern: 'srn:project/prj_a/path/Reports',
+    name: 'srn:project/prj_a/path/reports/q1.pdf',
+    matches: false,
+  },
   // A malformed pattern reaches nothing.
   { pattern: 'srn:project/**', name: 'srn:project/prj_a', matches: false },
   { pattern: 'project/prj_a', name: 'srn:project/prj_a', matches: false },

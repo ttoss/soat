@@ -47,7 +47,8 @@ import { policyGroupsAllow } from 'src/lib/permissions';
 import type { ResourceScope } from 'src/lib/resourceAccessor';
 import { findSharedUse } from 'src/lib/resourceReferences';
 import { findGranteeScope } from 'src/lib/shares';
-import { projectSrn } from 'src/lib/srnNames';
+import { isSrnId } from 'src/lib/srn';
+import { projectSrn, type SrnParent } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 import { recordAuthorizationDecision } from 'src/middleware/audit';
 
@@ -288,6 +289,14 @@ export const requireAllowed = async (args: {
   });
 };
 
+const missingIdOf = (args: {
+  missingId?: string;
+  resourceId?: string;
+  parent?: SrnParent;
+}): string => {
+  return args.missingId ?? args.resourceId ?? args.parent?.id ?? '';
+};
+
 export const authorizeResource = async (args: {
   ctx: Context;
   /**
@@ -297,16 +306,18 @@ export const authorizeResource = async (args: {
    * the `404` below.
    */
   scope: ResourceScope | null;
-  /** The type the SRN names, which for a nested resource is the parent's. */
+  /** The type the SRN names. */
   resourceType: string;
+  /** The parent a nested `resourceType` sits under. */
+  parent?: SrnParent;
   /**
    * The reads that show the caller what it asked for, from `readsShowing`
    * (a run's, not its orchestration's); see {@link readRefusal}. Read only
    * when `onDenied` is `hide`.
    */
   shownBy: readonly string[];
-  /** The id the SRN names, likewise the parent's where the scope is. */
-  resourceId: string;
+  /** The id the SRN names; absent for the collection. */
+  resourceId?: string;
   action: string;
   /** What a refusal reads as; see the module comment. */
   onDenied: 'hide' | 'refuse';
@@ -316,12 +327,7 @@ export const authorizeResource = async (args: {
    * be reached — a child that is simply missing is the lib's own `404`.
    */
   label: string;
-  /**
-   * The id a `404` names, when it is not the one the SRN names. They differ
-   * only where the caller never named the resource being authorized against:
-   * an orchestration **run** authorizes through its orchestration, so the SRN
-   * names the orchestration while the caller asked for a run.
-   */
+  /** The id a `404` names, when it is not the one the SRN names. */
   missingId?: string;
   /**
    * The module's own not-found code, where it has one
@@ -337,7 +343,7 @@ export const authorizeResource = async (args: {
 
   const notFound = notFoundError({
     noun: args.label,
-    id: args.missingId ?? args.resourceId,
+    id: missingIdOf(args),
     code: args.errorCode,
   });
 
@@ -346,11 +352,13 @@ export const authorizeResource = async (args: {
   // Refused before `isAllowed`, which an admin-owned key would pass, and
   // recorded here because nothing else records it.
   if (outsideCredential({ ctx, projectPublicId: args.scope.projectPublicId })) {
-    const shared = await sharedWithCredential({
-      ctx,
-      resourceType: args.resourceType,
-      resourceId: args.resourceId,
-    });
+    const shared =
+      args.resourceId !== undefined &&
+      (await sharedWithCredential({
+        ctx,
+        resourceType: args.resourceType,
+        resourceId: args.resourceId,
+      }));
     if (shared) {
       assertCredentialProjectScope({
         ctx,
@@ -365,6 +373,7 @@ export const authorizeResource = async (args: {
   const resource = projectSrn({
     projectId: args.scope.projectPublicId,
     type: args.resourceType,
+    parent: args.parent,
     id: args.resourceId,
   });
   // The tags come off the same row the SRN names — `scope`, not a second
@@ -417,15 +426,21 @@ type ItemRouteArgs = { ctx: Context; action: string };
  * noun a `404` uses. Most modules need exactly that and nothing else, so the
  * repetition lives here instead of once per module.
  *
- * A **nested** route binds its **parent**: `/evals/:eval_id/runs/:eval_run_id`
- * authorizes against the eval, because that is the resource a policy author
- * names and the one that carries the project. The child id is the lib call's
- * business, not the permission check's.
+ * A **nested** type binds its **parent**, which carries the project:
+ * `/evals/:eval_id/runs/:eval_run_id` loads the eval's scope and authorizes
+ * against `…/eval/<eval_id>/eval_run/<eval_run_id>`, or the runs collection
+ * on a route naming no run. A child id no name can hold is checked on the
+ * collection, which allows no more.
  */
 export const makeItemRouteAuthorizer = (config: {
   /** Usually `<accessor>.findScope` from the module's `lib/` accessor. */
   findScope: (args: { id: string }) => Promise<ResourceScope | null>;
+  /** The type the SRN names. */
   resourceType: string;
+  /** For a nested type, its parent's: `param` then names the parent. */
+  parentType?: string;
+  /** For a nested type, the `ctx.params` key carrying the child's id. */
+  childParam?: string;
   /** The `ctx.params` key carrying the public id, e.g. `tool_id`. */
   param: string;
   label: string;
@@ -437,13 +452,26 @@ export const makeItemRouteAuthorizer = (config: {
   const authorize = async (
     args: ItemRouteArgs & { onDenied: 'hide' | 'refuse' }
   ): Promise<ResourceAccess> => {
-    const resourceId = args.ctx.params[config.param];
+    const id: string = args.ctx.params[config.param];
+    const childId: unknown = config.childParam
+      ? args.ctx.params[config.childParam]
+      : undefined;
+    const nested = config.parentType
+      ? {
+          parent: { type: config.parentType, id },
+          resourceId:
+            typeof childId === 'string' && isSrnId(childId)
+              ? childId
+              : undefined,
+          missingId: id,
+        }
+      : { resourceId: id };
 
     return authorizeResource({
       ctx: args.ctx,
-      scope: await config.findScope({ id: resourceId }),
+      scope: await config.findScope({ id }),
       resourceType: config.resourceType,
-      resourceId,
+      ...nested,
       label: config.label,
       errorCode: config.errorCode,
       shownBy: config.shownBy,

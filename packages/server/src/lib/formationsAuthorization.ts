@@ -135,6 +135,7 @@ const buildAuthorizationRequest = async (args: {
     : {
         srnResourceType: authorization.srnResourceType,
         resourceId:
+          authorization.srnResourceId ??
           args.physicalResourceId ??
           declaredCreatePath({
             createPath: authorization.createPath,

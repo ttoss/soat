@@ -3,6 +3,7 @@
  * no other module assembles or splits an SRN (`srnChokepoint.test.mjs`).
  */
 import {
+  ANY_PARENT_ID,
   buildPathAlias,
   buildSrn,
   isSrnId,
@@ -10,20 +11,57 @@ import {
   type SrnStep,
 } from './srn';
 
+/** The parent a nested type sits under; with no `id`, every parent of its type. */
+export type SrnParent = { type: string; id?: string };
+
 type ProjectTarget = {
   projectId: string;
-  /** The parent a child type is named under (`memory_store/<id>` for a `memory`). */
-  parent?: { type: string; id: string };
   type?: string;
   id?: string;
+  parent?: SrnParent;
+};
+
+/** The one book each scope holds: the global one, and each project's own. */
+export const DEFAULT_PRICE_BOOK_ID = 'default';
+
+const PRICE_BOOK_STEP: SrnStep = {
+  type: 'price_book',
+  id: DEFAULT_PRICE_BOOK_ID,
+};
+
+/**
+ * Types a project holds under a fixed parent, placed there by every name
+ * built of the project: a project's own price sits in its book.
+ */
+const PROJECT_FIXED_PARENTS: Readonly<Record<string, SrnStep>> = {
+  price: PRICE_BOOK_STEP,
 };
 
 /** The chain of a project, a collection or singleton in it, or one of its items. */
 export const projectSteps = (args: ProjectTarget): SrnStep[] => {
   const steps: SrnStep[] = [{ type: 'project', id: args.projectId }];
-  if (args.parent) steps.push({ type: args.parent.type, id: args.parent.id });
-  if (args.type !== undefined) steps.push({ type: args.type, id: args.id });
+  if (args.type === undefined) return steps;
+  if (args.parent) {
+    steps.push({
+      type: args.parent.type,
+      id: args.parent.id ?? ANY_PARENT_ID,
+    });
+  } else {
+    const fixed = PROJECT_FIXED_PARENTS[args.type];
+    if (fixed) steps.push(fixed);
+  }
+  steps.push({ type: args.type, id: args.id });
   return steps;
+};
+
+/** The global price book, `srn:price_book/default`, or a project's own. */
+export const priceBookSrn = (args: { projectId?: string }): string => {
+  return buildSrn({
+    steps:
+      args.projectId === undefined
+        ? [PRICE_BOOK_STEP]
+        : [{ type: 'project', id: args.projectId }, PRICE_BOOK_STEP],
+  });
 };
 
 /** `srn:project/<pid>`, a collection or singleton in it, or one of its items. */

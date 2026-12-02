@@ -34,6 +34,7 @@ import {
 } from './helpers';
 import { idempotencyKeyOf } from './idempotencyKey';
 import { resolveListScope } from './listScope';
+import { compileReadPolicy, namedListParent } from './readPolicy';
 import { authorizeTask, taskPins } from './taskAccess';
 
 const tasksRouter = new Router<Context>();
@@ -62,19 +63,34 @@ const blockedQuery = (ctx: Context): boolean | undefined => {
   return value === undefined ? undefined : value === 'true';
 };
 
-/** The filters `GET /tasks` and `GET /tasks/graph` share, read off the query. */
+/**
+ * The filters `GET /tasks` and `GET /tasks/graph` share, read off the query:
+ * the list is judged on its workflow's tasks, else every workflow's, and
+ * narrowed to the tasks evaluation allows.
+ */
 const listFiltersQuery = async (ctx: Context) => {
   requireAuth(ctx);
   const metadata = readStructuredQuery({ name: 'metadata', query: ctx.query });
-  const { projectIds } = await resolveListScope({
+  const workflowId = taskPins.read(ctx, 'workflow_id');
+  const { projectIds, projectPublicId } = await resolveListScope({
     ctx,
     action: 'tasks:ListTasks',
     resourceType: 'task',
+    resourceParent: { type: 'workflow', id: workflowId },
     projectSelector: 'optional',
   });
-  return {
+  const { where: policyWhere, hasAccess } = await compileReadPolicy({
+    ctx,
+    projectPublicId,
     projectIds,
-    workflowId: taskPins.read(ctx, 'workflow_id'),
+    action: 'tasks:ListTasks',
+    resourceType: 'task',
+    parent: namedListParent(workflowId),
+  });
+  return {
+    projectIds: hasAccess ? projectIds : [],
+    policyWhere,
+    workflowId,
     state: ctx.query.state as string | undefined,
     statuses: parseEnumListQuery({
       ctx,
@@ -174,6 +190,7 @@ tasksRouter.post('/tasks', async (ctx: Context) => {
     projectPublicId: body.project_id,
     action: 'tasks:CreateTask',
     resourceType: 'task',
+    resourceParent: { type: 'workflow', id: body.workflow_id },
   });
   const request = {
     workflowId: body.workflow_id,

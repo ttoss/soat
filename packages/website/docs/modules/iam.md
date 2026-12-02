@@ -141,7 +141,8 @@ Every addressable entity has an SRN, its containment chain from the top:
 
 ```
 srn   = "srn:" step *("/" step)
-step  = type "/" id            ; the last step may be a type alone
+step  = type "/" id            ; the last step may be a type alone, and
+                               ; its parent's id "*" (every parent)
 alias = "srn:project/" pid "/path" 1*("/" segment)
 ```
 
@@ -201,10 +202,33 @@ Grant a **user** (JWT) a project with `resource: ["srn:project/proj_ABC"]`. API 
 | `usage`          | `uthr_`          | Usage           |
 | `share`          | `shr_`           | Shares          |
 
-A child resource has no type of its own: it is named through the parent its
-routes authorize against. A **memory** and a **memory rule** are named by their
-`memory_store`; an orchestration **run** by its `orchestration`; a dataset
-**item** by its `dataset`; an eval **run** by its `eval`.
+A child resource is named under its parent, so a grant or `Deny` on the parent reaches its children:
+
+| Child type          | Parent          | Example                                                     |
+| ------------------- | --------------- | ----------------------------------------------------------- |
+| `task`              | `workflow`      | `srn:project/proj_ABC/workflow/wf_1/task/task_1`            |
+| `orchestration_run` | `orchestration` | `srn:project/proj_ABC/orchestration/orch_1/orchestration_run/orch_run_1` |
+| `eval_run`          | `eval`          | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`         |
+| `dataset_item`      | `dataset`       | `srn:project/proj_ABC/dataset/dset_1/dataset_item/dsit_1`   |
+| `trigger_firing`    | `trigger`       | `srn:project/proj_ABC/trigger/trg_1/trigger_firing/trg_fire_1` |
+| `playbook_case`     | `playbook`      | `srn:project/proj_ABC/playbook/pbk_1/playbook_case/pbk_case_1` |
+
+- A list of one parent's children, or a create in it, is checked on that parent's collection: `srn:project/proj_ABC/workflow/wf_1/task`.
+- A list across parents ([`GET /api/v1/tasks`](/docs/api/tasks/list-tasks) without `workflow_id`) is checked on the collection of every parent, `*` as the parent id: `srn:project/proj_ABC/workflow/*/task`. `srn:project/proj_ABC/workflow/*/task` and `srn:project/proj_ABC/workflow` reach it; a grant on one workflow does not.
+- A list shows only the rows evaluation allows on each row's name: a `Deny` on `srn:project/proj_ABC/workflow/wf_2` drops that workflow's tasks from a list across workflows. Across parents, a pattern with `**` before the parent id is not narrowed per parent: as an `Allow` it shows none of the rows it names, as a `Deny` it hides every row.
+- A task's dependencies and dependents show only the edges whose other task the caller may read (`tasks:GetTask`).
+
+### Price books
+
+Each scope holds one price book, id `default`: the global book `srn:price_book/default` and each project's `srn:project/<project_id>/price_book/default`. A `price` sits in its book or under its AI provider:
+
+| A price row                | SRN                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Global                     | `srn:price_book/default/price/<price_id>`                                |
+| A project's own            | `srn:project/<project_id>/price_book/default/price/<price_id>`           |
+| One AI provider's override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` |
+
+A policy on a book reaches its prices and no other book's; a project policy reaches its own book. The project price routes and a formation `price` check `projects:GetProjectPrices` / `projects:ManageProjectPrices` on the project's book, the global ones `usage:ManagePriceBook` on `srn:price_book/default`, and a provider's on the provider. See [Usage - Pricing](./usage.md#pricing).
 
 ## Actions
 
@@ -580,7 +604,11 @@ A statement matches a request when **all** of the following are true:
 - `module:*` matches all actions in a module.
 - `srn:project/proj_ABC/document` matches all documents in a project.
 - `*` and `?` glob within any segment, partial ones included: `srn:project/proj_AB*/document/doc_X*`.
-- **Path-based patterns**: when a resource has a `path` field, the resource ID segment of the SRN may be a logical path. Both the resource's `id` and its `path` are tested when evaluating a single-resource check. Glob patterns (`/reports/*`) are expanded to SQL `LIKE` for list queries.
+- **Path-based patterns**: a file or document with a `path` is reached by its id and by its path alias, `srn:project/<project_id>/path/<segments>`; a check tests both and a list filters on both, alike.
+  - A path is stored normalized: case-sensitive, `.` resolved, a trailing slash stripped; a `..` segment is `400 VALIDATION_FAILED`.
+  - `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
+  - Each segment is percent-encoded: `%XX` is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only. A non-canonical escape (`%41`, `%2F`) names nothing.
+  - A path names a place, not a type: `iam:ResourceType` is the resource's own type, so `document` on a path pattern reaches documents and no file, on a read, a list and a write at that path.
 
 ## Tags
 

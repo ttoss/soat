@@ -66,6 +66,8 @@ const rootedFieldMap = (
     resourceType: map.resourceType,
     parentType: map.parentType,
     publicIdColumn: prefixColumn(map.publicIdColumn, root),
+    parentIdColumn:
+      map.parentIdColumn && prefixColumn(map.parentIdColumn, root),
     pathColumn: map.pathColumn && prefixColumn(map.pathColumn, root),
     tagsColumn: map.tagsColumn && prefixColumn(map.tagsColumn, root),
     parentTagsColumn:
@@ -336,13 +338,15 @@ const listScopeOf = (args: {
   links: readonly SrnLink[];
   parent?: ListParent;
 }): ListScope => {
-  const { parentType, resourceType, pathColumn } = args.registered;
+  const { parentType, resourceType, pathColumn, parentIdColumn } =
+    args.registered;
   return {
     rows: {
       projectPublicId: args.projectPublicId,
       parent: parentType
         ? { type: parentType, id: args.parent?.id }
         : undefined,
+      parentIds: parentIdColumn !== undefined,
       resourceType,
       hasPath: pathColumn !== undefined,
     },

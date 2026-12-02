@@ -1585,6 +1585,64 @@ describe('Projects', () => {
         expect(res.status).toBe(404);
       });
 
+      const tokenWithPolicy = async (args: {
+        username: string;
+        statement: Record<string, unknown>[];
+      }): Promise<string> => {
+        const userRes = await authenticatedTestClient(adminToken)
+          .post('/api/v1/users')
+          .send({ username: args.username, password: 'bookpass' });
+        const policyRes = await authenticatedTestClient(adminToken)
+          .post('/api/v1/policies')
+          .send({ document: { statement: args.statement } });
+        await authenticatedTestClient(adminToken)
+          .put(`/api/v1/users/${userRes.body.id}/policies`)
+          .send({ policy_ids: [policyRes.body.id] });
+        return loginAs(args.username, 'bookpass');
+      };
+
+      test("a policy on the project's price book reaches it, not another book", async () => {
+        const otherRes = await authenticatedTestClient(adminToken)
+          .post('/api/v1/projects')
+          .send({ name: 'Other Price Book Project' });
+        const token = await tokenWithPolicy({
+          username: 'pricebookuser',
+          statement: [
+            {
+              effect: 'Allow',
+              action: ['projects:GetProjectPrices'],
+              resource: [`srn:project/${priceProjectId}/price_book/default`],
+            },
+          ],
+        });
+        const own = await authenticatedTestClient(token).get(
+          `/api/v1/projects/${priceProjectId}/prices`
+        );
+        expect(own.status).toBe(200);
+        const other = await authenticatedTestClient(token).get(
+          `/api/v1/projects/${otherRes.body.id}/prices`
+        );
+        expect(other.status).toBe(403);
+      });
+
+      test("a Deny on the project's price book refuses its prices", async () => {
+        const token = await tokenWithPolicy({
+          username: 'pricebookdenied',
+          statement: [
+            { effect: 'Allow', action: ['projects:GetProjectPrices'] },
+            {
+              effect: 'Deny',
+              action: ['projects:GetProjectPrices'],
+              resource: [`srn:project/${priceProjectId}/price_book/default`],
+            },
+          ],
+        });
+        const res = await authenticatedTestClient(token).get(
+          `/api/v1/projects/${priceProjectId}/prices`
+        );
+        expect(res.status).toBe(403);
+      });
+
       test('starts empty for a project with no price rows', async () => {
         const res = await authenticatedTestClient(priceUserToken).get(
           `/api/v1/projects/${priceProjectId}/prices`

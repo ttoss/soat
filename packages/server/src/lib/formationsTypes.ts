@@ -3,6 +3,7 @@ import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import type { SenderCredential } from './assertionSender';
 import type { Refusal } from './authorizationDenial';
 import type { RequestPrincipal } from './principals';
+import type { SrnParent } from './srnNames';
 import {
   INTERNAL_FAILURE,
   type StoredError,
@@ -174,6 +175,12 @@ export type FormationModuleAuthorization =
        * resource's name under the parent, as its REST routes are.
        */
       parent?: FormationParent;
+      /**
+       * The one resource of `srnResourceType` every operation is checked on,
+       * as the REST routes check it, when the module's resources are checked
+       * on their container rather than each on itself (a price on its book).
+       */
+      srnResourceId?: string;
       create: string;
       update?: string;
       delete: string;
@@ -233,7 +240,7 @@ export type FormationAuthorizationRequest = {
   /** The resource's physical id, or `*` for a create — nothing exists yet. */
   resourceId: string;
   /** The parent the resource is named under, for a nested type. */
-  parent?: { type: string; id: string };
+  parent?: Required<SrnParent>;
   /**
    * The tags the resource's declaration writes, as `iam:RequestTag/<key>`
    * reads them. Only literal values: a computed one is known after resolution,

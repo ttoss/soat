@@ -212,9 +212,19 @@ export const addTaskDependency = async (args: {
   return { dependency: mapDependency(row as DependencyRow), created };
 };
 
+/** The association each direction lists the other end of an edge through. */
+export const DEPENDENCY_OTHER_END = {
+  dependencies: 'dependsOnTask',
+  dependents: 'task',
+} as const;
+
+export type DependencyDirection = keyof typeof DEPENDENCY_OTHER_END;
+
 export const listTaskDependencies = async (args: {
   taskId: string;
-  direction: 'dependencies' | 'dependents';
+  direction: DependencyDirection;
+  /** The read policy over the other end, rooted at its association. */
+  policyWhere?: Record<string, unknown>;
   limit?: number;
   cursor?: string;
 }) => {
@@ -222,11 +232,15 @@ export const listTaskDependencies = async (args: {
   const task = await requireTask({ id: args.taskId });
   const column =
     args.direction === 'dependencies' ? 'taskId' : 'dependsOnTaskId';
+  const otherEnd = DEPENDENCY_OTHER_END[args.direction];
   return paginatedList({
     limit: args.limit,
     cursor: args.cursor,
     filters: { id: args.taskId, direction: args.direction },
-    where: { [column]: task.id as number },
+    where: {
+      [column]: task.id as number,
+      ...args.policyWhere,
+    },
     order: [['createdAt', 'ASC']],
     // An edge's identity is its pair; the internal id only orders the page.
     tiebreak: ['id'],
@@ -235,7 +249,16 @@ export const listTaskDependencies = async (args: {
         where,
         limit,
         order,
-        include: dependencyIncludes(),
+        include: dependencyIncludes().map((include) => {
+          return include.as === otherEnd
+            ? {
+                ...include,
+                include: [
+                  { model: db.Workflow, as: 'workflow', attributes: [] },
+                ],
+              }
+            : include;
+        }),
       });
     },
     map: (row) => {

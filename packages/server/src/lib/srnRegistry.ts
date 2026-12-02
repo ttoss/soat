@@ -61,7 +61,7 @@ const groupActions = (...operations: string[]): string[] => {
 
 export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   user: def(TOP),
-  price_book: def(TOP),
+  price_book: def([null, 'project'], { checkedBy: ['projects'] }),
   price: def(['price_book', 'ai_provider']),
   project: def(TOP, {
     checkedBy: ['projects'],
@@ -155,9 +155,9 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
     tagged: true,
     checkedBy: ['collections'],
   }),
-  dataset_item: def(['dataset']),
-  orchestration_run: def(['orchestration']),
-  eval_run: def(['eval']),
+  dataset_item: def(['dataset'], { checkedBy: ['evaluations'] }),
+  orchestration_run: def(['orchestration'], { checkedBy: ['orchestrations'] }),
+  eval_run: def(['eval'], { checkedBy: ['evaluations'] }),
   trigger_firing: def(['trigger'], { checkedBy: ['triggers'] }),
   task: def(['workflow'], { checkedBy: ['tasks'] }),
   playbook_case: def(['playbook'], { checkedBy: ['playbooks'] }),
