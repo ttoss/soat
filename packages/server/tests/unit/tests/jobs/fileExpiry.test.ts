@@ -27,18 +27,27 @@ describe('expired file sweep', () => {
     return res.body.id;
   };
 
-  const deletedIds = async (action: () => Promise<unknown>) => {
+  /** Whether `action` announced `fileId` deleted. */
+  const announcesDeleted = async (args: {
+    fileId: string;
+    action: () => Promise<unknown>;
+  }) => {
     const events = await captureEvents({
       type: 'files.deleted',
-      where: () => {
-        return true;
+      where: (event) => {
+        return event.resourceId === args.fileId;
       },
-      action,
-      count: 1000,
+      action: args.action,
     });
-    return events.map((event) => {
-      return event.resourceId;
-    });
+    return events.length === 1;
+  };
+
+  /** The row survives the sweep: a read in real time still finds it. */
+  const expectKept = async (fileId: string) => {
+    const read = await authenticatedTestClient(adminToken).get(
+      `/api/v1/files/${fileId}`
+    );
+    expect(read.status).toBe(200);
   };
 
   beforeAll(async () => {
@@ -53,11 +62,14 @@ describe('expired file sweep', () => {
   test('deletes a file once its expires_at has passed', async () => {
     const fileId = await upload({ filename: 'due.txt', expires_in: 60 });
 
-    const deleted = await deletedIds(() => {
-      return sweepExpiredFiles({ now: new Date(Date.now() + 120 * 1000) });
+    const deleted = await announcesDeleted({
+      fileId,
+      action: () => {
+        return sweepExpiredFiles({ now: new Date(Date.now() + 120 * 1000) });
+      },
     });
 
-    expect(deleted).toContain(fileId);
+    expect(deleted).toBe(true);
   });
 
   test('without a clock, deletes what has expired by now', async () => {
@@ -66,11 +78,14 @@ describe('expired file sweep', () => {
       .patch(`/api/v1/files/${fileId}/metadata`)
       .send({ expires_at: new Date(Date.now() - 1000).toISOString() });
 
-    const deleted = await deletedIds(() => {
-      return sweepExpiredFiles();
+    const deleted = await announcesDeleted({
+      fileId,
+      action: () => {
+        return sweepExpiredFiles();
+      },
     });
 
-    expect(deleted).toContain(fileId);
+    expect(deleted).toBe(true);
   });
 
   test('a file whose deletion fails is left for the next sweep', async () => {
@@ -81,45 +96,38 @@ describe('expired file sweep', () => {
       .spyOn(fileRemoval, 'removeFile')
       .mockRejectedValueOnce(new Error('storage unavailable'));
     try {
-      const first = await deletedIds(() => {
-        return sweepExpiredFiles({ now: later });
-      });
-      expect(first).not.toContain(fileId);
+      await sweepExpiredFiles({ now: later });
     } finally {
       removal.mockRestore();
     }
+    await expectKept(fileId);
 
-    const second = await deletedIds(() => {
-      return sweepExpiredFiles({ now: later });
+    const second = await announcesDeleted({
+      fileId,
+      action: () => {
+        return sweepExpiredFiles({ now: later });
+      },
     });
 
-    expect(second).toContain(fileId);
+    expect(second).toBe(true);
   });
 
   test('leaves a file whose expires_at is still ahead', async () => {
     const fileId = await upload({ filename: 'ahead.txt', expires_in: 3600 });
 
-    const deleted = await deletedIds(() => {
-      return sweepExpiredFiles({ now: new Date(Date.now() + 60 * 1000) });
-    });
+    await sweepExpiredFiles({ now: new Date(Date.now() + 60 * 1000) });
 
-    expect(deleted).not.toContain(fileId);
-    const read = await authenticatedTestClient(adminToken).get(
-      `/api/v1/files/${fileId}`
-    );
-    expect(read.status).toBe(200);
+    await expectKept(fileId);
   });
 
   test('leaves a file without a lifetime', async () => {
     const fileId = await upload({ filename: 'forever.txt' });
 
-    const deleted = await deletedIds(() => {
-      return sweepExpiredFiles({
-        now: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-      });
+    await sweepExpiredFiles({
+      now: new Date(Date.now() + 365 * 24 * 3600 * 1000),
     });
 
-    expect(deleted).not.toContain(fileId);
+    await expectKept(fileId);
   });
 
   test('a single-use file no generation read is deleted at its ceiling', async () => {
@@ -128,12 +136,15 @@ describe('expired file sweep', () => {
       delete_after: 'generation',
     });
 
-    const deleted = await deletedIds(() => {
-      return sweepExpiredFiles({
-        now: new Date(Date.now() + 25 * 3600 * 1000),
-      });
+    const deleted = await announcesDeleted({
+      fileId,
+      action: () => {
+        return sweepExpiredFiles({
+          now: new Date(Date.now() + 25 * 3600 * 1000),
+        });
+      },
     });
 
-    expect(deleted).toContain(fileId);
+    expect(deleted).toBe(true);
   });
 });

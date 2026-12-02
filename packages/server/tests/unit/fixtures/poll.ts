@@ -4,7 +4,8 @@ import { authenticatedTestClient } from '../testClient';
 const BUDGET_MS = 10_000;
 const INTERVAL_MS = 25;
 /** How long a fire-and-forget path is watched for a write it must not make. */
-const WINDOW_MS = 500;
+/** How long a "nothing more happens" assertion watches. */
+export const SETTLE_WINDOW_MS = 500;
 const SHOWN_CHARS = 2_000;
 
 const sleep = () => {
@@ -86,7 +87,7 @@ export const holdsThroughout = async <T>(args: {
   check: (value: T) => void;
 }): Promise<void> => {
   const startedAt = Date.now();
-  while (Date.now() - startedAt < WINDOW_MS) {
+  while (Date.now() - startedAt < SETTLE_WINDOW_MS) {
     args.check(await args.read());
     await sleep();
   }

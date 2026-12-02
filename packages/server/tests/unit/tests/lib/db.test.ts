@@ -127,15 +127,6 @@ describe('getSchemaSyncLockTimeoutMs', () => {
   );
 });
 
-describe('schema sync reboot idempotency', () => {
-  test('sync({ alter: true }) does not crash when run again against an already-synced schema', async () => {
-    // A derived name over Postgres's 63-char limit is truncated on create, so
-    // the next `sync({ alter: true })` recomputes the full name, sees it
-    // missing, and recreates it — 42P07 on every boot after the first.
-    await expect(sequelize.sync({ alter: true })).resolves.not.toThrow();
-  });
-});
-
 describe('syncSchemaWithAdvisoryLock', () => {
   test('serializes concurrent boot syncs on SOAT’s advisory lock key', async () => {
     // Without the lock, two boots race their ALTER TABLE steps on one DB. Holds

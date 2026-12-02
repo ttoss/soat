@@ -180,6 +180,8 @@ describe('http tool auth oauth_connection', () => {
       where: (event) => {
         return event.resourceId === connectionId;
       },
+      count: 0,
+      settle: true,
       action: async () => {
         [first] = await callTool({ actorId });
         [second] = await callTool({ actorId });
@@ -235,7 +237,8 @@ describe('http tool auth oauth_connection', () => {
       where: (event) => {
         return event.resourceId === connectionId;
       },
-      count: 2,
+      count: 1,
+      settle: true,
       action: async () => {
         [result] = await callTool({ actorId });
       },

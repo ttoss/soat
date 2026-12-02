@@ -20,6 +20,9 @@ export const applyTestEnv = () => {
   process.env.EMBEDDING_DIMENSIONS = '1024';
   process.env.SECRETS_ENCRYPTION_KEY = '0'.repeat(64);
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
+  // bcrypt's floor: at the production cost every user a test creates or logs
+  // in spends ~0.4s of CPU, a fifth of the suite.
+  process.env.SOAT_BCRYPT_ROUNDS = '4';
   // Egress is default-deny for non-public destinations, and nearly every tool
   // test points at loopback — so the suite declares it, as the smoke stack does
   // its containers. Tests asserting the *block* pass their own allowlist.
