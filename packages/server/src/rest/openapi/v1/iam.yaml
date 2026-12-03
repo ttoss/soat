@@ -231,6 +231,18 @@ components:
                 untagged.
               items:
                 $ref: './tags.yaml#/components/schemas/TagBag'
+            keys:
+              type: object
+              description: >-
+                The action keys the check supplies, read by conditions naming
+                them (`tasks:Transition`): each one `action` declares in the
+                Permissions Reference, or `400`. An omitted key is absent: a
+                `Deny` conditioned on it applies, an `Allow` conditioned on it
+                grants nothing.
+              additionalProperties:
+                type: string
+              example:
+                tasks:Transition: start
     IamCheckResult:
       type: object
       required:

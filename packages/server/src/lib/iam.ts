@@ -1,4 +1,5 @@
 import { matchGlob } from './globUnits';
+import { isActionConditionKey } from './iamConditionKeys';
 import {
   findOrganizationActionResourceTypes,
   isRegisteredIamAction,
@@ -168,11 +169,36 @@ const evaluateConditionForKey = (
   return true;
 };
 
-export const evaluateCondition = (args: {
+/**
+ * What a condition naming an action key the check does not carry answers: a
+ * `Deny` applies and an `Allow` grants nothing, so a check site that never
+ * supplies the key fails closed under either effect.
+ */
+export const absentActionKeyHolds = (effect: Effect): boolean => {
+  return effect === 'Deny';
+};
+
+const namesAbsentActionKey = (args: {
   condition: Condition;
   context: Record<string, string>;
 }): boolean => {
+  return Object.values(args.condition).some((block) => {
+    return Object.keys(block ?? {}).some((key) => {
+      return isActionConditionKey(key) && !Object.hasOwn(args.context, key);
+    });
+  });
+};
+
+export const evaluateCondition = (args: {
+  condition: Condition;
+  context: Record<string, string>;
+  /** The statement's effect, which decides a condition on an absent action key. */
+  effect: Effect;
+}): boolean => {
   const { condition, context } = args;
+  if (namesAbsentActionKey({ condition, context })) {
+    return absentActionKeyHolds(args.effect);
+  }
 
   for (const op of Object.keys(condition) as ConditionOperator[]) {
     const block = condition[op];

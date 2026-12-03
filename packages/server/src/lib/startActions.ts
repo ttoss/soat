@@ -1,6 +1,7 @@
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import { carriedResource } from './carriedResource';
 import type { SrnParent } from './srnNames';
+import { TASK_CREATE_ACTION, TASK_TRANSITION_ACTION } from './taskChecks';
 
 type StartAction = {
   action: string;
@@ -32,7 +33,7 @@ export const START_ACTIONS = {
     resourceType: 'decider',
   },
   workflow: {
-    action: 'tasks:CreateTask',
+    action: TASK_CREATE_ACTION,
     resourceType: 'workflow',
     creates: 'task',
   },
@@ -54,14 +55,23 @@ export type StartableType = keyof typeof START_ACTIONS;
  */
 const FIRING_ACTIONS: Partial<Record<StartableType, StartAction>> = {
   workflow: {
-    action: 'tasks:TransitionTask',
+    action: TASK_TRANSITION_ACTION,
     resourceType: 'workflow',
     moves: 'task',
   },
 };
 
-/** A start of `type` named `id`; `firing` when a trigger's firing does it. */
-type StartRef = { type: StartableType; id: string; firing?: boolean };
+/**
+ * A start of `type` named `id`; `firing` when a trigger's firing does it.
+ * `context` holds the action keys its action declares (`taskChecks.ts`); a
+ * policy conditioned on one refuses a start that carries none.
+ */
+type StartRef = {
+  type: StartableType;
+  id: string;
+  firing?: boolean;
+  context?: Record<string, string>;
+};
 
 /** What starting the work of `type` named `id` acts on: the resource, or the collection it creates in or moves. */
 export const startTarget = (
@@ -84,7 +94,11 @@ export const startTarget = (
 /** What starting the work of `type` named `id` asks, in the project that starts it. */
 export const startCheck = async (
   args: StartRef & { projectPublicId: string }
-): Promise<{ action: string; resource: string }> => {
+): Promise<{
+  action: string;
+  resource: string;
+  context: Record<string, string>;
+}> => {
   const { action, type, parent, id } = startTarget(args);
   return {
     action,
@@ -92,6 +106,7 @@ export const startCheck = async (
       projectPublicId: args.projectPublicId,
       target: { resourceType: type, parent, resourceId: id },
     }),
+    context: args.context ?? {},
   };
 };
 

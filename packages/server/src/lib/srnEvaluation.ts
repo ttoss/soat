@@ -116,7 +116,11 @@ const statementApplies = (args: {
   }
   return (
     !statement.condition ||
-    evaluateCondition({ condition: statement.condition, context: args.context })
+    evaluateCondition({
+      condition: statement.condition,
+      context: args.context,
+      effect: statement.effect,
+    })
   );
 };
 

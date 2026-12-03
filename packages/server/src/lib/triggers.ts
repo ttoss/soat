@@ -35,7 +35,7 @@ import type { Writer } from './writerRule';
 export { readTriggerEvents } from './triggerEventFilter';
 export type { TriggerTargetType, TriggerType } from './triggerValidation';
 export {
-  readTargetType,
+  firingOf,
   TRIGGER_TARGET_TYPES,
   TRIGGER_TYPES,
   validateCronExpression,
@@ -309,6 +309,7 @@ export const createTrigger = async (args: CreateTriggerArgs) => {
     policyIds: args.policyIds ?? [],
     targetType: args.targetType,
     targetId: args.targetId,
+    input: args.input,
   });
   await assertTriggerConfigValid({
     type: args.type,

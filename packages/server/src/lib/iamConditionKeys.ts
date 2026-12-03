@@ -15,6 +15,14 @@ export const RESOURCE_TAG_KEY_PREFIX = `${NAMESPACE}:ResourceTag/`;
 /** `${iam:ActorId}`: the end user a generation runs for. */
 export const ACTOR_ID_VARIABLE = `${NAMESPACE}:ActorId`;
 
+/**
+ * Whether `key` is an action key (`tasks:Transition`): one only the actions
+ * declaring it in their permission file supply, unlike the `iam:` family.
+ */
+export const isActionConditionKey = (key: string): boolean => {
+  return !key.startsWith(`${NAMESPACE}:`);
+};
+
 export const resourceTagKey = (tag: string): string => {
   return `${RESOURCE_TAG_KEY_PREFIX}${tag}`;
 };

@@ -12,10 +12,10 @@ import {
   countTriggers,
   createTrigger,
   deleteTrigger,
+  firingOf,
   getTrigger,
   getTriggerSecret,
   listTriggers,
-  readTargetType,
   readTriggerEvents,
   rotateTriggerSecret,
   TRIGGER_TARGET_TYPES,
@@ -179,30 +179,29 @@ const carriesFields = (value: unknown): boolean => {
   );
 };
 
-/** The caller must be able to start the target themselves; `403` otherwise. */
+/**
+ * The caller must be able to start the target themselves, with the input the
+ * firing runs on; `403` otherwise.
+ */
 const assertCallerMayStart = async (args: {
   authUser: AuthUser;
   projectPublicId: string;
   targetType: string;
   targetId: string;
+  input: Record<string, unknown>;
 }): Promise<void> => {
+  const firing = firingOf(args);
   const canStartTarget = await mayStart({
     isAllowed: args.authUser.isAllowed,
     projectPublicId: args.projectPublicId,
-    type: readTargetType(args.targetType),
-    id: args.targetId,
-    firing: true,
+    ...firing,
   });
   if (!canStartTarget) {
-    throw callerDenied({
-      authUser: args.authUser,
-      ...(await startCheck({
-        projectPublicId: args.projectPublicId,
-        type: readTargetType(args.targetType),
-        id: args.targetId,
-        firing: true,
-      })),
+    const { action, resource } = await startCheck({
+      projectPublicId: args.projectPublicId,
+      ...firing,
     });
+    throw callerDenied({ authUser: args.authUser, action, resource });
   }
 };
 
@@ -301,6 +300,10 @@ triggersRouter.post('/triggers/:trigger_id/fire', async (ctx: Context) => {
       projectPublicId: trigger.project_id!,
       targetType: trigger.target_type as string,
       targetId: trigger.target_id as string,
+      input: {
+        ...(trigger.input as Record<string, unknown> | null),
+        ...body.input,
+      },
     });
   }
 

@@ -1,10 +1,17 @@
+import { matchGlob } from './globUnits';
 import type { ConditionOperator, Effect } from './iam';
 import {
   ACTOR_ID_VARIABLE,
+  isActionConditionKey,
   REQUEST_TAG_KEY_PREFIX,
   RESOURCE_TAG_KEY_PREFIX,
   RESOURCE_TYPE_KEY,
 } from './iamConditionKeys';
+import {
+  conditionKeysOf,
+  listAllActions,
+  listModuleNames,
+} from './permissionCatalog';
 import { validateDenialField } from './policyDenial';
 import { unknownPolicyVariables } from './policyVariables';
 import { srnPatternError, srnPatternTypes } from './srn';
@@ -19,8 +26,8 @@ const VALID_OPERATORS: ConditionOperator[] = [
 ];
 
 /**
- * The context keys the platform supplies to `evaluateCondition`, and the only
- * keys a condition may name.
+ * The context keys the platform supplies to `evaluateCondition`; with the
+ * action keys the catalog declares, the only keys a condition may name.
  *
  * `iam:ResourceTag/<tag>` and `iam:RequestTag/<tag>` carry an arbitrary tag
  * name after the slash — tag keys are opaque
@@ -31,8 +38,18 @@ const CONDITION_KEYS = new Set([RESOURCE_TYPE_KEY]);
 
 const TAG_KEY_PREFIXES = [RESOURCE_TAG_KEY_PREFIX, REQUEST_TAG_KEY_PREFIX];
 
+/** Every action key an action in the catalog declares; none without a catalog. */
+const declaredActionKeys = (): string[] => {
+  const keys = new Set<string>();
+  for (const action of listAllActions()) {
+    for (const key of conditionKeysOf(action)) keys.add(key);
+  }
+  return [...keys].sort();
+};
+
 const isValidConditionKey = (key: string): boolean => {
   if (CONDITION_KEYS.has(key)) return true;
+  if (isActionConditionKey(key)) return declaredActionKeys().includes(key);
   return TAG_KEY_PREFIXES.some((prefix) => {
     return key.startsWith(prefix) && key.length > prefix.length;
   });
@@ -144,6 +161,7 @@ const validateConditionBlock = (args: {
       args.errors.push(
         `${args.prefix}.condition.${args.op}: key "${key}" is not a condition key — must be ${[
           ...CONDITION_KEYS,
+          ...declaredActionKeys(),
           ...TAG_KEY_PREFIXES.map((prefix) => {
             return `${prefix}<tag>`;
           }),
@@ -187,6 +205,55 @@ const validateConditionField = (
   }
 };
 
+/**
+ * The catalog actions `pattern` reaches; `null` when its module is not a
+ * catalog one, so what it reaches is not known here.
+ */
+const reachedCatalogActions = (pattern: string): string[] | null => {
+  const module = /^([a-zA-Z0-9_-]+):/.exec(pattern)?.[1];
+  if (module === undefined || !listModuleNames().has(module)) return null;
+  return [...listAllActions()].filter((action) => {
+    return matchGlob({ pattern, value: action });
+  });
+};
+
+/**
+ * An action key names a value only the actions declaring it supply, so a
+ * statement naming one must reach no other action: there it would never
+ * grant, or deny everything.
+ */
+const validateActionKeyCoverage = (args: {
+  stmt: Record<string, unknown>;
+  prefix: string;
+  errors: string[];
+}): void => {
+  const { condition, action } = args.stmt;
+  if (!condition || typeof condition !== 'object' || !Array.isArray(action)) {
+    return;
+  }
+  const keys = new Set(
+    Object.values(condition as Record<string, unknown>).flatMap((block) => {
+      return block && typeof block === 'object' ? Object.keys(block) : [];
+    })
+  );
+  for (const key of [...keys].filter(isActionConditionKey)) {
+    for (const pattern of action) {
+      if (typeof pattern !== 'string') continue;
+      const reached = reachedCatalogActions(pattern);
+      const supplies =
+        reached !== null &&
+        reached.length > 0 &&
+        reached.every((reachedAction) => {
+          return conditionKeysOf(reachedAction).has(key);
+        });
+      if (supplies) continue;
+      args.errors.push(
+        `${args.prefix}.condition: key "${key}" is supplied only by the actions declaring it, and action "${pattern}" reaches one that does not — name each action that declares it`
+      );
+    }
+  }
+};
+
 const validateStatement = (args: {
   stmt: unknown;
   index: number;
@@ -213,6 +280,7 @@ const validateStatement = (args: {
     errors,
   });
   validateConditionField(stmtObj.condition, prefix, errors);
+  validateActionKeyCoverage({ stmt: stmtObj, prefix, errors });
   validateDenialField({
     denial: stmtObj.denial,
     effect: stmtObj.effect,

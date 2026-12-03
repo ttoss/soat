@@ -57,6 +57,8 @@ export type AuthUser = {
     resourceId?: string;
     /** The path a path-addressed write names: the probe asks on its alias instead. */
     resourcePath?: string;
+    /** The action keys the probe supplies (`tasks:State`). */
+    context?: Record<string, string>;
   }) => Promise<number[] | undefined | null>;
   /**
    * The caller's effective policy sets for the given project, each of which a

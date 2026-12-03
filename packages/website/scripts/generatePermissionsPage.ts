@@ -22,6 +22,7 @@ interface PermissionOperation {
   operationId: string;
   action: string;
   description: string;
+  condition_keys?: Record<string, string>;
 }
 
 interface SrnPattern {
@@ -76,6 +77,22 @@ const renderPermissionsTable = (operations: PermissionOperation[]): string => {
   return [...header, ...rows].join('\n');
 };
 
+const renderConditionKeysTable = (
+  operations: PermissionOperation[]
+): string | null => {
+  const rows = operations.flatMap(({ action, condition_keys: keys }) => {
+    return Object.entries(keys ?? {}).map(([key, description]) => {
+      return `| \`${key}\` | \`${action}\` | ${escapeMdx(description)} |`;
+    });
+  });
+  if (rows.length === 0) return null;
+  const header = [
+    '| Condition key | Action | Value |',
+    '| ------------- | ------ | ----- |',
+  ];
+  return [...header, ...rows].join('\n');
+};
+
 const renderSrnPatternsTable = (patterns: SrnPattern[]): string => {
   const header = ['| Pattern | Description |', '| ------- | ----------- |'];
   const rows = patterns.map(({ pattern, description }) => {
@@ -110,6 +127,18 @@ export const renderPermissionsPage = (): string => {
     sections.push(`## ${moduleLabel}`);
     sections.push('');
     sections.push(renderPermissionsTable(operations));
+
+    const conditionKeys = renderConditionKeysTable(operations);
+    if (conditionKeys) {
+      sections.push('');
+      sections.push('### Condition Keys');
+      sections.push('');
+      sections.push(
+        'Supplied only by the action naming them; see [Action keys](./modules/iam#action-keys).'
+      );
+      sections.push('');
+      sections.push(conditionKeys);
+    }
 
     if (srnPatterns && srnPatterns.length > 0) {
       sections.push('');
