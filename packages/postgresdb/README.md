@@ -137,6 +137,7 @@ contract one release apart: `.claude/rules/postgresdb.md`, first section.
 | `2026-11-30-playbook-case-reusable-subject` | `playbook_cases.reusable_subject`, the subject of a case created with `reuse_existing`, unique per playbook and actor; nothing filled |
 | `2026-11-30-generation-conversation-window` | `generations.conversation_window` (`json`), the conversation messages a turn read, from which its input is rebuilt; nothing filled |
 | `2026-12-03-trigger-grant-holder` | every stored work `authority` naming a trigger's grant as `{ holder: 'trigger', trigger }`, in `grant` or a grant cap, rewritten to `{ holder: 'resource', carrier: 'triggers', id }` |
+| `2026-12-03-trigger-acts-for-issued-at-dropped` | drops `triggers.acts_for_issued_at`; nothing reads it |
 
 Run them from the server package, which owns the entrypoint:
 

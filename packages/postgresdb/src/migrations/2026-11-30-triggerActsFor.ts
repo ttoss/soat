@@ -4,7 +4,6 @@ const TABLE = 'triggers';
 const COLUMNS = [
   ['acts_for_type', 'varchar(255)'],
   ['acts_for_id', 'varchar(255)'],
-  ['acts_for_issued_at', 'timestamptz'],
 ] as const;
 
 /** Whom a trigger's last write acted for. Nullable: a writer may name no one. */
