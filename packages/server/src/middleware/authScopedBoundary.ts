@@ -25,7 +25,12 @@ const policiesBound = (args: { policyIds: string[] }): Bound => {
   return {
     allows: 'policies',
     load: async () => {
-      return [await resolveAttachedPolicySet({ policyIds: args.policyIds })];
+      return [
+        await resolveAttachedPolicySet({
+          policyIds: args.policyIds,
+          actorId: null,
+        }),
+      ];
     },
   };
 };
@@ -153,11 +158,10 @@ export const ownPoliciesGrant = (args: {
     bound: {
       allows: 'policies',
       load: async (pinned) => {
-        const policies =
-          (await resolveAttachedPolicies({
-            policyIds: await args.policyIds(),
-            actorId: args.actorId,
-          })) ?? [];
+        const policies = await resolveAttachedPolicySet({
+          policyIds: await args.policyIds(),
+          actorId: args.actorId,
+        });
         if (args.owner === 'stored') return [policies];
         return [
           ownedBy({
