@@ -3,6 +3,7 @@ import { startEvalRun } from './evaluationRuns';
 import { startOrchestrationRun } from './orchestrationEngine';
 import { startToolCall } from './tools';
 import { buildAgentMessages } from './triggerDispatch';
+import { fireWorkflowTransitions } from './triggerWorkflowTarget';
 import type { WorkAuthority } from './workAuthority';
 
 /**
@@ -136,6 +137,23 @@ const dispatchToTool = async (
   };
 };
 
+const dispatchToWorkflow = async (
+  args: DispatchArgs
+): Promise<Record<string, unknown>> => {
+  const output = await fireWorkflowTransitions({
+    workflowId: args.targetId,
+    projectId: args.projectId,
+    input: args.input,
+    authority: args.authority,
+  });
+  return {
+    target_type: 'workflow',
+    result_id: null,
+    status: 'completed',
+    output: truncateOutput(output),
+  };
+};
+
 const TARGET_DISPATCHERS: Record<
   string,
   (args: DispatchArgs) => Promise<Record<string, unknown>>
@@ -143,6 +161,7 @@ const TARGET_DISPATCHERS: Record<
   orchestration: dispatchToOrchestration,
   agent: dispatchToAgent,
   eval: dispatchToEval,
+  workflow: dispatchToWorkflow,
 };
 
 export const dispatchToTarget = async (

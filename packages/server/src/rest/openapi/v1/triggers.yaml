@@ -61,6 +61,7 @@ paths:
               - agent
               - tool
               - eval
+              - workflow
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
@@ -119,6 +120,7 @@ paths:
         - SECRET_NOT_FOUND
         - TOOL_NOT_FOUND
         - TRIGGER_ACTION_NOT_ALLOWED
+        - TRIGGER_INPUT_INVALID
         - TRIGGER_INTERVAL_BELOW_FLOOR
         - TRIGGER_TARGET_NOT_FOUND
         - UNAUTHORIZED
@@ -217,6 +219,7 @@ paths:
               - agent
               - tool
               - eval
+              - workflow
       responses:
         '200':
           description: The number of matching triggers
@@ -337,6 +340,7 @@ paths:
         - SECRET_NOT_FOUND
         - TOOL_NOT_FOUND
         - TRIGGER_ACTION_NOT_ALLOWED
+        - TRIGGER_INPUT_INVALID
         - TRIGGER_INTERVAL_BELOW_FLOOR
         - TRIGGER_TARGET_NOT_FOUND
         - UNAUTHORIZED
@@ -533,6 +537,14 @@ paths:
         - SECRET_NOT_FOUND
         - SHARED_AI_PROVIDER_ERROR
         - SHARE_CAP_EXCEEDED
+        - TASK_AUTOMATION_CHAIN_LIMIT
+        - TASK_AUTOMATION_PROVENANCE_MISSING
+        - TASK_GUARD_REJECTED
+        - TASK_NOT_FOUND
+        - TASK_PAYLOAD_INVALID
+        - TASK_STATE_FULL
+        - TASK_TRANSITION_CONFLICT
+        - TASK_TRANSITION_NOT_FOUND
         - TEXT_ENCODED_TOOL_CALL
         - TOOL_AUTH_FAILED
         - TOOL_CALL_NOT_SUPPORTED
@@ -876,9 +888,10 @@ components:
             - agent
             - tool
             - eval
+            - workflow
         target_id:
           type: string
-          description: Public ID of the target resource (orchestration, agent, tool, or eval)
+          description: Public ID of the target resource (orchestration, agent, tool, eval, or workflow)
         action:
           type: string
           nullable: true
@@ -889,7 +902,12 @@ components:
           description: >-
             Static input, shallow-merged under fire-time input. For `eval`
             targets the effective input may carry `agent_version` and
-            `baseline_run_id`, which are passed to the queued run.
+            `baseline_run_id`, which are passed to the queued run. For a
+            `workflow` target it is required and configures the firing:
+            `transition` and `from_state` (strings), `match` (a non-empty
+            object mapping `assignee` or `metadata.<key>` to a JSON Logic
+            value over the firing input) and an optional `payload` (an object
+            of JSON Logic values sent as the transition's payload).
         cron:
           type: string
           nullable: true
@@ -983,6 +1001,7 @@ components:
             - agent
             - tool
             - eval
+            - workflow
         target_id:
           type: string
         action:
@@ -1063,6 +1082,7 @@ components:
             - agent
             - tool
             - eval
+            - workflow
         target_id:
           type: string
         action:
@@ -1182,7 +1202,11 @@ components:
         result:
           type: object
           nullable: true
-          description: '{ target_type, result_id, status, output } — output truncated'
+          description: >-
+            { target_type, result_id, status, output } — output truncated. A
+            `workflow` target's output is `{ transition, moved, refused }`:
+            each task moved with the state it reached, and each refused with
+            the error `code` and `message`.
         error:
           allOf:
             - $ref: './errors.yaml#/components/schemas/StoredError'

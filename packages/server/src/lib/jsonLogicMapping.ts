@@ -134,6 +134,29 @@ export const evaluateLogic = (value: unknown, context: unknown): unknown => {
   return value;
 };
 
+/**
+ * Why `value` would fail to evaluate as {@link evaluateLogic} reads it, or
+ * null: every expression it walks to must compile, so an unknown operator
+ * inside one is refused when the value is written rather than when it runs.
+ */
+export const logicProblem = (value: unknown): string | null => {
+  if (isLogic(value)) {
+    try {
+      engine.build(value);
+      return null;
+    } catch (error) {
+      return describeThrown(error);
+    }
+  }
+  const items =
+    typeof value === 'object' && value !== null ? Object.values(value) : [];
+  for (const item of items) {
+    const problem = logicProblem(item);
+    if (problem) return problem;
+  }
+  return null;
+};
+
 const BINDING_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {

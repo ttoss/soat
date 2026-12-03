@@ -5,11 +5,7 @@ import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 
 import { DomainError } from '../errors';
 import { servedActsFor } from './actsFor';
-import {
-  effectiveEventFilter,
-  type EventFilterArgs,
-  storedEventFilter,
-} from './eventMatching';
+import { type EventFilterArgs, storedEventFilter } from './eventMatching';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import {
   decryptStoredSecret,
@@ -27,6 +23,7 @@ import {
 } from './triggerAuthor';
 import {
   assertTriggerConfigValid,
+  assertTriggerUpdateConfigValid,
   assertTriggerUpdateWriterHolds,
   assertTriggerWriterHolds,
   computeNextFireAt,
@@ -320,6 +317,7 @@ export const createTrigger = async (args: CreateTriggerArgs) => {
     projectId: args.projectId,
     policyIds: args.policyIds ?? [],
     action: args.action,
+    input: args.input,
     cron: args.cron,
     events: args.events,
     eventResources: args.eventResources,
@@ -414,22 +412,7 @@ export const updateTrigger = async (args: UpdateTriggerArgs) => {
 
   await assertTriggerUpdateWriterHolds({ trigger, update: args });
 
-  const targetChanged =
-    args.targetType !== undefined ||
-    args.targetId !== undefined ||
-    args.action !== undefined;
-
-  await assertTriggerConfigValid({
-    type: trigger.type as string,
-    targetType: args.targetType ?? (trigger.targetType as string),
-    targetId: args.targetId ?? (trigger.targetId as string),
-    projectId: trigger.projectId as number,
-    policyIds: args.policyIds ?? trigger.policyIds,
-    action: args.action !== undefined ? args.action : trigger.action,
-    cron: args.cron !== undefined ? args.cron : trigger.cron,
-    ...effectiveEventFilter({ stored: trigger, args }),
-    validateTarget: targetChanged,
-  });
+  await assertTriggerUpdateConfigValid({ trigger, update: args });
 
   const toolContext = await acceptStoredToolContextUpdate({
     toolContext: args.toolContext,

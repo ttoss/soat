@@ -97,6 +97,7 @@ export type WriterRuleCarrierName = keyof typeof WRITER_RULE_CARRIERS;
 export const startOf = (args: {
   type: StartableType;
   id: string;
+  firing?: boolean;
 }): CarriedAction => {
   const { action, type, parent, id } = startTarget(args);
   return { action, resourceType: type, parent, resourceId: id };

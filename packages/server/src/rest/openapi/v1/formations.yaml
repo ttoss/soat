@@ -1605,12 +1605,13 @@ components:
             - agent
             - tool
             - eval
+            - workflow
           description: The kind of resource this trigger activates
         target_id:
           type: string
           description: >-
             Public ID of the target resource. Use { "ref": "LogicalId" } to
-            reference an orchestration, agent, tool, or eval defined in the
+            reference an orchestration, agent, tool, eval, or workflow defined in the
             template.
         action:
           type: string

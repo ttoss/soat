@@ -191,6 +191,7 @@ const assertCallerMayStart = async (args: {
     projectPublicId: args.projectPublicId,
     type: readTargetType(args.targetType),
     id: args.targetId,
+    firing: true,
   });
   if (!canStartTarget) {
     throw callerDenied({
@@ -199,6 +200,7 @@ const assertCallerMayStart = async (args: {
         projectPublicId: args.projectPublicId,
         type: readTargetType(args.targetType),
         id: args.targetId,
+        firing: true,
       })),
     });
   }

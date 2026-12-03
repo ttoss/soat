@@ -19,6 +19,7 @@ import {
   reloadFiring,
 } from './triggerFirings';
 import { dispatchToTarget } from './triggerTargets';
+import { readWorkflowTargetConfig } from './triggerWorkflowTarget';
 import {
   captureAuthority,
   parseWorkAuthority,
@@ -172,6 +173,10 @@ const assertFireInputValid = async (args: {
     buildAgentMessages(args.input);
     return;
   }
+  if (args.trigger.targetType === 'workflow') {
+    readWorkflowTargetConfig(args.input);
+    return;
+  }
   if (args.trigger.targetType === 'orchestration') {
     const orchestration = await db.Orchestration.findOne({
       where: { publicId: args.trigger.targetId as string },
@@ -226,7 +231,12 @@ const loadActiveTrigger = async (args: {
  * Targets whose input is a document the run reads, so it carries `fired_at`.
  * A tool's input is its call's arguments, checked against its own schema.
  */
-const FIRED_AT_TARGETS = new Set(['orchestration', 'agent', 'eval']);
+const FIRED_AT_TARGETS = new Set([
+  'orchestration',
+  'agent',
+  'eval',
+  'workflow',
+]);
 
 /**
  * The effective input for a firing: the trigger's stored input, overlaid by

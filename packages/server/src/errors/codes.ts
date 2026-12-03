@@ -832,7 +832,7 @@ export const ERROR_CODES = {
   TRIGGER_INPUT_INVALID: {
     httpStatus: 400,
     description:
-      'The effective input is invalid for the target (empty agent input, or an orchestration input_schema violation).',
+      'The effective input is invalid for the target: an empty agent input, an orchestration input_schema violation, or a workflow target input whose `transition`, `from_state`, `match` or `payload` is missing, malformed, or names a transition that does not leave `from_state`.',
   },
   TRIGGER_NOT_ACTIVE: {
     httpStatus: 409,
