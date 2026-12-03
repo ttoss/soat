@@ -58,8 +58,8 @@ const ownerRootFor = (args: {
 
 /**
  * Whether an `Allow` pattern stays within its owner's reach: a project's
- * subtree or another project's shareable resource, a organization's subtree or any
- * project (its members, read live), or anything for the top level.
+ * subtree or another project's shareable resource, an organization's subtree
+ * or any project (its members, read live), or anything for the top level.
  */
 const patternWithinReach = (args: {
   pattern: string;

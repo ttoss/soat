@@ -199,7 +199,7 @@ describe('policyGrantCoverage', () => {
       ).toHaveLength(1);
     });
 
-    test('a organization grant reaches the members it has when written', () => {
+    test('an organization grant reaches the members it has when written', () => {
       const members = new Map([['grp_g', ['proj_a', 'proj_c']]]);
       expect(
         uncovered({
@@ -220,7 +220,7 @@ describe('policyGrantCoverage', () => {
       ]);
     });
 
-    test("a organization writer holds its members' resources", () => {
+    test("an organization writer holds its members' resources", () => {
       expect(
         uncovered({
           writer: [[allow(['agents:*'])]],
