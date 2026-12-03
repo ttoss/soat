@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
-import { triggerAuthority } from 'src/lib/workAuthority';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { triggerWorkAuthority } from '../../fixtures/triggerWorkAuthority';
 import {
   authenticatedTestClient,
   workAuthorityOf,
@@ -91,10 +91,9 @@ describe('stored work whose boundary source is gone', () => {
 
     const listTriggers = () => {
       return workRequest({
-        authority: triggerAuthority({
+        authority: triggerWorkAuthority({
           triggerPublicId: triggerRes.body.id,
           projectPublicId: projectId,
-          author: { actsFor: null },
         }),
         method: 'get',
         path: `/api/v1/triggers?project_id=${projectId}`,

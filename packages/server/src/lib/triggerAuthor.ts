@@ -1,47 +1,22 @@
 import type { AuthUser } from '../Context';
-import type { db } from '../db';
-import { actsForColumns, actsForOf, servedActsFor } from './actsFor';
-import type { TriggerAuthor } from './workAuthority';
+import { actsForColumns, actsForOf } from './actsFor';
 
 /** What a trigger's writer carries that names whom it acts for. */
 export type TriggerWriterCredential = Pick<
   AuthUser,
-  'iamToken' | 'onBehalfOfPrincipal' | 'actsForIssuedAt'
+  'iamToken' | 'onBehalfOfPrincipal'
 >;
 
-/** The columns a write stores: whom the writer acts for, and since when. */
+/**
+ * The record of whom a trigger's last write acted for. A firing never acts
+ * for it: revoking the writer leaves the trigger firing.
+ */
 export const triggerAuthorColumns = (
   writer: TriggerWriterCredential
 ): {
   actsForType: string | null;
   actsForId: string | null;
-  actsForIssuedAt: Date | null;
+  actsForIssuedAt: null;
 } => {
-  const actsFor = actsForOf(writer);
-  return {
-    ...actsForColumns(actsFor),
-    actsForIssuedAt:
-      actsFor && writer.actsForIssuedAt !== undefined
-        ? new Date(writer.actsForIssuedAt)
-        : null,
-  };
-};
-
-/** Whom a stored trigger's firings act for. */
-export const triggerAuthorOf = (
-  trigger: Pick<
-    InstanceType<(typeof db)['Trigger']>,
-    'actsForType' | 'actsForId' | 'actsForIssuedAt'
-  >
-): TriggerAuthor => {
-  const actsFor = servedActsFor({
-    type: trigger.actsForType,
-    id: trigger.actsForId,
-  });
-  return {
-    actsFor,
-    ...(actsFor && trigger.actsForIssuedAt
-      ? { actsForIssuedAt: trigger.actsForIssuedAt.getTime() }
-      : {}),
-  };
+  return { ...actsForColumns(actsForOf(writer)), actsForIssuedAt: null };
 };

@@ -4,11 +4,7 @@ import { flushAuditQueue } from 'src/lib/auditQueue';
 import type { PolicyDocument } from 'src/lib/iam';
 import type { PrincipalBound } from 'src/lib/principalBound';
 import { signToken } from 'src/lib/signedTokens';
-import {
-  parseWorkAuthority,
-  triggerAuthority,
-  type WorkAuthority,
-} from 'src/lib/workAuthority';
+import { parseWorkAuthority, type WorkAuthority } from 'src/lib/workAuthority';
 import { authUserOfWork } from 'src/middleware/auth';
 
 import { forbiddenHints } from '../../fixtures/agentRefusal';
@@ -16,6 +12,7 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { triggerWorkAuthority } from '../../fixtures/triggerWorkAuthority';
 import {
   authenticatedTestClient,
   clientFor,
@@ -252,10 +249,9 @@ describe('IAM tokens', () => {
         [
           'a firing',
           async () => {
-            return triggerAuthority({
+            return triggerWorkAuthority({
               triggerPublicId: 'trg_iamtok',
               projectPublicId: turn.projectId,
-              author: { actsFor: null },
             });
           },
         ],
@@ -652,10 +648,9 @@ describe('IAM tokens', () => {
       expect(trigger.status).toBe(201);
       const readsDocument = async (bound?: PrincipalBound) => {
         const authority: WorkAuthority = {
-          ...triggerAuthority({
+          ...triggerWorkAuthority({
             triggerPublicId: trigger.body.id,
             projectPublicId: turn.projectId,
-            author: { actsFor: null },
           }),
           caps: [
             {

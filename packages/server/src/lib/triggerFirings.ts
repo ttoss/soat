@@ -4,17 +4,16 @@ import { db } from 'src/db';
 import { notFound } from '../errors';
 import { paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
+import { resourceWorkAuthority } from './resourceWork';
 import { rowSrn } from './srnNames';
 import {
   INTERNAL_FAILURE,
   type StoredError,
   toStoredError,
 } from './storedError';
-import { triggerAuthorOf } from './triggerAuthor';
 import {
   parseWorkAuthority,
   storedAuthority,
-  triggerAuthority,
   type WorkAuthority,
 } from './workAuthority';
 
@@ -212,23 +211,38 @@ export const getTriggerFiring = async (args: { id: string }) => {
   return mapTriggerFiring(firing);
 };
 
-/** {@link triggerAuthority} for a trigger named by its project's internal id. */
+/**
+ * The authority a firing runs under: the trigger's `policy_ids`, acting as the
+ * trigger for nobody when nobody called it; held to the caller's authority,
+ * acting as the caller, when someone did.
+ */
+export const firingWorkAuthority = async (args: {
+  triggerPublicId: string;
+  projectId: number;
+  startedBy: WorkAuthority | null;
+}): Promise<WorkAuthority> => {
+  log('firingWorkAuthority: trigger=%s', args.triggerPublicId);
+  const authority = await resourceWorkAuthority({
+    carrier: 'triggers',
+    id: args.triggerPublicId,
+    projectId: args.projectId,
+    startedBy: args.startedBy,
+    starts: [],
+  });
+  // A firing begins a chain no firing's work may fire from.
+  return { ...authority, trigger: args.triggerPublicId };
+};
+
+/** An unprompted firing's authority, or null when the project holds no such trigger. */
 export const triggerAuthorityIn = async (args: {
   triggerPublicId: string;
   projectId: number;
 }): Promise<WorkAuthority | null> => {
   const trigger = await db.Trigger.findOne({
-    attributes: ['publicId', 'actsForType', 'actsForId', 'actsForIssuedAt'],
+    attributes: ['id'],
     where: { publicId: args.triggerPublicId, projectId: args.projectId },
-    include: [{ model: db.Project, as: 'project', attributes: ['publicId'] }],
   });
-  return trigger?.project
-    ? triggerAuthority({
-        triggerPublicId: args.triggerPublicId,
-        projectPublicId: trigger.project.publicId as string,
-        author: triggerAuthorOf(trigger),
-      })
-    : null;
+  return trigger ? firingWorkAuthority({ ...args, startedBy: null }) : null;
 };
 
 /**

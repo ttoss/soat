@@ -39,6 +39,11 @@ const POLICY_IDS_OF: Record<
       db.MemoryRule.findOne({ where: { publicId }, attributes: ['policyIds'] })
     );
   },
+  triggers: (publicId) => {
+    return ownPolicyIds(
+      db.Trigger.findOne({ where: { publicId }, attributes: ['policyIds'] })
+    );
+  },
   // A version's grant is the one it archived, so it never moves under a case
   // pinned to it.
   playbookVersions: async (publicId) => {

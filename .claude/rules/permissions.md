@@ -34,8 +34,10 @@ test that fails when a new site skips it.
   create and edit goes through `assertWriterHolds`: the writer holds what the
   resource will do. `tests/harness/writerRule.test.mjs`,
   `tests/harness/policyCarriers.test.mjs`.
-- A resource whose work runs under its own `policy_ids` starts that work only
-  through `resourceWorkAuthority` (`lib/resourceWork.ts`).
+- A resource whose work runs under its own `policy_ids` is a
+  `RESOURCE_GRANT_PRINCIPALS` carrier (`lib/resourceGrantCarriers.ts`) and
+  starts that work only through `resourceWorkAuthority` (`lib/resourceWork.ts`);
+  never a grant holder of its own. Unprompted work acts for nobody.
   `tests/harness/resourceGrants.test.mjs`.
 - A stored secret the server later sends outward asks `secrets:UseSecret`
   through `assertSecretUseAllowed` (`lib/secretUse.ts`).

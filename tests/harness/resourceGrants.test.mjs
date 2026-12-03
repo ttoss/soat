@@ -75,6 +75,16 @@ describe('resource grants', () => {
     }
   });
 
+  test('a resource acting on its own holds a resource grant, never a holder of its own', () => {
+    const source = code('lib/workAuthority.ts');
+    const start = source.indexOf('export type AuthorityGrant =');
+    const union = source.slice(start, source.indexOf(';\n', start));
+    const holders = [...union.matchAll(/holder: '(\w+)'/g)].map((match) => {
+      return match[1];
+    });
+    assert.deepEqual(holders, ['user', 'agent', 'resource']);
+  });
+
   test('only resourceWorkAuthority builds a resource authority', () => {
     const callers = serverFiles.filter((entry) => {
       return (

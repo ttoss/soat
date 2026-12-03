@@ -929,10 +929,10 @@ components:
         acts_for:
           nullable: true
           description: >-
-            Read-only. Whom the trigger's last create or update acted for. A
-            firing nobody called acts for it, so revoking it
-            (`POST /iam/principal-revocations`) stops the trigger until someone
-            writes it again. Null when that write named no principal.
+            Read-only. Whom the trigger's last create or update acted for: a
+            record of its writer. A firing nobody called acts for nobody, so
+            revoking that principal leaves the trigger firing. Null when that
+            write named no principal.
           allOf:
             - $ref: './principals.yaml#/components/schemas/ActsFor'
         created_at:

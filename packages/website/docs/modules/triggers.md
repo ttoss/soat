@@ -59,7 +59,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `policy_ids`      | string[]                                       | Required. The policies every firing acts under (see [Execution Identity](#execution-identity))                                                                                                           |
 | `secret`          | string                                         | Webhook type only. Returned **only** on create, rotate, and `GET …/secret`                                                                                                                               |
 | `next_fire_at`    | string \| null                                 | Read-only. Schedule type only. Server-computed next fire time; `null` while inactive, recomputed from now on re-activation                                                                               |
-| `acts_for`        | object \| null                                 | Read-only. Whom the last create or update acted for (its IAM token's `principal`); a firing nobody called acts for it. `null` when that write named none (see [Execution Identity](#execution-identity)) |
+| `acts_for`        | object \| null                                 | Read-only. Whom the last create or update acted for (its IAM token's `principal`), recorded only; no firing acts for it. `null` when that write named none (see [Execution Identity](#execution-identity)) |
 | `created_at`      | string                                         | ISO 8601 creation timestamp                                                                                                                                                                              |
 | `updated_at`      | string                                         | ISO 8601 last-updated timestamp                                                                                                                                                                          |
 
@@ -196,15 +196,13 @@ Security invariants:
   `policy_ids` alone for a firing nobody called, or those ∩ the caller's whole
   authority for a manual fire. Every later drive of that work
   runs under it. A firing the sweep redelivers runs under the stored one.
-- **A firing nobody called acts for the trigger's author.** Every create and
-  update records whom the write acted for (`acts_for`, the IAM token's
-  `principal`) and when that token was issued; a firing nobody called acts for
-  it, so its records carry that `acts_for`. Once that principal is
-  [revoked](./iam.md) after the write, the trigger is refused with
-  `WORK_AUTHORITY_MISSING` (a webhook delivery answers `409`; a schedule or
-  event firing records it as `failed`) until someone writes the trigger again,
-  which makes that writer the author. A write that names no principal leaves `acts_for`
-  `null`, and the firing acts for nobody.
+- **A firing nobody called acts as the trigger, for nobody.** The trigger
+  is its own principal (`trigger`), the way an eval or a decider is: its
+  `policy_ids` are the whole grant, and no person's credential stands behind
+  it. Every create and update records whom the write acted for (`acts_for`,
+  the IAM token's `principal`), and that is a record only:
+  [revoking](./iam.md) that principal, or deleting the user or key that wrote
+  the trigger, leaves the trigger firing.
 - **No recursion.** Work a firing began cannot call the fire endpoint (`403`).
 - **Deleting the trigger stops its firings.** Work under a trigger that no
   longer exists authorizes nothing: every call is `403 FORBIDDEN`.

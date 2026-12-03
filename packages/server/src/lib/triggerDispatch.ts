@@ -10,21 +10,19 @@ import { principalOfAuthority } from './principals';
 import { assertProjectAcceptsWork } from './projectPause';
 import { INTERNAL_FAILURE, toStoredError } from './storedError';
 import { resolveStoredToolContext } from './toolContextCarrier';
-import { triggerAuthorOf } from './triggerAuthor';
 import {
   createFiringRecord,
   finalizeFiringCompleted,
   finalizeFiringFailed,
+  firingWorkAuthority,
   mapTriggerFiring,
   reloadFiring,
 } from './triggerFirings';
 import { dispatchToTarget } from './triggerTargets';
 import {
   captureAuthority,
-  narrowAuthority,
   parseWorkAuthority,
   requireWorkAuthority,
-  triggerAuthority,
   type WorkAuthority,
   workAuthorityMissing,
 } from './workAuthority';
@@ -124,44 +122,29 @@ export const validateOrchestrationInput = (args: {
 /** The principal a firing acted as: the trigger, or the caller of a fire. */
 export type FiringPrincipal = { principalType: string; principalId: string };
 
-/**
- * The authority a firing runs under: the trigger's `policy_ids` alone when
- * nobody called it; for a manual fire, the trigger's grant capped by the
- * caller's whole authority, acting as the caller.
- */
+/** A firing's authority; a trigger-scoped credential fires no trigger. */
 const firingAuthority = (args: {
   trigger: InstanceType<(typeof db)['Trigger']>;
   projectPublicId: string;
   caller?: AuthUser;
-}): WorkAuthority => {
-  const own = triggerAuthority({
-    triggerPublicId: args.trigger.publicId as string,
-    projectPublicId: args.projectPublicId,
-    author: triggerAuthorOf(args.trigger),
-  });
+}): Promise<WorkAuthority> => {
   const { caller } = args;
-  if (!caller) return own;
-  const { terms } = caller;
-  if (terms.grant.holder !== 'user') {
+  if (caller && caller.terms.grant.holder !== 'user') {
     throw new DomainError(
       'TRIGGER_RECURSION_FORBIDDEN',
       'A trigger-scoped credential cannot fire a trigger.'
     );
   }
-  const callerAuthority = captureAuthority({
-    authUser: caller,
-    projectPublicId: args.projectPublicId,
-  })!;
-  return {
-    ...narrowAuthority({ authority: own, by: callerAuthority }),
-    principal: callerAuthority.principal,
-    actsFor: callerAuthority.actsFor,
-    ...(callerAuthority.actsForIssuedAt === undefined
-      ? {}
-      : { actsForIssuedAt: callerAuthority.actsForIssuedAt }),
-    toolContext: callerAuthority.toolContext,
-    work: callerAuthority.work,
-  };
+  return firingWorkAuthority({
+    triggerPublicId: args.trigger.publicId as string,
+    projectId: args.trigger.projectId as number,
+    startedBy: caller
+      ? captureAuthority({
+          authUser: caller,
+          projectPublicId: args.projectPublicId,
+        })
+      : null,
+  });
 };
 
 /**
@@ -323,7 +306,7 @@ export const prepareFiring = async (args: {
 
   const { authority, actedAs } = await resolveFiringIdentity({
     trigger,
-    authority: firingAuthority({
+    authority: await firingAuthority({
       trigger,
       projectPublicId,
       caller: args.caller,
