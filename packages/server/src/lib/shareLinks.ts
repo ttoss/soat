@@ -1,7 +1,8 @@
 /**
  * Accepted shares as live links: an accepted share makes the grantee project
- * an ancestor of the shared resource itself, for the acting project only,
- * carrying the actions its type's registry entry gives a share link.
+ * an ancestor of the shared resource, and of a resource a check reaches
+ * through it, for the acting project only, carrying the actions the checked
+ * type's registry entry gives a share link.
  */
 import createDebug from 'debug';
 
@@ -77,20 +78,29 @@ const sharedTarget = (args: { name: string }) => {
 };
 
 /**
- * The links an accepted share adds to `name` for `actingProjectPublicId`: the
- * grantee project and its own live links, each carrying only the type's
- * share-link actions. Empty unless `name` is one shareable resource of
- * another project that the acting project accepted a share of.
+ * The links an accepted share of `shared` adds to `name` for
+ * `actingProjectPublicId`: the grantee project and its own live links, each
+ * carrying only `name`'s type's share-link actions. Empty unless `shared` is
+ * one shareable resource of `name`'s project, another than the acting one,
+ * that the acting project accepted a share of.
  */
-export const loadShareLinks = async (args: {
+const linksThrough = async (args: {
   name: string;
+  shared: string;
   actingProjectPublicId: string;
-  /** The acting project's own live links (its current group). */
   loadLinks: (name: string) => Promise<SrnLink[]>;
 }): Promise<SrnLink[]> => {
-  const target = sharedTarget(args);
-  if (!target || target.root.id === args.actingProjectPublicId) return [];
-  const { root, leaf, actions } = target;
+  const checked = sharedTarget({ name: args.name });
+  const target = sharedTarget({ name: args.shared });
+  if (
+    !checked ||
+    !target ||
+    target.root.id !== checked.root.id ||
+    target.root.id === args.actingProjectPublicId
+  ) {
+    return [];
+  }
+  const { root, leaf } = target;
 
   const [owner, acting] = await Promise.all([
     db.Project.findOne({ where: { publicId: root.id }, attributes: ['id'] }),
@@ -107,8 +117,9 @@ export const loadShareLinks = async (args: {
   });
   if (owners.get(leaf.id) !== owner.id) return [];
   log(
-    'loadShareLinks: name=%s acting=%s',
+    'loadShareLinks: name=%s shared=%s acting=%s',
     args.name,
+    args.shared,
     args.actingProjectPublicId
   );
 
@@ -117,7 +128,27 @@ export const loadShareLinks = async (args: {
   });
   return [{ ancestor: grantee }, ...(await args.loadLinks(grantee))].map(
     (link) => {
-      return { ancestor: link.ancestor, actions };
+      return { ancestor: link.ancestor, actions: checked.actions };
     }
   );
+};
+
+/**
+ * The links accepted shares add to `name` for `actingProjectPublicId`: a
+ * share of `name` itself, and one of `via`, a resource of the same project
+ * `name` is reached through (a shared agent's own tool, through the agent).
+ */
+export const loadShareLinks = async (args: {
+  name: string;
+  actingProjectPublicId: string;
+  via?: string;
+  /** The acting project's own live links (its current group). */
+  loadLinks: (name: string) => Promise<SrnLink[]>;
+}): Promise<SrnLink[]> => {
+  const { via, ...rest } = args;
+  const [own, through] = await Promise.all([
+    linksThrough({ ...rest, shared: args.name }),
+    via === undefined ? [] : linksThrough({ ...rest, shared: via }),
+  ]);
+  return own.length > 0 ? own : through;
 };

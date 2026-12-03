@@ -104,6 +104,8 @@ export type GateCheck = {
   resource?: string;
   /** Any Allow wins, any Deny loses: a path-based SRN fallback. */
   resources?: string[];
+  /** A shared resource of the same project the resource is reached through. */
+  via?: string;
   context?: Record<string, string>;
 };
 

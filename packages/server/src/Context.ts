@@ -26,6 +26,11 @@ export type AuthUser = {
     resources?: string[];
     /** The resource's type, required when its first name is a path alias. */
     resourceType?: string;
+    /**
+     * A shared resource of the same project the checked one is reached
+     * through: its accepted share links the checked one too.
+     */
+    via?: string;
     /** One tag bag per tagged node of the resource's chain. */
     tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;

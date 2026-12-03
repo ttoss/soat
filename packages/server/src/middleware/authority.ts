@@ -215,7 +215,8 @@ const memoize = (
 /**
  * The live links of the names a request checks, read once per request: a
  * project moving between groups is an operator action, not one mid-request.
- * A check also reaches a resource through a share its acting project accepted.
+ * A check also reaches a resource through a share its acting project accepted,
+ * of the resource or of the one it is reached `via`.
  */
 const createLinkLoaders = (): {
   groupLinks: (name: string) => Promise<SrnLink[]>;
@@ -225,14 +226,15 @@ const createLinkLoaders = (): {
   const shareLinks = new Map<string, Promise<SrnLink[]>>();
   return {
     groupLinks,
-    checkLinks: async ({ name, actingProjectPublicId }) => {
+    checkLinks: async ({ name, actingProjectPublicId, via }) => {
       if (actingProjectPublicId === undefined) return groupLinks(name);
-      const key = `${actingProjectPublicId}\n${name}`;
+      const key = `${actingProjectPublicId}\n${name}\n${via ?? ''}`;
       let shared = shareLinks.get(key);
       if (!shared) {
         shared = loadShareLinks({
           name,
           actingProjectPublicId,
+          via,
           loadLinks: groupLinks,
         });
         shareLinks.set(key, shared);

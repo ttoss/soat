@@ -301,6 +301,85 @@ describe('Agent run_as', () => {
         meta: { denied_by: { type: 'agent', id: narrowAgent } },
       });
     });
+
+    test('a shared agent acts in the project it was shared into under its own policies', async () => {
+      const listFiles = await turn.createTool({
+        type: 'builtin',
+        execute: undefined,
+        parameters: undefined,
+        actions: ['list-files'],
+      });
+      const sharedAgent = await turn.createAgent({
+        run_as: 'agent',
+        policy_ids: [
+          await turn.createPolicy({
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['tools:CallTool', 'files:GetFile'],
+              },
+            ],
+          }),
+        ],
+        tool_bindings: [{ tool_id: listFiles.id }],
+      });
+      const grantee = await turn
+        .api()
+        .post('/api/v1/projects')
+        .send({ name: turn.unique('runas-grantee') });
+      const granteeKey = await turn
+        .api()
+        .post('/api/v1/api-keys')
+        .send({
+          name: turn.unique('runas-grantee-key'),
+          project_id: grantee.body.id,
+        });
+      const filename = turn.unique('grantee') + '.txt';
+      const file = await turn
+        .api()
+        .post('/api/v1/files/upload/base64')
+        .send({
+          project_id: grantee.body.id,
+          filename,
+          content_type: 'text/plain',
+          content: Buffer.from('in the grantee').toString('base64'),
+        });
+      expect(file.status).toBe(201);
+      const share = await turn
+        .api()
+        .post('/api/v1/shares')
+        .send({
+          project_id: turn.projectId,
+          resource: `srn:project/${turn.projectId}/agent/${sharedAgent}`,
+          grantee: grantee.body.id,
+        });
+      expect(share.status).toBe(201);
+      const accepted = await authenticatedTestClient(granteeKey.body.key).post(
+        `/api/v1/shares/${share.body.id}/accept`
+      );
+      expect(accepted.status).toBe(200);
+
+      const res = await generateAs({
+        token: granteeKey.body.key,
+        agentId: sharedAgent,
+        body: {
+          messages: [
+            proposeCalls([{ name: `${listFiles.name}_list-files`, args: {} }]),
+          ],
+        },
+      });
+
+      expect(res.body.status).toBe('completed');
+      const results = JSON.parse(res.body.output?.content ?? '[]');
+      expect(results[0].error).toBeUndefined();
+      expect(results[0].data).toEqual([
+        expect.objectContaining({ id: file.body.id }),
+      ]);
+      const direct = await authenticatedTestClient(granteeKey.body.key)
+        .post(`/api/v1/tools/${listFiles.id}/call`)
+        .send({ input: {} });
+      expect(direct.status).toBe(404);
+    });
   });
 
   describe('run_as: caller', () => {
