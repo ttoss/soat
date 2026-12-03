@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.149.0](https://github.com/ttoss/soat/compare/v0.148.0...v0.149.0) (2026-12-03)
+
+### Features
+
+* **triggers:** registered events fire triggers, and a trigger can target a workflow ([#2338](https://github.com/ttoss/soat/issues/2338)) ([3bfefd0](https://github.com/ttoss/soat/commit/3bfefd07ec57341efb7938d2a29eca677e563d14))
+
 # [0.148.0](https://github.com/ttoss/soat/compare/v0.147.2...v0.148.0) (2026-12-03)
 
 ### Bug Fixes
