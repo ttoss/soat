@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.148.0](https://github.com/ttoss/soat/compare/v0.147.2...v0.148.0) (2026-12-03)
+
+### Bug Fixes
+
+* **docs:** an organization, a phrase wrapped across lines included ([#2334](https://github.com/ttoss/soat/issues/2334)) ([03f3c12](https://github.com/ttoss/soat/commit/03f3c1289e3a7e2f6b1b5f21ee1d21f3cdac0587))
+
+### Features
+
+* **triggers:** a firing acts as the trigger for nobody, never its author ([#2333](https://github.com/ttoss/soat/issues/2333)) ([ae13db7](https://github.com/ttoss/soat/commit/ae13db7121ac234a588fe19c99f6db9ee509467d))
+
 ## [0.147.2](https://github.com/ttoss/soat/compare/v0.147.1...v0.147.2) (2026-12-03)
 
 **Note:** Version bump only for package @soat/website
