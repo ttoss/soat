@@ -6,7 +6,7 @@
  */
 import { Op, Sequelize } from '@ttoss/postgresdb';
 
-import type { Effect, PolicyDocument } from './iam';
+import type { Statement } from './iam';
 import { evaluateCondition } from './iam';
 import { RESOURCE_TAG_KEY_PREFIX, resourceTagKey } from './iamConditionKeys';
 import { jsonbFn } from './jsonbQuery';
@@ -16,8 +16,10 @@ import {
   globToLike,
   type ResourceFieldMap,
 } from './policyColumns';
-
-type Condition = PolicyDocument['statement'][0]['condition'];
+import {
+  hasUnboundPolicyVariable,
+  unsuppliedKeyHolds,
+} from './policyVariables';
 
 /**
  * The right-hand side of a JSONB containment test.
@@ -134,10 +136,12 @@ const buildTagFragmentForKey = (args: {
   return [];
 };
 
+/** `null` when a key naming an unbound variable fails, so no row matches. */
 const buildTagFragments = (
-  condition: Condition,
+  statement: Statement,
   tagsColumn: ColumnSpec | undefined
-): Array<Record<string, unknown>> => {
+): Array<Record<string, unknown>> | null => {
+  const { condition, effect } = statement;
   if (!condition || !tagsColumn) return [];
 
   const frags: Array<Record<string, unknown>> = [];
@@ -148,6 +152,10 @@ const buildTagFragments = (
       block as Record<string, string>
     )) {
       if (!key.startsWith(RESOURCE_TAG_KEY_PREFIX)) continue;
+      if (hasUnboundPolicyVariable(expected)) {
+        if (unsuppliedKeyHolds({ effect })) continue;
+        return null;
+      }
       const tagKey = key.slice(RESOURCE_TAG_KEY_PREFIX.length);
 
       const tagFrags = buildTagFragmentForKey({
@@ -165,13 +173,13 @@ const buildTagFragments = (
 
 /** Whether the condition's resource-tag keys hold for one shared bag. */
 const resourceTagsHold = (args: {
-  condition: Condition;
-  effect: Effect;
+  statement: Statement;
   bag: Record<string, string>;
 }): boolean => {
-  if (!args.condition) return true;
+  const { condition, effect } = args.statement;
+  if (!condition) return true;
   const tagBlocks = Object.fromEntries(
-    Object.entries(args.condition).map(([op, block]) => {
+    Object.entries(condition).map(([op, block]) => {
       return [
         op,
         Object.fromEntries(
@@ -187,11 +195,7 @@ const resourceTagsHold = (args: {
       return [resourceTagKey(key), value];
     })
   );
-  return evaluateCondition({
-    condition: tagBlocks,
-    context,
-    effect: args.effect,
-  });
+  return evaluateCondition({ condition: tagBlocks, context, effect });
 };
 
 /**
@@ -205,22 +209,17 @@ export type TagPass = 'row' | 'parent' | Record<string, string>;
  * fails its condition, so the statement applies to no row in that pass.
  */
 export const passTagFragments = (args: {
-  condition: Condition;
-  effect: Effect;
+  statement: Statement;
   fieldMap: ResourceFieldMap;
   pass: TagPass;
 }): Array<Record<string, unknown>> | null => {
   if (args.pass === 'row') {
-    return buildTagFragments(args.condition, args.fieldMap.tagsColumn);
+    return buildTagFragments(args.statement, args.fieldMap.tagsColumn);
   }
   if (args.pass === 'parent') {
-    return buildTagFragments(args.condition, args.fieldMap.parentTagsColumn);
+    return buildTagFragments(args.statement, args.fieldMap.parentTagsColumn);
   }
-  return resourceTagsHold({
-    condition: args.condition,
-    effect: args.effect,
-    bag: args.pass,
-  })
+  return resourceTagsHold({ statement: args.statement, bag: args.pass })
     ? []
     : null;
 };

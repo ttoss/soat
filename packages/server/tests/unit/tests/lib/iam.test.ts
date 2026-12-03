@@ -560,23 +560,44 @@ describe('IAM', () => {
       ).toBe(true);
     });
 
-    test('a variable left unbound matches under no operator', () => {
-      const context = { 'iam:ResourceTag/owner': '${iam:ActorId}' };
-      for (const operator of [
-        'StringEquals',
-        'StringNotEquals',
-        'StringLike',
-      ] as const) {
-        expect(
-          evaluateCondition({
-            condition: {
-              [operator]: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
-            },
-            context,
-            effect: 'Allow',
-          })
-        ).toBe(false);
+    test.each([
+      ['Allow', false],
+      ['Deny', true],
+    ] as const)(
+      'a variable left unbound in an %s holds: %s, under every operator',
+      (effect, holds) => {
+        const context = { 'iam:ResourceTag/owner': '${iam:ActorId}' };
+        for (const operator of [
+          'StringEquals',
+          'StringNotEquals',
+          'StringLike',
+        ] as const) {
+          expect(
+            evaluateCondition({
+              effect,
+              condition: {
+                [operator]: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
+              },
+              context,
+            })
+          ).toBe(holds);
+        }
       }
+    );
+
+    test('a Deny still compares the keys that bind no variable', () => {
+      expect(
+        evaluateCondition({
+          effect: 'Deny',
+          condition: {
+            StringEquals: {
+              'iam:ResourceTag/owner': '${iam:ActorId}',
+              'iam:ResourceTag/env': 'prod',
+            },
+          },
+          context: { 'iam:ResourceTag/env': 'dev' },
+        })
+      ).toBe(false);
     });
 
     test('an absent action key denies in a Deny and grants nothing in an Allow', () => {

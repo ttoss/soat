@@ -4,7 +4,7 @@ import { ACTOR_ID_VARIABLE } from './iamConditionKeys';
 /**
  * `${iam:ActorId}` in a condition value: the end user a generation runs for.
  * Bound only where the agent's `policy_ids` are resolved for a turn; anywhere
- * else it stays unbound, and an unbound variable matches nothing.
+ * else it stays unbound: a Deny naming it applies, an Allow grants nothing.
  */
 export { ACTOR_ID_VARIABLE };
 
@@ -25,6 +25,16 @@ export const unknownPolicyVariables = (value: string): string[] => {
 
 export const hasUnboundPolicyVariable = (value: string): boolean => {
   return value.includes('${');
+};
+
+/**
+ * Whether a condition key whose value the request cannot supply holds: a Deny
+ * fails closed and applies, an Allow grants nothing.
+ */
+export const unsuppliedKeyHolds = (args: {
+  effect: 'Allow' | 'Deny';
+}): boolean => {
+  return args.effect === 'Deny';
 };
 
 /** `document` with each `${iam:ActorId}` replaced; `null` leaves it unbound. */

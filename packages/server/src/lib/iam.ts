@@ -7,7 +7,10 @@ import {
 } from './iamRegistrations';
 import { listAllActions, listModuleNames } from './permissionCatalog';
 import { collectUndeclaredDenialCodeErrors } from './policyDenial';
-import { hasUnboundPolicyVariable } from './policyVariables';
+import {
+  hasUnboundPolicyVariable,
+  unsuppliedKeyHolds,
+} from './policyVariables';
 
 export type Effect = 'Allow' | 'Deny';
 
@@ -169,15 +172,6 @@ const evaluateConditionForKey = (
   return true;
 };
 
-/**
- * What a condition naming an action key the check does not carry answers: a
- * `Deny` applies and an `Allow` grants nothing, so a check site that never
- * supplies the key fails closed under either effect.
- */
-export const absentActionKeyHolds = (effect: Effect): boolean => {
-  return effect === 'Deny';
-};
-
 const namesAbsentActionKey = (args: {
   condition: Condition;
   context: Record<string, string>;
@@ -196,8 +190,9 @@ export const evaluateCondition = (args: {
   effect: Effect;
 }): boolean => {
   const { condition, context } = args;
+  // An action key the check does not carry fails closed under either effect.
   if (namesAbsentActionKey({ condition, context })) {
-    return absentActionKeyHolds(args.effect);
+    return unsuppliedKeyHolds({ effect: args.effect });
   }
 
   for (const op of Object.keys(condition) as ConditionOperator[]) {
@@ -205,9 +200,11 @@ export const evaluateCondition = (args: {
     if (!block) continue;
 
     for (const [key, expected] of Object.entries(block)) {
-      // A variable nothing bound has no value to compare, so the condition
-      // fails under every operator, `StringNotEquals` included.
-      if (hasUnboundPolicyVariable(expected)) return false;
+      // A variable nothing bound has no value to compare under any operator.
+      if (hasUnboundPolicyVariable(expected)) {
+        if (unsuppliedKeyHolds({ effect: args.effect })) continue;
+        return false;
+      }
       const actual = context[key];
       if (!evaluateConditionForKey(op, actual, expected)) {
         return false;

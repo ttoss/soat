@@ -14,7 +14,6 @@ import {
   type ResourceFieldMap,
 } from './policyColumns';
 import { passTagFragments, type TagPass } from './policyTagFragments';
-import { hasUnboundPolicyVariable } from './policyVariables';
 import { srnPatternError } from './srn';
 import { type SrnLink, withinReach } from './srnEvaluation';
 import { projectSrn } from './srnNames';
@@ -137,13 +136,13 @@ const buildStatementFragments = (args: {
  * `evaluateCondition` would decide it, since no row can change the answer.
  */
 const staticConditionsHold = (args: {
-  condition: PolicyDocument['statement'][0]['condition'];
-  effect: Statement['effect'];
+  statement: Statement;
   resourceType: string;
 }): boolean => {
-  if (!args.condition) return true;
+  const { condition, effect } = args.statement;
+  if (!condition) return true;
   const rowIndependent = Object.fromEntries(
-    Object.entries(args.condition).map(([op, block]) => {
+    Object.entries(condition).map(([op, block]) => {
       return [
         op,
         Object.fromEntries(
@@ -161,16 +160,13 @@ const staticConditionsHold = (args: {
   return evaluateCondition({
     condition: rowIndependent,
     context: { [RESOURCE_TYPE_KEY]: args.resourceType },
-    effect: args.effect,
+    effect,
   });
 };
 
-/**
- * The statement names the action and binds every variable; one with an unbound
- * variable matches nothing, as `evaluateCondition` answers.
- */
+/** The statement names the action and its row-independent conditions hold. */
 const statementCanMatch = (args: {
-  statement: PolicyDocument['statement'][0];
+  statement: Statement;
   action: string;
   resourceType: string;
 }): boolean => {
@@ -179,12 +175,8 @@ const statementCanMatch = (args: {
   });
   return (
     actionMatch &&
-    !Object.values(args.statement.condition ?? {}).some((block) => {
-      return Object.values(block ?? {}).some(hasUnboundPolicyVariable);
-    }) &&
     staticConditionsHold({
-      condition: args.statement.condition,
-      effect: args.statement.effect,
+      statement: args.statement,
       resourceType: args.resourceType,
     })
   );
@@ -250,8 +242,7 @@ const statementFragments = (
   });
   if (!applies) return null;
   const tagFrags = passTagFragments({
-    condition: args.statement.condition,
-    effect,
+    statement: args.statement,
     fieldMap: args.fieldMap,
     pass: args.pass,
   });
