@@ -188,7 +188,7 @@ describe('decideOnChain', () => {
     });
   });
 
-  describe('a organization policy', () => {
+  describe('an organization policy', () => {
     const policies = [
       {
         owner: GROUP_G,

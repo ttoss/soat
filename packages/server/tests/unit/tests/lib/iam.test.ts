@@ -594,7 +594,7 @@ describe('IAM', () => {
       ).toEqual(['proj_A']);
     });
 
-    test('a organization policy may act in any of its current projects', () => {
+    test('an organization policy may act in any of its current projects', () => {
       expect(
         extractProjectIdsFromPolicies([
           allowOn({ kind: 'organization', id: 'grp_G' }),
@@ -707,7 +707,7 @@ describe('IAM', () => {
       expect(concerns([own], 'proj_B')).toBe(false);
     });
 
-    test("a organization policy concerns the organization's current projects", () => {
+    test("an organization policy concerns the organization's current projects", () => {
       const group: OwnedPolicy[] = [
         {
           owner: { kind: 'organization', id: 'grp_G' },

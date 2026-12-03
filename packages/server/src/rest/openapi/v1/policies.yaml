@@ -141,7 +141,7 @@ paths:
         `srn:organization/<organization_id>/policy`: its `Allow`
         statements may name only the organization's own resources
         (`srn:organization/<organization_id>/<type>/<id>`) and those of a
-        project in it, else `400`; an `Allow` without `resource` grants a
+        project in it, else `400`; an `Allow` without `resource` grants an
         organization action on the organization and any other action on
         its projects, read when the policy is evaluated. Only the
         organization and its keys may carry it in `policy_ids`. Without a project or
@@ -573,7 +573,7 @@ components:
           type: string
           nullable: true
           description: >-
-            The project the policy belongs to; `null` for a global or a
+            The project the policy belongs to; `null` for a global or an
             organization policy.
           example: proj_V1StGXR8Z5jdHi6B
         organization_id:
