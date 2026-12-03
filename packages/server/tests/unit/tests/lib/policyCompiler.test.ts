@@ -682,7 +682,7 @@ describe('compilePolicy unbound variable', () => {
     expect(result.hasAccess).toBe(false);
   });
 
-  test('a Deny naming one does not narrow', () => {
+  test('a Deny naming one denies every row', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -698,7 +698,7 @@ describe('compilePolicy unbound variable', () => {
       resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
-    expect(result).toEqual({ hasAccess: true, where: {} });
+    expect(result).toEqual({ hasAccess: false, where: {} });
   });
 });
 

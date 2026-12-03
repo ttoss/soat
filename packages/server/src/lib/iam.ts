@@ -6,7 +6,10 @@ import {
 } from './iamRegistrations';
 import { listAllActions, listModuleNames } from './permissionCatalog';
 import { collectUndeclaredDenialCodeErrors } from './policyDenial';
-import { hasUnboundPolicyVariable } from './policyVariables';
+import {
+  hasUnboundPolicyVariable,
+  unsuppliedKeyHolds,
+} from './policyVariables';
 
 export type Effect = 'Allow' | 'Deny';
 
@@ -171,6 +174,7 @@ const evaluateConditionForKey = (
 export const evaluateCondition = (args: {
   condition: Condition;
   context: Record<string, string>;
+  effect: Statement['effect'];
 }): boolean => {
   const { condition, context } = args;
 
@@ -179,9 +183,11 @@ export const evaluateCondition = (args: {
     if (!block) continue;
 
     for (const [key, expected] of Object.entries(block)) {
-      // A variable nothing bound has no value to compare, so the condition
-      // fails under every operator, `StringNotEquals` included.
-      if (hasUnboundPolicyVariable(expected)) return false;
+      // A variable nothing bound has no value to compare under any operator.
+      if (hasUnboundPolicyVariable(expected)) {
+        if (unsuppliedKeyHolds({ effect: args.effect })) continue;
+        return false;
+      }
       const actual = context[key];
       if (!evaluateConditionForKey(op, actual, expected)) {
         return false;

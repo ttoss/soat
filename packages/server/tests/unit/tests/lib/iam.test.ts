@@ -464,6 +464,7 @@ describe('IAM', () => {
     test('StringEquals passes when values match', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: { StringEquals: { 'soat:tag:env': 'prod' } },
           context: { 'soat:tag:env': 'prod' },
         })
@@ -473,6 +474,7 @@ describe('IAM', () => {
     test('StringEquals fails when values differ', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: { StringEquals: { 'soat:tag:env': 'prod' } },
           context: { 'soat:tag:env': 'dev' },
         })
@@ -482,6 +484,7 @@ describe('IAM', () => {
     test('StringNotEquals passes when values differ', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: { StringNotEquals: { 'soat:tag:env': 'prod' } },
           context: { 'soat:tag:env': 'dev' },
         })
@@ -491,6 +494,7 @@ describe('IAM', () => {
     test('StringLike with glob matches', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: { StringLike: { 'soat:tag:env': 'prod*' } },
           context: { 'soat:tag:env': 'production' },
         })
@@ -500,6 +504,7 @@ describe('IAM', () => {
     test('multiple operators require all to pass (AND logic)', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: {
             StringEquals: { 'soat:tag:env': 'prod' },
             StringNotEquals: { 'soat:tag:region': 'us-east-1' },
@@ -510,6 +515,7 @@ describe('IAM', () => {
 
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: {
             StringEquals: { 'soat:tag:env': 'prod' },
             StringNotEquals: { 'soat:tag:region': 'us-east-1' },
@@ -523,12 +529,14 @@ describe('IAM', () => {
       // actual is undefined → falls back to '' inside evaluateConditionForKey
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: { StringLike: { 'soat:tag:env': '*' } },
           context: {},
         })
       ).toBe(true);
       expect(
         evaluateCondition({
+          effect: 'Allow',
           condition: { StringLike: { 'soat:tag:env': 'prod*' } },
           context: {},
         })
@@ -538,6 +546,7 @@ describe('IAM', () => {
     test('a falsy operator block is skipped', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           // StringEquals block is undefined → the loop continues past it
           condition: { StringEquals: undefined },
           context: {},
@@ -545,27 +554,50 @@ describe('IAM', () => {
       ).toBe(true);
     });
 
-    test('a variable left unbound matches under no operator', () => {
-      const context = { 'iam:ResourceTag/owner': '${iam:ActorId}' };
-      for (const operator of [
-        'StringEquals',
-        'StringNotEquals',
-        'StringLike',
-      ] as const) {
-        expect(
-          evaluateCondition({
-            condition: {
-              [operator]: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
-            },
-            context,
-          })
-        ).toBe(false);
+    test.each([
+      ['Allow', false],
+      ['Deny', true],
+    ] as const)(
+      'a variable left unbound in an %s holds: %s, under every operator',
+      (effect, holds) => {
+        const context = { 'iam:ResourceTag/owner': '${iam:ActorId}' };
+        for (const operator of [
+          'StringEquals',
+          'StringNotEquals',
+          'StringLike',
+        ] as const) {
+          expect(
+            evaluateCondition({
+              effect,
+              condition: {
+                [operator]: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
+              },
+              context,
+            })
+          ).toBe(holds);
+        }
       }
+    );
+
+    test('a Deny still compares the keys that bind no variable', () => {
+      expect(
+        evaluateCondition({
+          effect: 'Deny',
+          condition: {
+            StringEquals: {
+              'iam:ResourceTag/owner': '${iam:ActorId}',
+              'iam:ResourceTag/env': 'prod',
+            },
+          },
+          context: { 'iam:ResourceTag/env': 'dev' },
+        })
+      ).toBe(false);
     });
 
     test('an unrecognized operator is treated as a pass', () => {
       expect(
         evaluateCondition({
+          effect: 'Allow',
           // Unknown operators fall through evaluateConditionForKey to `true`.
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           condition: { DateGreaterThan: { 'soat:tag:env': 'prod' } } as any,

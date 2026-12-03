@@ -24,8 +24,8 @@ export const RESOURCE_GRANT_PRINCIPAL_TYPES: readonly ResourceGrantPrincipalType
 /**
  * How a carrier's `policy_ids` are read at each check. `actor`: `bound`
  * replaces `${iam:ActorId}` with the actor the grant names, `unbound` leaves
- * it matching nothing. `owner`: each policy acts within its stored owner's
- * reach, or within the project the work is pinned to.
+ * it unbound (`evaluateCondition`). `owner`: each policy acts within its
+ * stored owner's reach, or within the project the work is pinned to.
  */
 type GrantReading = {
   principal: ResourceGrantPrincipalType | 'agent';

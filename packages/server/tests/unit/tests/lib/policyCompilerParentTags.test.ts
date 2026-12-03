@@ -172,6 +172,36 @@ const STATEMENTS: Record<string, PolicyDocument['statement']> = {
       condition: { StringNotEquals: { 'iam:ResourceTag/team': 'x' } },
     },
   ],
+  'Allow all, Deny on an unbound variable': [
+    { effect: 'Allow', action: [ACTION] },
+    {
+      effect: 'Deny',
+      action: [ACTION],
+      condition: {
+        StringNotEquals: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
+      },
+    },
+  ],
+  'Allow all, Deny on an unbound variable and a tag': [
+    { effect: 'Allow', action: [ACTION] },
+    {
+      effect: 'Deny',
+      action: [ACTION],
+      condition: {
+        StringEquals: {
+          'iam:ResourceTag/owner': '${iam:ActorId}',
+          'iam:ResourceTag/team': 'x',
+        },
+      },
+    },
+  ],
+  'Allow on an unbound variable': [
+    {
+      effect: 'Allow',
+      action: [ACTION],
+      condition: { StringLike: { 'iam:ResourceTag/owner': '${iam:ActorId}' } },
+    },
+  ],
   'Allow one store on a tag': [
     {
       effect: 'Allow',
