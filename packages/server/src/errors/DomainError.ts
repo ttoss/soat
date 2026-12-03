@@ -17,7 +17,10 @@ export type RelayedRefusal = {
 export class DomainError extends Error {
   /** The registry entry: the hint and, unless relayed, the status. */
   public readonly code: ErrorCode;
-  /** What the response, its docs link and a stored error carry: `code`, or a relayed one. */
+  /**
+   * What the response, its `docs_url` and a stored error carry: `code`, or a
+   * relayed one.
+   */
   public readonly wireCode: string;
   public readonly httpStatus: number;
   public readonly meta: Record<string, unknown> | undefined;
