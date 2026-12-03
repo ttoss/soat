@@ -191,10 +191,11 @@ export type FormationModuleAuthorization =
        */
       references?: (properties: unknown) => FormationReferenceAuthorization[];
       /**
-       * The path a create writes. Declared by every path-addressed type
-       * (`tests/harness/pathWriteAccess.test.mjs`): its create asks on it.
+       * How the type is addressed by path. Declared by every path-addressed
+       * type (`tests/harness/pathWriteAccess.test.mjs`): a create and a move
+       * ask on the path they write, an update and a delete on the stored one.
        */
-      createPath?: FormationCreatePath;
+      path?: FormationPath;
     }
   | {
       /**
@@ -223,11 +224,24 @@ export type FormationParent = {
   stored: (physicalResourceId: string) => Promise<string | null>;
 };
 
-export type FormationCreatePath = {
-  /** The properties the path derives from. */
+/** A stored path-addressed resource's key, as its store keeps it. */
+export type FormationStoredPath = { path: string | null; filename?: string };
+
+export type FormationPath = {
+  /** The properties a create's or a move's path derives from. */
   fields: readonly string[];
   /** The path the create stores, with the function the store uses. */
   key: (properties: Record<string, unknown>) => string | null;
+  /** The stored resource's key; `null` when it is gone. */
+  stored: (physicalResourceId: string) => Promise<FormationStoredPath | null>;
+  /**
+   * Where an update moves the stored resource, with the function the store
+   * uses; `undefined` when the declaration states no move.
+   */
+  moved: (args: {
+    properties: Record<string, unknown>;
+    stored: FormationStoredPath;
+  }) => string | null | undefined;
 };
 
 /**
@@ -238,7 +252,10 @@ export type FormationTarget = {
   type: string;
   id?: string;
   parent?: Required<SrnParent>;
-  /** The path a path-addressed create writes, asked on its alias. */
+  /**
+   * A path-addressed resource's path, asked on its alias too: the path a
+   * create or a move writes, or the one a stored resource is at.
+   */
   path?: string;
 };
 

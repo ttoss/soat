@@ -464,9 +464,9 @@ describe('IAM', () => {
     test('StringEquals passes when values match', () => {
       expect(
         evaluateCondition({
+          condition: { StringEquals: { 'iam:ResourceTag/env': 'prod' } },
+          context: { 'iam:ResourceTag/env': 'prod' },
           effect: 'Allow',
-          condition: { StringEquals: { 'soat:tag:env': 'prod' } },
-          context: { 'soat:tag:env': 'prod' },
         })
       ).toBe(true);
     });
@@ -474,9 +474,9 @@ describe('IAM', () => {
     test('StringEquals fails when values differ', () => {
       expect(
         evaluateCondition({
+          condition: { StringEquals: { 'iam:ResourceTag/env': 'prod' } },
+          context: { 'iam:ResourceTag/env': 'dev' },
           effect: 'Allow',
-          condition: { StringEquals: { 'soat:tag:env': 'prod' } },
-          context: { 'soat:tag:env': 'dev' },
         })
       ).toBe(false);
     });
@@ -484,9 +484,9 @@ describe('IAM', () => {
     test('StringNotEquals passes when values differ', () => {
       expect(
         evaluateCondition({
+          condition: { StringNotEquals: { 'iam:ResourceTag/env': 'prod' } },
+          context: { 'iam:ResourceTag/env': 'dev' },
           effect: 'Allow',
-          condition: { StringNotEquals: { 'soat:tag:env': 'prod' } },
-          context: { 'soat:tag:env': 'dev' },
         })
       ).toBe(true);
     });
@@ -494,9 +494,9 @@ describe('IAM', () => {
     test('StringLike with glob matches', () => {
       expect(
         evaluateCondition({
+          condition: { StringLike: { 'iam:ResourceTag/env': 'prod*' } },
+          context: { 'iam:ResourceTag/env': 'production' },
           effect: 'Allow',
-          condition: { StringLike: { 'soat:tag:env': 'prod*' } },
-          context: { 'soat:tag:env': 'production' },
         })
       ).toBe(true);
     });
@@ -504,23 +504,29 @@ describe('IAM', () => {
     test('multiple operators require all to pass (AND logic)', () => {
       expect(
         evaluateCondition({
-          effect: 'Allow',
           condition: {
-            StringEquals: { 'soat:tag:env': 'prod' },
-            StringNotEquals: { 'soat:tag:region': 'us-east-1' },
+            StringEquals: { 'iam:ResourceTag/env': 'prod' },
+            StringNotEquals: { 'iam:ResourceTag/region': 'us-east-1' },
           },
-          context: { 'soat:tag:env': 'prod', 'soat:tag:region': 'eu-west-1' },
+          context: {
+            'iam:ResourceTag/env': 'prod',
+            'iam:ResourceTag/region': 'eu-west-1',
+          },
+          effect: 'Allow',
         })
       ).toBe(true);
 
       expect(
         evaluateCondition({
-          effect: 'Allow',
           condition: {
-            StringEquals: { 'soat:tag:env': 'prod' },
-            StringNotEquals: { 'soat:tag:region': 'us-east-1' },
+            StringEquals: { 'iam:ResourceTag/env': 'prod' },
+            StringNotEquals: { 'iam:ResourceTag/region': 'us-east-1' },
           },
-          context: { 'soat:tag:env': 'prod', 'soat:tag:region': 'us-east-1' },
+          context: {
+            'iam:ResourceTag/env': 'prod',
+            'iam:ResourceTag/region': 'us-east-1',
+          },
+          effect: 'Allow',
         })
       ).toBe(false);
     });
@@ -529,16 +535,16 @@ describe('IAM', () => {
       // actual is undefined → falls back to '' inside evaluateConditionForKey
       expect(
         evaluateCondition({
-          effect: 'Allow',
-          condition: { StringLike: { 'soat:tag:env': '*' } },
+          condition: { StringLike: { 'iam:ResourceTag/env': '*' } },
           context: {},
+          effect: 'Allow',
         })
       ).toBe(true);
       expect(
         evaluateCondition({
-          effect: 'Allow',
-          condition: { StringLike: { 'soat:tag:env': 'prod*' } },
+          condition: { StringLike: { 'iam:ResourceTag/env': 'prod*' } },
           context: {},
+          effect: 'Allow',
         })
       ).toBe(false);
     });
@@ -546,10 +552,10 @@ describe('IAM', () => {
     test('a falsy operator block is skipped', () => {
       expect(
         evaluateCondition({
-          effect: 'Allow',
           // StringEquals block is undefined → the loop continues past it
           condition: { StringEquals: undefined },
           context: {},
+          effect: 'Allow',
         })
       ).toBe(true);
     });
@@ -594,14 +600,33 @@ describe('IAM', () => {
       ).toBe(false);
     });
 
+    test('an absent action key denies in a Deny and grants nothing in an Allow', () => {
+      const condition = { StringNotEquals: { 'tasks:Transition': 'close' } };
+      expect(
+        evaluateCondition({ condition, context: {}, effect: 'Deny' })
+      ).toBe(true);
+      expect(
+        evaluateCondition({ condition, context: {}, effect: 'Allow' })
+      ).toBe(false);
+      expect(
+        evaluateCondition({
+          condition,
+          context: { 'tasks:Transition': 'start' },
+          effect: 'Allow',
+        })
+      ).toBe(true);
+    });
+
     test('an unrecognized operator is treated as a pass', () => {
       expect(
         evaluateCondition({
-          effect: 'Allow',
           // Unknown operators fall through evaluateConditionForKey to `true`.
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          condition: { DateGreaterThan: { 'soat:tag:env': 'prod' } } as any,
-          context: { 'soat:tag:env': 'dev' },
+          condition: {
+            DateGreaterThan: { 'iam:ResourceTag/env': 'prod' },
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any,
+          context: { 'iam:ResourceTag/env': 'dev' },
+          effect: 'Allow',
         })
       ).toBe(true);
     });

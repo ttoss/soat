@@ -11,6 +11,8 @@ export type IsAllowedFn = ((args: {
   resource?: string;
   resources?: string[];
   resourceType?: string;
+  /** The action keys the check supplies (`tasks:Transition`). */
+  context?: Record<string, string>;
 }) => Promise<boolean>) & { refusedBy?: RefusedBy };
 
 /**
@@ -80,6 +82,7 @@ const filterAccessibleProjects = async (args: {
   resourceParent?: SrnParent;
   resourceId?: string;
   resourcePath?: string;
+  context?: Record<string, string>;
   isAllowed: IsAllowedFn;
   db: Context['db'];
 }): Promise<number[]> => {
@@ -93,6 +96,7 @@ const filterAccessibleProjects = async (args: {
       projectPublicId: proj.publicId as string,
       action: args.action,
       resourceType: args.resourceType,
+      context: args.context,
       ...scopingNames({
         projectPublicId: proj.publicId as string,
         resourceType: args.resourceType,
@@ -134,6 +138,7 @@ export const resolveReachableProjectIds = async (args: {
   resourceParent?: SrnParent;
   resourceId?: string;
   resourcePath?: string;
+  context?: Record<string, string>;
   pinned: string | null;
   unrestricted: boolean;
   grantSets: () => Promise<PolicySets>;

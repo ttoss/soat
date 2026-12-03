@@ -154,7 +154,7 @@ A type alone as the last step names the collection (create, list) or a singleton
 | `srn:project/proj_ABC/document/doc_XYZ` | A specific document                |
 | `srn:project/proj_ABC/document`         | All documents in a project         |
 | `srn:project/proj_ABC/path/reports`     | Everything stored under `/reports` |
-| `srn:organization/org_ABC/api_key`    | An organization's API keys         |
+| `srn:organization/org_ABC/api_key`      | An organization's API keys         |
 
 A formation names a resource it declares with `{ "srn": "LogicalId" }` ([SRN Expressions](./formations.md#srn-expressions)).
 
@@ -162,14 +162,14 @@ A formation names a resource it declares with `{ "srn": "LogicalId" }` ([SRN Exp
 
 Every resource response, a read and each row of a list, carries the resource's identity name in a read-only `srn`: a policy `resource` naming that value reaches the resource and everything under it. It is never the path alias, and every caller reads the same value:
 
-| Resource                    | `srn`                                                                       |
-| --------------------------- | --------------------------------------------------------------------------- |
-| An agent                    | `srn:project/proj_ABC/agent/agent_1`                                        |
-| An eval run (a child)       | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                         |
-| A file (path-addressed)     | `srn:project/proj_ABC/file/file_1`                                          |
+| Resource                    | `srn`                                                                     |
+| --------------------------- | ------------------------------------------------------------------------- |
+| An agent                    | `srn:project/proj_ABC/agent/agent_1`                                      |
+| An eval run (a child)       | `srn:project/proj_ABC/eval/eval_1/eval_run/evrun_1`                       |
+| A file (path-addressed)     | `srn:project/proj_ABC/file/file_1`                                        |
 | A key, under its binding    | `srn:organization/org_ABC/api_key/key_1`, `srn:user/user_1/api_key/key_2` |
-| A share, read by a grantee  | `srn:project/<grantee>/received_share/shr_1`                                |
-| A shared tool, by a grantee | the publisher's `srn:project/proj_ABC/tool/tool_1`                          |
+| A share, read by a grantee  | `srn:project/<grantee>/received_share/shr_1`                              |
+| A shared tool, by a grantee | the publisher's `srn:project/proj_ABC/tool/tool_1`                        |
 
 A body naming `srn` is refused with `400 VALIDATION_FAILED`, like any field the request does not take.
 
@@ -306,6 +306,7 @@ A module may also register organization actions in `organization_actions`, each 
 - The answer is `200 { "allowed": true | false }`, never `403`: the caller's own policies (owner, key or OAuth boundary, project scope), evaluated as for a built-in route.
 - `action` must be a registered `module:Operation` or a built-in action (`agents:DeleteAgent`); an unknown action or a wildcard is `400 VALIDATION_FAILED`.
 - The SRN's type must be one the action's module registered, or for a built-in action one its module's routes check it on (`agent` or `session` for `agents:*`); any other type is `400 VALIDATION_FAILED`. Each operation's spec names the type its route checks its action on in `x-iam-resource-type` (`agents:SendSessionMessage` → `session`), beside `x-iam-action`. A route that also checks the action on other types, each needed for the whole answer, lists them in `x-iam-also-checked-on`, each with the parameter that names the resources it is checked on (`pinned_by`; absent is any): `knowledge:SearchKnowledge` on `document`, then `memory`, whose denial leaves the memory half out. `projects:*` is checked on the whole project, `srn:project/<project_id>`, as the project's own routes check it; `users:*` is an admin gate, not a policy, so it is always `400`. A type alone as the last step names the collection, for a create or a list. Every step must be a registered type under a parent the registry places it under (`srn:project/<project_id>/agent/<id>/channel/<id>` is `400 VALIDATION_FAILED` when `channel` sits under `project`). The project and resource are not looked up.
+- `context.keys` holds the [action keys](#action-keys) the check supplies (`{ "tasks:Transition": "start" }`), each one `action` declares, with a string value; any other is `400 VALIDATION_FAILED`. An omitted key is absent.
 - `context.tags` holds one bag per tagged node of the name, root first (`srn:project/<project_id>/memory_store/<id>/memory/<id>` takes two: the store's, then the memory's), and each node's evaluation must allow: a tag `Deny` on a memory store hides its memories. A type the deployment declares with `tagged: true` carries tags. Any other count is `400 VALIDATION_FAILED`; omitted, every node is untagged. `iam:ResourceType` is the leaf's type.
 - An [organization action](./organizations.md#organization-actions), built-in or registered, is checked on a name in its organization, `srn:organization/<organization_id>/<type>[/<id>]` or the whole organization `srn:organization/<organization_id>`, and nowhere else. A credential pinned to a project is never allowed one.
 - A check is not an action, so it writes no [audit log](./audit-log.md) entry.
@@ -339,7 +340,10 @@ A deployment publishing events of its own into projects registers them in `event
       "resource_type": "repository",
       "read_action": "repositories:GetRepository",
       "events": [
-        { "event": "repositories.pull_request_merged", "description": "A pull request was merged." }
+        {
+          "event": "repositories.pull_request_merged",
+          "description": "A pull request was merged."
+        }
       ]
     }
   ]
@@ -447,11 +451,53 @@ An **absent** key satisfies `StringNotEquals` and fails `StringEquals`: a resour
 | `iam:RequestTag/<key>`  | Request tags  | Tag value the request writes            |
 | `iam:ResourceType`      | Request       | The type of the resource being accessed |
 
-These are the only keys a `condition` may name. Any other key — a typo like `iam:ResourceTags/env`, a different case like `iam:resourcetype`, or a key for a source the platform does not supply — is rejected with `400 VALIDATION_FAILED` when the policy is written, and the error names the key.
+With the [action keys](#action-keys), these are the only keys a `condition` may name. Any other key — a typo like `iam:ResourceTags/env`, a different case like `iam:resourcetype`, or a key for a source the platform does not supply — is rejected with `400 VALIDATION_FAILED` when the policy is written, and the error names the key.
 
 The check exists because an unknown key is never present in the evaluation context, so the statement carrying it can never match: an `Allow` silently stops granting, and a `Deny` **silently stops denying**. The second is a fail-open, which is why a typo is refused at authoring time rather than discovered in production. The same rule already applies to [action strings](#actions).
 
 `<key>` after `iam:ResourceTag/` or `iam:RequestTag/` is an opaque tag name and is not checked beyond being non-empty — a condition may name a tag no resource carries yet.
+
+### Action keys
+
+An action key, `<module>:<Key>`, holds a value only the actions declaring it supply; the [Permissions Reference](../permissions.md) lists each action's keys.
+
+| Key                | Action                 | Value                                                                            |
+| ------------------ | ---------------------- | -------------------------------------------------------------------------------- |
+| `tasks:Transition` | `tasks:TransitionTask` | The transition fired                                                             |
+| `tasks:State`      | `tasks:CreateTask`     | The state the task is created in: the named `state`, else the workflow's initial |
+
+- A statement naming an action key must name only actions that declare it: a wildcard (`tasks:*`, `*`) or any other action is `400 VALIDATION_FAILED` when the policy is written.
+- A check that does not carry the key, such as a [playbook](./playbooks.md) executor starting a workflow or the [writer rule](#the-writer-rule) of a carrier that would, treats it as absent: a `Deny` conditioned on it applies and an `Allow` conditioned on it grants nothing.
+- Values are single strings: one `Allow` per transition or state.
+
+Allow a credential to start and deliver tasks, never to close them, and to create tasks only in `todo`:
+
+```json
+{
+  "statement": [
+    { "effect": "Allow", "action": ["tasks:GetTask", "tasks:ListTasks"] },
+    {
+      "effect": "Allow",
+      "action": ["tasks:TransitionTask"],
+      "condition": { "StringEquals": { "tasks:Transition": "start" } }
+    },
+    {
+      "effect": "Allow",
+      "action": ["tasks:TransitionTask"],
+      "condition": { "StringEquals": { "tasks:Transition": "deliver" } }
+    },
+    {
+      "effect": "Allow",
+      "action": ["tasks:CreateTask"],
+      "condition": { "StringEquals": { "tasks:State": "todo" } }
+    }
+  ]
+}
+```
+
+Prefer this allow-list to a `Deny` naming the forbidden transition: anyone holding `workflows:UpdateWorkflow` can add a transition of another name to the same state.
+
+Approving an [approval-gated transition](./workflows.md#approval-gated-transitions) needs what firing it needs. The keys do not govern [`tasks:MigrateTask` and `workflows:MigrateWorkflowTasks`](./workflows.md#migrating-a-task-to-a-newer-version) with a `state_map`, or a state's `on_enter` automation. [`PATCH /tasks/{task_id}`](/docs/api/tasks/update-task) writes any `payload` key, including those a guard reads.
 
 ### Request tags
 
@@ -540,7 +586,7 @@ A denial's status code depends on what the route does, not on which policy faile
 | **Create** ([`POST /agents`](/docs/api/agents/create-agent))                                                                                                                                      | `403 FORBIDDEN`                                                                        |
 | Scoped credential naming another project (`project_id`)                                                                                                                                           | `403 API_KEY_PROJECT_SCOPE`, naming both projects                                      |
 | Scoped credential addressing, by id, a resource in another project                                                                                                                                | `404` — the module's not-found, as for an id that names nothing                        |
-| An organization action ([Refusals](./organizations.md#refusals))                                                                                                                                 | `404` beyond the caller's reach, else `403 FORBIDDEN`                                  |
+| An organization action ([Refusals](./organizations.md#refusals))                                                                                                                                  | `404` beyond the caller's reach, else `403 FORBIDDEN`                                  |
 
 A list without `project_id` spans every project the caller may read, which for an unrestricted admin is every project; `project_id` narrows it to one. An export reads one project, so without `project_id` it is `400 VALIDATION_FAILED`.
 
@@ -649,7 +695,7 @@ A statement matches a request when **all** of the following are true:
   - A path is stored normalized: case-sensitive, `.` resolved, a trailing slash stripped; a `..` segment is `400 VALIDATION_FAILED`.
   - Only a pattern naming `path` reaches an alias (`srn:**/path/reports/*`); a wildcard type and a `**` before `path` never do, so `srn:**/reports/*` reaches no path.
   - After `path`, `*` and `?` stay within one segment; `**` crosses any number of whole segments and is never the last one: `…/path/reports/*.pdf` reaches `/reports/q1.pdf` and not `/reports/2026/q1.pdf`, `…/path/reports/**/*.pdf` both.
-  - Each segment is percent-encoded: an escape is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only, and `%C3%A9` is one character, `é`. `?` matches one character however many bytes encode it: `…/path/caf?` reaches `/café`. An escape that is not canonical (`%41`, `%2F`) or not a whole character (`%C3` alone) names nothing.
+  - Each segment is percent-encoded: an escape is a literal character, never a glob, so `…/path/drafts/what%3F.md` names `/drafts/what?.md` only, and `%C3%A9` is one character, `é`. `?` matches one character however many bytes encode it: `…/path/caf?` reaches `/café`. A segment spells each character one way: an unreserved character bare, anything else as its uppercase escape. Creating or updating a policy, a formation's included, with any other spelling — an escape that is not canonical (`%41`, `%2F`), not a whole character (`%C3` alone), or a bare reserved character (`@`) — is `400 VALIDATION_FAILED`, naming the statement and the segment.
   - A path names a place, not a type: `iam:ResourceType` is the resource's own type, so `document` on a path pattern reaches documents and no file, on a read, a list and a write at that path.
 
 ## Tags
@@ -849,10 +895,10 @@ For user identity management, roles, authentication, and bootstrap, see the [Use
 
 ## Configuration
 
-| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`), [denial codes](#denial-codes) (`denial_codes`) and [events](#registered-events) (`events`). Unset (the default) registers none and offers every native action. |
-| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                 |
+| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                                                          |
 
 ```json
 {

@@ -17,6 +17,8 @@ export const gateStart = async (args: {
   id: string;
   projectId: number;
   authority: WorkAuthority | null;
+  /** The action keys the start supplies (`taskChecks.ts`). */
+  context?: Record<string, string>;
 }): Promise<void> => {
   const authority = requireWorkAuthority({
     authority: args.authority,
@@ -37,10 +39,13 @@ export const gateStart = async (args: {
           type: args.type,
           id: args.id,
         })),
-        context: buildResourceTagContext({
-          resourceType: startTarget(args).type,
-          tags: null,
-        }),
+        context: {
+          ...args.context,
+          ...buildResourceTagContext({
+            resourceType: startTarget(args).type,
+            tags: null,
+          }),
+        },
       },
     ],
   });

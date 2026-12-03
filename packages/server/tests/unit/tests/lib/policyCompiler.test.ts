@@ -570,7 +570,7 @@ describe('compilePolicy', () => {
     expect(result.where).toEqual({});
   });
 
-  test('condition key that is not a ResourceTag key is skipped', () => {
+  test('an action key a compiled read never supplies grants nothing in an Allow', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -580,7 +580,7 @@ describe('compilePolicy', () => {
                 effect: 'Allow',
                 action: ['test:Do'],
                 resource: ['*'],
-                condition: { StringEquals: { 'soat:CurrentTime': 'noon' } },
+                condition: { StringEquals: { 'test:Phase': 'noon' } },
               },
             ],
           },
@@ -590,8 +590,31 @@ describe('compilePolicy', () => {
       resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
-    expect(result.hasAccess).toBe(true);
-    expect(result.where).toEqual({});
+    expect(result.hasAccess).toBe(false);
+  });
+
+  test('an action key a compiled read never supplies applies in a Deny', () => {
+    const result = compilePolicy({
+      policies: [
+        [
+          {
+            statement: [
+              { effect: 'Allow', action: ['test:Do'], resource: ['*'] },
+              {
+                effect: 'Deny',
+                action: ['test:Do'],
+                resource: ['*'],
+                condition: { StringEquals: { 'test:Phase': 'noon' } },
+              },
+            ],
+          },
+        ],
+      ],
+      action: 'test:Do',
+      resourceType: 'test_resource',
+      projectPublicId: 'prj_1',
+    });
+    expect(result.hasAccess).toBe(false);
   });
 
   test('a collection pattern reaches every row of its type', () => {

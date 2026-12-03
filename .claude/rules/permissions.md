@@ -71,7 +71,9 @@ test that fails when a new site skips it.
   `tests/unit/tests/rest/workAuthority.test.ts` › does not borrow the resuming
   admin authority.
 - An approved action runs under the authority the proposing work stores; the
-  approver's is never used to execute.
+  approver's is never used to execute. Approving a parked task transition
+  needs the approver to hold firing it (`tasks:TransitionTask` with
+  `tasks:Transition`): the approver's authority gates the resolution.
   `tests/unit/tests/rest/approvalContinuation.test.ts` › the continuation runs
   under the authority the proposing segment stores.
 

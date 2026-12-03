@@ -3,7 +3,11 @@ import { Op } from '@ttoss/postgresdb';
 import { matchGlob } from './globUnits';
 import type { PolicyDocument, PolicyOwner, PolicySets, Statement } from './iam';
 import { evaluateCondition } from './iam';
-import { REQUEST_TAG_KEY_PREFIX, RESOURCE_TYPE_KEY } from './iamConditionKeys';
+import {
+  isActionConditionKey,
+  REQUEST_TAG_KEY_PREFIX,
+  RESOURCE_TYPE_KEY,
+} from './iamConditionKeys';
 import {
   buildRowFragment,
   type ColumnSpec,
@@ -126,10 +130,10 @@ const buildStatementFragments = (args: {
 };
 
 /**
- * A compiled read writes no tag, so every `iam:RequestTag/<key>` the condition
- * names is absent, and `iam:ResourceType` is the listed type: decided here
- * once per statement, as `evaluateCondition` would decide it, since no row can
- * change the answer.
+ * A compiled read writes no tag and supplies no action key, so each
+ * `iam:RequestTag/<key>` and action key the condition names is absent, and
+ * `iam:ResourceType` is the listed type: decided here once per statement, as
+ * `evaluateCondition` would decide it, since no row can change the answer.
  */
 const staticConditionsHold = (args: {
   statement: Statement;
@@ -145,7 +149,8 @@ const staticConditionsHold = (args: {
           Object.entries(block ?? {}).filter(([key]) => {
             return (
               key.startsWith(REQUEST_TAG_KEY_PREFIX) ||
-              key === RESOURCE_TYPE_KEY
+              key === RESOURCE_TYPE_KEY ||
+              isActionConditionKey(key)
             );
           })
         ),

@@ -11,6 +11,7 @@ import {
 import { agentReferences, toolReferences } from './resourceReferences';
 import { secretRefIds } from './secretUse';
 import type { StartableType } from './startActions';
+import { workflowFiringContext } from './taskChecks';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import { validateTriggerEventFilter } from './triggerEventFilter';
 import { assertCronMeetsIntervalFloor } from './triggerIntervalFloor';
@@ -52,6 +53,24 @@ export const readTargetType = (targetType: string): TriggerTargetType => {
   return targetType;
 };
 
+/**
+ * What a trigger's firing of its target performs: a workflow target fires its
+ * `input.transition`, which the check carries.
+ */
+export const firingOf = (args: {
+  targetType: string;
+  targetId: string;
+  input: Record<string, unknown> | null | undefined;
+}) => {
+  const type = readTargetType(args.targetType);
+  return {
+    type,
+    id: args.targetId,
+    firing: true,
+    context: type === 'workflow' ? workflowFiringContext(args.input) : {},
+  };
+};
+
 /** A trigger fires under its `policyIds` and starts its target. */
 export const assertTriggerWriterHolds = async (args: {
   writer: Writer;
@@ -59,6 +78,7 @@ export const assertTriggerWriterHolds = async (args: {
   policyIds: string[] | null;
   targetType: string;
   targetId: string;
+  input: Record<string, unknown> | null | undefined;
   secretIds?: string[];
 }): Promise<void> => {
   await assertWriterHolds({
@@ -67,13 +87,7 @@ export const assertTriggerWriterHolds = async (args: {
     projectId: args.projectId,
     carried: {
       policyIds: args.policyIds,
-      actions: [
-        startOf({
-          type: readTargetType(args.targetType),
-          id: args.targetId,
-          firing: true,
-        }),
-      ],
+      actions: [startOf(firingOf(args))],
       secretIds: args.secretIds,
     },
   });
@@ -89,6 +103,7 @@ export const assertTriggerUpdateWriterHolds = async (args: {
     policyIds: string[] | null;
     targetType: string;
     targetId: string;
+    input: unknown;
     toolContext: unknown;
   };
   update: {
@@ -96,6 +111,7 @@ export const assertTriggerUpdateWriterHolds = async (args: {
     policyIds?: string[];
     targetType?: string;
     targetId?: string;
+    input?: Record<string, unknown> | null;
     toolContext?: unknown;
   };
 }): Promise<void> => {
@@ -106,6 +122,10 @@ export const assertTriggerUpdateWriterHolds = async (args: {
     policyIds: update.policyIds ?? trigger.policyIds,
     targetType: update.targetType ?? trigger.targetType,
     targetId: update.targetId ?? trigger.targetId,
+    input:
+      update.input !== undefined
+        ? update.input
+        : (trigger.input as Record<string, unknown> | null),
     secretIds:
       update.toolContext === undefined ? secretRefIds(trigger.toolContext) : [],
   });

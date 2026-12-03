@@ -23,8 +23,14 @@ const log = createDebug('soat:writerRule');
 /** Whoever creates or edits a carrier: the request's or the deployer's credential. */
 export type Writer = { isAllowed: IsAllowedFn; getPolicies: GetWriterPolicies };
 
-/** One action the carrier will perform, named as {@link carriedResource} reads it. */
-export type CarriedAction = CarriedTarget & { action: string };
+/**
+ * One action the carrier will perform, named as {@link carriedResource} reads
+ * it, with the action keys it supplies.
+ */
+export type CarriedAction = CarriedTarget & {
+  action: string;
+  context?: Record<string, string>;
+};
 
 type WriterRuleCarrier = {
   /** Its `POLICY_CARRIERS` entry, when it carries `policy_ids`. */
@@ -98,9 +104,16 @@ export const startOf = (args: {
   type: StartableType;
   id: string;
   firing?: boolean;
+  context?: Record<string, string>;
 }): CarriedAction => {
   const { action, type, parent, id } = startTarget(args);
-  return { action, resourceType: type, parent, resourceId: id };
+  return {
+    action,
+    resourceType: type,
+    parent,
+    resourceId: id,
+    context: args.context,
+  };
 };
 
 /** What starting the agent and the tool a row names by database id performs. */
@@ -303,6 +316,7 @@ export const assertActionsHeld = async (args: {
       projectPublicId: args.projectPublicId,
       action: carried.action,
       resource,
+      context: carried.context,
     });
     if (allowed) continue;
     log('assertActionsHeld: refused %s on %s', carried.action, resource);

@@ -18,7 +18,7 @@ import {
   type FormationResourceOperation,
   type FormationTemplate,
 } from './formationsTypes';
-import { formationTarget } from './formationTarget';
+import { formationMoveTarget, formationTarget } from './formationTarget';
 import { isPlainObject } from './plainObject';
 
 const log = createDebug('soat:formations');
@@ -111,6 +111,29 @@ const buildReferenceRequests = (args: {
 };
 
 /**
+ * An update that moves a path-addressed resource also needs the action on its
+ * destination, as the apply asks it (`assertPathWriteAllowed`).
+ */
+const buildMoveRequests = async (args: {
+  request: FormationAuthorizationRequest;
+  decl: FormationTemplate['resources'][string];
+  physicalResourceId: string | null | undefined;
+}): Promise<FormationAuthorizationRequest[]> => {
+  const authorization = getFormationModule({
+    resourceType: args.request.resourceType,
+  })?.authorization;
+  if (!args.physicalResourceId || args.request.operation !== 'update')
+    return [];
+  if (!authorization || 'operatorRegistered' in authorization) return [];
+  const target = await formationMoveTarget({
+    authorization,
+    resourceId: args.physicalResourceId,
+    properties: args.decl.properties,
+  });
+  return target ? [{ ...args.request, target }] : [];
+};
+
+/**
  * A ledger row the engine would delete: it has something to delete, has not
  * been deleted already, and is not retained. Mirrors the conditions
  * `handleOrphanedDeletes` and `performResourceDeletions` apply, so the
@@ -144,16 +167,21 @@ export const collectApplyAuthorizationRequests = async (args: {
   for (const [logicalId, decl] of Object.entries(args.template.resources)) {
     const existing = existingMap.get(logicalId);
     const creating = isCreateChange(existing);
+    const physicalResourceId = creating ? null : existing?.physicalResourceId;
     const built = await buildAuthorizationRequest({
       logicalId,
       resourceType: decl.type,
       operation: creating ? 'create' : 'update',
-      physicalResourceId: creating ? null : existing?.physicalResourceId,
+      physicalResourceId,
       properties: decl.properties,
     });
     if (!built) continue;
     const request = { ...built, ...declaredRequestTags(decl) };
-    requests.push(request, ...buildReferenceRequests({ request, decl }));
+    requests.push(
+      request,
+      ...(await buildMoveRequests({ request, decl, physicalResourceId })),
+      ...buildReferenceRequests({ request, decl })
+    );
   }
 
   for (const resource of args.existingResources) {

@@ -32,7 +32,7 @@ The unrestricted admin creates an organization for an owner (a [user](./users.md
 
 ### The organization's SRN
 
-An organization's own resources are `srn:organization/<organization_id>/<type>/<id>`, the type one of `project`, `api_key`, `member`, `usage`, `statement`, `policy` and the types a deployment [registers](#registered-organization-actions), the id `*` for a create or a list. The whole organization is `srn:organization/<organization_id>`. A project's resources keep their own SRN, `srn:project/<project_id>/<type>/<id>`.
+An organization's own resources are `srn:organization/<organization_id>/<type>/<id>`, the type one of `api_key`, `member`, `usage`, `statement`, `policy` and the types a deployment [registers](#registered-organization-actions), the id `*` for a create or a list. The whole organization is `srn:organization/<organization_id>`. A project's resources keep their own SRN, `srn:project/<project_id>/<type>/<id>`.
 
 ### Organization actions
 
@@ -41,7 +41,6 @@ Each is checked on its organization's SRN alone; `iam/check` refuses one on a pr
 | Action                                                                                                                                                                         | Type               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
 | `organizations:GetOrganization`, `organizations:UpdateOrganization`, `organizations:ListProjects`, `organizations:CreateProject`                                               | whole organization |
-| `organizations:ArchiveProject`                                                                                                                                                 | `project`          |
 | `organizations:ListApiKeys`, `organizations:CreateApiKey`, `organizations:GetApiKey`, `organizations:UpdateApiKey`, `organizations:RotateApiKey`, `organizations:RevokeApiKey` | `api_key`          |
 | `organizations:ListMembers`, `organizations:AddMember`, `organizations:UpdateMember`, `organizations:RemoveMember`                                                             | `member`           |
 | `organizations:GetUsage`                                                                                                                                                       | `usage`            |

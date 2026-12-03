@@ -79,7 +79,7 @@ A webhook receives an event when its type matches any `events` item, **and** its
 }
 ```
 
-An `event_resources` item is an [SRN pattern](./iam.md), matched as a policy resource is: against the event's `srn`, any of its ancestors, and for a document or file its path alias, `srn:project/<project>/path/<segments>`. A child resource is named under its parent, so `srn:project/proj_ABC/workflow/wfl_XYZ` matches every task of that workflow. On a move, the path the resource left matches too: `srn:project/proj_ABC/path/reports/**/*` receives a document entering `/reports/` and one leaving it.
+An `event_resources` item is an [SRN pattern](./iam.md), matched as a policy resource is: against the event's `srn`, any of its ancestors, and for a document or file its path alias, `srn:project/<project>/path/<segments>`. A child resource is named under its parent, so `srn:project/proj_ABC/workflow/wfl_XYZ` matches every task of that workflow. A conversation message is named by its document, `srn:project/<project>/document/<document_id>`, with that document's path alias. On a move, the path the resource left matches too: `srn:project/proj_ABC/path/reports/**/*` receives a document entering `/reports/` and one leaving it.
 
 `event_data` is the [structured filter](./documents.md#metadata-filters) grammar: a top-level field to a value, or to `in`, `gt`, `gte`, `lt`, `lte`, `prefix`, ANDed across fields; an absent field never matches. On update, `null` clears `event_resources` or `event_data`. An invalid SRN pattern or filter is `400 VALIDATION_FAILED`.
 

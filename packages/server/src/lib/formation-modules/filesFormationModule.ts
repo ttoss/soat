@@ -1,3 +1,4 @@
+import { rebuildKey } from '../filePaths';
 import {
   buildPath,
   createFile,
@@ -16,13 +17,30 @@ export const filesFormationModule = defineFormationModule({
     create: 'files:CreateFile',
     update: 'files:UpdateFileMetadata',
     delete: 'files:DeleteFile',
-    createPath: {
+    path: {
       fields: ['prefix', 'filename'],
       key: (properties) => {
         return buildPath({
           prefix: toOptionalString(properties.prefix) ?? undefined,
           filename: toOptionalString(properties.filename) ?? undefined,
         });
+      },
+      stored: async (id) => {
+        const file = await getFile({ id });
+        return file
+          ? { path: file.path ?? null, filename: file.filename }
+          : null;
+      },
+      moved: ({ properties, stored }) => {
+        const prefix = toOptionalString(properties.prefix);
+        const filename = toOptionalString(properties.filename);
+        if (prefix === undefined && filename === undefined) return undefined;
+        return rebuildKey({
+          currentPath: stored.path,
+          currentFilename: stored.filename,
+          prefix,
+          filename,
+        }).path;
       },
     },
   },

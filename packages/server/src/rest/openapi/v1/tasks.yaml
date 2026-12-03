@@ -122,7 +122,9 @@ paths:
         rather than re-submitting from the initial state and hoping a guard or
         similarity gate recognizes it. Entering the resulting state, initial
         or named, behaves identically: that state's `on_enter` automation
-        fires and its `stalled_after` clock arms.
+        fires and its `stalled_after` clock arms. The check of
+        `tasks:CreateTask` carries the entry state as `tasks:State`, so a
+        policy can restrict the states a caller creates tasks in.
       tags:
         - Tasks
       summary: Create a task
@@ -480,7 +482,8 @@ paths:
         not, the error code firing it would answer. The guard runs with the
         caller as `principal`. A `requires_approval` transition is allowed
         before its guard passes: the guard runs when the approval resolves.
-        Advisory: firing re-validates under the task's lock.
+        A transition the caller's policies do not let it fire answers
+        `FORBIDDEN`. Advisory: firing re-validates under the task's lock.
       tags:
         - Tasks
       summary: List a task's transitions
@@ -551,7 +554,9 @@ paths:
         This is the single path every state change routes through. A transition
         declaring `requires_approval` does not move the task — it parks a pending
         ApprovalItem and returns the task with `pending_transition` set; the move
-        applies only when the approval is approved.
+        applies only when the approval is approved. The check of
+        `tasks:TransitionTask` carries the transition as `tasks:Transition`, so
+        a body naming no transition is `400` before any `403`.
       tags:
         - Tasks
       summary: Transition a task
@@ -2304,12 +2309,15 @@ components:
           type: string
           nullable: true
           enum:
+            - FORBIDDEN
             - TASK_TRANSITION_CONFLICT
             - TASK_GUARD_REJECTED
             - TASK_STATE_FULL
             - null
           description: >-
-            The code firing it would answer: `TASK_TRANSITION_CONFLICT` when
+            The code firing it would answer: `FORBIDDEN` when the caller's
+            policies do not allow `tasks:TransitionTask` with this
+            `tasks:Transition`; `TASK_TRANSITION_CONFLICT` when
             the task is closed, has a transition pending approval, or is not in
             one of the transition's `from` states; `TASK_GUARD_REJECTED` when
             its guard fails; `TASK_STATE_FULL` when its target state already

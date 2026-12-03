@@ -87,6 +87,17 @@ export const mapMessage = async (message: ConversationMessageRow) => {
  * storage backend owns, and `readStoredFileContent` is that reader — a second
  * copy beside the event dispatcher would be a second thing to keep true.
  */
+/** The path of a message's document, which its events carry. */
+export const readMessageDocumentPath = async (args: {
+  documentPublicId: string;
+}): Promise<string | null> => {
+  const document = await db.Document.findOne({
+    where: { publicId: args.documentPublicId },
+    include: [{ model: db.File, as: 'file' }],
+  });
+  return document?.file?.path ?? null;
+};
+
 export const readGeneratedMessageContent = async (args: {
   documentPublicId: string;
 }): Promise<string | null> => {
@@ -145,6 +156,7 @@ const replayOf = async (message: ConversationMessageRow) => {
 const emitMessageCreated = (args: {
   conversationId: string;
   projectId: number;
+  message: ConversationMessageRow;
   mapped: Awaited<ReturnType<typeof mapMessage>>;
 }) => {
   emitResourceEvent({
@@ -152,6 +164,7 @@ const emitMessageCreated = (args: {
     projectId: args.projectId,
     resourceType: 'conversation_message',
     resourceId: args.mapped.document_id,
+    path: args.message.document?.file?.path,
     data: { ...args.mapped, conversation_id: args.conversationId },
   });
 };
@@ -258,6 +271,7 @@ const createTextMessage = async (
   emitMessageCreated({
     conversationId: args.conversationId,
     projectId: conversation.projectId,
+    message: messageWithAssociations,
     mapped,
   });
 
@@ -347,6 +361,7 @@ const createDocumentMessage = async (
   emitMessageCreated({
     conversationId: args.conversationId,
     projectId: conversation.projectId,
+    message: messageWithAssociations,
     mapped,
   });
 
@@ -419,6 +434,7 @@ export const removeConversationMessage = async (args: {
     projectId: conversation.projectId,
     resourceType: 'conversation_message',
     resourceId: args.documentId,
+    path: message.document?.file?.path,
     data: { ...mapped, conversation_id: args.conversationId },
   });
 

@@ -210,13 +210,13 @@ describe('path moves and formation writes', () => {
     }
   });
 
-  test('a formation module of a path-addressed type declares its createPath', () => {
+  test('a formation module of a path-addressed type declares its path', () => {
     const offenders = sources
       .filter(({ entry, source }) => {
         return (
           entry.startsWith('lib/formation-modules/') &&
           declaresPathAddressedType(source) &&
-          !/\bcreatePath:\s*\{/.test(source)
+          !/\bpath:\s*\{\s*fields:/.test(source)
         );
       })
       .map(({ entry }) => {
@@ -236,7 +236,7 @@ describe('path moves and formation writes', () => {
     );
     assert.match(
       sourceOf('lib/formationTarget.ts'),
-      /createPath: authorization\.createPath/
+      /path\.key\(properties\)/
     );
   });
 });

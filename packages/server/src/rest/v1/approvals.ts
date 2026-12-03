@@ -33,6 +33,7 @@ import {
 } from './helpers';
 import { resolveListScope } from './listScope';
 import { requireAllowed } from './resourceAccess';
+import { assertMayFireTransition } from './taskAccess';
 
 const approvalsRouter = new Router<Context>();
 
@@ -305,6 +306,14 @@ approvalsRouter.post(
         code: 'APPROVAL_NOT_FOUND',
       }),
     });
+
+    if (approval.task_id && approval.task_transition) {
+      await assertMayFireTransition({
+        ctx,
+        taskId: approval.task_id,
+        transition: approval.task_transition,
+      });
+    }
 
     const body = ctx.request.body as {
       arguments?: object;

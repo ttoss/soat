@@ -1,4 +1,5 @@
 import { matchGlob } from './globUnits';
+import { isActionConditionKey } from './iamConditionKeys';
 import {
   findOrganizationActionResourceTypes,
   isRegisteredIamAction,
@@ -171,12 +172,28 @@ const evaluateConditionForKey = (
   return true;
 };
 
+const namesAbsentActionKey = (args: {
+  condition: Condition;
+  context: Record<string, string>;
+}): boolean => {
+  return Object.values(args.condition).some((block) => {
+    return Object.keys(block ?? {}).some((key) => {
+      return isActionConditionKey(key) && !Object.hasOwn(args.context, key);
+    });
+  });
+};
+
 export const evaluateCondition = (args: {
   condition: Condition;
   context: Record<string, string>;
-  effect: Statement['effect'];
+  /** The statement's effect, which decides a condition on an absent action key. */
+  effect: Effect;
 }): boolean => {
   const { condition, context } = args;
+  // An action key the check does not carry fails closed under either effect.
+  if (namesAbsentActionKey({ condition, context })) {
+    return unsuppliedKeyHolds({ effect: args.effect });
+  }
 
   for (const op of Object.keys(condition) as ConditionOperator[]) {
     const block = condition[op];
