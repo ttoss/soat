@@ -139,19 +139,42 @@ const identitySlots = (scope: RowScope): Slot[] => {
   ];
 };
 
+/** The first unit of a path segment that spells no character a path holds. */
+const strayUnit = (segment: string): string | undefined => {
+  return splitSrnSegment(segment).find((unit) => {
+    return unit !== '*' && unit !== '?' && decodeSrnUnit(unit) === null;
+  });
+};
+
 /** One segment glob over a raw path segment; `null` when no segment matches. */
 const segmentRegex = (segment: string): string | null => {
+  if (strayUnit(segment) !== undefined) return null;
   let out = '';
   for (const unit of splitSrnSegment(segment)) {
     if (unit === '*') out += '[^/]*';
     else if (unit === '?') out += '[^/]';
-    else {
-      const raw = decodeSrnUnit(unit);
-      if (raw === null) return null;
-      out += escapeRegex(raw);
-    }
+    else out += escapeRegex(decodeSrnUnit(unit) ?? '');
   }
   return out;
+};
+
+/**
+ * Why a well-formed pattern's path segment names no path: a unit that is not
+ * a character's canonical spelling (`%41`, `%2F`, `%C3` alone, a bare `@`).
+ * `null` when every path segment names one.
+ */
+export const pathSegmentError = (pattern: string): string | null => {
+  if (pattern === '*' || srnPatternError(pattern)) return null;
+  const segments = splitSrnPattern(pattern);
+  const kinds = srnPatternKinds(pattern);
+  for (const [index, segment] of segments.entries()) {
+    if (kinds[index] !== 'data' || segment === ANY_SEGMENTS) continue;
+    const unit = strayUnit(segment);
+    if (unit !== undefined) {
+      return `path segment '${segment}' spells '${unit}', which is no character's canonical escape, so it names no path`;
+    }
+  }
+  return null;
 };
 
 /**
