@@ -2,8 +2,8 @@ import { defineMigration } from '@ttoss/postgresdb';
 
 /**
  * A share carries its type's share-link actions from the registry, so nothing
- * writes `shares.actions`. Nullable until its contract drops it, which keeps
- * the previous release, still writing and selecting it, working.
+ * writes `shares.actions`. Nullable, which keeps the previous release, still
+ * writing and selecting it, working.
  */
 export const shareActionsNullable = defineMigration({
   name: '2026-12-03-share-actions-nullable',
