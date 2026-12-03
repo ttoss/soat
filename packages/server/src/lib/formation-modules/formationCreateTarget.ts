@@ -24,17 +24,17 @@ export const checkCreateTarget = async (args: {
   actor: FormationActor;
 }): Promise<void> => {
   const { authorization, properties, actor } = args;
-  const { createPath, parent } = authorization;
-  if (!createPath && !parent) return;
+  const { path, parent } = authorization;
+  if (!path && !parent) return;
   const projectPublicId = await findProjectPublicId({ id: args.projectId });
   const requestTags = readNullableTagBag(properties.tags) ?? {};
-  if (createPath) {
+  if (path) {
     await assertPathWriteAllowed({
       pathWrite: { isAllowed: actor.isAllowed, action: authorization.create },
       projectPublicId,
       resourceType: authorization.srnResourceType,
       key: () => {
-        return createPath.key(properties);
+        return path.key(properties);
       },
       tags: { request: requestTags },
     });
