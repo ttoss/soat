@@ -13,7 +13,8 @@ import {
 } from 'src/lib/apiKeys';
 import {
   assertCredentialOrganizationScope,
-  assertOrganizationKeyRevocable,
+  assertOrganizationKeyItemAction,
+  assertOrganizationKeyListAction,
   resolveCreatedKeyOrganization,
 } from 'src/lib/organizationKeys';
 import { projectSrn } from 'src/lib/srnNames';
@@ -160,6 +161,10 @@ apiKeysRouter.get('/api-keys', async (ctx: Context) => {
   }
 
   // Anyone else sees only their own, an organization key only those of its organization.
+  await assertOrganizationKeyListAction({
+    authUser: ctx.authUser,
+    action: 'organizations:ListApiKeys',
+  });
   ctx.body = await listApiKeys({
     userId: ctx.authUser.id,
     organizationId: ctx.authUser.apiKeyOrganizationId,
@@ -277,6 +282,11 @@ apiKeysRouter.get('/api-keys/:api_key_id', async (ctx: Context) => {
     ownerPublicId: apiKey.user_id,
     action: 'api-keys:GetApiKey',
   });
+  await assertOrganizationKeyItemAction({
+    authUser: ctx.authUser,
+    key: apiKey,
+    action: 'organizations:GetApiKey',
+  });
 
   ctx.body = apiKey;
 });
@@ -308,6 +318,11 @@ apiKeysRouter.patch('/api-keys/:api_key_id', async (ctx: Context) => {
   await requireOwnerOrAdmin(ctx, {
     ownerPublicId: existing.user_id,
     action: 'api-keys:UpdateApiKey',
+  });
+  await assertOrganizationKeyItemAction({
+    authUser: ctx.authUser,
+    key: existing,
+    action: 'organizations:UpdateApiKey',
   });
 
   const boundedPolicyIds = await boundKeyPolicyIds({
@@ -360,9 +375,10 @@ apiKeysRouter.delete('/api-keys/:api_key_id', async (ctx: Context) => {
     ownerPublicId: existing.user_id,
     action: 'api-keys:DeleteApiKey',
   });
-  await assertOrganizationKeyRevocable({
+  await assertOrganizationKeyItemAction({
     authUser: ctx.authUser,
     key: existing,
+    action: 'organizations:RevokeApiKey',
   });
 
   await deleteApiKey({ id: ctx.params.api_key_id });

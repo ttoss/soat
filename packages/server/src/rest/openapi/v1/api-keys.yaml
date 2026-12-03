@@ -28,6 +28,7 @@ paths:
         Lists API keys accessible to the caller.
         - An unrestricted admin (a login, or a key bound to no project and narrowed by no policy): returns all API keys.
         - Any other unscoped credential: returns only its user's own API keys.
+        - Organization key: returns its user's keys of the organization, once it holds `organizations:ListApiKeys` on `srn:organization/<organization_id>/api_key` (`403` otherwise).
         - Project-scoped credential (API key or OAuth token): returns the caller's own
           keys scoped to that project, or every key scoped to it when the credential
           holds `api-keys:ListApiKeys` on the project. Confinement to a project is not
@@ -35,6 +36,7 @@ paths:
           policies.
       operationId: listApiKeys
       x-raises:
+        - FORBIDDEN
         - INVALID_CURSOR
         - UNAUTHORIZED
         - VALIDATION_FAILED
@@ -66,6 +68,12 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden (an organization key without `organizations:ListApiKeys`)
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '429':
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
@@ -81,7 +89,7 @@ paths:
         - Otherwise the key inherits the user's permissions (confined to the key's project when scoped).
         - When the request is narrowed beyond its credential's own grant (an OAuth access token, an IAM token, an `On-Behalf-Of` assertion, or a call durable work makes under its stored authority), it returns `403 CREDENTIAL_NARROWED`: a key would outlive that narrowing.
         - When the request is authenticated with a **project-scoped API key**, the new key is confined to that same project: omitting `project_id` defaults to it, naming a different project returns `403 API_KEY_PROJECT_SCOPE`, and `project_id: null` (an unscoped key) is likewise refused. Minting an unscoped key requires an unscoped credential.
-        - With `organization_id`, the key is an **organization key**: it acts on the organization's own resources and its projects, nowhere else, and manages only keys of the organization or of a project in it. Revoking one needs `organizations:RevokeApiKey` on `srn:organization/<organization_id>/api_key/<api_key_id>`.
+        - With `organization_id`, the key is an **organization key**: it acts on the organization's own resources and its projects, nowhere else, and manages only keys of the organization or of a project in it. Reading, updating and revoking one need `organizations:GetApiKey`, `organizations:UpdateApiKey` and `organizations:RevokeApiKey` on `srn:organization/<organization_id>/api_key/<api_key_id>`.
         - When the request is authenticated with an **API key narrowed by `policy_ids`**, the new key stays inside that boundary: omitting `policy_ids` inherits the caller's own, a non-empty subset of them is accepted, and an empty list or any other policy returns `403 API_KEY_POLICY_BOUNDARY`.
       operationId: createApiKey
       x-raises:

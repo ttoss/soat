@@ -71,6 +71,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
     groupActions: groupActions(
       'GetOrganization',
       'UpdateOrganization',
+      'ListProjects',
       'CreateProject'
     ),
   }),
@@ -88,7 +89,14 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   }),
   api_key: def(['organization', 'project', 'user'], {
     checkedBy: ['api-keys'],
-    groupActions: groupActions('CreateApiKey', 'RotateApiKey', 'RevokeApiKey'),
+    groupActions: groupActions(
+      'ListApiKeys',
+      'CreateApiKey',
+      'GetApiKey',
+      'UpdateApiKey',
+      'RotateApiKey',
+      'RevokeApiKey'
+    ),
   }),
   usage: def(['organization', 'project'], {
     cardinality: 'singleton',
