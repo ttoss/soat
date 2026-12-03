@@ -61,7 +61,7 @@ const ungrantedProblem = async (args: {
 }): Promise<ValidationProblem | null> => {
   const { executor, policyIds, node } = args;
   if (policyIds === undefined) return null;
-  const check = startCheck({
+  const check = await startCheck({
     projectPublicId: args.projectPublicId,
     type: executor.type,
     id: executor.id,

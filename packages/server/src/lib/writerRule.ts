@@ -4,6 +4,7 @@ import { db } from '../db';
 import { DomainError } from '../errors';
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
 import { actionNotHeld } from './authorizationDenial';
+import { carriedResource, type CarriedTarget } from './carriedResource';
 import {
   EVERY_PROJECT,
   POLICY_CARRIERS,
@@ -15,8 +16,6 @@ import {
   type GetWriterPolicies,
 } from './policyGrantCoverage';
 import { assertSecretUseAllowed } from './secretUse';
-import { projectSrn, type SrnParent } from './srnNames';
-import { WHOLE_ROOT } from './srnRegistry';
 import { type StartableType, startTarget } from './startActions';
 
 const log = createDebug('soat:writerRule');
@@ -24,16 +23,8 @@ const log = createDebug('soat:writerRule');
 /** Whoever creates or edits a carrier: the request's or the deployer's credential. */
 export type Writer = { isAllowed: IsAllowedFn; getPolicies: GetWriterPolicies };
 
-/** One action the carrier will perform on a resource of its project. */
-export type CarriedAction = {
-  action: string;
-  /** `WHOLE_ROOT` names the project itself. */
-  resourceType: string;
-  /** The parent a nested `resourceType` sits under. */
-  parent?: SrnParent;
-  /** Absent for the collection, as a start creating in it names. */
-  resourceId?: string;
-};
+/** One action the carrier will perform, named as {@link carriedResource} reads it. */
+export type CarriedAction = CarriedTarget & { action: string };
 
 type WriterRuleCarrier = {
   /** Its `POLICY_CARRIERS` entry, when it carries `policy_ids`. */
@@ -303,16 +294,10 @@ export const assertActionsHeld = async (args: {
   actions: CarriedAction[];
 }): Promise<void> => {
   for (const carried of args.actions) {
-    const resource = projectSrn(
-      carried.resourceType === WHOLE_ROOT
-        ? { projectId: args.projectPublicId }
-        : {
-            projectId: args.projectPublicId,
-            type: carried.resourceType,
-            parent: carried.parent,
-            id: carried.resourceId,
-          }
-    );
+    const resource = await carriedResource({
+      projectPublicId: args.projectPublicId,
+      target: carried,
+    });
     const allowed = await args.isAllowed({
       projectPublicId: args.projectPublicId,
       action: carried.action,
