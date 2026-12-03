@@ -23,14 +23,13 @@ import {
 import { readToolContextLayer } from './toolContextLayer';
 
 /**
- * Who holds an authority's grant: a user (a credential's owner), a trigger
- * acting under its own `policy_ids`, a `run_as: agent` agent under the
+ * Who holds an authority's grant: a user (a credential's owner), a
+ * `run_as: agent` agent under the
  * `policy_ids` its turn resolved (`null` grants nothing), or a resource of
  * `RESOURCE_GRANT_PRINCIPALS` under its own `policy_ids`, read live.
  */
 export type AuthorityGrant =
   | { holder: 'user'; user: string }
-  | { holder: 'trigger'; trigger: string }
   | { holder: 'agent'; agent: string; policy: PolicyDocument | null }
   | { holder: 'resource'; carrier: ResourceGrantCarrier; id: string };
 
@@ -52,8 +51,8 @@ export type AuthorityCap =
  * `principals.yaml`; `principalFieldContract.test.ts` holds the two equal.
  */
 export const ACTING_PRINCIPAL_TYPES: readonly (
-  'user' | 'api_key' | 'trigger' | ResourceGrantPrincipalType
-)[] = ['user', 'api_key', 'trigger', ...RESOURCE_GRANT_PRINCIPAL_TYPES];
+  'user' | 'api_key' | ResourceGrantPrincipalType
+)[] = ['user', 'api_key', ...RESOURCE_GRANT_PRINCIPAL_TYPES];
 
 /** The principal that acts: what records credit and refusals name. */
 export type ActingPrincipal = {
@@ -152,11 +151,6 @@ const GRANT_READERS: Record<
   user: (value) => {
     return str(value.user) ? { holder: 'user', user: value.user } : null;
   },
-  trigger: (value) => {
-    return str(value.trigger)
-      ? { holder: 'trigger', trigger: value.trigger }
-      : null;
-  },
   agent: (value) => {
     return str(value.agent)
       ? parseAgentGrant({ agent: value.agent, policy: value.policy })
@@ -173,7 +167,18 @@ const isGrantHolder = (holder: unknown): holder is AuthorityGrant['holder'] => {
   return typeof holder === 'string' && Object.hasOwn(GRANT_READERS, holder);
 };
 
+/** A trigger's grant stored before triggers joined `RESOURCE_GRANT_PRINCIPALS`. */
+const legacyTriggerGrant = (value: unknown): AuthorityGrant | null => {
+  return isPlainObject(value) &&
+    value.holder === 'trigger' &&
+    str(value.trigger)
+    ? { holder: 'resource', carrier: 'triggers', id: value.trigger }
+    : null;
+};
+
 const parseGrant = (value: unknown): AuthorityGrant | null => {
+  const legacy = legacyTriggerGrant(value);
+  if (legacy) return legacy;
   if (!isPlainObject(value) || !isGrantHolder(value.holder)) return null;
   return GRANT_READERS[value.holder](value);
 };
@@ -458,35 +463,6 @@ export const resumedAuthority = (args: {
   const { stored, resumer } = args;
   if (!stored || !resumer) return stored;
   return narrowAuthority({ authority: stored, by: resumer });
-};
-
-/** Whom a trigger's last write acted for, and when its credential was issued. */
-export type TriggerAuthor = Pick<WorkAuthority, 'actsFor' | 'actsForIssuedAt'>;
-
-/**
- * The authority a firing nobody called runs under: the trigger's own grant,
- * pinned to its project, beginning a chain no firing's work may fire from,
- * acting for its author so revoking the author stops it.
- */
-export const triggerAuthority = (args: {
-  triggerPublicId: string;
-  projectPublicId: string;
-  author: TriggerAuthor;
-}): WorkAuthority => {
-  const { actsFor, actsForIssuedAt } = args.author;
-  return {
-    project: args.projectPublicId,
-    grant: { holder: 'trigger', trigger: args.triggerPublicId },
-    caps: [],
-    principal: { type: 'trigger', id: args.triggerPublicId },
-    trigger: args.triggerPublicId,
-    work: null,
-    actsFor,
-    ...(actsFor && actsForIssuedAt !== undefined ? { actsForIssuedAt } : {}),
-    toolContext: null,
-    actor: null,
-    originSession: null,
-  };
 };
 
 /** Agent `agent`'s grant: its resolved `policy_ids`; `null` grants nothing. */

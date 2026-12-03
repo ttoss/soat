@@ -4,6 +4,7 @@
  * names it by. `lib/resourceGrants.ts` reads each one's policies.
  */
 export const RESOURCE_GRANT_PRINCIPALS = {
+  triggers: 'trigger',
   evals: 'eval',
   deciders: 'decider',
   ingestionRules: 'ingestion_rule',

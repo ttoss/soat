@@ -267,7 +267,7 @@ describe('work acting for a revoked principal', () => {
   });
 });
 
-describe('a trigger revoked through its author', () => {
+describe('a trigger and its author', () => {
   let named = 0;
 
   /** A webhook trigger at the run, written on `token`. */
@@ -329,7 +329,7 @@ describe('a trigger revoked through its author', () => {
     });
   };
 
-  test('a trigger fires acting for whom its write acted for', async () => {
+  test('a trigger records whom its write acted for, and fires acting for nobody', async () => {
     const trigger = await writeTrigger(await mintFor('nk_trigger_author'));
     expect(trigger.acts_for).toEqual({
       type: 'api_key',
@@ -338,36 +338,31 @@ describe('a trigger revoked through its author', () => {
 
     const firing = await fire(trigger);
     expect(firing.status).toBe('completed');
-    expect(firing.acted_as?.acts_for).toEqual(trigger.acts_for);
+    expect(firing.acted_as?.acts_for).toBeNull();
   });
 
-  test('revoking its author stops its firings', async () => {
+  test('revoking its author leaves its firings running', async () => {
     const trigger = await writeTrigger(await mintFor('nk_trigger_revoked'));
     await revokeFor('nk_trigger_revoked');
 
-    const delivered = await deliver(trigger);
-    expect(delivered.status).toBe(409);
-    expect(delivered.body.error.code).toBe('WORK_AUTHORITY_MISSING');
-  });
-
-  test('a write after the revocation makes its writer the author, and it fires again', async () => {
-    const trigger = await writeTrigger(await mintFor('nk_trigger_departed'));
-    await revokeFor('nk_trigger_departed');
-
-    const adopted = await authenticatedTestClient(
-      await mintFor('nk_trigger_adopter')
-    )
-      .patch(`/api/v1/triggers/${trigger.id}`)
-      .send({ description: 'adopted' });
-    expect(adopted.status).toBe(200);
-    expect(adopted.body.acts_for).toEqual({
-      type: 'api_key',
-      id: 'nk_trigger_adopter',
-    });
-
     const firing = await fire(trigger);
     expect(firing.status).toBe('completed');
-    expect(firing.acted_as?.acts_for).toEqual(adopted.body.acts_for);
+    expect(firing.acted_as?.acts_for).toBeNull();
+  });
+
+  test("a write records its writer as the trigger's acts_for", async () => {
+    const trigger = await writeTrigger(await mintFor('nk_trigger_departed'));
+
+    const updated = await authenticatedTestClient(
+      await mintFor('nk_trigger_updater')
+    )
+      .patch(`/api/v1/triggers/${trigger.id}`)
+      .send({ description: 'updated' });
+    expect(updated.status).toBe(200);
+    expect(updated.body.acts_for).toEqual({
+      type: 'api_key',
+      id: 'nk_trigger_updater',
+    });
   });
 
   test('a trigger written on a credential naming nobody fires acting for nobody', async () => {

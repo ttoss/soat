@@ -3,7 +3,6 @@ import crypto from 'node:crypto';
 import { db } from 'src/db';
 import { EVENT_READ_ACTIONS } from 'src/lib/eventReadActions';
 import { SIGNATURE_TOLERANCE_SECONDS } from 'src/lib/hmacSignature';
-import { triggerAuthority } from 'src/lib/workAuthority';
 
 import { expectAdminListSpansProjects } from '../../fixtures/adminUnscopedList';
 import {
@@ -12,6 +11,7 @@ import {
   testGrant,
 } from '../../fixtures/bootstrap';
 import { pollGet } from '../../fixtures/poll';
+import { triggerWorkAuthority } from '../../fixtures/triggerWorkAuthority';
 import { mockCreateGeneration } from '../../setupTestsAfterEnv';
 import {
   authenticatedTestClient,
@@ -2228,10 +2228,9 @@ describe('Triggers', () => {
 
     test('recursion guard: work a firing began cannot fire (403)', async () => {
       const res = await workRequest({
-        authority: triggerAuthority({
+        authority: triggerWorkAuthority({
           triggerPublicId: orchTriggerId,
           projectPublicId: projectId,
-          author: { actsFor: null },
         }),
         method: 'post',
         path: `/api/v1/triggers/${orchTriggerId}/fire`,
@@ -2268,10 +2267,9 @@ describe('Triggers', () => {
         body?: unknown;
       }) => {
         return workRequest({
-          authority: triggerAuthority({
+          authority: triggerWorkAuthority({
             triggerPublicId: boundTrigger.body.id,
             projectPublicId: projectId,
-            author: { actsFor: null },
           }),
           ...request,
         });

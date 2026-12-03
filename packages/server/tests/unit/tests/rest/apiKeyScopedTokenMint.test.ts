@@ -1,7 +1,7 @@
 import { signToken } from 'src/lib/signedTokens';
-import { triggerAuthority } from 'src/lib/workAuthority';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { triggerWorkAuthority } from '../../fixtures/triggerWorkAuthority';
 import {
   authenticatedTestClient,
   clientFor,
@@ -56,10 +56,9 @@ describe('API key writes from a project-scoped token', () => {
       [
         'firing',
         () => {
-          return triggerAuthority({
+          return triggerWorkAuthority({
             triggerPublicId: 'trg_scopedmint',
             projectPublicId: projectId,
-            author: { actsFor: null },
           });
         },
       ],

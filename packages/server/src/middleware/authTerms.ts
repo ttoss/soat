@@ -20,7 +20,6 @@ import {
   oauthScopeCap,
   ownPoliciesGrant,
   principalBoundCap,
-  triggerGrant,
   userGrant,
 } from './authScopedBoundary';
 
@@ -114,18 +113,11 @@ const grantOf = async (args: {
   if (grant.holder === 'agent') {
     return agentGrant({ agentId: grant.agent, policy: grant.policy });
   }
-  if (grant.holder === 'resource') {
-    return ownPoliciesGrant({
-      principal,
-      policyIds: () => {
-        return resourcePolicyIds(grant);
-      },
-    });
-  }
-  return triggerGrant({
+  return ownPoliciesGrant({
     principal,
-    triggerPublicId: grant.trigger,
-    db: args.db,
+    policyIds: () => {
+      return resourcePolicyIds(grant);
+    },
   });
 };
 
@@ -137,8 +129,6 @@ const holderOf = (grant: AuthorityGrant): DeniedPrincipal => {
   switch (grant.holder) {
     case 'user':
       return { type: 'user', id: grant.user };
-    case 'trigger':
-      return { type: 'trigger', id: grant.trigger };
     case 'agent':
       return { type: 'agent', id: grant.agent };
     case 'resource':

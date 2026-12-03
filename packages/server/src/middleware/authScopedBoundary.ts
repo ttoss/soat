@@ -1,4 +1,3 @@
-import type { Context } from '../Context';
 import {
   resolveAttachedPolicies,
   resolveAttachedPolicySet,
@@ -157,23 +156,6 @@ export const ownPoliciesGrant = (args: {
       },
     },
   };
-};
-
-/** A trigger's `policy_ids`, the grant its firings act under. */
-export const triggerGrant = (args: {
-  principal: DeniedPrincipal;
-  triggerPublicId: string;
-  db: Context['db'];
-}): Grant => {
-  return ownPoliciesGrant({
-    principal: args.principal,
-    policyIds: async () => {
-      const trigger = await args.db.Trigger.findOne({
-        where: { publicId: args.triggerPublicId },
-      });
-      return trigger?.policyIds ?? null;
-    },
-  });
 };
 
 /**
