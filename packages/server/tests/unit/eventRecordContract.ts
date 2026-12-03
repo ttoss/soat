@@ -1,5 +1,6 @@
 import { eventBus, type SoatEvent } from 'src/lib/eventBus';
-import { isSoatEventType, type SoatResourceType } from 'src/lib/soatEvents';
+import { eventNameType } from 'src/lib/eventPlacement';
+import { isSoatEventType } from 'src/lib/soatEvents';
 import { parseSrn } from 'src/lib/srn';
 import { srnPlacementError } from 'src/lib/srnRegistry';
 
@@ -27,13 +28,7 @@ const IDENTITY_KEY: Readonly<Record<string, string>> = {
   conversation_message: 'document_id',
 };
 
-/** Types no name of their own carries: a conversation message is its document. */
-const UNNAMED: readonly string[] = [
-  'conversation_message',
-] satisfies readonly SoatResourceType[];
-
 const nameFinding = (event: SoatEvent): string | null => {
-  if (UNNAMED.includes(event.resourceType)) return null;
   const parsed = parseSrn(event.name);
   if (!parsed.ok || parsed.value.kind !== 'name') return 'is not a name';
   const placement = srnPlacementError(parsed.value);
@@ -41,7 +36,7 @@ const nameFinding = (event: SoatEvent): string | null => {
   const leaf = parsed.value.steps[parsed.value.steps.length - 1];
   const id =
     event.resourceType === 'project' ? event.projectPublicId : event.resourceId;
-  return leaf.type === event.resourceType && leaf.id === id
+  return leaf.type === eventNameType(event.resourceType) && leaf.id === id
     ? null
     : 'does not end in the resource';
 };
