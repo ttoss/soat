@@ -96,7 +96,8 @@ export const mayFireTransition = (args: {
   return (transition: string): Promise<boolean> => {
     return args.ctx.authUser!.isAllowed({
       projectPublicId: args.task.project_id!,
-      ...checkOf({ transition }),
+      action: TASK_TRANSITION_ACTION,
+      context: transitionContext({ transition }),
       resource: taskSrn(args.task),
     });
   };
@@ -134,10 +135,9 @@ export const assertMayFireTransition = async (args: {
   ) {
     return;
   }
-  const { action } = checkOf({ transition: args.transition });
   throw callerDenied({
     authUser: args.ctx.authUser!,
-    action,
+    action: TASK_TRANSITION_ACTION,
     resource: taskSrn(task),
   });
 };
