@@ -65,15 +65,14 @@ const unknownTypeRefusal = (args: {
   return `resource type '${type}' is no SRN type; declare it in \`types\``;
 };
 
+/** A module's project types; several modules may act on one type. */
 const parseResourceTypes = (args: {
   value: unknown;
-  claimed: Map<string, string>;
   declaredTypes: ReadonlySet<string>;
-  module: string;
   source: string;
   at: string;
 }): Set<string> => {
-  const { value, claimed, module, source, at } = args;
+  const { value, source, at } = args;
   if (!Array.isArray(value) || value.length === 0) {
     return fail({
       source,
@@ -87,14 +86,6 @@ const parseResourceTypes = (args: {
       declaredTypes: args.declaredTypes,
     });
     if (refusal) return fail({ source, message: `${at}${refusal}` });
-    const owner = claimed.get(type);
-    if (owner !== undefined) {
-      return fail({
-        source,
-        message: `${at}resource type '${type}' is already registered by '${owner}'`,
-      });
-    }
-    claimed.set(type, module);
     parsed.add(type);
   }
   return parsed;
@@ -260,7 +251,6 @@ const parseOrganizationActions = (args: {
 const parseModuleScopes = (args: {
   record: Record<string, unknown>;
   module: string;
-  claimedTypes: Map<string, string>;
   claimedGroupTypes: Map<string, string>;
   declaredTypes: ReadonlySet<string>;
   source: string;
@@ -281,9 +271,7 @@ const parseModuleScopes = (args: {
     resourceTypes: onProject
       ? parseResourceTypes({
           value: record.resource_types,
-          claimed: args.claimedTypes,
           declaredTypes,
-          module,
           source,
           at,
         })
@@ -312,7 +300,6 @@ const parseModules = (args: {
 }): IamModuleRegistration[] => {
   const { declaredTypes, source } = args;
   const builtIn = listModuleNames();
-  const claimedTypes = new Map<string, string>();
   const claimedGroupTypes = new Map<string, string>();
   const seen = new Set<string>();
   return args.modules.map((entry, index) => {
@@ -336,7 +323,6 @@ const parseModules = (args: {
       ...parseModuleScopes({
         record: isObjectRecord(entry) ? entry : {},
         module,
-        claimedTypes,
         claimedGroupTypes,
         declaredTypes,
         source,

@@ -1,31 +1,75 @@
 import { normalizeDeclaredProperties } from './formationsProperties';
 import type {
   FormationActionAuthorization,
-  FormationCreatePath,
+  FormationPath,
   FormationTarget,
 } from './formationsTypes';
 import { isPlainObject } from './plainObject';
 
-/**
- * The path a create declares by literal values; `undefined` when it has none
- * or a value resolves only at deploy, where the apply asks on the resolved path.
- */
-const declaredCreatePath = (args: {
-  createPath: FormationCreatePath | undefined;
+/** Whether every field a path derives from is declared by a literal value. */
+const isLiteralPath = (args: {
+  path: FormationPath;
   properties: Record<string, unknown>;
-}): string | undefined => {
-  if (!args.createPath) return undefined;
-  const { properties } = args;
-  const literal = args.createPath.fields.every((field) => {
-    const value = properties[field];
+}): boolean => {
+  return args.path.fields.every((field) => {
+    const value = args.properties[field];
     return value === undefined || value === null || typeof value === 'string';
   });
-  if (!literal) return undefined;
+};
+
+/**
+ * A path read by the store's own function: `undefined` when it resolves only
+ * at deploy, where the apply asks on the resolved path; `null` when it cannot
+ * be read, which is asked on the collection, as the apply asks it.
+ */
+const declaredPath = (args: {
+  path: FormationPath;
+  properties: Record<string, unknown>;
+  read: () => string | null | undefined;
+}): string | null | undefined => {
+  if (!isLiteralPath(args)) return undefined;
   try {
-    return args.createPath.key(properties) ?? undefined;
+    return args.read();
   } catch {
-    return undefined;
+    return null;
   }
+};
+
+const declaredProperties = (properties: unknown): Record<string, unknown> => {
+  return isPlainObject(properties)
+    ? normalizeDeclaredProperties(properties)
+    : {};
+};
+
+/** A stored resource, named by its id and, when path-addressed, its path. */
+const storedTarget = async (args: {
+  type: string;
+  path: FormationPath | undefined;
+  resourceId: string;
+}): Promise<FormationTarget> => {
+  const { type, resourceId } = args;
+  const stored = args.path ? await args.path.stored(resourceId) : null;
+  return stored?.path
+    ? { type, id: resourceId, path: stored.path }
+    : { type, id: resourceId };
+};
+
+/** A create, asked on the collection and the path it declares. */
+const createTarget = (args: {
+  type: string;
+  path: FormationPath | undefined;
+  properties: Record<string, unknown>;
+}): FormationTarget => {
+  const { type, path, properties } = args;
+  if (!path) return { type };
+  const created = declaredPath({
+    path,
+    properties,
+    read: () => {
+      return path.key(properties);
+    },
+  });
+  return created ? { type, path: created } : { type };
 };
 
 /**
@@ -41,10 +85,8 @@ export const formationTarget = async (args: {
   properties: unknown;
 }): Promise<FormationTarget> => {
   const { authorization, resourceId } = args;
-  const { parent, srnResourceType: type } = authorization;
-  const properties = isPlainObject(args.properties)
-    ? normalizeDeclaredProperties(args.properties)
-    : {};
+  const { parent, path, srnResourceType: type } = authorization;
+  const properties = declaredProperties(args.properties);
   if (authorization.srnResourceId) {
     return { type, id: authorization.srnResourceId };
   }
@@ -59,10 +101,31 @@ export const formationTarget = async (args: {
       ...(resourceId ? { id: resourceId } : {}),
     };
   }
-  if (resourceId) return { type, id: resourceId };
-  const path = declaredCreatePath({
-    createPath: authorization.createPath,
+  if (resourceId) return storedTarget({ type, path, resourceId });
+  return createTarget({ type, path, properties });
+};
+
+/**
+ * Where an update of a stored path-addressed resource moves it, asked as the
+ * apply asks a move; `null` when it states no move, or none known before deploy.
+ */
+export const formationMoveTarget = async (args: {
+  authorization: FormationActionAuthorization;
+  resourceId: string;
+  properties: unknown;
+}): Promise<FormationTarget | null> => {
+  const { path, srnResourceType: type } = args.authorization;
+  if (!path) return null;
+  const stored = await path.stored(args.resourceId);
+  if (!stored) return null;
+  const properties = declaredProperties(args.properties);
+  const moved = declaredPath({
+    path,
     properties,
+    read: () => {
+      return path.moved({ properties, stored });
+    },
   });
-  return path === undefined ? { type } : { type, path };
+  if (moved === undefined) return null;
+  return moved === null ? { type } : { type, path: moved };
 };

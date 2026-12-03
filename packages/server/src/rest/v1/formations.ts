@@ -79,19 +79,23 @@ const formationAuthorizer = (args: {
   const { authUser } = args.ctx;
   return {
     check: async (request) => {
+      // A path-addressed resource is asked on its name and its path alias, as
+      // its REST routes ask; a refusal names the alias only when no id is known.
       const { path, ...target } = request.target;
-      const resource =
-        (path === undefined
+      const name = projectSrn({ projectId: args.projectPublicId, ...target });
+      const alias =
+        path === undefined
           ? null
-          : projectPathSrn({ projectId: args.projectPublicId, path })) ??
-        projectSrn({ projectId: args.projectPublicId, ...target });
+          : projectPathSrn({ projectId: args.projectPublicId, path });
+      const resource = target.id === undefined ? (alias ?? name) : name;
       const unknownTag = await writesUnknownRequestTag({ ...args, request });
       const allowed =
         !unknownTag &&
         (await authUser.isAllowed({
           projectPublicId: args.projectPublicId,
           action: request.action,
-          resource,
+          resource: name,
+          resources: alias ? [alias] : [],
           resourceType: target.type,
           context: buildRequestTagContext(request.requestTags ?? {}),
         }));

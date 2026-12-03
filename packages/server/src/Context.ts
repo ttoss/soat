@@ -26,6 +26,11 @@ export type AuthUser = {
     resources?: string[];
     /** The resource's type, required when its first name is a path alias. */
     resourceType?: string;
+    /**
+     * A shared resource of the same project the checked one is reached
+     * through: its accepted share links the checked one too.
+     */
+    via?: string;
     /** One tag bag per tagged node of the resource's chain. */
     tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;
@@ -52,6 +57,8 @@ export type AuthUser = {
     resourceId?: string;
     /** The path a path-addressed write names: the probe asks on its alias instead. */
     resourcePath?: string;
+    /** The action keys the probe supplies (`tasks:State`). */
+    context?: Record<string, string>;
   }) => Promise<number[] | undefined | null>;
   /**
    * The caller's effective policy sets for the given project, each of which a

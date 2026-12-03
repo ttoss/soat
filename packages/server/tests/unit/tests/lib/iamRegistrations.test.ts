@@ -89,18 +89,6 @@ describe('parseIamRegistrationConfig', () => {
       [{ ...CHANNELS, resource_types: ['address'] }],
       "resource type 'address' is no SRN type; declare it in `types`",
     ],
-    [
-      'a resource type another module registered',
-      [
-        CHANNELS,
-        {
-          module: 'addresses',
-          resource_types: ['channel'],
-          actions: [{ action: 'addresses:GetAddress' }],
-        },
-      ],
-      "already registered by 'channels'",
-    ],
     ['missing actions', [{ ...CHANNELS, actions: [] }], '`actions`'],
     [
       'an action of another module',
@@ -164,7 +152,7 @@ describe('organization_actions', () => {
       {
         ...CHANNELS,
         organization_actions: [
-          { action: 'channels:ListGroupChannels', resource_types: ['channel'] },
+          { action: 'channels:ListGroupChannels', resource_types: ['top_up'] },
         ],
       },
     ]);
@@ -353,7 +341,7 @@ describe('types', () => {
 describe('registerIamRegistrations', () => {
   afterEach(() => {
     unregisterIamRegistrations({
-      modules: ['channels', 'billing', 'models'],
+      modules: ['channels', 'billing', 'models', 'devanity', 'experts'],
       types: ['channel', 'top_up'],
     });
   });
@@ -392,6 +380,33 @@ describe('registerIamRegistrations', () => {
     );
   });
 
+  test('several modules may declare actions on one type, each on its own actions', () => {
+    registerIamRegistrations({
+      registrations: parseConfig({
+        modules: [
+          {
+            module: 'devanity',
+            resource_types: ['task', 'workflow', 'project'],
+            actions: [{ action: 'devanity:AnswerDecision' }],
+          },
+          {
+            module: 'experts',
+            resource_types: ['project', 'formation'],
+            actions: [{ action: 'experts:CreateExpert' }],
+          },
+        ],
+      }),
+    });
+
+    expect(findActionResourceTypes('devanity:AnswerDecision')?.types).toEqual(
+      new Set(['task', 'workflow', '*'])
+    );
+    expect(findActionResourceTypes('experts:CreateExpert')?.types).toEqual(
+      new Set(['*', 'formation'])
+    );
+    expect(findActionResourceTypes('devanity:CreateExpert')).toBeUndefined();
+  });
+
   test('a module may act on a built-in type without registering it', () => {
     registerIamRegistrations({
       registrations: parseConfig({
@@ -419,6 +434,30 @@ describe('registerIamRegistrations', () => {
         }),
       });
     }).toThrow("type 'agent' is built in");
+  });
+
+  test('an organization action on a type no organization SRN names is refused', () => {
+    expect(() => {
+      return registerIamRegistrations({
+        registrations: parseConfig({
+          types: TYPES,
+          modules: [
+            {
+              module: 'channels',
+              organization_actions: [
+                {
+                  action: 'channels:ListGroupChannels',
+                  resource_types: ['channel'],
+                },
+              ],
+            },
+          ],
+        }),
+      });
+    }).toThrow("type 'channel' does not sit under an organization");
+    expect(
+      findOrganizationActionResourceTypes('channels:ListGroupChannels')
+    ).toBeUndefined();
   });
 
   test('unregistering withdraws the types and the actions on them', () => {

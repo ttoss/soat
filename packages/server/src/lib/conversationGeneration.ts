@@ -10,7 +10,10 @@ import {
   type ConversationMessage,
   findConversationMessages,
 } from './conversationHistory';
-import { addConversationMessage } from './conversationMessages';
+import {
+  addConversationMessage,
+  readMessageDocumentPath,
+} from './conversationMessages';
 import { windowOf } from './conversationWindow';
 import { generationPrincipal } from './embeddingAdmission';
 import { emitResourceEvent } from './eventBus';
@@ -256,6 +259,9 @@ const storeGeneratedTurn = async (args: {
     projectId: args.conversation.projectId,
     resourceType: 'conversation_message',
     resourceId: message.document_id,
+    path: await readMessageDocumentPath({
+      documentPublicId: message.document_id,
+    }),
     data: {
       ...message,
       conversation_id: args.conversation.publicId,

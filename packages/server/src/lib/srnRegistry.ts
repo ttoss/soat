@@ -63,10 +63,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   user: def(TOP),
   price_book: def([null, 'project'], { checkedBy: ['projects'] }),
   price: def(['price_book', 'ai_provider']),
-  project: def(TOP, {
-    checkedBy: ['projects'],
-    groupActions: groupActions('ArchiveProject'),
-  }),
+  project: def(TOP, { checkedBy: ['projects'] }),
   organization: def(TOP, {
     groupActions: groupActions(
       'GetOrganization',
@@ -295,10 +292,34 @@ const declaredOn = (type: string) => {
   return entry;
 };
 
+const sitsUnderOrganization = (args: {
+  type: string;
+  seen: Set<string>;
+}): boolean => {
+  if (args.type === 'organization') return true;
+  if (args.seen.has(args.type)) return false;
+  args.seen.add(args.type);
+  return (findSrnType(args.type)?.parents ?? []).some((parent) => {
+    return (
+      parent !== null &&
+      sitsUnderOrganization({ type: parent, seen: args.seen })
+    );
+  });
+};
+
+/** Why no organization SRN names `type`, so no organization action is checked on it; `null` when one does. */
+export const organizationPlacementError = (type: string): string | null => {
+  if (!findSrnType(type)) return `type '${type}' is not registered`;
+  return sitsUnderOrganization({ type, seen: new Set() })
+    ? null
+    : `type '${type}' does not sit under an organization`;
+};
+
 /**
  * Declares a deployment module's actions on registry types: its project
  * actions are checked on `checkedOn`, each organization action on its types
- * (`*` the whole organization). A type the registry lacks is refused.
+ * (`*` the whole organization). A type the registry lacks, or an organization
+ * action's type no organization SRN names, is refused.
  */
 export const declareSrnTypeActions = (args: {
   module: string;
@@ -311,13 +332,12 @@ export const declareSrnTypeActions = (args: {
       return { action, type: type === WHOLE_ROOT ? 'organization' : type };
     });
   });
-  for (const type of [
-    ...checkedOn,
-    ...groupChecks.map((check) => {
-      return check.type;
-    }),
-  ]) {
+  for (const type of checkedOn) {
     if (!findSrnType(type)) throw new Error(`type '${type}' is not registered`);
+  }
+  for (const { type } of groupChecks) {
+    const error = organizationPlacementError(type);
+    if (error) throw new Error(error);
   }
   for (const type of checkedOn) declaredOn(type).checkedBy.push(args.module);
   for (const { action, type } of groupChecks) {

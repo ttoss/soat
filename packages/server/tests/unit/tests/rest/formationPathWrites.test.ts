@@ -6,9 +6,10 @@ import { authenticatedTestClient, loginAs } from '../../testClient';
 
 /**
  * A formation writes a path-addressed resource through the same path check as
- * the REST routes: a create asks on the path it writes, a move asks on its
- * destination, and a version restore asks on the path it restores. A path
- * that cannot be read is judged on every path before it is refused as invalid.
+ * the REST routes: a create asks on the path it writes, an update or delete on
+ * the stored path too, a move on its destination, and a version restore on the
+ * path it restores. A path that cannot be read is judged on every path before
+ * it is refused as invalid. The caller holds path grants only.
  */
 describe('Path-addressed writes - formations and restores', () => {
   let adminToken: string;
@@ -20,8 +21,10 @@ describe('Path-addressed writes - formations and restores', () => {
     'documents:UpdateDocument',
     'documents:GetDocument',
     'documents:RestoreDocumentVersion',
+    'documents:DeleteDocument',
     'files:CreateFile',
     'files:UpdateFileMetadata',
+    'files:DeleteFile',
   ];
 
   beforeAll(async () => {
@@ -44,27 +47,16 @@ describe('Path-addressed writes - formations and restores', () => {
             {
               effect: 'Allow',
               action: PATH_ACTIONS,
-              resource: [
-                `srn:project/${projectId}/path/allowed/*`,
-                `srn:project/${projectId}/path/allowed/*`,
-              ],
-            },
-            // A formation update asks on the resource's id first; the
-            // destination path is what the move check then decides.
-            {
-              effect: 'Allow',
-              action: ['documents:UpdateDocument', 'files:UpdateFileMetadata'],
-              resource: [
-                `srn:project/${projectId}/document/doc_*`,
-                `srn:project/${projectId}/file/file_*`,
-              ],
+              resource: [`srn:project/${projectId}/path/allowed/*`],
             },
             {
               effect: 'Allow',
               action: [
                 'formations:CreateFormation',
                 'formations:UpdateFormation',
+                'formations:DeleteFormation',
                 'formations:GetFormation',
+                'formations:PlanFormation',
               ],
               resource: ['*'],
             },
@@ -137,7 +129,7 @@ describe('Path-addressed writes - formations and restores', () => {
         .send({
           template: { resources: docAt(`/other/moved-${Math.random()}.txt`) },
         });
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
 
       const doc = await authenticatedTestClient(adminToken).get(
@@ -156,6 +148,60 @@ describe('Path-addressed writes - formations and restores', () => {
         .send({ template: { resources: docAt(to) } });
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('active');
+    });
+
+    test('an update in place under a granted directory is admitted', async () => {
+      const path = `/allowed/edit-${Math.random()}.txt`;
+      const created = await createFormation({ resources: docAt(path) });
+      expect(created.status).toBe(201);
+      const res = await authenticatedTestClient(pathToken)
+        .put(`/api/v1/formations/${created.body.id}`)
+        .send({
+          template: {
+            resources: {
+              Doc: { type: 'document', properties: { content: 'new', path } },
+            },
+          },
+        });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('active');
+    });
+
+    test('a teardown under a granted directory is admitted', async () => {
+      const created = await createFormation({
+        resources: docAt(`/allowed/drop-${Math.random()}.txt`),
+      });
+      expect(created.status).toBe(201);
+      const docId = physicalId(created.body);
+      const res = await authenticatedTestClient(pathToken).delete(
+        `/api/v1/formations/${created.body.id}`
+      );
+      expect(res.status).toBeLessThan(300);
+      const doc = await authenticatedTestClient(adminToken).get(
+        `/api/v1/documents/${docId}`
+      );
+      expect(doc.status).toBe(404);
+    });
+
+    test('a plan names a move outside the grant', async () => {
+      const created = await createFormation({
+        resources: docAt(`/allowed/plan-${Math.random()}.txt`),
+      });
+      expect(created.status).toBe(201);
+      const res = await authenticatedTestClient(pathToken)
+        .post('/api/v1/formations/plan')
+        .send({
+          project_id: projectId,
+          formation_id: created.body.id,
+          template: { resources: docAt(`/other/plan-${Math.random()}.txt`) },
+        });
+      expect(res.status).toBe(200);
+      expect(res.body.unauthorized_actions).toEqual([
+        expect.objectContaining({
+          logical_id: 'Doc',
+          action: 'documents:UpdateDocument',
+        }),
+      ]);
     });
   });
 
@@ -187,13 +233,24 @@ describe('Path-addressed writes - formations and restores', () => {
       const res = await authenticatedTestClient(pathToken)
         .put(`/api/v1/formations/${created.body.id}`)
         .send({ template: { resources: fileAt('/other', filename) } });
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
 
       const file = await authenticatedTestClient(adminToken).get(
         `/api/v1/files/${fileId}`
       );
       expect(file.body.path).toBe(`/allowed/${filename}`);
+    });
+
+    test('a teardown under a granted directory is admitted', async () => {
+      const created = await createFormation({
+        resources: fileAt('/allowed', `drop-${Math.random()}.txt`),
+      });
+      expect(created.status).toBe(201);
+      const res = await authenticatedTestClient(pathToken).delete(
+        `/api/v1/formations/${created.body.id}`
+      );
+      expect(res.status).toBeLessThan(300);
     });
   });
 

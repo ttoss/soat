@@ -1,4 +1,4 @@
-import { resolutionFor } from 'src/errors';
+import { docsUrlFor, resolutionFor } from 'src/errors';
 
 import {
   type AdmissionService,
@@ -166,6 +166,16 @@ describe('admission — a declared write is asked about before it executes', () 
       expect(res.body.error.code).toBe('PLAN_LIMIT_REACHED');
       expect(res.body.error.message).toBe('The plan allows 3 of these.');
       expect(res.body.error.meta).toEqual({ limit: 3 });
+    });
+
+    test("links the docs of the service's code", async () => {
+      service.reply = REFUSAL;
+
+      const res = await createOverRest();
+
+      expect(res.body.error.docs_url).toBe(
+        docsUrlFor({ code: 'PLAN_LIMIT_REACHED' })
+      );
     });
 
     test("answers the service's own hint", async () => {

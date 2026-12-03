@@ -3,7 +3,11 @@ import { Op } from '@ttoss/postgresdb';
 import { matchGlob } from './globUnits';
 import type { PolicyDocument, PolicyOwner, PolicySets, Statement } from './iam';
 import { evaluateCondition } from './iam';
-import { REQUEST_TAG_KEY_PREFIX, RESOURCE_TYPE_KEY } from './iamConditionKeys';
+import {
+  isActionConditionKey,
+  REQUEST_TAG_KEY_PREFIX,
+  RESOURCE_TYPE_KEY,
+} from './iamConditionKeys';
 import {
   buildRowFragment,
   type ColumnSpec,
@@ -127,13 +131,14 @@ const buildStatementFragments = (args: {
 };
 
 /**
- * A compiled read writes no tag, so every `iam:RequestTag/<key>` the condition
- * names is absent, and `iam:ResourceType` is the listed type: decided here
- * once per statement, as `evaluateCondition` would decide it, since no row can
- * change the answer.
+ * A compiled read writes no tag and supplies no action key, so each
+ * `iam:RequestTag/<key>` and action key the condition names is absent, and
+ * `iam:ResourceType` is the listed type: decided here once per statement, as
+ * `evaluateCondition` would decide it, since no row can change the answer.
  */
 const staticConditionsHold = (args: {
   condition: PolicyDocument['statement'][0]['condition'];
+  effect: Statement['effect'];
   resourceType: string;
 }): boolean => {
   if (!args.condition) return true;
@@ -145,7 +150,8 @@ const staticConditionsHold = (args: {
           Object.entries(block ?? {}).filter(([key]) => {
             return (
               key.startsWith(REQUEST_TAG_KEY_PREFIX) ||
-              key === RESOURCE_TYPE_KEY
+              key === RESOURCE_TYPE_KEY ||
+              isActionConditionKey(key)
             );
           })
         ),
@@ -155,6 +161,7 @@ const staticConditionsHold = (args: {
   return evaluateCondition({
     condition: rowIndependent,
     context: { [RESOURCE_TYPE_KEY]: args.resourceType },
+    effect: args.effect,
   });
 };
 
@@ -177,6 +184,7 @@ const statementCanMatch = (args: {
     }) &&
     staticConditionsHold({
       condition: args.statement.condition,
+      effect: args.statement.effect,
       resourceType: args.resourceType,
     })
   );
@@ -243,6 +251,7 @@ const statementFragments = (
   if (!applies) return null;
   const tagFrags = passTagFragments({
     condition: args.statement.condition,
+    effect,
     fieldMap: args.fieldMap,
     pass: args.pass,
   });

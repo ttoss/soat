@@ -37,7 +37,7 @@ iamRouter.post('/iam/check', async (ctx: Context) => {
   const body = ctx.request.body as {
     action?: unknown;
     resource?: unknown;
-    context?: { tags?: unknown };
+    context?: { tags?: unknown; keys?: unknown };
   };
   ctx.body = await checkIamPermission({
     isAllowed: ctx.authUser.isAllowed,
@@ -45,6 +45,7 @@ iamRouter.post('/iam/check', async (ctx: Context) => {
     action: body.action,
     resource: body.resource,
     tags: body.context?.tags,
+    keys: body.context?.keys,
   });
   discardAuthorizationChecks(ctx);
 });

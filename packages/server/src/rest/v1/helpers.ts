@@ -477,6 +477,7 @@ export const resolveWriteProjectId = async (
     ctx: Context;
     projectPublicId?: string;
     action: string;
+    context?: Record<string, string>;
   }
 ): Promise<number> => {
   const { ctx, action, ...target } = args;

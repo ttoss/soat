@@ -266,7 +266,9 @@ paths:
         Approves the item. Optionally supply edited `arguments` to replace the
         proposed arguments (edit-then-approve); the original is preserved on the
         item. Expiry is re-checked at decision time — an expired item can never
-        be approved.
+        be approved. A `task_transition` item needs `tasks:TransitionTask` on
+        its task with `tasks:Transition` set to `task_transition`, as firing
+        it does; `403` otherwise.
       operationId: approveApproval
       x-raises:
         - ACTOR_NOT_FOUND

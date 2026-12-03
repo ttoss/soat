@@ -6,7 +6,7 @@
  */
 import { Op, Sequelize } from '@ttoss/postgresdb';
 
-import type { PolicyDocument } from './iam';
+import type { Effect, PolicyDocument } from './iam';
 import { evaluateCondition } from './iam';
 import { RESOURCE_TAG_KEY_PREFIX, resourceTagKey } from './iamConditionKeys';
 import { jsonbFn } from './jsonbQuery';
@@ -166,6 +166,7 @@ const buildTagFragments = (
 /** Whether the condition's resource-tag keys hold for one shared bag. */
 const resourceTagsHold = (args: {
   condition: Condition;
+  effect: Effect;
   bag: Record<string, string>;
 }): boolean => {
   if (!args.condition) return true;
@@ -186,7 +187,11 @@ const resourceTagsHold = (args: {
       return [resourceTagKey(key), value];
     })
   );
-  return evaluateCondition({ condition: tagBlocks, context });
+  return evaluateCondition({
+    condition: tagBlocks,
+    context,
+    effect: args.effect,
+  });
 };
 
 /**
@@ -201,6 +206,7 @@ export type TagPass = 'row' | 'parent' | Record<string, string>;
  */
 export const passTagFragments = (args: {
   condition: Condition;
+  effect: Effect;
   fieldMap: ResourceFieldMap;
   pass: TagPass;
 }): Array<Record<string, unknown>> | null => {
@@ -210,7 +216,11 @@ export const passTagFragments = (args: {
   if (args.pass === 'parent') {
     return buildTagFragments(args.condition, args.fieldMap.parentTagsColumn);
   }
-  return resourceTagsHold({ condition: args.condition, bag: args.pass })
+  return resourceTagsHold({
+    condition: args.condition,
+    effect: args.effect,
+    bag: args.pass,
+  })
     ? []
     : null;
 };

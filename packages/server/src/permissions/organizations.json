@@ -29,7 +29,7 @@
     {
       "operationId": "createOrganizationProject",
       "action": "organizations:CreateProject",
-      "description": "Create a project in an organization, checked on `srn:organization/<organization_id>/project`"
+      "description": "Create a project in an organization, checked on `srn:organization/<organization_id>`"
     },
     {
       "operationId": "addOrganizationProject",

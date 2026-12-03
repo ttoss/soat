@@ -1,4 +1,4 @@
-import { EVENT_PARENT_TYPES } from 'src/lib/eventPlacement';
+import { EVENT_PARENT_TYPES, eventNameType } from 'src/lib/eventPlacement';
 import { SOAT_EVENTS, type SoatResourceType } from 'src/lib/soatEvents';
 import { BUILT_IN_SRN_TYPES } from 'src/lib/srnRegistry';
 
@@ -7,14 +7,11 @@ import { BUILT_IN_SRN_TYPES } from 'src/lib/srnRegistry';
  * each event type is placed under must be the one the registry places it.
  */
 describe('EVENT_PARENT_TYPES', () => {
-  // A conversation message is named by its document, not a type of its own.
-  const UNNAMED: readonly SoatResourceType[] = ['conversation_message'];
-
-  const eventTypes = (Object.keys(SOAT_EVENTS) as SoatResourceType[]).filter(
-    (type) => {
-      return !UNNAMED.includes(type);
-    }
-  );
+  const eventTypes = [
+    ...new Set(
+      (Object.keys(SOAT_EVENTS) as SoatResourceType[]).map(eventNameType)
+    ),
+  ];
 
   test('every resource type the bus carries is a registered type', () => {
     expect(

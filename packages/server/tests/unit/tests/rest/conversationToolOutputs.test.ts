@@ -160,6 +160,12 @@ describe('Conversation turn completed through agent tool-outputs', () => {
       expect(event).toBeDefined();
       const [, reply] = await storedMessages(turn.conversationId);
       expect(event.resourceId).toBe(reply.document_id);
+      expect(event.name).toBe(
+        `srn:project/${event.projectPublicId}/document/${reply.document_id}`
+      );
+      expect(event.path).toMatch(
+        new RegExp(`^/\\.system/conversations/${turn.conversationId}/`)
+      );
       expect(asWire(event.data)).toEqual({
         ...reply,
         conversation_id: turn.conversationId,

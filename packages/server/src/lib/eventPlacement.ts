@@ -12,12 +12,23 @@ export const EVENT_PARENT_TYPES = {
   task: 'workflow',
 } as const satisfies Partial<Record<SoatResourceType, string>>;
 
+/**
+ * Event resource types named as another registered type, keyed by the event's
+ * type: a conversation message is its document.
+ */
+export const EVENT_NAME_TYPES = {
+  conversation_message: 'document',
+} as const satisfies Partial<Record<SoatResourceType, SoatResourceType>>;
+
 /** Resource types addressed by a path as well as by their name. */
 export const PATH_EVENT_TYPES = [
   'document',
   'file',
 ] as const satisfies readonly SoatResourceType[];
 
+type NameType<R> = R extends keyof typeof EVENT_NAME_TYPES
+  ? (typeof EVENT_NAME_TYPES)[R]
+  : R;
 type ParentedType = keyof typeof EVENT_PARENT_TYPES;
 type PathType = (typeof PATH_EVENT_TYPES)[number];
 
@@ -25,22 +36,35 @@ type PathType = (typeof PATH_EVENT_TYPES)[number];
  * What an emit site states beyond the resource's id: a child its parent's id,
  * a path-addressed resource its path (and the one it left, on a move).
  */
-export type EventPlacement<R extends SoatResourceType> = R extends ParentedType
-  ? { parentId: string | undefined; path?: never; previousPath?: never }
-  : R extends PathType
-    ? {
-        parentId?: never;
-        path: string | null | undefined;
-        previousPath?: string | null;
-      }
-    : { parentId?: never; path?: never; previousPath?: never };
+export type EventPlacement<R extends SoatResourceType> =
+  NameType<R> extends ParentedType
+    ? { parentId: string | undefined; path?: never; previousPath?: never }
+    : NameType<R> extends PathType
+      ? {
+          parentId?: never;
+          path: string | null | undefined;
+          previousPath?: string | null;
+        }
+      : { parentId?: never; path?: never; previousPath?: never };
+
+/** The registered type an event about `resourceType` is named as. */
+export const eventNameType = (resourceType: string): string => {
+  return (
+    (EVENT_NAME_TYPES as Readonly<Record<string, string>>)[resourceType] ??
+    resourceType
+  );
+};
 
 const parentTypeOf = (resourceType: string): string | undefined => {
-  return (EVENT_PARENT_TYPES as Readonly<Record<string, string>>)[resourceType];
+  return (EVENT_PARENT_TYPES as Readonly<Record<string, string>>)[
+    eventNameType(resourceType)
+  ];
 };
 
 const isPathType = (resourceType: string): boolean => {
-  return (PATH_EVENT_TYPES as readonly string[]).includes(resourceType);
+  return (PATH_EVENT_TYPES as readonly string[]).includes(
+    eventNameType(resourceType)
+  );
 };
 
 /**
@@ -77,7 +101,7 @@ export const eventResourceName = (args: {
   const parentType = parentTypeOf(args.resourceType);
   return projectSrn({
     projectId: args.projectPublicId,
-    type: args.resourceType,
+    type: eventNameType(args.resourceType),
     id: args.resourceId,
     parent:
       parentType === undefined
@@ -96,7 +120,7 @@ export const eventTypeScope = (args: {
     parentType === undefined ? undefined : { type: parentType };
   return projectSrn({
     projectId: args.projectPublicId,
-    type: args.resourceType,
+    type: eventNameType(args.resourceType),
     parent,
   });
 };

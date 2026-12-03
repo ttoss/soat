@@ -10,21 +10,14 @@ type Reusable = { playbookId: number; actorDbId: number; subject: string };
 
 /**
  * Whether a create returns the actor's existing case. Reuse is keyed by the
- * actor, so a request asking for it names one.
+ * actor, so a request asking for it names one. Request validation refuses a
+ * non-boolean `reuse_existing` before it gets here.
  */
 export const readReuseExisting = (args: {
   reuseExisting: unknown;
   actorId: unknown;
 }): boolean => {
-  if (args.reuseExisting === undefined || args.reuseExisting === false) {
-    return false;
-  }
-  if (args.reuseExisting !== true) {
-    throw new DomainError(
-      'VALIDATION_FAILED',
-      'reuse_existing must be a boolean.'
-    );
-  }
+  if (args.reuseExisting !== true) return false;
   if (args.actorId === undefined || args.actorId === null) {
     throw new DomainError(
       'VALIDATION_FAILED',

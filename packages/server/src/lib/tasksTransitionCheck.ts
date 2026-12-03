@@ -1,6 +1,7 @@
 import createDebug from 'debug';
 
 import { DomainError, notFound } from '../errors';
+import { AUTHORIZATION_DENIAL_CODE } from './authorizationDenial';
 import type { Transaction } from './dbTransaction';
 import { evaluateLogic } from './jsonLogicMapping';
 import { type Page, pageOf } from './pagination';
@@ -154,6 +155,17 @@ const optionOf = (args: {
   };
 };
 
+/** The answer for a transition the caller's policies do not let it fire. */
+const forbiddenOption = (args: {
+  transition: WorkflowTransition;
+}): TransitionOption => {
+  return {
+    ...optionOf({ transition: args.transition, refusal: null }),
+    allowed: false,
+    error_code: AUTHORIZATION_DENIAL_CODE,
+  };
+};
+
 const loadTaskDefinition = async (args: { id: string }) => {
   const task = await findTaskInstance({ id: args.id });
   if (!task) {
@@ -168,11 +180,13 @@ const loadTaskDefinition = async (args: { id: string }) => {
 
 /**
  * Every transition of the task's pinned machine with what firing it as
- * `principal` would answer now. Advisory: the fire re-validates under the lock.
+ * `principal` would answer now: `FORBIDDEN` where `mayFire` refuses it, as the
+ * fire's own check would. Advisory: the fire re-validates under the lock.
  */
 export const listTaskTransitions = async (args: {
   id: string;
   principal: TaskPrincipal;
+  mayFire: (transition: string) => Promise<boolean>;
   limit?: number;
   cursor?: string;
 }): Promise<Page<TransitionOption>> => {
@@ -187,6 +201,9 @@ export const listTaskTransitions = async (args: {
   const readiness = await readinessOfTask({ taskId: task.id as number });
   const data = await Promise.all(
     page.data.map(async (transition) => {
+      if (!(await args.mayFire(transition.name))) {
+        return forbiddenOption({ transition });
+      }
       const refusal = await transitionRefusal({
         task,
         readiness,
@@ -230,6 +247,7 @@ export const previewTaskTransition = async (args: {
   transition: string;
   payload?: Record<string, unknown>;
   principal: TaskPrincipal;
+  mayFire: (transition: string) => Promise<boolean>;
 }): Promise<TransitionOption> => {
   log('previewTaskTransition: id=%s transition=%s', args.id, args.transition);
   const { task, transitions, states, payloadSchema } =
@@ -243,6 +261,9 @@ export const previewTaskTransition = async (args: {
       `Transition '${args.transition}' does not exist in this workflow.`,
       { transition: args.transition }
     );
+  }
+  if (!(await args.mayFire(transition.name))) {
+    return forbiddenOption({ transition });
   }
   const readiness = await readinessOfTask({ taskId: task.id as number });
   const refusalOf = () => {

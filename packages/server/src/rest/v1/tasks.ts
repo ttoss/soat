@@ -1,5 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
+import { DomainError } from 'src/errors';
 import { parseMetadataBag, readNullableMetadataBag } from 'src/lib/metadataBag';
 import { readStructuredQuery } from 'src/lib/structuredFilter';
 import {
@@ -14,6 +15,7 @@ import {
 } from 'src/lib/tasks';
 import { TASK_AUTOMATION_STATUSES } from 'src/lib/tasksAutomationStatus';
 import { createTaskRequestDigest } from 'src/lib/tasksCreateIdempotency';
+import { createTaskProbe } from 'src/lib/tasksCreateProbe';
 import { getTaskGraph } from 'src/lib/tasksGraph';
 import { listTasks } from 'src/lib/tasksList';
 import { pauseTask, resumeTask } from 'src/lib/tasksPauseActions';
@@ -36,7 +38,7 @@ import {
 import { idempotencyKeyOf } from './idempotencyKey';
 import { resolveListScope } from './listScope';
 import { compileReadPolicy, namedListParent } from './readPolicy';
-import { authorizeTask, taskPins } from './taskAccess';
+import { authorizeTask, mayFireTransition, taskPins } from './taskAccess';
 
 const tasksRouter = new Router<Context>();
 
@@ -160,7 +162,7 @@ tasksRouter.get('/tasks/:task_id/history', async (ctx: Context) => {
 });
 
 tasksRouter.get('/tasks/:task_id/transitions', async (ctx: Context) => {
-  await authorizeTask({
+  const task = await authorizeTask({
     ctx,
     action: 'tasks:GetTask',
     id: ctx.params.task_id,
@@ -169,6 +171,7 @@ tasksRouter.get('/tasks/:task_id/transitions', async (ctx: Context) => {
   ctx.body = await listTaskTransitions({
     id: ctx.params.task_id,
     principal: principalFromCtx(ctx),
+    mayFire: mayFireTransition({ ctx, task }),
     ...parsePagination(ctx),
   });
 });
@@ -176,7 +179,7 @@ tasksRouter.get('/tasks/:task_id/transitions', async (ctx: Context) => {
 tasksRouter.post(
   '/tasks/:task_id/transitions/preview',
   async (ctx: Context) => {
-    await authorizeTask({
+    const task = await authorizeTask({
       ctx,
       action: 'tasks:GetTask',
       id: ctx.params.task_id,
@@ -192,6 +195,7 @@ tasksRouter.post(
       transition: body.transition,
       payload: body.payload,
       principal: principalFromCtx(ctx),
+      mayFire: mayFireTransition({ ctx, task }),
     });
   }
 );
@@ -212,7 +216,10 @@ tasksRouter.post('/tasks', async (ctx: Context) => {
   const projectId = await resolveWriteProjectId({
     ctx,
     projectPublicId: body.project_id,
-    action: 'tasks:CreateTask',
+    ...(await createTaskProbe({
+      workflowId: body.workflow_id,
+      state: body.state,
+    })),
     resourceType: 'task',
     resourceParent: { type: 'workflow', id: body.workflow_id },
   });
@@ -268,18 +275,19 @@ tasksRouter.patch('/tasks/:task_id', async (ctx: Context) => {
 });
 
 tasksRouter.post('/tasks/:task_id/transitions', async (ctx: Context) => {
-  await authorizeTask({
-    ctx,
-    action: 'tasks:TransitionTask',
-    id: ctx.params.task_id,
-  });
-
   const body = ctx.request.body as {
-    transition: string;
+    transition?: unknown;
     note?: string | null;
     tool_context?: unknown;
     payload?: Record<string, unknown>;
   };
+  // Read before authorizing: the check is on the transition the body names.
+  if (typeof body.transition !== 'string' || body.transition.length === 0) {
+    throw new DomainError('VALIDATION_FAILED', 'transition is required.');
+  }
+  const { transition } = body;
+  await authorizeTask({ ctx, transition, id: ctx.params.task_id });
+
   const toolContext = parseNullableToolContextBody({
     raw: body.tool_context,
     reservedPrefix: 'refuse',
@@ -288,7 +296,7 @@ tasksRouter.post('/tasks/:task_id/transitions', async (ctx: Context) => {
 
   ctx.body = await transitionTask({
     id: ctx.params.task_id,
-    transition: body.transition,
+    transition,
     note: body.note,
     // Passed straight through, `undefined` included: omitting the field keeps
     // the task's stored bag, which is not the same as sending `{}`.
@@ -297,7 +305,7 @@ tasksRouter.post('/tasks/:task_id/transitions', async (ctx: Context) => {
       ? {
           key: idempotencyKey,
           digest: transitionRequestDigest({
-            transition: body.transition,
+            transition,
             note: body.note,
             toolContext,
             payload: body.payload,

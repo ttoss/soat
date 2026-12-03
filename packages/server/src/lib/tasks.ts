@@ -10,6 +10,7 @@ import type { ResourceIncludes } from './modelIncludes';
 import type { ActingPrincipalType, RecordedPrincipal } from './principals';
 import { rowSrn } from './srnNames';
 import { gateStart } from './startGate';
+import { createTaskContext } from './taskChecks';
 import { emitTaskEvent } from './taskEvents';
 import { appendTaskHistory } from './taskHistory';
 import { readinessOfTask, type TaskReadiness } from './taskReadiness';
@@ -365,7 +366,7 @@ export type CreateTaskArgs = {
   authority: WorkAuthority | null;
 };
 
-/** The workflow a task starts on, once its authority may start it. */
+/** The workflow a task starts on and its entry state, once its authority may start it there. */
 const startableWorkflow = async (args: CreateTaskArgs) => {
   const workflow = await db.Workflow.findOne({
     where: { publicId: args.workflowId, projectId: args.projectId },
@@ -377,13 +378,19 @@ const startableWorkflow = async (args: CreateTaskArgs) => {
       code: 'WORKFLOW_NOT_FOUND',
     });
   }
+  const entryState = resolveEntryState({
+    states: workflow.states as WorkflowState[],
+    workflowId: args.workflowId,
+    state: args.state,
+  });
   await gateStart({
     type: 'workflow',
     id: args.workflowId,
     projectId: args.projectId,
     authority: args.authority,
+    context: createTaskContext({ state: entryState.name }),
   });
-  return workflow;
+  return { workflow, entryState };
 };
 
 const appendCreationHistory = (args: {
@@ -418,13 +425,7 @@ const insertTask = async (args: CreateTaskArgs) => {
     args.state
   );
 
-  const workflow = await startableWorkflow(args);
-
-  const entryState = resolveEntryState({
-    states: workflow.states as WorkflowState[],
-    workflowId: args.workflowId,
-    state: args.state,
-  });
+  const { workflow, entryState } = await startableWorkflow(args);
   const payload = (args.payload ?? {}) as Record<string, unknown>;
   validatePayload({ payloadSchema: workflow.payloadSchema, payload });
 

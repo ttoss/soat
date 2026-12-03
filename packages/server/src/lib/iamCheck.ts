@@ -6,6 +6,7 @@ import {
   findActionResourceTypes,
   findOrganizationActionResourceTypes,
 } from './iamRegistrations';
+import { conditionKeysOf } from './permissionCatalog';
 import { parseSrn, type SrnStep } from './srn';
 import { findSrnType, srnPlacementError, WHOLE_ROOT } from './srnRegistry';
 import { readTagBag } from './tags';
@@ -127,6 +128,34 @@ const checkOrganizationPermission = async (args: {
 };
 
 /**
+ * The action keys a check supplies: each one `action` declares, with a string
+ * value. A key it does not declare is `400`; an omitted one is absent.
+ */
+const readActionKeys = (args: {
+  action: string;
+  keys: unknown;
+}): Record<string, string> => {
+  if (args.keys === undefined) return {};
+  if (!args.keys || typeof args.keys !== 'object' || Array.isArray(args.keys)) {
+    throw invalid('context.keys must be an object');
+  }
+  const declared = conditionKeysOf(args.action);
+  const keys: Record<string, string> = {};
+  for (const [key, value] of Object.entries(args.keys)) {
+    if (!declared.has(key)) {
+      throw invalid(
+        `context.keys: '${key}' is not a condition key action '${args.action}' supplies`
+      );
+    }
+    if (typeof value !== 'string') {
+      throw invalid(`context.keys: '${key}' must be a string`);
+    }
+    keys[key] = value;
+  }
+  return keys;
+};
+
+/**
  * Whether the caller's own policies allow a deployment-registered or built-in
  * action on a name, through the same `isAllowed` the runtime's routes call,
  * with one tag bag per tagged node of the name. It evaluates policies only:
@@ -138,8 +167,10 @@ export const checkIamPermission = async (args: {
   action: unknown;
   resource: unknown;
   tags: unknown;
+  keys: unknown;
 }): Promise<{ allowed: boolean }> => {
   if (typeof args.action !== 'string') throw invalid('action is required');
+  const context = readActionKeys({ action: args.action, keys: args.keys });
   const name = parseCheckedName(args.resource);
   const { resource } = name;
   const groupTypes = findOrganizationActionResourceTypes(args.action);
@@ -176,6 +207,7 @@ export const checkIamPermission = async (args: {
     action: args.action,
     resource,
     tagBags,
+    context,
   });
   log(
     'checkIamPermission: action=%s resource=%s allowed=%s',
