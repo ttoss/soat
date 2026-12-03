@@ -2,7 +2,6 @@ import type { AuthUser } from '../Context';
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { actsForOf } from './actsFor';
-import { legacyAgentCap, legacyAgentGrant } from './agentGrants';
 import {
   type DeniedPrincipal,
   readDeniedPrincipal,
@@ -183,7 +182,7 @@ const legacyTriggerGrant = (value: unknown): AuthorityGrant | null => {
 };
 
 const parseGrant = (value: unknown): AuthorityGrant | null => {
-  const legacy = legacyTriggerGrant(value) ?? legacyAgentGrant(value);
+  const legacy = legacyTriggerGrant(value);
   if (legacy) return legacy;
   if (!isPlainObject(value) || !isGrantHolder(value.holder)) return null;
   return GRANT_READERS[value.holder](value);
@@ -195,8 +194,6 @@ const CAP_READERS: Record<
   (value: Record<string, unknown>) => AuthorityCap | null
 > = {
   grant: (value) => {
-    const legacy = legacyAgentCap(value);
-    if (legacy) return legacy;
     const grant = parseGrant(value.grant);
     return grant ? { kind: 'grant', grant } : null;
   },

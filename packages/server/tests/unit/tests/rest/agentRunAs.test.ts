@@ -226,32 +226,21 @@ describe('Agent run_as', () => {
       expect(await createsTask()).toBe(false);
     });
 
-    test('work stored under an agent holder reads as the agent grant', async () => {
+    test('work stored under an agent holder holds no authority', async () => {
       const policy = {
         statement: [{ effect: 'Allow', action: ['documents:GetDocument'] }],
       };
       const stored = parseWorkAuthority({
         project: turn.projectId,
         grant: { holder: 'agent', agent: agentId, policy },
-        caps: [
-          { kind: 'grant', grant: { holder: 'agent', agent: agentId, policy } },
-        ],
+        caps: [],
         principal: { type: 'user', id: 'usr_legacy' },
         trigger: null,
         work: null,
         acts_for: null,
       });
 
-      expect(stored).toMatchObject({
-        grant: { holder: 'resource', carrier: 'agents', id: agentId },
-        caps: [
-          {
-            kind: 'bound',
-            bound: { policy },
-            by: { type: 'agent', id: agentId },
-          },
-        ],
-      });
+      expect(stored).toBeNull();
     });
 
     test('a released version runs under the policy_ids it archived', async () => {
