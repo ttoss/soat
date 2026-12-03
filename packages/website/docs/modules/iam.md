@@ -328,6 +328,29 @@ An `ACTION_NOT_HELD` refused by a `Deny` carrying a [`denial`](#denial-codes) an
 
 A deployment serving an MCP server of its own declares, beside its modules, what each of its tools performs (`mcp_tools`, see [Configuration](#configuration)). An `mcp` tool whose `mcp.url` is such a server (compared without a trailing slash) must list its `actions`, each a tool the server declares, else `400 VALIDATION_FAILED`; its writer must hold every action they declare, on the declared type, else `403 ACTION_NOT_HELD`. Each declared action must be one `iam/check` answers on that type, or the boot fails.
 
+### Registered events
+
+A deployment publishing events of its own into projects registers them in `events` (see [Configuration](#configuration)), so [event triggers](./triggers.md#event-triggers) and [webhooks](./webhooks.md) hear them as they hear a platform event:
+
+```json
+{
+  "events": [
+    {
+      "resource_type": "repository",
+      "read_action": "repositories:GetRepository",
+      "events": [
+        { "event": "repositories.pull_request_merged", "description": "A pull request was merged." }
+      ]
+    }
+  ]
+}
+```
+
+- `resource_type` is an SRN type a project holds directly (`srn:project/<project_id>/<type>/<id>`), built in or declared in `types`; `read_action` is an action checked on it. A subscriber receives the event only when its `policy_ids` allow `read_action` on the event's resource.
+- Each `event` is `<namespace>.<verb>`. It may share a platform namespace (`conversations.started`), never a platform event's name.
+- The boot fails on any other type or action, a name outside the grammar, a platform event's name or a name registered twice.
+- The deployment's operator publishes each occurrence with [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event), naming the event, the resource's id and its `data`. Any other credential is `403`; an event the file does not register is `400 EVENT_NOT_REGISTERED`. Registered events are not in the platform's [event catalog](../webhook-events.md).
+
 ### The builtin catalog
 
 A deployment declares which actions a [`builtin` tool](./tools.md#builtin) may name (`builtin_actions`, see [Configuration](#configuration)):
@@ -828,7 +851,7 @@ For user identity management, roles, authentication, and bootstrap, see the [Use
 
 | Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`) and [denial codes](#denial-codes) (`denial_codes`). Unset (the default) registers none and offers every native action. |
+| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`), [denial codes](#denial-codes) (`denial_codes`) and [events](#registered-events) (`events`). Unset (the default) registers none and offers every native action. |
 | `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                 |
 
 ```json

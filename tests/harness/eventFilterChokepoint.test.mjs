@@ -37,10 +37,20 @@ describe('event filter chokepoint', () => {
   test('the matcher and the read guard are called only by the shared filter', () => {
     assert.deepEqual(
       filesMatching(
-        /\b(matchesEvent|matchesEventFilter|mayReadEventResource)\(|EVENT_READ_ACTIONS\[/
+        /\b(matchesEvent|matchesEventFilter|mayReadEventResource)\(/
       ),
       ['lib/eventMatching.ts']
     );
+  });
+
+  test('the read action of an event is chosen only by the event catalog', () => {
+    assert.deepEqual(
+      filesMatching(/EVENT_READ_ACTIONS\[|\beventReadAction\(/),
+      ['lib/eventCatalog.ts', 'lib/eventMatching.ts']
+    );
+    assert.deepEqual(filesMatching(/EVENT_READ_ACTIONS\[/), [
+      'lib/eventCatalog.ts',
+    ]);
   });
 
   test('every subscriber storing an event filter receives through it', () => {

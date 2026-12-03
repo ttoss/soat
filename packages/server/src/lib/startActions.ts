@@ -8,6 +8,8 @@ type StartAction = {
   resourceType: string;
   /** The child type a start creates under it, checked on that collection. */
   creates?: string;
+  /** The child type a trigger's firing moves under it, checked on that collection. */
+  moves?: string;
 };
 
 /**
@@ -46,28 +48,43 @@ export const START_ACTIONS = {
 
 export type StartableType = keyof typeof START_ACTIONS;
 
-/** What starting the work of `type` named `id` acts on: the resource, or the collection it creates in. */
-export const startTarget = (args: {
-  type: StartableType;
-  id: string;
-}): { action: string; type: string; parent?: SrnParent; id?: string } => {
-  const start: StartAction = START_ACTIONS[args.type];
-  if (start.creates === undefined) {
+/**
+ * What a trigger's firing does where that is not starting its target: a
+ * workflow target moves the workflow's tasks and opens none.
+ */
+const FIRING_ACTIONS: Partial<Record<StartableType, StartAction>> = {
+  workflow: {
+    action: 'tasks:TransitionTask',
+    resourceType: 'workflow',
+    moves: 'task',
+  },
+};
+
+/** A start of `type` named `id`; `firing` when a trigger's firing does it. */
+type StartRef = { type: StartableType; id: string; firing?: boolean };
+
+/** What starting the work of `type` named `id` acts on: the resource, or the collection it creates in or moves. */
+export const startTarget = (
+  args: StartRef
+): { action: string; type: string; parent?: SrnParent; id?: string } => {
+  const start: StartAction =
+    (args.firing ? FIRING_ACTIONS[args.type] : undefined) ??
+    START_ACTIONS[args.type];
+  const child = start.creates ?? start.moves;
+  if (child === undefined) {
     return { action: start.action, type: start.resourceType, id: args.id };
   }
   return {
     action: start.action,
-    type: start.creates,
+    type: child,
     parent: { type: start.resourceType, id: args.id },
   };
 };
 
 /** What starting the work of `type` named `id` asks, in the project that starts it. */
-export const startCheck = async (args: {
-  projectPublicId: string;
-  type: StartableType;
-  id: string;
-}): Promise<{ action: string; resource: string }> => {
+export const startCheck = async (
+  args: StartRef & { projectPublicId: string }
+): Promise<{ action: string; resource: string }> => {
   const { action, type, parent, id } = startTarget(args);
   return {
     action,
@@ -79,12 +96,9 @@ export const startCheck = async (args: {
 };
 
 /** Whether `isAllowed` may start the work of `type` named `id`. */
-export const mayStart = async (args: {
-  isAllowed: IsAllowedFn;
-  projectPublicId: string;
-  type: StartableType;
-  id: string;
-}): Promise<boolean> => {
+export const mayStart = async (
+  args: StartRef & { isAllowed: IsAllowedFn; projectPublicId: string }
+): Promise<boolean> => {
   return args.isAllowed({
     projectPublicId: args.projectPublicId,
     ...(await startCheck(args)),

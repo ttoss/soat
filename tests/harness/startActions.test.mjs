@@ -50,3 +50,17 @@ test('startActions.ts holds every start action', () => {
     assert.ok(source.includes(`'${action}'`), action);
   }
 });
+
+/**
+ * A trigger's firing on a workflow moves its tasks rather than opening one, so
+ * every start a trigger site names asks for the firing's action.
+ */
+test('every start a trigger site names is a firing', () => {
+  for (const module of ['lib/triggerValidation.ts', 'rest/v1/triggers.ts']) {
+    const source = fs.readFileSync(path.join(srcDir, module), 'utf-8');
+    const starts = source.match(/\b(startOf|startCheck|mayStart)\(\{/g) ?? [];
+    const firings = source.match(/\bfiring: true\b/g) ?? [];
+    assert.ok(starts.length > 0, module);
+    assert.equal(firings.length, starts.length, module);
+  }
+});

@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 # Triggers
 
 Bind a **starter** (manual, webhook, schedule, or event) to an **executable
-target** (orchestration, agent, tool, or eval) so work runs without a client
+target** (orchestration, agent, tool, eval, or workflow) so work runs without a client
 call at the moment it should happen.
 
 ## Overview
@@ -39,29 +39,29 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Trigger
 
-| Field             | Type                                           | Description                                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`              | string                                         | Public identifier (`trg_…`)                                                                                                                                                                              |
-| `project_id`      | string                                         | ID of the owning project (hard security boundary)                                                                                                                                                        |
-| `name`            | string                                         | Human-readable name, unique per project                                                                                                                                                                  |
-| `description`     | string \| null                                 | Optional description                                                                                                                                                                                     |
-| `type`            | `manual` \| `webhook` \| `schedule` \| `event` | Starter type. **Immutable after creation**                                                                                                                                                               |
-| `target_type`     | `orchestration` \| `agent` \| `tool` \| `eval` | Kind of resource activated                                                                                                                                                                               |
-| `target_id`       | string                                         | Public ID of the target; must exist in the same project at create/update time                                                                                                                            |
-| `action`          | string \| null                                 | Tool targets only: the action for `builtin`/`mcp` tools (required for `mcp`; for `builtin`, the firing's input may name it instead; rejected otherwise)                                                  |
-| `input`           | object \| null                                 | Static input, shallow-merged under fire-time input (fire-time keys win)                                                                                                                                  |
-| `tool_context`    | object \| null                                 | Write-only. Caller context every firing forwards to the run it starts, so a context-dependent agent can be scheduled — see [Carrying tool context](#carrying-tool-context)                               |
-| `cron`            | string \| null                                 | 5-field cron expression (UTC). Required iff `type=schedule`, rejected otherwise                                                                                                                          |
-| `events`          | string[] \| null                               | Event type patterns. Required iff `type=event`, rejected otherwise (see [Event Triggers](#event-triggers)). On write, `event_pattern` is the one-pattern spelling of `events`                            |
-| `event_resources` | string[] \| null                               | Event type only. SRN patterns the event's resource must match; `null` matches any resource in the project                                                                                                |
-| `event_data`      | object \| null                                 | Event type only. A [structured filter](./documents.md#metadata-filters) the event's `data` must match                                                                                                    |
-| `active`          | boolean                                        | Inactive triggers never fire                                                                                                                                                                             |
-| `policy_ids`      | string[]                                       | Required. The policies every firing acts under (see [Execution Identity](#execution-identity))                                                                                                           |
-| `secret`          | string                                         | Webhook type only. Returned **only** on create, rotate, and `GET …/secret`                                                                                                                               |
-| `next_fire_at`    | string \| null                                 | Read-only. Schedule type only. Server-computed next fire time; `null` while inactive, recomputed from now on re-activation                                                                               |
-| `acts_for`        | object \| null                                 | Read-only. Whom the last create or update acted for (its IAM token's `principal`), recorded only; no firing acts for it. `null` when that write named none (see [Execution Identity](#execution-identity)) |
-| `created_at`      | string                                         | ISO 8601 creation timestamp                                                                                                                                                                              |
-| `updated_at`      | string                                         | ISO 8601 last-updated timestamp                                                                                                                                                                          |
+| Field             | Type                                                         | Description                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | string                                                       | Public identifier (`trg_…`)                                                                                                                                                                                |
+| `project_id`      | string                                                       | ID of the owning project (hard security boundary)                                                                                                                                                          |
+| `name`            | string                                                       | Human-readable name, unique per project                                                                                                                                                                    |
+| `description`     | string \| null                                               | Optional description                                                                                                                                                                                       |
+| `type`            | `manual` \| `webhook` \| `schedule` \| `event`               | Starter type. **Immutable after creation**                                                                                                                                                                 |
+| `target_type`     | `orchestration` \| `agent` \| `tool` \| `eval` \| `workflow` | Kind of resource activated                                                                                                                                                                                 |
+| `target_id`       | string                                                       | Public ID of the target; must exist in the same project at create/update time                                                                                                                              |
+| `action`          | string \| null                                               | Tool targets only: the action for `builtin`/`mcp` tools (required for `mcp`; for `builtin`, the firing's input may name it instead; rejected otherwise)                                                    |
+| `input`           | object \| null                                               | Static input, shallow-merged under fire-time input (fire-time keys win)                                                                                                                                    |
+| `tool_context`    | object \| null                                               | Write-only. Caller context every firing forwards to the run it starts, so a context-dependent agent can be scheduled — see [Carrying tool context](#carrying-tool-context)                                 |
+| `cron`            | string \| null                                               | 5-field cron expression (UTC). Required iff `type=schedule`, rejected otherwise                                                                                                                            |
+| `events`          | string[] \| null                                             | Event type patterns. Required iff `type=event`, rejected otherwise (see [Event Triggers](#event-triggers)). On write, `event_pattern` is the one-pattern spelling of `events`                              |
+| `event_resources` | string[] \| null                                             | Event type only. SRN patterns the event's resource must match; `null` matches any resource in the project                                                                                                  |
+| `event_data`      | object \| null                                               | Event type only. A [structured filter](./documents.md#metadata-filters) the event's `data` must match                                                                                                      |
+| `active`          | boolean                                                      | Inactive triggers never fire                                                                                                                                                                               |
+| `policy_ids`      | string[]                                                     | Required. The policies every firing acts under (see [Execution Identity](#execution-identity))                                                                                                             |
+| `secret`          | string                                                       | Webhook type only. Returned **only** on create, rotate, and `GET …/secret`                                                                                                                                 |
+| `next_fire_at`    | string \| null                                               | Read-only. Schedule type only. Server-computed next fire time; `null` while inactive, recomputed from now on re-activation                                                                                 |
+| `acts_for`        | object \| null                                               | Read-only. Whom the last create or update acted for (its IAM token's `principal`), recorded only; no firing acts for it. `null` when that write named none (see [Execution Identity](#execution-identity)) |
+| `created_at`      | string                                                       | ISO 8601 creation timestamp                                                                                                                                                                                |
+| `updated_at`      | string                                                       | ISO 8601 last-updated timestamp                                                                                                                                                                            |
 
 ### Trigger Firing
 
@@ -139,10 +139,67 @@ Per target:
   `input.baseline_run_id` are forwarded, anything else ignored;
   `result.result_id` is the `evrun_…` id to poll. See
   [scheduled runs](./evaluations.md#scheduled-runs).
+- **Workflow** → a transition fired on the workflow's tasks; see
+  [Workflow Targets](#workflow-targets).
 
 A caller can only bind or fire a trigger to a target it could start itself:
-`orchestrations:StartRun`, `agents:CreateAgentGeneration`, `tools:CallTool`, or
-`evaluations:RunEval`.
+`orchestrations:StartRun`, `agents:CreateAgentGeneration`, `tools:CallTool`,
+`evaluations:RunEval`, or, for a workflow, `tasks:TransitionTask` on the
+workflow's tasks.
+
+### Workflow Targets
+
+A trigger with `target_type: "workflow"` and a workflow's id as `target_id`
+moves that workflow's tasks. Its `input` says which and how:
+
+| Key          | Required | Meaning                                                                                                                             |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `transition` | yes      | The transition fired on each matched task                                                                                           |
+| `from_state` | yes      | Only tasks currently in this state; the transition must leave it                                                                    |
+| `match`      | yes      | Non-empty object: a task field (`assignee` or `metadata.<key>`) → a [JSON Logic](https://jsonlogic.com) value over the firing input |
+| `payload`    | no       | Object of JSON Logic values over the firing input, sent as the transition's `payload`                                               |
+
+```json
+{
+  "type": "event",
+  "events": ["repositories.pull_request_merged"],
+  "target_type": "workflow",
+  "target_id": "wf_…",
+  "input": {
+    "transition": "deliver",
+    "from_state": "in_progress",
+    "match": { "metadata.implements": { "var": "data.pull_request.url" } },
+    "payload": {
+      "changed_paths": { "var": "data.pull_request.changed_paths" }
+    }
+  },
+  "policy_ids": ["pol_…"]
+}
+```
+
+- **Matching.** The firing input is the effective input above; for an `event`
+  firing, `data` is the event's payload. A task matches when it is in
+  `from_state` and each named field equals its evaluated value (a `metadata`
+  key compares the stored value exactly: a number never matches its string
+  spelling). A value that evaluates to nothing matches no task; one that
+  evaluates to an object or array fails the firing with
+  `TRIGGER_INPUT_INVALID`.
+- **Each move is a transition.** Every matched task is moved as
+  [`POST /api/v1/tasks/{task_id}/transitions`](/docs/api/tasks/transition-task)
+  moves it: `tasks:TransitionTask` is checked on the task under the firing's
+  authority, the workflow's guards and approvals apply, and the task records
+  the move in its history with the firing's principal (`trigger`, or the
+  caller of a manual fire) and emits its events.
+- **The firing records the outcome.** `result.output` is
+  `{ transition, moved, refused }`: each task moved with the state it reached,
+  and each refused with the error `code` and `message` (a guard, a missing
+  permission, a full state). Refusals do not stop the other tasks, and a
+  firing that matches nothing completes with both lists empty.
+- **Checked when written.** Create and update refuse a workflow outside the
+  project (`TRIGGER_TARGET_NOT_FOUND`), and an `input` without `transition`,
+  `from_state` or a non-empty `match`, naming a field `match` does not know,
+  holding malformed JSON Logic, or naming a transition the workflow lacks or
+  that does not leave `from_state` (`TRIGGER_INPUT_INVALID`).
 
 ### Firing Status Semantics
 
@@ -177,8 +234,8 @@ Security invariants:
   holds every grant of its `policy_ids` inside the trigger's project (else
   `403 POLICY_GRANT_NOT_HELD`, with `meta.ungranted` listing each grant not
   held), may start its target (`orchestrations:StartRun`,
-  `agents:CreateAgentGeneration`, `tools:CallTool` or `evaluations:RunEval`,
-  else `403 ACTION_NOT_HELD`) and may use every secret its stored
+  `agents:CreateAgentGeneration`, `tools:CallTool`, `evaluations:RunEval` or
+  `tasks:TransitionTask` on a workflow's tasks, else `403 ACTION_NOT_HELD`) and may use every secret its stored
   `tool_context` names. A refused write leaves the trigger unchanged.
   [`POST /api/v1/triggers/{trigger_id}/fire`](/docs/api/triggers/fire-trigger)
   asks the target-start action of the firer whenever the body carries a
@@ -307,6 +364,28 @@ A pattern whose first segment is a **platform namespace** must resolve to a
 (`orders.shipped`) is accepted as written, since an orchestration
 [`emit_event` node](./orchestrations.md) emits names SOAT does not own.
 
+**Deployment-registered events.** A deployment fronting SOAT registers events
+of its own in the `events` of its
+[IAM registrations file](./iam.md#registered-events), each with the project
+resource type it is about and the action that reads that resource, and
+publishes each occurrence into a project with
+[`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event).
+An event trigger hears it as it hears a platform event: the same pattern
+grammar (a registered namespace is checked like a platform one), the same
+`event_resources` and `event_data` filters, the same read guard and
+`EVENTS_UNREADABLE` check, here with the registered read action, the same
+causation guard and the same envelope as input:
+
+```json
+{
+  "event": "repositories.pull_request_merged",
+  "resource_type": "repository",
+  "resource_id": "1296269",
+  "srn": "srn:project/proj_ABC/repository/1296269",
+  "data": { "number": 17, "base": "main" }
+}
+```
+
 **The event payload is the firing input**, the same
 [envelope](./webhooks.md#event-payload) a webhook subscriber receives:
 
@@ -345,7 +424,9 @@ filter and policies it leaves. The check is the read guard's, on
 `srn:project/<project>/<type>` (`srn:project/<project>/<parent>/*/<type>` for a
 child type), or on each `event_resources` item reaching into that type, so a policy reading one resource covers a subscriber whose
 `event_resources` names only it. `*` needs a read on every namespace. A name
-outside every platform namespace is not checked.
+outside every platform or registered namespace is not checked. A registered
+event in a platform namespace (`conversations.started` beside
+`conversations.created`) adds its own read to that namespace.
 
 #### Loops and Cost
 
@@ -364,7 +445,9 @@ generation, a `builtin` tool call, and a write an `http` or `mcp` tool's server
 makes back into the API with the [`X-Soat-Causation`](./tools.md#causation-x-soat-causation)
 header it received. A loop through a system that drops that header — a
 [webhook](./webhooks.md) receiver or tool server that calls back without it —
-starts a fresh chain and is not detected.
+starts a fresh chain and is not detected. A deployment publishing an event
+caused by such a call sends the header back on the publish, so the event
+carries the chain.
 
 **Quota admission.** A firing is admitted against the project's `requests`
 [quotas](./quotas.md) before dispatch (an event trigger bypasses the HTTP
@@ -436,7 +519,7 @@ catch-up firing on restart.
 | `EVENTS_UNREADABLE`            | `400`  | An event trigger's `policy_ids` cannot read a platform namespace its `events` subscribe to                                                                                                                                                                                                                     | Add each `meta.unread` action to a policy, or narrow `events` or `event_resources`; see [Event Triggers](#event-triggers)                                                                                                                |
 | `TRIGGER_TARGET_NOT_FOUND`     | `400`  | `target_id` does not exist in the trigger's project                                                                                                                                                                                                                                                            | Verify the target ID and that it belongs to the same project as the trigger                                                                                                                                                              |
 | `TRIGGER_ACTION_NOT_ALLOWED`   | `400`  | An invalid field combination for `type`/`target_type` — e.g. `cron` on a non-`schedule` trigger or none on a `schedule` one, `events`, `event_resources` or `event_data` on a non-`event` trigger (or no `events` on an `event` trigger), `action` on a non-tool target, or a `client`-type tool as the target | Check the [Trigger Types](#trigger-types) and [Targets and Input](#targets-and-input) rules                                                                                                                                              |
-| `TRIGGER_INPUT_INVALID`        | `400`  | Fire-time input doesn't satisfy the target — empty agent input, or a field missing/mismatched against an orchestration's `input_schema`                                                                                                                                                                        | Supply the required input fields for the target type                                                                                                                                                                                     |
+| `TRIGGER_INPUT_INVALID`        | `400`  | Input doesn't satisfy the target — empty agent input, a field missing/mismatched against an orchestration's `input_schema`, or a [workflow target](#workflow-targets) `input` that is incomplete, malformed, or names a transition that does not leave `from_state`                                            | Supply the required input fields for the target type                                                                                                                                                                                     |
 | `TRIGGER_NOT_ACTIVE`           | `409`  | The trigger's `active` field is `false`                                                                                                                                                                                                                                                                        | `PATCH` the trigger with `active: true` before firing                                                                                                                                                                                    |
 | `TRIGGER_RECURSION_FORBIDDEN`  | `403`  | Work a firing began tried to call the fire endpoint                                                                                                                                                                                                                                                            | Fire the trigger with a user/API-key credential; a trigger cannot fire another trigger                                                                                                                                                   |
 | `NAME_CONFLICT`                | `409`  | A trigger with that `name` already exists in the project                                                                                                                                                                                                                                                       | Choose a different name                                                                                                                                                                                                                  |

@@ -1,14 +1,14 @@
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { recordDroppedEvent, type SoatEvent } from './eventBus';
-import { eventPathAlias, eventTypeScope } from './eventPlacement';
-import { EVENT_READ_ACTIONS } from './eventReadActions';
-import { policiesAllow, policiesCoverPattern } from './policiesAllow';
 import {
-  SOAT_EVENT_TYPES,
-  SOAT_EVENTS,
-  type SoatResourceType,
-} from './soatEvents';
+  eventReadAction,
+  isCatalogNamespace,
+  listCatalogEventTypes,
+  listEventReadGroups,
+} from './eventCatalog';
+import { eventPathAlias, eventTypeScope } from './eventPlacement';
+import { policiesAllow, policiesCoverPattern } from './policiesAllow';
 import {
   matchSrnPattern,
   srnPatternCovers,
@@ -43,19 +43,6 @@ export const matchesEvent = (args: {
   });
 };
 
-/**
- * The first segment of every registered platform event name (`documents`,
- * `agents`, `quotas`, …). A pattern whose namespace is one of these is claiming
- * to subscribe to a platform event, and is therefore checkable.
- */
-const REGISTERED_NAMESPACES = new Set(
-  SOAT_EVENT_TYPES.map((type) => {
-    return type.split('.')[0];
-  })
-);
-
-const REGISTERED_EVENTS = new Set<string>(SOAT_EVENT_TYPES);
-
 /** `a`, `a.b`, `a.b.c` — dot-separated non-empty segments, no wildcard. */
 const EVENT_NAME = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/i;
 
@@ -70,8 +57,9 @@ const invalidPattern = (pattern: string, why: string): DomainError => {
 /**
  * Validates one `events` pattern: `*`, `prefix.*`, or an exact event name.
  *
- * A pattern whose first segment names a registered platform namespace must
- * resolve to at least one registered event, so `documents.ingsted` is refused.
+ * A pattern whose first segment names a catalog namespace, built-in or
+ * deployment-registered, must resolve to at least one catalog event, so
+ * `documents.ingsted` is refused.
  * A pattern in an unknown namespace (`orders.shipped`) is accepted: an
  * orchestration `emit_event` node emits names the platform does not own.
  */
@@ -89,13 +77,14 @@ export const validateEventPattern = (pattern: string): void => {
   }
 
   const namespace = name.split('.')[0];
-  if (!REGISTERED_NAMESPACES.has(namespace)) return;
+  if (!isCatalogNamespace(namespace)) return;
 
+  const catalog = listCatalogEventTypes();
   const matches = isPrefix
-    ? SOAT_EVENT_TYPES.some((type) => {
+    ? catalog.some((type) => {
         return type.startsWith(name + '.');
       })
-    : REGISTERED_EVENTS.has(name);
+    : catalog.includes(name);
 
   if (!matches) {
     throw invalidPattern(
@@ -240,22 +229,15 @@ export const mayReadEventResource = (args: {
   event: SoatEvent;
 }): Promise<boolean> => {
   const { event } = args;
+  const action = eventReadAction(event);
+  if (action === undefined) return Promise.resolve(false);
   return policiesAllow({
     policyIds: args.policyIds,
     projectPublicId: event.projectPublicId,
-    action: EVENT_READ_ACTIONS[event.resourceType],
+    action,
     resources: currentNames(event),
   });
 };
-
-/** Each registered namespace and the one resource type its events are about. */
-const NAMESPACE_RESOURCE_TYPES: ReadonlyMap<string, SoatResourceType> = new Map(
-  (Object.keys(SOAT_EVENTS) as SoatResourceType[]).flatMap((resourceType) => {
-    return Object.keys(SOAT_EVENTS[resourceType]).map((type) => {
-      return [type.split('.')[0], resourceType] as const;
-    });
-  })
-);
 
 /**
  * The SRNs of one resource type a filter subscribes to: the whole type, or
@@ -285,10 +267,10 @@ export type UnreadEventNamespace = {
 };
 
 /**
- * Each registered namespace the filter subscribes to whose events `policyIds`
+ * Each catalog read group the filter subscribes to whose events `policyIds`
  * cannot read on every name the subscription reaches, the action
- * {@link mayReadEventResource} checks per event. A name outside every
- * registered namespace is not checked.
+ * {@link mayReadEventResource} checks per event. A name outside the catalog
+ * is not checked.
  */
 const unreadEventNamespaces = async (args: {
   projectPublicId: string;
@@ -297,15 +279,12 @@ const unreadEventNamespaces = async (args: {
   eventResources: readonly string[] | null;
 }): Promise<UnreadEventNamespace[]> => {
   const unread: UnreadEventNamespace[] = [];
-  for (const [namespace, resourceType] of NAMESPACE_RESOURCE_TYPES) {
-    const subscribed = SOAT_EVENT_TYPES.some((eventType) => {
-      return (
-        eventType.startsWith(`${namespace}.`) &&
-        matchesEvent({ patterns: args.events, eventType })
-      );
+  for (const group of listEventReadGroups()) {
+    const { namespace, resourceType, readAction: action } = group;
+    const subscribed = group.eventTypes.some((eventType) => {
+      return matchesEvent({ patterns: args.events, eventType });
     });
     if (!subscribed) continue;
-    const action = EVENT_READ_ACTIONS[resourceType];
     const srns = subscribedSrns({
       typeScope: eventTypeScope({
         projectPublicId: args.projectPublicId,

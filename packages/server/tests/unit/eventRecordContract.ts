@@ -23,12 +23,14 @@ import { srnPlacementError } from 'src/lib/srnRegistry';
  * The key naming the record, when it is not `id`: a conversation message is
  * addressed by its document.
  */
-const IDENTITY_KEY: Partial<Record<SoatResourceType, string>> = {
+const IDENTITY_KEY: Readonly<Record<string, string>> = {
   conversation_message: 'document_id',
 };
 
 /** Types no name of their own carries: a conversation message is its document. */
-const UNNAMED: readonly SoatResourceType[] = ['conversation_message'];
+const UNNAMED: readonly string[] = [
+  'conversation_message',
+] satisfies readonly SoatResourceType[];
 
 const nameFinding = (event: SoatEvent): string | null => {
   if (UNNAMED.includes(event.resourceType)) return null;

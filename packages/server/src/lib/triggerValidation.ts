@@ -4,6 +4,8 @@ import { db } from 'src/db';
 import { DomainError } from '../errors';
 import {
   assertSubscriberReadsEvents,
+  effectiveEventFilter,
+  type EventFilterArgs,
   isEventPatternList,
 } from './eventMatching';
 import { agentReferences, toolReferences } from './resourceReferences';
@@ -12,6 +14,7 @@ import type { StartableType } from './startActions';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import { validateTriggerEventFilter } from './triggerEventFilter';
 import { assertCronMeetsIntervalFloor } from './triggerIntervalFloor';
+import { assertWorkflowTargetValid } from './triggerWorkflowTarget';
 import { assertWriterHolds, startOf, type Writer } from './writerRule';
 
 export const TRIGGER_TYPES = [
@@ -25,6 +28,7 @@ export const TRIGGER_TARGET_TYPES = [
   'agent',
   'tool',
   'eval',
+  'workflow',
 ] as const satisfies readonly StartableType[];
 
 export type TriggerType = (typeof TRIGGER_TYPES)[number];
@@ -64,7 +68,11 @@ export const assertTriggerWriterHolds = async (args: {
     carried: {
       policyIds: args.policyIds,
       actions: [
-        startOf({ type: readTargetType(args.targetType), id: args.targetId }),
+        startOf({
+          type: readTargetType(args.targetType),
+          id: args.targetId,
+          firing: true,
+        }),
       ],
       secretIds: args.secretIds,
     },
@@ -213,8 +221,18 @@ export const resolveAndValidateTarget = async (args: {
   targetType: string;
   targetId: string;
   action?: string | null;
+  input?: Record<string, unknown> | null;
 }): Promise<void> => {
   const where = { publicId: args.targetId, projectId: args.projectId };
+
+  if (args.targetType === 'workflow') {
+    await assertWorkflowTargetValid({
+      projectId: args.projectId,
+      workflowId: args.targetId,
+      input: args.input,
+    });
+    return;
+  }
 
   if (args.targetType === 'orchestration') {
     const orchestration = await db.Orchestration.findOne({ where });
@@ -292,6 +310,7 @@ export const assertTriggerConfigValid = async (args: {
   projectId: number;
   policyIds: string[] | null;
   action?: string | null;
+  input?: Record<string, unknown> | null;
   cron?: string | null;
   events?: unknown;
   eventResources?: unknown;
@@ -320,6 +339,7 @@ export const assertTriggerConfigValid = async (args: {
       targetType: args.targetType,
       targetId: args.targetId,
       action: args.action,
+      input: args.input,
     });
   }
   if (args.type === 'event' && isEventPatternList(args.events)) {
@@ -332,4 +352,45 @@ export const assertTriggerConfigValid = async (args: {
         : null,
     });
   }
+};
+
+/**
+ * An edit's config, checked as the trigger it leaves. The target is checked
+ * again only when the edit names it or its input, which configures a
+ * workflow target.
+ */
+export const assertTriggerUpdateConfigValid = async (args: {
+  trigger: InstanceType<(typeof db)['Trigger']>;
+  update: EventFilterArgs & {
+    policyIds?: string[];
+    targetType?: string;
+    targetId?: string;
+    action?: string | null;
+    input?: Record<string, unknown> | null;
+    cron?: string | null;
+  };
+}): Promise<void> => {
+  const { trigger, update } = args;
+  await assertTriggerConfigValid({
+    type: trigger.type as string,
+    targetType: update.targetType ?? (trigger.targetType as string),
+    targetId: update.targetId ?? (trigger.targetId as string),
+    projectId: trigger.projectId as number,
+    policyIds: update.policyIds ?? trigger.policyIds,
+    action: update.action !== undefined ? update.action : trigger.action,
+    input:
+      update.input !== undefined
+        ? update.input
+        : (trigger.input as Record<string, unknown> | null),
+    cron: update.cron !== undefined ? update.cron : trigger.cron,
+    ...effectiveEventFilter({ stored: trigger, args: update }),
+    validateTarget: [
+      update.targetType,
+      update.targetId,
+      update.action,
+      update.input,
+    ].some((value) => {
+      return value !== undefined;
+    }),
+  });
 };

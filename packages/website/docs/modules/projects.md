@@ -351,6 +351,10 @@ The [audit log](./audit-log.md) is the exception: entries outlive the project wi
 
 A deleted formation and a usage event with no `cost_usd` (or a zero one) are not dependents: a delete without `force` removes them with the project.
 
+### Publishing deployment events
+
+A deployment fronting SOAT publishes the events it [registers](./iam.md#registered-events) into a project with [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event): `event`, `resource_id` and `data`. The answer is the event [envelope](./webhooks.md#event-payload) its [event triggers](./triggers.md#event-triggers) and webhooks receive. Only the operator publishes, from an admin credential bound to the project or to none: a member's triggers trust these events, so a member never forges one (`403 FORBIDDEN`). An unregistered or platform event is `400 EVENT_NOT_REGISTERED`.
+
 ### Common Errors
 
 | Status | Body                                                         | Cause                                                                                                                                                                                                                                                                                                                                   | What to do                                                                                                                                                                                          |
