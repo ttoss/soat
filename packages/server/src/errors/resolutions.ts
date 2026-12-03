@@ -97,7 +97,7 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
   POLICY_OUTSIDE_PROJECT:
     "Name a policy whose `project_id` is this resource's project, whose `organization_id` is this organization or this key's, or a global one, in place of `meta.policy_id`.",
   POLICY_HAS_DEPENDENTS:
-    'Remove the policy from the `policy_ids` of the triggers `meta.sample` lists (`{{PATCH /triggers/{trigger_id}}}`), the agents `meta.agent_sample` lists (`{{PATCH /agents/{agent_id}}}`) the webhooks `meta.webhook_sample` lists (`{{PUT /webhooks/{webhook_id}}}`), the users `meta.user_sample` lists (`{{PUT /users/{user_id}/policies}}`), the organizations `meta.organization_sample` lists (`{{PATCH /organizations/{organization_id}}}`) and the API keys `meta.api_key_sample` lists (`{{PUT /api-keys/{api_key_id}}}`), or delete them, then delete the policy.',
+    'Remove the policy from the `policy_ids` of the triggers `meta.sample` lists (`{{PATCH /triggers/{trigger_id}}}`), the agents `meta.agent_sample` lists (`{{PATCH /agents/{agent_id}}}`) the webhooks `meta.webhook_sample` lists (`{{PUT /webhooks/{webhook_id}}}`), the users `meta.user_sample` lists (`{{PUT /users/{user_id}/policies}}`), the organizations `meta.organization_sample` lists (`{{PATCH /organizations/{organization_id}}}`) and the API keys `meta.api_key_sample` lists (`{{PATCH /api-keys/{api_key_id}}}`), or delete them, then delete the policy.',
   ORGANIZATION_HAS_PROJECTS:
     'Take each project out of the organization (`{{DELETE /organizations/{organization_id}/projects/{project_id}}}`), then delete the organization.',
   SHARE_CAP_EXCEEDED:

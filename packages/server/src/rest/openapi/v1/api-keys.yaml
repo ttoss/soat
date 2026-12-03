@@ -223,7 +223,7 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
-    put:
+    patch:
       tags:
         - API Keys
       summary: Update an API key

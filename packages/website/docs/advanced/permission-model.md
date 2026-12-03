@@ -268,7 +268,7 @@ An assertion that does not verify, names another project or carries no readable 
 
 ## What mints no key
 
-A request narrowed beyond its credential's own grant creates no API key and consents to no OAuth client, because a key cannot carry the narrowing: an OAuth access token, an IAM token, an `On-Behalf-Of` assertion and every call durable work makes under its stored authority. [`POST /api/v1/api-keys`](/docs/api/api-keys/create-api-key), [`PUT /api/v1/api-keys/{id}`](/docs/api/api-keys/update-api-key) and an `api_key` formation resource answer `403 CREDENTIAL_NARROWED`. Reading, listing and deleting keys are unaffected. See [A project-scoped token writes no key](../modules/api-keys.md#a-project-scoped-token-writes-no-key).
+A request narrowed beyond its credential's own grant creates no API key and consents to no OAuth client, because a key cannot carry the narrowing: an OAuth access token, an IAM token, an `On-Behalf-Of` assertion and every call durable work makes under its stored authority. [`POST /api/v1/api-keys`](/docs/api/api-keys/create-api-key), [`PATCH /api/v1/api-keys/{id}`](/docs/api/api-keys/update-api-key) and an `api_key` formation resource answer `403 CREDENTIAL_NARROWED`. Reading, listing and deleting keys are unaffected. See [A project-scoped token writes no key](../modules/api-keys.md#a-project-scoped-token-writes-no-key).
 
 ## What an admission service may add
 

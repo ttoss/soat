@@ -131,12 +131,12 @@ describe('API key writes from a project-scoped token', () => {
     });
   });
 
-  describe('PUT /api/v1/api-keys/:api_key_id', () => {
+  describe('PATCH /api/v1/api-keys/:api_key_id', () => {
     each(
       'returns 403 CREDENTIAL_NARROWED',
       async (token) => {
         const res = await clientFor(token)
-          .put(`/api/v1/api-keys/${ownKeyId}`)
+          .patch(`/api/v1/api-keys/${ownKeyId}`)
           .send({ policy_ids: [] });
 
         expect(res.status).toBe(403);
@@ -148,7 +148,7 @@ describe('API key writes from a project-scoped token', () => {
 
     test('a user token still updates a key', async () => {
       const res = await authenticatedTestClient(userToken)
-        .put(`/api/v1/api-keys/${ownKeyId}`)
+        .patch(`/api/v1/api-keys/${ownKeyId}`)
         .send({ name: 'Own Key Renamed' });
 
       expect(res.status).toBe(200);

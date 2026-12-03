@@ -57,7 +57,7 @@ Scope and `policy_ids` combine as:
 - **Scoped key** (`project_id` set): hard-locked to its project; other projects are denied regardless of policy. See [Project scope is a hard boundary, even for admins](#project-scope-is-a-hard-boundary-even-for-admins).
 - **Unscoped key** (`project_id` omitted or null): operates across every project its owner can reach, bounded by the intersection of the owner's permissions and `policy_ids`. Requests on a specific project must supply `project_id` explicitly.
 
-A key's binding (its project, its organization, or neither) is fixed at creation: [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) takes no `project_id` (`400 VALIDATION_FAILED`). Example: [Permissions in Practice - Step 6 (Create API keys)](/docs/tutorials/permissions#step-6--create-api-keys).
+A key's binding (its project, its organization, or neither) is fixed at creation: [`PATCH /api-keys/{id}`](/docs/api/api-keys/update-api-key) takes no `project_id` (`400 VALIDATION_FAILED`). Example: [Permissions in Practice - Step 6 (Create API keys)](/docs/tutorials/permissions#step-6--create-api-keys).
 
 #### Implicit project id
 
@@ -94,7 +94,7 @@ Key creation is self-service, so the binding also guards the credential being wr
 | [`POST /api-keys`](/docs/api/api-keys/create-api-key) with no `project_id`                                                 | Mints a key scoped to `proj_A` (the [implicit project id](#implicit-project-id))                                                    |
 | [`POST /api-keys`](/docs/api/api-keys/create-api-key) with `project_id: proj_B`                                            | `403 API_KEY_PROJECT_SCOPE`                                                                                                         |
 | [`POST /api-keys`](/docs/api/api-keys/create-api-key) with `project_id: null`                                              | `403` — minting an **unscoped** key requires an unscoped credential                                                                 |
-| `GET` / `PUT` / [`DELETE /api-keys/{id}`](/docs/api/api-keys/delete-api-key) for a key in `proj_B`, or for an unscoped key | `403 API_KEY_PROJECT_SCOPE`                                                                                                         |
+| `GET` / `PATCH` / [`DELETE /api-keys/{id}`](/docs/api/api-keys/delete-api-key) for a key in `proj_B`, or for an unscoped key | `403 API_KEY_PROJECT_SCOPE`                                                                                                         |
 | [`GET /api-keys`](/docs/api/api-keys/list-api-keys) (list)                                                                 | Returns the caller's own keys in `proj_A`, or every key in `proj_A` when the credential holds `api-keys:ListApiKeys` on the project |
 
 Otherwise a key confined to `proj_A` could mint an unscoped key for the same owner and operate anywhere. Rotation still works within the key's own project. A project-scoped token writes no key at all; see [A project-scoped token writes no key](#a-project-scoped-token-writes-no-key).
@@ -118,15 +118,15 @@ Key management is self-service, so the boundary also guards the key being writte
 | Operation                                                                                                                                     | Behavior                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | [`POST /api-keys`](/docs/api/api-keys/create-api-key) with no `policy_ids`                                                                    | Mints a key with `policy_ids: [pol_A, pol_B]` |
-| [`POST /api-keys`](/docs/api/api-keys/create-api-key) or [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) with `policy_ids: [pol_A]` | Accepted                                      |
+| [`POST /api-keys`](/docs/api/api-keys/create-api-key) or [`PATCH /api-keys/{id}`](/docs/api/api-keys/update-api-key) with `policy_ids: [pol_A]` | Accepted                                      |
 | Either with `policy_ids: []`, or naming `pol_C`                                                                                               | `403 API_KEY_POLICY_BOUNDARY`                 |
-| [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) with no `policy_ids`                                                                | Leaves the stored list unchanged              |
+| [`PATCH /api-keys/{id}`](/docs/api/api-keys/update-api-key) with no `policy_ids`                                                                | Leaves the stored list unchanged              |
 
 `meta` carries `key_policy_ids` and `requested_policy_ids`. Otherwise a narrowed key could mint a policy-less key for the same owner and act with the owner's full permissions. An `api_key` [formation](./formations.md) resource follows the same table.
 
 ### A project-scoped token writes no key
 
-An OAuth access token, an [IAM token](./iam.md#iam-tokens), an `On-Behalf-Of` assertion and every call durable work makes under its stored authority narrow a request beyond its credential's own grant (the consented scope, the token's bound, the work the assertion serves, the trigger's policy or the starting key's policies), and a key cannot carry that narrowing. Under any of them, [`POST /api-keys`](/docs/api/api-keys/create-api-key), [`PUT /api-keys/{id}`](/docs/api/api-keys/update-api-key) and an `api_key` [formation](./formations.md) resource return `403 CREDENTIAL_NARROWED`. Create and update keys with a user token or an API key; reading, listing and deleting keys are unaffected.
+An OAuth access token, an [IAM token](./iam.md#iam-tokens), an `On-Behalf-Of` assertion and every call durable work makes under its stored authority narrow a request beyond its credential's own grant (the consented scope, the token's bound, the work the assertion serves, the trigger's policy or the starting key's policies), and a key cannot carry that narrowing. Under any of them, [`POST /api-keys`](/docs/api/api-keys/create-api-key), [`PATCH /api-keys/{id}`](/docs/api/api-keys/update-api-key) and an `api_key` [formation](./formations.md) resource return `403 CREDENTIAL_NARROWED`. Create and update keys with a user token or an API key; reading, listing and deleting keys are unaffected.
 
 ### Organization keys
 

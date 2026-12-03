@@ -1438,7 +1438,7 @@ describe('Audit Log — global admin-gated mutations', () => {
     const apiKeyId = createRes.body.id as string;
 
     const updateRes = await authenticatedTestClient(userToken)
-      .put(`/api/v1/api-keys/${apiKeyId}`)
+      .patch(`/api/v1/api-keys/${apiKeyId}`)
       .send({ name: `${P}-audit-key-renamed` });
     expect(updateRes.status).toBe(200);
 
@@ -1463,7 +1463,7 @@ describe('Audit Log — global admin-gated mutations', () => {
     const apiKeyId = createRes.body.id as string;
 
     const updateRes = await authenticatedTestClient(noPermToken)
-      .put(`/api/v1/api-keys/${apiKeyId}`)
+      .patch(`/api/v1/api-keys/${apiKeyId}`)
       .send({ name: 'hijacked' });
     expect(updateRes.status).toBe(403);
 

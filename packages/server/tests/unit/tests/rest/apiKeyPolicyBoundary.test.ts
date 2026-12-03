@@ -4,7 +4,7 @@ import { authenticatedTestClient } from '../../testClient';
 /**
  * A key carrying `policy_ids` is a credential narrowed to a capability set.
  * The narrowing holds only if the key cannot write a key wider than itself:
- * `POST /api-keys` hands back a raw key, and `PUT /api-keys/{id}` rewrites the
+ * `POST /api-keys` hands back a raw key, and `PATCH /api-keys/{id}` rewrites the
  * boundary of a key the caller may already hold.
  */
 describe('API key policy boundary', () => {
@@ -162,7 +162,7 @@ describe('API key policy boundary', () => {
     });
   });
 
-  describe('PUT /api/v1/api-keys/:api_key_id', () => {
+  describe('PATCH /api/v1/api-keys/:api_key_id', () => {
     test('clearing its own policy_ids returns 403', async () => {
       const narrowed = await mintKey({
         token: userToken,
@@ -170,7 +170,7 @@ describe('API key policy boundary', () => {
       });
 
       const res = await authenticatedTestClient(narrowed.key)
-        .put(`/api/v1/api-keys/${narrowed.id}`)
+        .patch(`/api/v1/api-keys/${narrowed.id}`)
         .send({ policy_ids: [] });
 
       expect(res.status).toBe(403);
@@ -188,7 +188,7 @@ describe('API key policy boundary', () => {
       });
 
       const res = await authenticatedTestClient(narrowed.key)
-        .put(`/api/v1/api-keys/${target.id}`)
+        .patch(`/api/v1/api-keys/${target.id}`)
         .send({ policy_ids: [otherPolicyId] });
 
       expect(res.status).toBe(403);
@@ -202,7 +202,7 @@ describe('API key policy boundary', () => {
       });
 
       const res = await authenticatedTestClient(narrowed.key)
-        .put(`/api/v1/api-keys/${narrowed.id}`)
+        .patch(`/api/v1/api-keys/${narrowed.id}`)
         .send({ name: 'Renamed' });
 
       expect(res.status).toBe(200);
@@ -216,7 +216,7 @@ describe('API key policy boundary', () => {
       });
 
       const res = await authenticatedTestClient(narrowed.key)
-        .put(`/api/v1/api-keys/${narrowed.id}`)
+        .patch(`/api/v1/api-keys/${narrowed.id}`)
         .send({ policy_ids: [readPolicyId] });
 
       expect(res.status).toBe(200);

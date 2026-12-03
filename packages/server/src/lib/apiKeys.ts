@@ -116,7 +116,7 @@ export const heldKeyPolicyIds = async (args: {
 };
 
 /**
- * The one boundary check every key write runs — `POST`/`PUT /api-keys` and the
+ * The one boundary check every key write runs — `POST`/`PATCH /api-keys` and the
  * `api_key` formation module. Returns the `policy_ids` to store. A request
  * narrowed beyond its key's own `policy_ids` is refused outright
  * (`CREDENTIAL_NARROWED`): a key cannot carry that narrowing, so it would
