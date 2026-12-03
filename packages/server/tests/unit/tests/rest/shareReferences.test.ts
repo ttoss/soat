@@ -53,11 +53,6 @@ describe('Share references', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/${args.type}/${args.id}`,
-        actions: [
-          args.type === 'tool'
-            ? 'tools:CallTool'
-            : 'agents:CreateAgentGeneration',
-        ],
         grantee: granteeId,
       });
     expect(share.status).toBe(201);

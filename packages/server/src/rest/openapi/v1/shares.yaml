@@ -76,15 +76,6 @@ paths:
                     The SRN of one resource in the publishing project,
                     `srn:project/<project_id>/<type>/<id>`. No wildcard.
                   example: srn:project/proj_V1StGXR8Z5jdHi6B/tool/tool_V1StGXR8Z5jdHi6B
-                actions:
-                  type: array
-                  description: >-
-                    Optional. The share carries every share-link action of the
-                    type whatever this lists; an action outside them is
-                    `400 VALIDATION_FAILED`.
-                  items:
-                    type: string
-                  example: [tools:CallTool]
                 grantee:
                   type: string
                   description: >-

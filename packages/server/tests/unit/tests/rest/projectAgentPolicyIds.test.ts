@@ -285,7 +285,6 @@ describe("a project's agent_policy_ids", () => {
         .send({
           project_id: turn.projectId,
           resource: `srn:project/${turn.projectId}/agent/${agentId}`,
-          actions: ['agents:CreateAgentGeneration'],
           grantee: grantee.body.id,
         });
       expect(share.status).toBe(201);

@@ -118,7 +118,6 @@ describe('Shared agents', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/agent/${agent.body.id}`,
-        actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });
     expect(share.status).toBe(201);
@@ -204,7 +203,6 @@ describe('Shared agents', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/agent/${sharedAgentId}`,
-        actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });
     await grantee().post(`/api/v1/shares/${share.body.id}/accept`);

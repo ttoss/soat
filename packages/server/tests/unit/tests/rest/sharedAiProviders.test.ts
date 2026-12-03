@@ -132,7 +132,6 @@ describe('Shared AI providers', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/ai_provider/${providerId}`,
-        actions: ['ai-providers:UseAiProvider'],
         grantee: granteeId,
         ...(cap ? { cap } : {}),
       });
@@ -317,7 +316,6 @@ describe('Shared AI providers', () => {
         .send({
           project_id: publisherId,
           resource: `srn:project/${publisherId}/ai_provider/aip_missing00000000000`,
-          actions: ['ai-providers:UseAiProvider'],
           grantee: granteeId,
         });
 

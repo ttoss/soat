@@ -151,7 +151,6 @@ describe('Session replay refusal', () => {
     const shared = await admin.post('/api/v1/shares').send({
       project_id: publisherId,
       resource: `srn:project/${publisherId}/ai_provider/${provider.body.id}`,
-      actions: ['ai-providers:UseAiProvider'],
       grantee: granteeId,
     });
     expect(shared.status).toBe(201);

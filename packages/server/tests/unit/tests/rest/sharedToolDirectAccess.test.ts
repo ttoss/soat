@@ -56,7 +56,6 @@ describe('Shared resources on their own routes', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/${args.type}/${args.id}`,
-        actions: [args.action],
         grantee: granteeId,
       });
     expect(created.status).toBe(201);

@@ -129,7 +129,6 @@ describe('Tool outputs for a shared agent', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/agent/${agentId}`,
-        actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });
     expect(share.status).toBe(201);

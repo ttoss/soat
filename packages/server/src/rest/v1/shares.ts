@@ -54,7 +54,6 @@ sharesRouter.post('/shares', async (ctx: Context) => {
   const body = ctx.request.body as {
     project_id?: string;
     resource: string;
-    actions?: string[];
     grantee: string;
     cap?: unknown;
   };
@@ -74,7 +73,6 @@ sharesRouter.post('/shares', async (ctx: Context) => {
     projectId,
     projectPublicId,
     resource: body.resource,
-    actions: body.actions,
     grantee: body.grantee,
     cap: body.cap,
     writer: ctx.authUser,

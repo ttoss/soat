@@ -108,7 +108,6 @@ describe('Shared tools', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/tool/${tool.body.id}`,
-        actions: ['tools:CallTool'],
         grantee: granteeId,
       });
     expect(share.status).toBe(201);
@@ -203,7 +202,6 @@ describe('Shared tools', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/tool/${sharedToolId}`,
-        actions: ['tools:CallTool'],
         grantee: granteeId,
       });
     shareId = share.body.id;

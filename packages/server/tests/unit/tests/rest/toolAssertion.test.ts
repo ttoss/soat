@@ -343,7 +343,6 @@ describe('Tool assertions', () => {
       const share = await admin.post('/api/v1/shares').send({
         project_id: turn.projectId,
         resource: `srn:project/${turn.projectId}/tool/${tool.id}`,
-        actions: ['tools:CallTool'],
         grantee: grantee.body.id,
       });
       expect(share.status).toBe(201);

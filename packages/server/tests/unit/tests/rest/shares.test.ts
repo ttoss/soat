@@ -57,7 +57,6 @@ describe('Shares', () => {
       .post('/api/v1/shares')
       .send({
         project_id: publisherId,
-        actions: ['tools:CallTool'],
         grantee: granteeId,
         ...overrides,
       });
@@ -158,7 +157,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: srn({ type: 'tool', id: toolId }),
-          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
 
@@ -181,21 +179,6 @@ describe('Shares', () => {
           properties: { url: { type: 'string' } },
         },
       });
-    });
-
-    test("a share with no actions carries its type's link actions", async () => {
-      const toolId = await createTool('no-actions-share-tool');
-
-      const res = await authenticatedTestClient(adminToken)
-        .post('/api/v1/shares')
-        .send({
-          project_id: publisherId,
-          resource: srn({ type: 'tool', id: toolId }),
-          grantee: granteeId,
-        });
-
-      expect(res.status).toBe(201);
-      expect(res.body.actions).toEqual(['tools:CallTool', 'tools:GetTool']);
     });
 
     test('a writer not holding every link action of the type is refused', async () => {
@@ -227,7 +210,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: srn({ type: 'agent', id: agentId }),
-          actions: ['agents:CreateAgentGeneration'],
           grantee: granteeId,
         });
 
@@ -246,7 +228,6 @@ describe('Shares', () => {
         .post('/api/v1/shares')
         .send({
           resource: srn({ type: 'tool', id: toolId }),
-          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
 
@@ -260,7 +241,6 @@ describe('Shares', () => {
         .send({
           project_id: granteeId,
           resource: srn({ type: 'tool', id: 'tool_x', project: granteeId }),
-          actions: ['tools:CallTool'],
           grantee: thirdId,
         });
 
@@ -275,7 +255,6 @@ describe('Shares', () => {
         .post('/api/v1/shares')
         .send({
           resource: srn({ type: 'tool', id: toolId, project: granteeId }),
-          actions: ['tools:CallTool'],
           grantee: thirdId,
         });
 
@@ -283,25 +262,20 @@ describe('Shares', () => {
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    test.each([
-      ['a write action', ['tools:UpdateTool']],
-      ["another type's action", ['agents:CreateAgentGeneration']],
-      ['one refused action among granted ones', ['tools:CallTool', '*']],
-    ])('an action outside the registry is 400: %s', async (_, actions) => {
-      const toolId = await createTool(`bad-action-tool-${actions.join('-')}`);
+    test('a create naming actions is 400', async () => {
+      const toolId = await createTool('actions-named-share-tool');
 
       const res = await authenticatedTestClient(adminToken)
         .post('/api/v1/shares')
         .send({
           project_id: publisherId,
           resource: srn({ type: 'tool', id: toolId }),
-          actions,
+          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
-      expect(res.body.error.meta.field).toBe('actions');
     });
 
     test.each([
@@ -314,7 +288,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: `srn:project/${publisherId}/${suffix}`,
-          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
 
@@ -328,7 +301,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: srn({ type: 'tool', id: 'tool_doesnotexist0000' }),
-          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
 
@@ -357,7 +329,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: srn({ type: 'tool', id: toolId }),
-          actions: ['tools:CallTool'],
           grantee: grantee(),
         });
 
@@ -374,7 +345,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: srn({ type: 'tool', id: toolId }),
-          actions: ['tools:CallTool'],
           grantee: '*',
         });
 
@@ -391,7 +361,6 @@ describe('Shares', () => {
           .send({
             project_id: publisherId,
             resource: srn({ type: 'tool', id: toolId }),
-            actions: ['tools:CallTool'],
             grantee: '*',
           });
 
@@ -406,7 +375,6 @@ describe('Shares', () => {
       const res = await testClient.post('/api/v1/shares').send({
         project_id: publisherId,
         resource: srn({ type: 'tool', id: 'tool_x' }),
-        actions: ['tools:CallTool'],
         grantee: granteeId,
       });
 
@@ -419,7 +387,6 @@ describe('Shares', () => {
         .send({
           project_id: publisherId,
           resource: srn({ type: 'tool', id: 'tool_x' }),
-          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
 
