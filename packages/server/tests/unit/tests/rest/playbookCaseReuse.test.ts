@@ -155,6 +155,7 @@ describe('Playbook case reuse_existing', () => {
       reuse_existing: 'yes',
     });
     expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
   });
 
   test('401 without credentials', async () => {
