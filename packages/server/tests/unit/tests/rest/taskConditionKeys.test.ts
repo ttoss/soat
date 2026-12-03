@@ -277,6 +277,26 @@ describe('Task action condition keys', () => {
     });
   });
 
+  describe('POST /api/v1/tasks/:task_id/transitions/preview', () => {
+    test('a transition the caller may not fire answers FORBIDDEN', async () => {
+      const taskId = await createTask();
+      const preview = (transition: string) => {
+        return authenticatedTestClient(restrictedToken)
+          .post(`/api/v1/tasks/${taskId}/transitions/preview`)
+          .send({ transition });
+      };
+      const allowed = await preview('start');
+      expect(allowed.status).toBe(200);
+      expect(allowed.body).toMatchObject({ allowed: true, error_code: null });
+      const denied = await preview('close');
+      expect(denied.status).toBe(200);
+      expect(denied.body).toMatchObject({
+        allowed: false,
+        error_code: 'FORBIDDEN',
+      });
+    });
+  });
+
   describe('POST /api/v1/tasks', () => {
     const create = (state?: string) => {
       seq += 1;

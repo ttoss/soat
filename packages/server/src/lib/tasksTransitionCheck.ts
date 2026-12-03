@@ -14,6 +14,7 @@ import {
   type TaskPrincipal,
 } from './tasks';
 import { stateCapacityRefusal } from './tasksStateCapacity';
+import { mergeTaskPayload } from './tasksUpdate';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import {
   findValidTransition,
@@ -141,6 +142,42 @@ export type TransitionOption = {
   error_code: string | null;
 };
 
+const optionOf = (args: {
+  transition: WorkflowTransition;
+  refusal: DomainError | null;
+}): TransitionOption => {
+  return {
+    name: args.transition.name,
+    to: args.transition.to,
+    requires_approval: args.transition.requiresApproval === true,
+    allowed: args.refusal === null,
+    error_code: args.refusal?.code ?? null,
+  };
+};
+
+/** The answer for a transition the caller's policies do not let it fire. */
+const forbiddenOption = (args: {
+  transition: WorkflowTransition;
+}): TransitionOption => {
+  return {
+    ...optionOf({ transition: args.transition, refusal: null }),
+    allowed: false,
+    error_code: AUTHORIZATION_DENIAL_CODE,
+  };
+};
+
+const loadTaskDefinition = async (args: { id: string }) => {
+  const task = await findTaskInstance({ id: args.id });
+  if (!task) {
+    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
+  }
+  const definition = await resolveTaskDefinition({
+    task,
+    workflow: task.workflow!,
+  });
+  return { task, ...definition };
+};
+
 /**
  * Every transition of the task's pinned machine with what firing it as
  * `principal` would answer now: `FORBIDDEN` where `mayFire` refuses it, as the
@@ -154,14 +191,7 @@ export const listTaskTransitions = async (args: {
   cursor?: string;
 }): Promise<Page<TransitionOption>> => {
   log('listTaskTransitions: id=%s principal=%s', args.id, args.principal.kind);
-  const task = await findTaskInstance({ id: args.id });
-  if (!task) {
-    throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
-  }
-  const { transitions, states } = await resolveTaskDefinition({
-    task,
-    workflow: task.workflow!,
-  });
+  const { task, transitions, states } = await loadTaskDefinition(args);
   const page = pageOf({
     items: transitions,
     limit: args.limit,
@@ -171,17 +201,8 @@ export const listTaskTransitions = async (args: {
   const readiness = await readinessOfTask({ taskId: task.id as number });
   const data = await Promise.all(
     page.data.map(async (transition) => {
-      const option = {
-        name: transition.name,
-        to: transition.to,
-        requires_approval: transition.requiresApproval === true,
-      };
       if (!(await args.mayFire(transition.name))) {
-        return {
-          ...option,
-          allowed: false,
-          error_code: AUTHORIZATION_DENIAL_CODE,
-        };
+        return forbiddenOption({ transition });
       }
       const refusal = await transitionRefusal({
         task,
@@ -191,12 +212,77 @@ export const listTaskTransitions = async (args: {
         states,
         principal: args.principal,
       });
-      return {
-        ...option,
-        allowed: refusal === null,
-        error_code: refusal?.code ?? null,
-      };
+      return optionOf({ transition, refusal });
     })
   );
   return { ...page, data };
+};
+
+const payloadRefusal = (args: {
+  task: TaskInstance;
+  payload: Record<string, unknown> | undefined;
+  payloadSchema: unknown;
+}): DomainError | null => {
+  if (!args.payload) return null;
+  try {
+    args.task.payload = mergeTaskPayload({
+      stored: args.task.payload as Record<string, unknown> | null,
+      patch: args.payload,
+      payloadSchema: args.payloadSchema,
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof DomainError) return error;
+    throw error;
+  }
+};
+
+/**
+ * What firing `transition` with `payload` as `principal` would answer now,
+ * checked in the write's order: a move merges the payload before the guard, a
+ * park checks the move before the payload. Advisory, and writes nothing.
+ */
+export const previewTaskTransition = async (args: {
+  id: string;
+  transition: string;
+  payload?: Record<string, unknown>;
+  principal: TaskPrincipal;
+  mayFire: (transition: string) => Promise<boolean>;
+}): Promise<TransitionOption> => {
+  log('previewTaskTransition: id=%s transition=%s', args.id, args.transition);
+  const { task, transitions, states, payloadSchema } =
+    await loadTaskDefinition(args);
+  const transition = transitions.find((t) => {
+    return t.name === args.transition;
+  });
+  if (!transition) {
+    throw new DomainError(
+      'TASK_TRANSITION_NOT_FOUND',
+      `Transition '${args.transition}' does not exist in this workflow.`,
+      { transition: args.transition }
+    );
+  }
+  if (!(await args.mayFire(transition.name))) {
+    return forbiddenOption({ transition });
+  }
+  const readiness = await readinessOfTask({ taskId: task.id as number });
+  const refusalOf = () => {
+    return transitionRefusal({
+      task,
+      readiness,
+      transition,
+      transitions,
+      states,
+      principal: args.principal,
+    });
+  };
+  const payloadOf = () => {
+    return payloadRefusal({ task, payload: args.payload, payloadSchema });
+  };
+  const parks =
+    transition.requiresApproval === true && args.principal.kind !== 'approval';
+  const refusal = parks
+    ? ((await refusalOf()) ?? payloadOf())
+    : (payloadOf() ?? (await refusalOf()));
+  return optionOf({ transition, refusal });
 };

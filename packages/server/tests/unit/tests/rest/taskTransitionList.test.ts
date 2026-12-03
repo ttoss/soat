@@ -64,12 +64,18 @@ describe('Task transition list', () => {
     projectId = setup.projectId;
 
     workflowId = (
-      await authenticatedTestClient(userToken).post('/api/v1/workflows').send({
-        project_id: projectId,
-        name: 'transition-list',
-        states: STATES,
-        transitions: TRANSITIONS,
-      })
+      await authenticatedTestClient(userToken)
+        .post('/api/v1/workflows')
+        .send({
+          project_id: projectId,
+          name: 'transition-list',
+          states: STATES,
+          transitions: TRANSITIONS,
+          payload_schema: {
+            type: 'object',
+            properties: { approved: { type: 'boolean' } },
+          },
+        })
     ).body.id;
   });
 
@@ -257,6 +263,142 @@ describe('Task transition list', () => {
       const res = await authenticatedTestClient(userToken).get(
         '/api/v1/tasks/task_doesnotexist0/transitions'
       );
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('TASK_NOT_FOUND');
+    });
+  });
+
+  describe('POST /api/v1/tasks/:task_id/transitions/preview', () => {
+    const preview = (
+      taskId: string,
+      body: { transition: string; payload?: Record<string, unknown> },
+      token = userToken
+    ) => {
+      return authenticatedTestClient(token)
+        .post(`/api/v1/tasks/${taskId}/transitions/preview`)
+        .send(body);
+    };
+
+    const inReview = async (): Promise<string> => {
+      const taskId = await createTask();
+      expect((await fire(taskId, 'to_review')).status).toBe(200);
+      return taskId;
+    };
+
+    test('without a payload answers the row the list answers', async () => {
+      const taskId = await inReview();
+      const rows = await list(taskId);
+      for (const row of rows) {
+        const res = await preview(taskId, { transition: row.name });
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual(row);
+      }
+    });
+
+    test('the guard reads the payload the move would carry', async () => {
+      const taskId = await inReview();
+      const res = await preview(taskId, {
+        transition: 'publish',
+        payload: { approved: true },
+      });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        name: 'publish',
+        to: 'published',
+        requires_approval: false,
+        allowed: true,
+        error_code: null,
+      });
+    });
+
+    test('the payload overrides the stored keys it names', async () => {
+      const taskId = await inReview();
+      await authenticatedTestClient(userToken)
+        .patch(`/api/v1/tasks/${taskId}`)
+        .send({ payload: { approved: true } });
+      const res = await preview(taskId, {
+        transition: 'publish',
+        payload: { approved: false },
+      });
+      expect(res.body).toMatchObject({
+        allowed: false,
+        error_code: 'TASK_GUARD_REJECTED',
+      });
+    });
+
+    test('a payload the schema refuses answers TASK_PAYLOAD_INVALID', async () => {
+      const taskId = await inReview();
+      const res = await preview(taskId, {
+        transition: 'publish',
+        payload: { approved: 'yes' },
+      });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        allowed: false,
+        error_code: 'TASK_PAYLOAD_INVALID',
+      });
+    });
+
+    test('answers the code firing the same request answers', async () => {
+      const taskId = await inReview();
+      const requests = [
+        { transition: 'publish', payload: { approved: false } },
+        { transition: 'publish', payload: { approved: 'yes' } },
+        { transition: 'to_review', payload: { approved: true } },
+        { transition: 'escalate', payload: { approved: 'yes' } },
+      ];
+      for (const body of requests) {
+        const res = await preview(taskId, body);
+        expect(res.body.allowed).toBe(false);
+        const fired = await authenticatedTestClient(userToken)
+          .post(`/api/v1/tasks/${taskId}/transitions`)
+          .send(body);
+        expect(fired.body.error.code).toBe(res.body.error_code);
+      }
+    });
+
+    test('neither moves the task nor writes the payload', async () => {
+      const taskId = await inReview();
+      await preview(taskId, {
+        transition: 'publish',
+        payload: { approved: true },
+      });
+      const task = await authenticatedTestClient(userToken).get(
+        `/api/v1/tasks/${taskId}`
+      );
+      expect(task.body.state).toBe('review');
+      expect(task.body.payload?.approved).toBeUndefined();
+    });
+
+    test('an unknown transition is 400 TASK_TRANSITION_NOT_FOUND', async () => {
+      const taskId = await createTask();
+      const res = await preview(taskId, { transition: 'nope' });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('TASK_TRANSITION_NOT_FOUND');
+    });
+
+    test('returns 401 without a token', async () => {
+      const taskId = await createTask();
+      const res = await testClient
+        .post(`/api/v1/tasks/${taskId}/transitions/preview`)
+        .send({ transition: 'to_review' });
+      expect(res.status).toBe(401);
+    });
+
+    test('returns 404 without tasks:GetTask', async () => {
+      const taskId = await createTask();
+      const res = await preview(
+        taskId,
+        { transition: 'to_review' },
+        noPermToken
+      );
+      expect(res.status).toBe(404);
+    });
+
+    test('returns 404 for an unknown task', async () => {
+      const res = await preview('task_doesnotexist0', {
+        transition: 'to_review',
+      });
       expect(res.status).toBe(404);
       expect(res.body.error.code).toBe('TASK_NOT_FOUND');
     });

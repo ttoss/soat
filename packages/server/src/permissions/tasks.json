@@ -35,6 +35,11 @@
       "description": "List a task's transitions with the outcome firing each would have"
     },
     {
+      "operationId": "previewTaskTransition",
+      "action": "tasks:GetTask",
+      "description": "Preview what firing one transition with a payload would answer"
+    },
+    {
       "operationId": "updateTask",
       "action": "tasks:UpdateTask",
       "description": "Update a task's payload, title, or assignee"

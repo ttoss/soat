@@ -19,6 +19,7 @@ const TASK_ACTIONS = [
   'get-task',
   'get-task-history',
   'list-task-transitions',
+  'preview-task-transition',
   'list-task-dependencies',
   'list-task-dependents',
   'update-task',
@@ -124,6 +125,12 @@ describe('a builtin tool presetting workflow_id', () => {
       'list-task-transitions',
       (id) => {
         return { task_id: id };
+      },
+    ],
+    [
+      'preview-task-transition',
+      (id) => {
+        return { task_id: id, transition: 'finish' };
       },
     ],
     [
