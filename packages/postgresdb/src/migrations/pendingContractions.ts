@@ -12,11 +12,4 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [
-  {
-    expand: '2026-12-02-organization-tables',
-    oldShape:
-      'the project_groups view, project_group_id on policies, projects and api_keys, and their organization_id_sync trigger',
-    shims: [],
-  },
-];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [];
