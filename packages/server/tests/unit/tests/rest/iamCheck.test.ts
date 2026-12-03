@@ -19,6 +19,19 @@ const CHANNELS = {
   ],
 };
 
+const PRODUCTS = [
+  {
+    module: 'devanity',
+    resource_types: ['task', 'workflow', 'project'],
+    actions: [{ action: 'devanity:AnswerDecision' }],
+  },
+  {
+    module: 'experts',
+    resource_types: ['project', 'formation'],
+    actions: [{ action: 'experts:CreateExpert' }],
+  },
+];
+
 describe('POST /api/v1/iam/check', () => {
   let adminToken: string;
   let projectId: string;
@@ -52,7 +65,7 @@ describe('POST /api/v1/iam/check', () => {
   beforeAll(async () => {
     registerIamRegistrations({
       registrations: parseIamRegistrationConfig({
-        config: { types: TYPES, modules: [CHANNELS] },
+        config: { types: TYPES, modules: [CHANNELS, ...PRODUCTS] },
         source: 'test',
       }),
     });
@@ -68,7 +81,10 @@ describe('POST /api/v1/iam/check', () => {
   });
 
   afterAll(() => {
-    unregisterIamRegistrations({ modules: ['channels'], types: ['channel'] });
+    unregisterIamRegistrations({
+      modules: ['channels', 'devanity', 'experts'],
+      types: ['channel'],
+    });
   });
 
   test('a policy may name a registered action', async () => {
@@ -167,6 +183,53 @@ describe('POST /api/v1/iam/check', () => {
       [200, false],
       [200, false],
     ]);
+  });
+
+  test("a product's action on a platform type is allowed on the task its policy names and denied on another", async () => {
+    const decision = (taskId: string) => {
+      return `srn:project/${projectId}/workflow/wf_decisions/task/${taskId}`;
+    };
+    const policyId = await createPolicy([
+      {
+        effect: 'Allow',
+        action: ['devanity:AnswerDecision'],
+        resource: [decision('task_1')],
+      },
+    ]);
+    const key = await mintKey({ policyIds: [policyId] });
+
+    const answers = await Promise.all(
+      [
+        { action: 'devanity:AnswerDecision', resource: decision('task_1') },
+        { action: 'devanity:AnswerDecision', resource: decision('task_2') },
+        {
+          action: 'experts:CreateExpert',
+          resource: `srn:project/${projectId}`,
+        },
+      ].map((body) => {
+        return check(key, body);
+      })
+    );
+
+    expect(
+      answers.map((res) => {
+        return [res.status, res.body.allowed];
+      })
+    ).toEqual([
+      [200, true],
+      [200, false],
+      [200, false],
+    ]);
+  });
+
+  test("a product's unregistered action is refused, never allowed", async () => {
+    const res = await check(adminToken, {
+      action: 'devanity:CloseDecision',
+      resource: `srn:project/${projectId}/workflow/wf_decisions/task/task_1`,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.allowed).toBeUndefined();
   });
 
   test("evaluates an untyped module's action on the whole project", async () => {
