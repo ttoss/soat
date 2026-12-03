@@ -8,6 +8,7 @@ import {
   getTaskHistory,
   listTaskTransitions,
   migrateTask,
+  previewTaskTransition,
   type TaskPrincipal,
   transitionTask,
 } from 'src/lib/tasks';
@@ -171,6 +172,29 @@ tasksRouter.get('/tasks/:task_id/transitions', async (ctx: Context) => {
     ...parsePagination(ctx),
   });
 });
+
+tasksRouter.post(
+  '/tasks/:task_id/transitions/preview',
+  async (ctx: Context) => {
+    await authorizeTask({
+      ctx,
+      action: 'tasks:GetTask',
+      id: ctx.params.task_id,
+    });
+
+    const body = ctx.request.body as {
+      transition: string;
+      payload?: Record<string, unknown>;
+    };
+
+    ctx.body = await previewTaskTransition({
+      id: ctx.params.task_id,
+      transition: body.transition,
+      payload: body.payload,
+      principal: principalFromCtx(ctx),
+    });
+  }
+);
 
 tasksRouter.post('/tasks', async (ctx: Context) => {
   requireAuth(ctx);

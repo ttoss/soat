@@ -642,6 +642,89 @@ paths:
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
 
+  /api/v1/tasks/{task_id}/transitions/preview:
+    post:
+      description: >-
+        Answers what firing one transition with the given `payload` as the
+        caller would answer now, without moving the task or writing the
+        payload. The payload is merged over the task's as the fire merges it,
+        so a guard reads what the move would carry; a payload the schema
+        refuses is `TASK_PAYLOAD_INVALID`. Without `payload` it answers the row
+        the transition list answers. Advisory: firing re-validates under the
+        task's lock.
+      tags:
+        - Tasks
+      summary: Preview a task transition
+      operationId: previewTaskTransition
+      x-raises:
+        - EXPRESSION_FAILED
+        - FORBIDDEN
+        - TASK_GUARD_REJECTED
+        - TASK_NOT_FOUND
+        - TASK_PAYLOAD_INVALID
+        - TASK_STATE_FULL
+        - TASK_TRANSITION_CONFLICT
+        - TASK_TRANSITION_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: tasks:GetTask
+      x-iam-resource-type: task
+      parameters:
+        - $ref: '#/components/parameters/WorkflowPin'
+        - name: task_id
+          in: path
+          required: true
+          description: The task whose transition is previewed.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewTaskTransitionRequest'
+      responses:
+        '200':
+          description: What firing the transition now would answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskTransitionOption'
+        '400':
+          description: The transition does not exist in the task's pinned version
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+
   /api/v1/tasks/{task_id}/migrate:
     post:
       description: >-
@@ -2307,13 +2390,15 @@ components:
             - TASK_TRANSITION_CONFLICT
             - TASK_GUARD_REJECTED
             - TASK_STATE_FULL
+            - TASK_PAYLOAD_INVALID
             - null
           description: >-
             The code firing it would answer: `TASK_TRANSITION_CONFLICT` when
             the task is closed, has a transition pending approval, or is not in
             one of the transition's `from` states; `TASK_GUARD_REJECTED` when
             its guard fails; `TASK_STATE_FULL` when its target state already
-            holds its `max_tasks` open tasks. Null when `allowed`.
+            holds its `max_tasks` open tasks; `TASK_PAYLOAD_INVALID` when a
+            previewed payload fails the payload schema. Null when `allowed`.
     CreateTaskRequest:
       type: object
       required:
@@ -2490,6 +2575,20 @@ components:
             overrides the identity mapping.
       additionalProperties: false
 
+    PreviewTaskTransitionRequest:
+      type: object
+      required:
+        - transition
+      additionalProperties: false
+      properties:
+        transition:
+          type: string
+          description: The name of the transition to preview.
+        payload:
+          type: object
+          description: >-
+            Keys merged over the task's payload as `payload` on the fire merges
+            them, before the guard reads it. Nothing is written.
     TransitionTaskRequest:
       type: object
       required:

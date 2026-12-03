@@ -32,7 +32,10 @@ export { getTaskHistory } from './taskHistory';
 export { deleteTask } from './tasksDelete';
 export { migrateTask } from './tasksMigrate';
 export { transitionTask } from './tasksTransition';
-export { listTaskTransitions } from './tasksTransitionCheck';
+export {
+  listTaskTransitions,
+  previewTaskTransition,
+} from './tasksTransitionCheck';
 export { mergeTaskPayload, updateTask } from './tasksUpdate';
 
 const log = createDebug('soat:tasks');
