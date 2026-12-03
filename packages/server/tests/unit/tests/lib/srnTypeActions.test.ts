@@ -13,6 +13,7 @@ import {
   findSrnType,
   listModuleCheckedTypes,
   MODULES_CHECKED_OFF_PROJECT,
+  organizationPlacementError,
   WHOLE_ROOT,
 } from 'src/lib/srnRegistry';
 import { carriedActionsOfTool } from 'src/lib/toolCarriedActions';
@@ -314,6 +315,21 @@ describe('organization actions on registry types', () => {
     expect(
       findOrganizationActionResourceTypes('organizations:GetStatement')
     ).toEqual(new Set(['statement']));
+  });
+
+  test('each built-in one is checked on a type an organization SRN names', () => {
+    const misplaced = Object.entries(BUILT_IN_SRN_TYPES)
+      .filter(([type, definition]) => {
+        return (
+          (definition.groupActions?.length ?? 0) > 0 &&
+          organizationPlacementError(type) !== null
+        );
+      })
+      .map(([type]) => {
+        return type;
+      });
+
+    expect(misplaced).toEqual([]);
   });
 
   test('GetBalance is no action and balance no type', () => {

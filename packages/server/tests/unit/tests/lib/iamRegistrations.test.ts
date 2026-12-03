@@ -164,7 +164,7 @@ describe('organization_actions', () => {
       {
         ...CHANNELS,
         organization_actions: [
-          { action: 'channels:ListGroupChannels', resource_types: ['channel'] },
+          { action: 'channels:ListGroupChannels', resource_types: ['top_up'] },
         ],
       },
     ]);
@@ -419,6 +419,30 @@ describe('registerIamRegistrations', () => {
         }),
       });
     }).toThrow("type 'agent' is built in");
+  });
+
+  test('an organization action on a type no organization SRN names is refused', () => {
+    expect(() => {
+      return registerIamRegistrations({
+        registrations: parseConfig({
+          types: TYPES,
+          modules: [
+            {
+              module: 'channels',
+              organization_actions: [
+                {
+                  action: 'channels:ListGroupChannels',
+                  resource_types: ['channel'],
+                },
+              ],
+            },
+          ],
+        }),
+      });
+    }).toThrow("type 'channel' does not sit under an organization");
+    expect(
+      findOrganizationActionResourceTypes('channels:ListGroupChannels')
+    ).toBeUndefined();
   });
 
   test('unregistering withdraws the types and the actions on them', () => {
