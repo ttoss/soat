@@ -332,13 +332,13 @@ if printf '%s\n' "$API_KEY_GET_RESP" | jq -e '.key' >/dev/null 2>&1; then
 fi
 
 # UPDATE api-key
-API_KEY_PUT_RESP=$($SOAT_CLI update-api-key --api-key-id "$API_KEY_ID" \
+API_KEY_UPDATE_RESP=$($SOAT_CLI update-api-key --api-key-id "$API_KEY_ID" \
   --name smoke-api-key-updated \
   --policy_ids "[\"$POLICY_READ_ID\",\"$POLICY_WRITE_ID\"]")
-API_KEY_UPDATED_NAME=$(printf '%s\n' "$API_KEY_PUT_RESP" | jq -r '.name')
+API_KEY_UPDATED_NAME=$(printf '%s\n' "$API_KEY_UPDATE_RESP" | jq -r '.name')
 if [ "$API_KEY_UPDATED_NAME" != "smoke-api-key-updated" ]; then
-  echo "ERROR: PUT api-key did not update name" >&2
-  echo "$API_KEY_PUT_RESP" >&2
+  echo "ERROR: update-api-key did not update name" >&2
+  echo "$API_KEY_UPDATE_RESP" >&2
   exit 1
 fi
 

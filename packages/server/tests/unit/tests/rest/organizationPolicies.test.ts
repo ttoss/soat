@@ -465,7 +465,7 @@ describe('policies of an organization', () => {
       expect(created.status).toBe(201);
       const policyId = await projectPolicy(otherProjectId);
       const res = await authenticatedTestClient(ownerToken)
-        .put(`/api/v1/api-keys/${created.body.id}`)
+        .patch(`/api/v1/api-keys/${created.body.id}`)
         .send({ policy_ids: [policyId] });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('POLICY_OUTSIDE_PROJECT');

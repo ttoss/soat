@@ -281,7 +281,7 @@ apiKeysRouter.get('/api-keys/:api_key_id', async (ctx: Context) => {
   ctx.body = apiKey;
 });
 
-apiKeysRouter.put('/api-keys/:api_key_id', async (ctx: Context) => {
+apiKeysRouter.patch('/api-keys/:api_key_id', async (ctx: Context) => {
   requireAuth(ctx);
 
   const { name, policy_ids: policyIds } = ctx.request.body as {

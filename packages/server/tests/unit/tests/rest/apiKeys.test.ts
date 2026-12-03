@@ -281,7 +281,7 @@ describe('API Keys', () => {
     });
   });
 
-  describe('PUT /api/v1/api-keys/:id', () => {
+  describe('PATCH /api/v1/api-keys/:id', () => {
     let keyId: string;
 
     beforeAll(async () => {
@@ -294,7 +294,7 @@ describe('API Keys', () => {
 
     test('unauthenticated request returns 401', async () => {
       const response = await testClient
-        .put(`/api/v1/api-keys/${keyId}`)
+        .patch(`/api/v1/api-keys/${keyId}`)
         .send({ name: 'Updated' });
 
       expect(response.status).toBe(401);
@@ -302,7 +302,7 @@ describe('API Keys', () => {
 
     test('non-existent key returns 404', async () => {
       const response = await authenticatedTestClient(aliceToken)
-        .put('/api/v1/api-keys/key_nonexistent12345')
+        .patch('/api/v1/api-keys/key_nonexistent12345')
         .send({ name: 'Updated' });
 
       expect(response.status).toBe(404);
@@ -310,7 +310,7 @@ describe('API Keys', () => {
 
     test('other user returns 403', async () => {
       const response = await authenticatedTestClient(bobToken)
-        .put(`/api/v1/api-keys/${keyId}`)
+        .patch(`/api/v1/api-keys/${keyId}`)
         .send({ name: 'Updated' });
 
       expect(response.status).toBe(403);
@@ -318,7 +318,7 @@ describe('API Keys', () => {
 
     test('owner can update key name', async () => {
       const response = await authenticatedTestClient(aliceToken)
-        .put(`/api/v1/api-keys/${keyId}`)
+        .patch(`/api/v1/api-keys/${keyId}`)
         .send({ name: 'Updated Key Name' });
 
       expect(response.status).toBe(200);
@@ -329,7 +329,7 @@ describe('API Keys', () => {
 
     test('owner can attach policies via update', async () => {
       const response = await authenticatedTestClient(aliceToken)
-        .put(`/api/v1/api-keys/${keyId}`)
+        .patch(`/api/v1/api-keys/${keyId}`)
         .send({ policy_ids: [policyId] });
 
       expect(response.status).toBe(200);
@@ -347,7 +347,7 @@ describe('API Keys', () => {
           .send({ name: 'Put Binding Project' });
 
         const response = await authenticatedTestClient(aliceToken)
-          .put(`/api/v1/api-keys/${keyId}`)
+          .patch(`/api/v1/api-keys/${keyId}`)
           .send({ project_id: target === null ? null : otherProj.body.id });
 
         expect(response.status).toBe(400);
@@ -362,10 +362,28 @@ describe('API Keys', () => {
 
     test('invalid policy_ids on update returns 400', async () => {
       const response = await authenticatedTestClient(aliceToken)
-        .put(`/api/v1/api-keys/${keyId}`)
+        .patch(`/api/v1/api-keys/${keyId}`)
         .send({ policy_ids: ['pol_nonexistent12345'] });
 
       expect(response.status).toBe(400);
+    });
+
+    test('PUT is not served: 405 and the key is unchanged', async () => {
+      const before = await authenticatedTestClient(aliceToken).get(
+        `/api/v1/api-keys/${keyId}`
+      );
+      const response = await authenticatedTestClient(aliceToken)
+        .put(`/api/v1/api-keys/${keyId}`)
+        .send({ name: 'Put Rename' });
+
+      expect(response.status).toBe(405);
+      expect(response.headers.allow).toContain('PATCH');
+      expect(response.headers.allow).not.toContain('PUT');
+
+      const after = await authenticatedTestClient(aliceToken).get(
+        `/api/v1/api-keys/${keyId}`
+      );
+      expect(after.body.name).toBe(before.body.name);
     });
   });
 
@@ -949,10 +967,10 @@ describe('API Keys', () => {
       });
     });
 
-    describe('PUT /api/v1/api-keys/:api_key_id', () => {
+    describe('PATCH /api/v1/api-keys/:api_key_id', () => {
       test('a scoped key cannot rebind its own key', async () => {
         const res = await authenticatedTestClient(scopedKey)
-          .put(`/api/v1/api-keys/${scopedKeyId}`)
+          .patch(`/api/v1/api-keys/${scopedKeyId}`)
           .send({ project_id: projectB });
 
         expect(res.status).toBe(400);
@@ -966,7 +984,7 @@ describe('API Keys', () => {
 
       test('a scoped key cannot update a key in another project', async () => {
         const res = await authenticatedTestClient(scopedKey)
-          .put(`/api/v1/api-keys/${projectBKeyId}`)
+          .patch(`/api/v1/api-keys/${projectBKeyId}`)
           .send({ name: 'Renamed From A' });
 
         expect(res.status).toBe(403);
@@ -976,7 +994,7 @@ describe('API Keys', () => {
 
       test('a scoped key can rename a key in its own project', async () => {
         const res = await authenticatedTestClient(scopedKey)
-          .put(`/api/v1/api-keys/${scopedKeyId}`)
+          .patch(`/api/v1/api-keys/${scopedKeyId}`)
           .send({ name: 'Scope A Key Renamed' });
 
         expect(res.status).toBe(200);
