@@ -169,8 +169,8 @@ const parseActions = (args: {
 };
 
 /**
- * Why `type` cannot be a registered organization type: a built-in project
- * group type stays the built-in actions', and each other type belongs to one
+ * Why `type` cannot be a registered organization type: a built-in
+ * organization type stays the built-in actions', and each other type belongs to one
  * module. `null` when it can.
  */
 const organizationTypeRefusal = (args: {
