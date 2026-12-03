@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.147.0](https://github.com/ttoss/soat/compare/v0.146.0...v0.147.0) (2026-12-03)
+
+* feat(iam)!: rename project groups to organizations (#2319) ([1dd37f5](https://github.com/ttoss/soat/commit/1dd37f5e23f1421f0753a488995fe0cd668c68f9)), closes [#2319](https://github.com/ttoss/soat/issues/2319)
+
+### Bug Fixes
+
+* **formations:** a plan fills a kept parameter from the last-applied value, as the deploy does ([#2320](https://github.com/ttoss/soat/issues/2320)) ([3596b73](https://github.com/ttoss/soat/commit/3596b73137ab8062a88de53aa3850ca45b5f92cf))
+
+### BREAKING CHANGES
+
+* project groups are organizations: /project-groups routes are
+  /organizations, project_group_id is organization_id, srn:project_group/ is
+  srn:organization/, project-groups:* actions are organizations:*, error code
+  PROJECT_GROUP_HAS_PROJECTS is ORGANIZATION_HAS_PROJECTS and the SDK resource
+  is organizations. A deployment's registrations name organization types.
+
 # [0.146.0](https://github.com/ttoss/soat/compare/v0.145.0...v0.146.0) (2026-12-02)
 
 ### Features
