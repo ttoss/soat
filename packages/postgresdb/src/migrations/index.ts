@@ -97,6 +97,7 @@ import { organizationTables } from './2026-12-02-organizationTables';
 import { organizationTablesContracted } from './2026-12-03-organizationTablesContracted';
 import { shareActionsContracted } from './2026-12-03-shareActionsContracted';
 import { shareActionsNullable } from './2026-12-03-shareActionsNullable';
+import { triggerActsForIssuedAtDropped } from './2026-12-03-triggerActsForIssuedAtDropped';
 import { triggerGrantHolder } from './2026-12-03-triggerGrantHolder';
 
 /**
@@ -217,4 +218,5 @@ export const MIGRATIONS: Migration[] = [
   shareActionsNullable,
   shareActionsContracted,
   triggerGrantHolder,
+  triggerActsForIssuedAtDropped,
 ];
