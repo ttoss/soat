@@ -7,12 +7,13 @@ import {
   agentPolicyOf,
   projectCapOf,
 } from './agentAuthority';
+import { agentCap } from './agentGrants';
 import { callerDenied } from './authorizationDenial';
 import { principalFromAuthUser } from './principals';
 import type { SrnStep } from './srn';
 import { srnChain } from './srnNames';
 import {
-  agentHeldGrant,
+  agentGrant,
   type AuthorityCap,
   captureAuthority,
   narrowAuthority,
@@ -47,9 +48,10 @@ export const turnAuthority = (args: {
     return {
       ...authority,
       project: agentAuthority.projectPublicId,
-      grant: agentHeldGrant({
+      grant: agentGrant({
         agent: agentAuthority.agentId,
-        policy: agentAuthority.grant,
+        actor: agentAuthority.actorId,
+        version: agentAuthority.version,
       }),
       caps,
     };
@@ -58,10 +60,13 @@ export const turnAuthority = (args: {
   return narrowAuthority({
     authority,
     by: {
-      grant: policy
-        ? agentHeldGrant({ agent: agentAuthority.agentId ?? '', policy })
-        : authority.grant,
-      caps,
+      grant: authority.grant,
+      caps: [
+        ...(policy
+          ? [agentCap({ agent: agentAuthority.agentId ?? '', policy })]
+          : []),
+        ...caps,
+      ],
     },
   });
 };

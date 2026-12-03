@@ -12,18 +12,52 @@ export const RESOURCE_GRANT_PRINCIPALS = {
   playbookVersions: 'playbook_version',
 } as const;
 
-export type ResourceGrantCarrier = keyof typeof RESOURCE_GRANT_PRINCIPALS;
+/** A resource that starts work on its own and acts as itself. */
+export type ActingResourceCarrier = keyof typeof RESOURCE_GRANT_PRINCIPALS;
 
 export type ResourceGrantPrincipalType =
-  (typeof RESOURCE_GRANT_PRINCIPALS)[ResourceGrantCarrier];
+  (typeof RESOURCE_GRANT_PRINCIPALS)[ActingResourceCarrier];
+
+export const RESOURCE_GRANT_PRINCIPAL_TYPES: readonly ResourceGrantPrincipalType[] =
+  Object.values(RESOURCE_GRANT_PRINCIPALS);
+
+/**
+ * How a carrier's `policy_ids` are read at each check. `actor`: `bound`
+ * replaces `${iam:ActorId}` with the actor the grant names, `unbound` leaves
+ * it matching nothing. `owner`: each policy acts within its stored owner's
+ * reach, or within the project the work is pinned to.
+ */
+type GrantReading = {
+  principal: ResourceGrantPrincipalType | 'agent';
+  actor: 'bound' | 'unbound';
+  owner: 'stored' | 'pinned';
+};
+
+const acting = (principal: ResourceGrantPrincipalType): GrantReading => {
+  return { principal, actor: 'unbound', owner: 'stored' };
+};
+
+/**
+ * Every resource a grant can name: each acting resource, and a
+ * `run_as: agent` agent, whose grant holds a turn a caller started and acts
+ * for the turn's actor in the project the turn runs in.
+ */
+export const RESOURCE_GRANT_READINGS = {
+  triggers: acting(RESOURCE_GRANT_PRINCIPALS.triggers),
+  evals: acting(RESOURCE_GRANT_PRINCIPALS.evals),
+  deciders: acting(RESOURCE_GRANT_PRINCIPALS.deciders),
+  ingestionRules: acting(RESOURCE_GRANT_PRINCIPALS.ingestionRules),
+  memoryRules: acting(RESOURCE_GRANT_PRINCIPALS.memoryRules),
+  playbookVersions: acting(RESOURCE_GRANT_PRINCIPALS.playbookVersions),
+  agents: { principal: 'agent', actor: 'bound', owner: 'pinned' },
+} as const satisfies Record<ActingResourceCarrier | 'agents', GrantReading>;
+
+export type ResourceGrantCarrier = keyof typeof RESOURCE_GRANT_READINGS;
 
 export const isResourceGrantCarrier = (
   value: unknown
 ): value is ResourceGrantCarrier => {
   return (
-    typeof value === 'string' && Object.hasOwn(RESOURCE_GRANT_PRINCIPALS, value)
+    typeof value === 'string' && Object.hasOwn(RESOURCE_GRANT_READINGS, value)
   );
 };
-
-export const RESOURCE_GRANT_PRINCIPAL_TYPES: readonly ResourceGrantPrincipalType[] =
-  Object.values(RESOURCE_GRANT_PRINCIPALS);

@@ -359,9 +359,10 @@ const resolveWork = async (args: {
             id: user.id as number,
             publicId: user.publicId as string,
             username: user.username as string,
-            // Under an agent's grant, the user names who started the work only.
+            // Under a resource's grant (a `run_as: agent` turn's), the user
+            // names who started the work only.
             role:
-              authority.grant.holder === 'agent'
+              authority.grant.holder === 'resource'
                 ? 'user'
                 : (user.role as 'admin' | 'user'),
           }

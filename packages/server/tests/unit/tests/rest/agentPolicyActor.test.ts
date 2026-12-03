@@ -13,6 +13,8 @@ describe('agent policy_ids bind ${iam:ActorId} to the generation actor', () => {
   let turn: AgentToolTurn;
   let ownStoreAgentId: string;
   let otherStoreAgentId: string;
+  let ownStoreRunAsAgentId: string;
+  let otherStoreRunAsAgentId: string;
   let actorId: string;
 
   const createActor = async (name: string): Promise<string> => {
@@ -85,14 +87,22 @@ describe('agent policy_ids bind ${iam:ActorId} to the generation actor', () => {
       });
     expect(policy.status).toBe(201);
 
-    const agentWriting = (memoryStoreId: string) => {
+    const agentWriting = (
+      memoryStoreId: string,
+      runAs: 'caller' | 'agent' = 'caller'
+    ) => {
       return turn.createAgent({
         knowledge_config: { write_memory_store_id: memoryStoreId },
         policy_ids: [policy.body.id],
+        run_as: runAs,
       });
     };
-    ownStoreAgentId = await agentWriting(await createStore(actorId));
-    otherStoreAgentId = await agentWriting(await createStore(otherActorId));
+    const ownStore = await createStore(actorId);
+    const otherStore = await createStore(otherActorId);
+    ownStoreAgentId = await agentWriting(ownStore);
+    otherStoreAgentId = await agentWriting(otherStore);
+    ownStoreRunAsAgentId = await agentWriting(ownStore, 'agent');
+    otherStoreRunAsAgentId = await agentWriting(otherStore, 'agent');
   });
 
   afterAll(async () => {
@@ -126,5 +136,22 @@ describe('agent policy_ids bind ${iam:ActorId} to the generation actor', () => {
         action: 'memories:CreateMemory',
       }),
     ]);
+  });
+
+  describe('run_as: agent', () => {
+    test('the actor writes to a store tagged with its own id', async () => {
+      const result = await writeAsActor(ownStoreRunAsAgentId);
+
+      expect(result.error).toBeUndefined();
+    });
+
+    test("another actor's store is refused", async () => {
+      expect(await writeAsActor(otherStoreRunAsAgentId)).toEqual(
+        agentRefusal({
+          agentId: otherStoreRunAsAgentId,
+          action: 'memories:CreateMemory',
+        })
+      );
+    });
   });
 });

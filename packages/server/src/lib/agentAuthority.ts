@@ -10,8 +10,9 @@ export type AgentCap = { by: DeniedPrincipal; policy: PolicyDocument };
 /**
  * An agent's `policy_ids` resolved for one turn, carried with the agent's
  * public id so a refusal names whose policies denied, and what they are
- * (`runAs`). Under `agent`, `grant` is the turn's whole grant inside
- * `projectPublicId` and `null` grants nothing. `caps` hold every call in
+ * (`runAs`). Under `agent`, the turn's whole grant inside `projectPublicId`
+ * is the `policy_ids` of the version it serves (`version`, null for the live
+ * row), read live for `actorId`. `caps` hold every call in
  * both modes: the agent's `policy_ids` and its owner project's
  * `agent_policy_ids`, read through the helpers below. `agentId: null` only
  * where the agent no longer resolves.
@@ -25,7 +26,8 @@ export type AgentAuthority =
   | {
       runAs: 'agent';
       agentId: string;
-      grant: PolicyDocument | null;
+      actorId: string | null;
+      version: number | null;
       caps: AgentCap[];
       projectPublicId: string;
       /** The owner project whose `agent_policy_ids` cap the turn. */
@@ -62,6 +64,8 @@ export const resolveAgentAuthority = async (args: {
   projectPublicId: string;
   /** The project the agent belongs to: a shared agent's owner. */
   ownerProjectId: number;
+  /** The archived version the turn serves; absent for the live row. */
+  servedVersion?: number | null;
 }): Promise<AgentAuthority> => {
   const [policy, cap] = await Promise.all([
     resolveAttachedDocument({
@@ -85,7 +89,8 @@ export const resolveAgentAuthority = async (args: {
   return {
     runAs,
     agentId: args.agentId,
-    grant: policy,
+    actorId: args.actorId ?? null,
+    version: args.servedVersion ?? null,
     caps,
     projectPublicId: args.projectPublicId,
     capProject: cap?.project ?? args.projectPublicId,

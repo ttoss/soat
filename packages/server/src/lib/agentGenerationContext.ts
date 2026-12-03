@@ -374,6 +374,7 @@ const boundToolIds = (typedAgent: TypedAgent): string[] => {
 const resolveTurnInput = async (
   args: BuildGenerationContextArgs & {
     typedAgent: TypedAgent;
+    agentVersion: number;
     toolContext: Awaited<ReturnType<typeof resolvePinnedToolContext>>;
     provenance: GenerationProvenance;
   }
@@ -386,6 +387,11 @@ const resolveTurnInput = async (
     actorId: toolContext?.actor_id,
     projectPublicId: typedAgent.project.publicId,
     ownerProjectId: ownerProjectId(typedAgent),
+    // `typedAgent.version` is the live row's even when an archive is served.
+    servedVersion:
+      args.agentVersion === (typedAgent.version ?? 1)
+        ? null
+        : args.agentVersion,
   });
 
   const callerMessages = await resolveGenerationInputMessages({
@@ -424,6 +430,7 @@ export const buildGenerationContext = async (
   const { agentAuthority, resolvedMessages } = await resolveTurnInput({
     ...args,
     typedAgent,
+    agentVersion,
     toolContext,
     provenance,
   });

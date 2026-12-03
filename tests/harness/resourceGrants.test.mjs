@@ -82,7 +82,7 @@ describe('resource grants', () => {
     const holders = [...union.matchAll(/holder: '(\w+)'/g)].map((match) => {
       return match[1];
     });
-    assert.deepEqual(holders, ['user', 'agent', 'resource']);
+    assert.deepEqual(holders, ['user', 'resource']);
   });
 
   test('only resourceWorkAuthority builds a resource authority', () => {

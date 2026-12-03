@@ -1,11 +1,12 @@
 import type { Context } from '../Context';
 import type { DeniedPrincipal } from '../lib/authorizationDenial';
-import { RESOURCE_GRANT_PRINCIPALS } from '../lib/resourceGrantCarriers';
+import { RESOURCE_GRANT_READINGS } from '../lib/resourceGrantCarriers';
 import { resourcePolicyIds } from '../lib/resourceGrants';
 import type {
   AuthorityCap,
   AuthorityGrant,
   CredentialTerms,
+  ResourceGrant,
   WorkAuthority,
 } from '../lib/workAuthority';
 import {
@@ -15,7 +16,6 @@ import {
   NOTHING,
 } from './authority';
 import {
-  agentGrant,
   keyBound,
   oauthScopeCap,
   ownPoliciesGrant,
@@ -91,6 +91,32 @@ type CapArgs<K extends AuthorityCap['kind']> = {
   preloaded?: PreloadedRows;
 };
 
+/** Whose grant it is, as a refusal names it. */
+const holderOf = (grant: AuthorityGrant): DeniedPrincipal => {
+  switch (grant.holder) {
+    case 'user':
+      return { type: 'user', id: grant.user };
+    case 'resource':
+      return {
+        type: RESOURCE_GRANT_READINGS[grant.carrier].principal,
+        id: grant.id,
+      };
+  }
+};
+
+/** A resource's own `policy_ids`, read live as its carrier's reading says. */
+const resourceGrantOf = (grant: ResourceGrant): Grant => {
+  const reading = RESOURCE_GRANT_READINGS[grant.carrier];
+  return ownPoliciesGrant({
+    principal: holderOf(grant),
+    policyIds: () => {
+      return resourcePolicyIds(grant);
+    },
+    actorId: reading.actor === 'bound' ? (grant.actor ?? null) : null,
+    owner: reading.owner,
+  });
+};
+
 /** A stated grant as the evaluator reads it; null for a user no longer stored. */
 const grantOf = async (args: {
   grant: AuthorityGrant;
@@ -110,32 +136,13 @@ const grantOf = async (args: {
         })
       : null;
   }
-  if (grant.holder === 'agent') {
-    return agentGrant({ agentId: grant.agent, policy: grant.policy });
-  }
-  return ownPoliciesGrant({
-    principal,
-    policyIds: () => {
-      return resourcePolicyIds(grant);
-    },
-  });
+  return resourceGrantOf(grant);
 };
 
 /**
  * Another holder's grant as a cap: what it allows, read live, naming the
  * holder. A user no longer stored allows nothing.
  */
-const holderOf = (grant: AuthorityGrant): DeniedPrincipal => {
-  switch (grant.holder) {
-    case 'user':
-      return { type: 'user', id: grant.user };
-    case 'agent':
-      return { type: 'agent', id: grant.agent };
-    case 'resource':
-      return { type: RESOURCE_GRANT_PRINCIPALS[grant.carrier], id: grant.id };
-  }
-};
-
 const grantCap = async (args: CapArgs<'grant'>): Promise<Cap> => {
   const { grant } = args.cap;
   const principal = holderOf(grant);
