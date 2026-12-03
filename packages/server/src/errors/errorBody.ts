@@ -52,8 +52,8 @@ export const servedErrorMeta = (args: {
 export const errorBody = (args: {
   code: ErrorCode;
   /**
-   * A relayed refusal's own code; `code` picks the docs, and the hint unless
-   * this is a policy's declared denial code.
+   * A relayed refusal's own code, answered and linked as `code`; the registry
+   * `code` picks the hint unless this is a policy's declared denial code.
    */
   wireCode?: string;
   /** The deciding party's own hint, answered over the registry's. */
@@ -62,9 +62,10 @@ export const errorBody = (args: {
   meta?: Record<string, unknown>;
 }) => {
   const meta = servedErrorMeta({ code: args.code, meta: args.meta });
+  const wireCode = args.wireCode ?? args.code;
   return {
     error: {
-      code: args.wireCode ?? args.code,
+      code: wireCode,
       message: args.message,
       ...(!errorHintsOmitted() && {
         hint:
@@ -72,7 +73,7 @@ export const errorBody = (args: {
           resolutionFor({ code: args.code, wireCode: args.wireCode }),
       }),
       ...(!errorDocsUrlOmitted() && {
-        docs_url: docsUrlFor({ code: args.code }),
+        docs_url: docsUrlFor({ code: wireCode }),
       }),
       ...(meta !== undefined && { meta }),
     },

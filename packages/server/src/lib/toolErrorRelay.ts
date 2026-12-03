@@ -58,7 +58,7 @@ export const readToolErrorEnvelope = (args: {
   };
 };
 
-/** The code a relayed one is under here, which picks its hint and docs. */
+/** The code a relayed one is under here, which picks its hint. */
 const localCode = (code: string) => {
   if (isErrorCode(code)) return code;
   return denialCodeOf(code) ?? 'BUILTIN_ACTION_FAILED';
