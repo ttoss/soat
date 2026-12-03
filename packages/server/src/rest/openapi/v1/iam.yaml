@@ -211,7 +211,7 @@ components:
             action's module registered, or for a built-in action one its
             module's routes check it on. A type alone as the last step names
             its collection (a create or a list); `srn:project/<project_id>`
-            names the whole project, where a `projects:*` action is checked. A
+            names the whole project, where a `projects:*` action is checked. An
             organization action is checked on a name in its organization,
             `srn:organization/<organization_id>/<type>[/<id>]` or the whole
             organization `srn:organization/<organization_id>`.

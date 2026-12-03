@@ -167,6 +167,27 @@ describe('stored work authority', () => {
       });
     });
 
+    test('resumes a run that stores the trigger grant under its earlier holder', async () => {
+      const { runId, trigger } = await fireParkedRun([
+        'orchestrations:StartRun',
+        'tools:CallTool',
+        'tools:ListTools',
+      ]);
+      const run = await db.OrchestrationRun.findOne({
+        where: { publicId: runId },
+      });
+      await run!.update({
+        authority: {
+          ...(run!.authority as Record<string, unknown>),
+          grant: { holder: 'trigger', trigger: trigger.id },
+        },
+      });
+
+      const res = await resumeAsAdmin(runId);
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('completed');
+    });
+
     test('runs the resumed segment under the trigger grant', async () => {
       const { runId } = await fireParkedRun([
         'orchestrations:StartRun',

@@ -95,6 +95,7 @@ import { hierarchicalSrns } from './2026-12-02-hierarchicalSrns';
 import { organizationRename } from './2026-12-02-organizationRename';
 import { organizationTables } from './2026-12-02-organizationTables';
 import { organizationTablesContracted } from './2026-12-03-organizationTablesContracted';
+import { shareActionsContracted } from './2026-12-03-shareActionsContracted';
 import { shareActionsNullable } from './2026-12-03-shareActionsNullable';
 import { triggerGrantHolder } from './2026-12-03-triggerGrantHolder';
 
@@ -214,5 +215,6 @@ export const MIGRATIONS: Migration[] = [
   organizationRename,
   organizationTablesContracted,
   shareActionsNullable,
+  shareActionsContracted,
   triggerGrantHolder,
 ];

@@ -11,7 +11,7 @@ Reusable IAM policy documents, global or owned by one project or [organization](
 
 ## Overview
 
-A Policy is a named [policy document](./iam.md#policy-documents), **global**, a **project policy** or a **organization policy** (see [Project and Global Policies](#project-and-global-policies) and [Organization Policies](#organization-policies)), attached to **users** and **API keys**. Filter the listing by project, by organization, to the global policies (`scope=global`), or (unrestricted admin) by user. Ids are prefixed `pol_`. A policy a trigger names in its [`policy_ids`](./triggers.md#execution-identity), an agent in its [`policy_ids`](./agents.md#execution-identity), a webhook in its [`policy_ids`](./webhooks.md#policy-ids-and-the-read-guard), a user or API key, or an [eval](./evaluations.md#run-authority), [decider](./deciders.md#decision-authority), ingestion rule, memory rule or playbook in its `policy_ids`, cannot be deleted (`409 POLICY_HAS_DEPENDENTS`, a `meta.<carrier>_sample` per carrier); detach it first. Whoever creates or edits a trigger, agent, webhook, user, eval, decider, ingestion rule, memory rule or playbook holds every grant of the policies it carries after the write, whichever fields the write names (`403 POLICY_GRANT_NOT_HELD`). Editing a policy a trigger, an agent, a webhook, an API key or a user carries needs an editor who holds its new grants where that carrier acts (`403 POLICY_GRANT_NOT_HELD`, see [Execution Identity](./triggers.md#execution-identity)): the resource's or a project-scoped key's project, else every project, which a project policy narrows to its own. A key narrowed by `policy_ids` therefore cannot widen its own policy. A condition value may name [`${iam:ActorId}`](./iam.md#policy-variables).
+A Policy is a named [policy document](./iam.md#policy-documents), **global**, a **project policy** or an **organization policy** (see [Project and Global Policies](#project-and-global-policies) and [Organization Policies](#organization-policies)), attached to **users** and **API keys**. Filter the listing by project, by organization, to the global policies (`scope=global`), or (unrestricted admin) by user. Ids are prefixed `pol_`. A policy a trigger names in its [`policy_ids`](./triggers.md#execution-identity), an agent in its [`policy_ids`](./agents.md#execution-identity), a webhook in its [`policy_ids`](./webhooks.md#policy-ids-and-the-read-guard), a user or API key, or an [eval](./evaluations.md#run-authority), [decider](./deciders.md#decision-authority), ingestion rule, memory rule or playbook in its `policy_ids`, cannot be deleted (`409 POLICY_HAS_DEPENDENTS`, a `meta.<carrier>_sample` per carrier); detach it first. Whoever creates or edits a trigger, agent, webhook, user, eval, decider, ingestion rule, memory rule or playbook holds every grant of the policies it carries after the write, whichever fields the write names (`403 POLICY_GRANT_NOT_HELD`). Editing a policy a trigger, an agent, a webhook, an API key or a user carries needs an editor who holds its new grants where that carrier acts (`403 POLICY_GRANT_NOT_HELD`, see [Execution Identity](./triggers.md#execution-identity)): the resource's or a project-scoped key's project, else every project, which a project policy narrows to its own. A key narrowed by `policy_ids` therefore cannot widen its own policy. A condition value may name [`${iam:ActorId}`](./iam.md#policy-variables).
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -25,17 +25,17 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ## Data Model
 
-| Field              | Type    | Description                                                                                                             |
-| ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `id`               | string  | Public identifier prefixed with `pol_`                                                                                  |
-| `project_id`       | string  | Owning project; `null` for a global policy                                                                              |
+| Field             | Type    | Description                                                                                                            |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`              | string  | Public identifier prefixed with `pol_`                                                                                 |
+| `project_id`      | string  | Owning project; `null` for a global policy                                                                             |
 | `organization_id` | string  | Owning organization; `null` unless an organization policy                                                              |
-| `name`             | string  | Human-readable policy name                                                                                              |
-| `description`      | string  | Optional description                                                                                                    |
-| `document`         | object  | Policy document (see [IAM](./iam.md))                                                                                   |
-| `published`        | boolean | A global policy every tenant credential may read; always `false` on a project or organization policy (default `false`) |
-| `created_at`       | string  | ISO 8601 creation timestamp                                                                                             |
-| `updated_at`       | string  | ISO 8601 last-updated timestamp                                                                                         |
+| `name`            | string  | Human-readable policy name                                                                                             |
+| `description`     | string  | Optional description                                                                                                   |
+| `document`        | object  | Policy document (see [IAM](./iam.md))                                                                                  |
+| `published`       | boolean | A global policy every tenant credential may read; always `false` on a project or organization policy (default `false`) |
+| `created_at`      | string  | ISO 8601 creation timestamp                                                                                            |
+| `updated_at`      | string  | ISO 8601 last-updated timestamp                                                                                        |
 
 ## Key Concepts
 
@@ -61,13 +61,13 @@ Format and evaluation: [IAM — Policy Documents](./iam.md#policy-documents). Ex
 
 ### Project and Global Policies
 
-|                            | Project policy (`project_id` set)                                                                            | Global policy (`project_id` `null`)                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Created by                 | a caller holding `policies:CreatePolicy` in the project                                                      | the unrestricted admin only                                                                                                                                     |
+|                            | Project policy (`project_id` set)                                                                            | Global policy (`project_id` `null`)                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Created by                 | a caller holding `policies:CreatePolicy` in the project                                                      | the unrestricted admin only                                                                                                                                   |
 | Read                       | `policies:ListPolicies`, `policies:GetPolicy` in the project                                                 | the unrestricted admin; once `published`, any caller holding them in a project, or `organizations:ListPolicies`, `organizations:GetPolicy` in an organization |
-| Edit, delete               | `policies:UpdatePolicy`, `policies:DeletePolicy` in the project                                              | the unrestricted admin only                                                                                                                                     |
-| `Allow` resources          | its own project's names, `srn:project/<project_id>/...`, or another project's shareable resource, else `400` | any                                                                                                                                                             |
-| Carried in `policy_ids` by | agents, triggers and webhooks of the same project                                                            | agents, triggers and webhooks of any project                                                                                                                    |
+| Edit, delete               | `policies:UpdatePolicy`, `policies:DeletePolicy` in the project                                              | the unrestricted admin only                                                                                                                                   |
+| `Allow` resources          | its own project's names, `srn:project/<project_id>/...`, or another project's shareable resource, else `400` | any                                                                                                                                                           |
+| Carried in `policy_ids` by | agents, triggers and webhooks of the same project                                                            | agents, triggers and webhooks of any project                                                                                                                  |
 
 - `POST` with `project_id`, or with a project-scoped API key (its project is the default), creates a project policy; without either, a global one. The project never changes; deleting the project deletes its policies.
 - A `policy` resource in a [formation](./formations.md) is a project policy of the formation's project.
@@ -82,11 +82,11 @@ Format and evaluation: [IAM — Policy Documents](./iam.md#policy-documents). Ex
 
 A policy created with `organization_id` belongs to that [organization](./organizations.md) (never with `project_id`, `400`).
 
-|                                           | Organization policy (`organization_id` set)                                                                                                                                                                                |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                           | Organization policy (`organization_id` set)                                                                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Created, listed, read, edited, deleted by | a caller holding `organizations:CreatePolicy`, `ListPolicies`, `GetPolicy`, `UpdatePolicy`, `DeletePolicy` on `srn:organization/<organization_id>/policy/<policy_id>` (`*` for create and list); the owner holds them all |
 | `Allow` resources                         | the organization's own names, `srn:organization/<organization_id>/...`, and project names, `srn:project/<project_id>/...` (globs included), which reach only the projects in it, else `400`                               |
-| Carried in `policy_ids` by                | the organization itself and its keys only; anywhere else `400 POLICY_OUTSIDE_PROJECT`                                                                                                                                       |
+| Carried in `policy_ids` by                | the organization itself and its keys only; anywhere else `400 POLICY_OUTSIDE_PROJECT`                                                                                                                                     |
 
 - An organization policy's reach is everything under `srn:organization/<organization_id>` and the projects in it, read when the policy is evaluated: `srn:project/*/agent/*` reaches the agents of its current projects, and a project leaving the organization leaves its reach. An `Allow` with no `resource` means that reach.
 - A check is capped by the organization of the project acting only. Whoever attaches or edits one holds its grants in the projects the organization holds when the policy is written (`403 POLICY_GRANT_NOT_HELD`).

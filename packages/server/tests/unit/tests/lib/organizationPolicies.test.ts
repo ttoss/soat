@@ -12,7 +12,7 @@ const allowOn = (resource: string[]): PolicyDocument => {
 };
 
 describe('findAllowResourcesOutsideReach', () => {
-  test('a organization policy reaches its own subtree and any project, never another organization', () => {
+  test('an organization policy reaches its own subtree and any project, never another organization', () => {
     expect(
       findAllowResourcesOutsideReach({
         owner: { kind: 'organization', id: 'org_a' },

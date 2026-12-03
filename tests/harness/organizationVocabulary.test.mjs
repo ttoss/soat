@@ -14,6 +14,8 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 const OLD_NAME = /project[\s*#/-]*groups?\b|projectGroup|project_group/i;
 
+const WRONG_ARTICLE = /\ba[\s*#/]+organizations?\b/i;
+
 const EXEMPT = [
   /CHANGELOG\.md$/,
   /^packages\/postgresdb\/src\/migrations\//,
@@ -41,6 +43,16 @@ test('no file names the scope above the project anything but organization', () =
   const offenders = trackedFiles().filter((file) => {
     const full = path.join(repoRoot, file);
     return fs.existsSync(full) && OLD_NAME.test(fs.readFileSync(full, 'utf8'));
+  });
+  assert.deepEqual(offenders, []);
+});
+
+test('an organization takes "an", a phrase wrapped across lines included', () => {
+  const offenders = trackedFiles().filter((file) => {
+    const full = path.join(repoRoot, file);
+    return (
+      fs.existsSync(full) && WRONG_ARTICLE.test(fs.readFileSync(full, 'utf8'))
+    );
   });
   assert.deepEqual(offenders, []);
 });

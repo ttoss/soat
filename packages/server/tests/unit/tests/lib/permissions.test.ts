@@ -145,7 +145,7 @@ describe('project authorizer decides on the chain', () => {
     });
   };
 
-  test("a organization policy reaches an agent of the organization's current project", async () => {
+  test("an organization policy reaches an agent of the organization's current project", async () => {
     await expect(
       authorizer([{ ancestor: 'srn:organization/grp_g' }])({
         projectPublicId: 'prj_a',
