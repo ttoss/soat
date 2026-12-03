@@ -1069,7 +1069,6 @@ describe('Shares', () => {
       const agentId = await createAgent('dependent-agent');
       const { id: shareId } = await createShare({
         resource: srn({ type: 'agent', id: agentId }),
-        actions: ['agents:CreateAgentGeneration'],
       });
       await accept(shareId);
 

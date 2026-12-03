@@ -5387,16 +5387,13 @@ SHARED_TOOL_ID=$($SOAT_CLI create-tool --project-id "$PROJECT_PUBLIC_ID" \
 echo "--- Creating share ---"
 SHARE_RESP=$($SOAT_CLI create-share --project-id "$PROJECT_PUBLIC_ID" \
   --resource "srn:project/$PROJECT_PUBLIC_ID/tool/$SHARED_TOOL_ID" \
-  --actions '["tools:CallTool"]' --grantee "$SHARE_GRANTEE_ID")
+  --grantee "$SHARE_GRANTEE_ID")
 SHARE_ID=$(printf '%s\n' "$SHARE_RESP" | jq -r '.id')
 if [ -z "$SHARE_ID" ] || [ "$SHARE_ID" = "null" ]; then
   echo "ERROR: Failed to create share" >&2
   echo "$SHARE_RESP" >&2
   exit 1
 fi
-expect_cli_error_status 400 create-share --project-id "$PROJECT_PUBLIC_ID" \
-  --resource "srn:project/$PROJECT_PUBLIC_ID/tool/$SHARED_TOOL_ID" \
-  --actions '["tools:UpdateTool"]' --grantee "$SHARE_GRANTEE_ID"
 
 echo "--- Accepting share as the grantee ---"
 ACCEPTANCE_ID=$($SOAT_CLI accept-share --share-id "$SHARE_ID" \
@@ -5432,7 +5429,7 @@ CALLED_TOOL_ID=$($SOAT_CLI create-tool --project-id "$PROJECT_PUBLIC_ID" \
   | jq -r '.id')
 CALLED_SHARE_ID=$($SOAT_CLI create-share --project-id "$PROJECT_PUBLIC_ID" \
   --resource "srn:project/$PROJECT_PUBLIC_ID/tool/$CALLED_TOOL_ID" \
-  --actions '["tools:CallTool"]' --grantee "$SHARE_GRANTEE_ID" | jq -r '.id')
+  --grantee "$SHARE_GRANTEE_ID" | jq -r '.id')
 $SOAT_CLI accept-share --share-id "$CALLED_SHARE_ID" --project-id "$SHARE_GRANTEE_ID" >/dev/null
 GRANTEE_KEY=$($SOAT_CLI create-api-key --name smoke-share-grantee-key \
   --project_id "$SHARE_GRANTEE_ID" | jq -r '.key')
@@ -5492,7 +5489,7 @@ SHARED_AGENT_ID=$($SOAT_CLI create-agent --project_id "$PROJECT_PUBLIC_ID" \
   --ai_provider_id "$AI_PROVIDER_ID" --name smoke-shared-agent | jq -r '.id')
 SHARED_AGENT_SHARE_ID=$($SOAT_CLI create-share --project-id "$PROJECT_PUBLIC_ID" \
   --resource "srn:project/$PROJECT_PUBLIC_ID/agent/$SHARED_AGENT_ID" \
-  --actions '["agents:CreateAgentGeneration"]' --grantee "$SHARE_GRANTEE_ID" | jq -r '.id')
+  --grantee "$SHARE_GRANTEE_ID" | jq -r '.id')
 $SOAT_CLI accept-share --share-id "$SHARED_AGENT_SHARE_ID" --project-id "$SHARE_GRANTEE_ID" >/dev/null
 SHARED_SESSION_ID=$(SOAT_TOKEN="$GRANTEE_KEY" $SOAT_CLI create-session \
   --agent_id "$SHARED_AGENT_ID" | jq -r '.id')
