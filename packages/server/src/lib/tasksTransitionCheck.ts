@@ -1,6 +1,7 @@
 import createDebug from 'debug';
 
 import { DomainError, notFound } from '../errors';
+import { AUTHORIZATION_DENIAL_CODE } from './authorizationDenial';
 import type { Transaction } from './dbTransaction';
 import { evaluateLogic } from './jsonLogicMapping';
 import { type Page, pageOf } from './pagination';
@@ -142,11 +143,13 @@ export type TransitionOption = {
 
 /**
  * Every transition of the task's pinned machine with what firing it as
- * `principal` would answer now. Advisory: the fire re-validates under the lock.
+ * `principal` would answer now: `FORBIDDEN` where `mayFire` refuses it, as the
+ * fire's own check would. Advisory: the fire re-validates under the lock.
  */
 export const listTaskTransitions = async (args: {
   id: string;
   principal: TaskPrincipal;
+  mayFire: (transition: string) => Promise<boolean>;
   limit?: number;
   cursor?: string;
 }): Promise<Page<TransitionOption>> => {
@@ -168,6 +171,18 @@ export const listTaskTransitions = async (args: {
   const readiness = await readinessOfTask({ taskId: task.id as number });
   const data = await Promise.all(
     page.data.map(async (transition) => {
+      const option = {
+        name: transition.name,
+        to: transition.to,
+        requires_approval: transition.requiresApproval === true,
+      };
+      if (!(await args.mayFire(transition.name))) {
+        return {
+          ...option,
+          allowed: false,
+          error_code: AUTHORIZATION_DENIAL_CODE,
+        };
+      }
       const refusal = await transitionRefusal({
         task,
         readiness,
@@ -177,9 +192,7 @@ export const listTaskTransitions = async (args: {
         principal: args.principal,
       });
       return {
-        name: transition.name,
-        to: transition.to,
-        requires_approval: transition.requiresApproval === true,
+        ...option,
         allowed: refusal === null,
         error_code: refusal?.code ?? null,
       };

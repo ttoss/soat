@@ -12,6 +12,7 @@ import { isPlainObject } from './plainObject';
 import { principalOfAuthority } from './principals';
 import { INTERNAL_FAILURE, toStoredError } from './storedError';
 import type { StructuredFilter } from './structuredFilter';
+import { TASK_TRANSITION_ACTION, transitionContext } from './taskChecks';
 import { transitionTask } from './tasks';
 import { taskListWhere } from './tasksList';
 import { assertAllowedUnder } from './turnAuthority';
@@ -223,7 +224,8 @@ const moveTask = async (args: {
     checks: [
       {
         projectPublicId: args.projectPublicId,
-        action: 'tasks:TransitionTask',
+        action: TASK_TRANSITION_ACTION,
+        context: transitionContext({ transition: args.config.transition }),
         resource: await carriedResource({
           projectPublicId: args.projectPublicId,
           target: {

@@ -218,6 +218,9 @@ export const agentDenied = (args: {
   });
 };
 
+/** The code a refusal answers, for a listing that reports one without raising it. */
+export const AUTHORIZATION_DENIAL_CODE = 'FORBIDDEN';
+
 /** A declared denial code relays as a `FORBIDDEN`; `null` for any other. */
 export const denialCodeOf = (code: string): 'FORBIDDEN' | null => {
   return isDeclaredDenialCode(code) ? 'FORBIDDEN' : null;

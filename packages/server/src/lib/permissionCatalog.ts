@@ -41,6 +41,8 @@ type PermissionFile = {
     operationId: string;
     action: string;
     description?: string;
+    /** The action keys the action supplies to a condition, each with what it holds. */
+    condition_keys?: Record<string, string>;
   }>;
 };
 
@@ -167,6 +169,29 @@ export const getActionForOperation = (
     log('getActionForOperation: indexed operations=%d', operationActions.size);
   }
   return operationActions.get(operationId);
+};
+
+let actionKeys: Map<string, ReadonlySet<string>> | null = null;
+
+/**
+ * The action keys `action` supplies to a condition (`tasks:Transition`), as its
+ * permission file declares them; empty for an action declaring none.
+ */
+export const conditionKeysOf = (action: string): ReadonlySet<string> => {
+  if (!actionKeys) {
+    actionKeys = new Map();
+    for (const file of readPermissionFiles()) {
+      for (const op of file.operations) {
+        const keys = Object.keys(op.condition_keys ?? {});
+        if (keys.length === 0) continue;
+        actionKeys.set(
+          op.action,
+          new Set([...(actionKeys.get(op.action) ?? []), ...keys])
+        );
+      }
+    }
+  }
+  return actionKeys.get(action) ?? new Set();
 };
 
 export const listAllActions = (): Set<string> => {

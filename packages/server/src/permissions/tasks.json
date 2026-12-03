@@ -4,7 +4,10 @@
     {
       "operationId": "createTask",
       "action": "tasks:CreateTask",
-      "description": "Create a task bound to a workflow"
+      "description": "Create a task bound to a workflow",
+      "condition_keys": {
+        "tasks:State": "The state the task is created in: the named `state`, else the workflow's initial state"
+      }
     },
     {
       "operationId": "listTasks",
@@ -49,7 +52,10 @@
     {
       "operationId": "transitionTask",
       "action": "tasks:TransitionTask",
-      "description": "Fire a named transition on a task"
+      "description": "Fire a named transition on a task",
+      "condition_keys": {
+        "tasks:Transition": "The name of the transition fired, as the request names it"
+      }
     },
     {
       "operationId": "migrateTask",

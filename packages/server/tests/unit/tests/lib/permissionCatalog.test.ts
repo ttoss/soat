@@ -1,4 +1,6 @@
+import { findOrganizationActionResourceTypes } from '../../../../src/lib/iamRegistrations';
 import {
+  conditionKeysOf,
   getPermissionCatalog,
   listAllActions,
   readsShowing,
@@ -22,6 +24,34 @@ describe('permissionCatalog', () => {
         const isolated: any = require('../../../../src/lib/permissionCatalog');
 
         expect(isolated.getPermissionCatalog()).toEqual({ modules: [] });
+      });
+    });
+
+    test('a policy naming an action key is refused', () => {
+      jest.isolateModules(() => {
+        jest.doMock('node:fs', () => {
+          return {
+            ...jest.requireActual('node:fs'),
+            existsSync: () => {
+              return false;
+            },
+          };
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any
+        const isolated: any = require('../../../../src/lib/policyDocumentValidation');
+
+        expect(
+          isolated.validatePolicyDocument({
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['tasks:TransitionTask'],
+                condition: { StringEquals: { 'tasks:Transition': 'start' } },
+              },
+            ],
+          }).valid
+        ).toBe(false);
       });
     });
   });
@@ -112,5 +142,38 @@ describe('permissionCatalog', () => {
         return readsShowing({ module: 'tools', noun: 'Tol' });
       }).toThrow(/tools.*Tol/);
     });
+  });
+  describe('condition_keys', () => {
+    const declaring = [...listAllActions()].filter((action) => {
+      return conditionKeysOf(action).size > 0;
+    });
+
+    test('tasks declares tasks:Transition and tasks:State', () => {
+      expect([...conditionKeysOf('tasks:TransitionTask')]).toEqual([
+        'tasks:Transition',
+      ]);
+      expect([...conditionKeysOf('tasks:CreateTask')]).toEqual(['tasks:State']);
+      expect(conditionKeysOf('tasks:GetTask').size).toBe(0);
+    });
+
+    test.each(declaring)(
+      '%s declares only keys of its own module',
+      (action) => {
+        const module = action.split(':')[0];
+        for (const key of conditionKeysOf(action)) {
+          expect(key).toMatch(new RegExp(`^${module}:[A-Z][A-Za-z]*$`));
+        }
+      }
+    );
+
+    // An organization check carries request tags only, and a list read is
+    // compiled to SQL with no per-request value: neither can supply a key.
+    test.each(declaring)(
+      '%s is neither an organization action nor a list read',
+      (action) => {
+        expect(findOrganizationActionResourceTypes(action)).toBeUndefined();
+        expect(action).not.toMatch(/^[a-z-]+:List/);
+      }
+    );
   });
 });
