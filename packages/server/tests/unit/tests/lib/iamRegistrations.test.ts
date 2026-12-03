@@ -89,18 +89,6 @@ describe('parseIamRegistrationConfig', () => {
       [{ ...CHANNELS, resource_types: ['address'] }],
       "resource type 'address' is no SRN type; declare it in `types`",
     ],
-    [
-      'a resource type another module registered',
-      [
-        CHANNELS,
-        {
-          module: 'addresses',
-          resource_types: ['channel'],
-          actions: [{ action: 'addresses:GetAddress' }],
-        },
-      ],
-      "already registered by 'channels'",
-    ],
     ['missing actions', [{ ...CHANNELS, actions: [] }], '`actions`'],
     [
       'an action of another module',
@@ -353,7 +341,7 @@ describe('types', () => {
 describe('registerIamRegistrations', () => {
   afterEach(() => {
     unregisterIamRegistrations({
-      modules: ['channels', 'billing', 'models'],
+      modules: ['channels', 'billing', 'models', 'devanity', 'experts'],
       types: ['channel', 'top_up'],
     });
   });
@@ -390,6 +378,33 @@ describe('registerIamRegistrations', () => {
     expect(findOrganizationActionResourceTypes('billing:TopUp')).toEqual(
       new Set(['top_up'])
     );
+  });
+
+  test('several modules may declare actions on one type, each on its own actions', () => {
+    registerIamRegistrations({
+      registrations: parseConfig({
+        modules: [
+          {
+            module: 'devanity',
+            resource_types: ['task', 'workflow', 'project'],
+            actions: [{ action: 'devanity:AnswerDecision' }],
+          },
+          {
+            module: 'experts',
+            resource_types: ['project', 'formation'],
+            actions: [{ action: 'experts:CreateExpert' }],
+          },
+        ],
+      }),
+    });
+
+    expect(findActionResourceTypes('devanity:AnswerDecision')?.types).toEqual(
+      new Set(['task', 'workflow', '*'])
+    );
+    expect(findActionResourceTypes('experts:CreateExpert')?.types).toEqual(
+      new Set(['*', 'formation'])
+    );
+    expect(findActionResourceTypes('devanity:CreateExpert')).toBeUndefined();
   });
 
   test('a module may act on a built-in type without registering it', () => {
