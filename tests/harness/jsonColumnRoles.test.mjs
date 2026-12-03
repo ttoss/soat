@@ -163,7 +163,6 @@ const ROLES = {
     'Project.contentBoundTagKeys',
     'Project.guardrailIds',
     'Session.toolContext',
-    'Share.actions',
     'Share.cap',
     'Task.activeDispatch',
     'Task.lastResult',

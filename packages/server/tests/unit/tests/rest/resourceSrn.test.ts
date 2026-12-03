@@ -333,14 +333,11 @@ describe('the srn a resource response carries', () => {
     };
 
     const shareTool = async (srn: string) => {
-      const res = await admin()
-        .post('/api/v1/shares')
-        .send({
-          project_id: projectId,
-          resource: srn,
-          actions: ['tools:GetTool'],
-          grantee: granteeId,
-        });
+      const res = await admin().post('/api/v1/shares').send({
+        project_id: projectId,
+        resource: srn,
+        grantee: granteeId,
+      });
       expect(res.status).toBe(201);
       expect(res.body.srn).toBe(
         `srn:project/${projectId}/share/${res.body.id}`

@@ -271,7 +271,6 @@ describe('usage reads across deletions', () => {
     const share = await post('/api/v1/shares', {
       project_id: publisher.id,
       resource: `srn:project/${publisher.id}/tool/${sharedTool.id}`,
-      actions: ['tools:CallTool'],
       grantee: projectId,
     });
     const granteeKey = await post('/api/v1/api-keys', {

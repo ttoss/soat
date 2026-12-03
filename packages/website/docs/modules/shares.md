@@ -54,7 +54,7 @@ A share is the record and its lifecycle. What a share lets a grantee reference a
 
 ### Shareable types
 
-The types a share may name, and the actions an accepted share of each carries, are one fixed table. Every share of a type carries all of its share-link actions; `actions` on create is optional, and an action outside them is `400 VALIDATION_FAILED`. No write action is a share-link action.
+The types a share may name, and the actions an accepted share of each carries, are one fixed table. Every share of a type carries all of its share-link actions. No write action is a share-link action.
 
 | Type          | Share-link actions                                                        | `projection`                                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |

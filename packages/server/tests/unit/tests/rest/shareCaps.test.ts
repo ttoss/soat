@@ -134,7 +134,6 @@ describe('Share caps', () => {
       .send({
         project_id: publisherId,
         resource: `srn:project/${publisherId}/tool/${tool.body.id}`,
-        actions: ['tools:CallTool'],
         grantee: granteeId,
         ...(args.cap ? { cap: args.cap } : {}),
       });
@@ -225,7 +224,6 @@ describe('Share caps', () => {
         .send({
           project_id: publisherId,
           resource: `srn:project/${publisherId}/tool/${tool.body.id}`,
-          actions: ['tools:CallTool'],
           grantee: granteeId,
           cap: { calls: 10, window: 'rolling_1h' },
         });
@@ -251,7 +249,6 @@ describe('Share caps', () => {
         .send({
           project_id: publisherId,
           resource: `srn:project/${publisherId}/tool/${tool.body.id}`,
-          actions: ['tools:CallTool'],
           grantee: granteeId,
           cap,
         });
@@ -471,7 +468,6 @@ describe('Share caps', () => {
         .send({
           project_id: publisherId,
           resource: `srn:project/${publisherId}/agent/${agent.body.id}`,
-          actions: ['agents:CreateAgentGeneration'],
           grantee: granteeId,
           cap: { calls: 1, window: 'rolling_24h' },
         });

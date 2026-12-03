@@ -1818,7 +1818,6 @@ describe('MCP tools - happy path', () => {
       const res = await mcpCall('create-share', {
         project_id: projectId,
         resource: `srn:project/${projectId}/tool/${toolRes.body.id}`,
-        actions: ['tools:CallTool'],
         grantee: granteeProjectId,
       });
       createShareResult = parseResult(res);

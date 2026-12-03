@@ -480,7 +480,6 @@ describe('Resource prices', () => {
         .send({
           project_id: publisherId,
           resource: srn(toolId),
-          actions: ['tools:CallTool'],
           grantee: granteeId,
         });
       await authenticatedTestClient(granteeKey).post(

@@ -14,8 +14,9 @@ import { ShareAcceptance } from './ShareAcceptance';
 
 /**
  * A publisher project's offer to let another project — or any project, when
- * `grantee` is `*` — invoke one of its resources with the listed actions. It
- * grants nothing until the grantee writes a {@link ShareAcceptance}.
+ * `grantee` is `*` — invoke one of its resources with the share-link actions
+ * of its type. It grants nothing until the grantee writes a
+ * {@link ShareAcceptance}.
  *
  * The resource is named by type and public id rather than by foreign key: the
  * shareable types live in different tables, and a revoked share outlives the
@@ -75,9 +76,6 @@ export class Share extends Model {
 
   @Column({ type: DataType.STRING(32), allowNull: false })
   declare resourceId: string;
-
-  @Column({ type: DataType.JSON, allowNull: false })
-  declare actions: string[];
 
   // A project public id, or `*`. Not a foreign key: a share names its grantee
   // without confirming to the publisher that the project exists.

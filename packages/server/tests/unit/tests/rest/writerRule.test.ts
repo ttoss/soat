@@ -297,7 +297,6 @@ describe('Writer rule', () => {
         .send({
           project_id: projectId,
           resource: `srn:project/${projectId}/tool/${tool.body.id}`,
-          actions: ['tools:CallTool'],
           grantee: otherProjectId,
         });
 

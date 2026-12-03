@@ -115,7 +115,6 @@ describe('Agent resource prices', () => {
       .send({
         project_id: publisherId,
         resource: srn(agent.body.id),
-        actions: ['agents:CreateAgentGeneration'],
         grantee: granteeId,
       });
     await grantee().post(`/api/v1/shares/${share.body.id}/accept`);

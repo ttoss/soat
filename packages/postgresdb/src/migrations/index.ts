@@ -95,6 +95,7 @@ import { hierarchicalSrns } from './2026-12-02-hierarchicalSrns';
 import { organizationRename } from './2026-12-02-organizationRename';
 import { organizationTables } from './2026-12-02-organizationTables';
 import { organizationTablesContracted } from './2026-12-03-organizationTablesContracted';
+import { shareActionsNullable } from './2026-12-03-shareActionsNullable';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -211,4 +212,5 @@ export const MIGRATIONS: Migration[] = [
   organizationTables,
   organizationRename,
   organizationTablesContracted,
+  shareActionsNullable,
 ];
