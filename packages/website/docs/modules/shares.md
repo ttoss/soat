@@ -73,6 +73,7 @@ An accepted share makes the grantee project an ancestor of the shared resource i
 - A grantee-project policy reaches the resource through that link: `Allow tools:*` with no resource calls and reads a shared tool, and never updates it.
 - An `Allow` naming another project's resource grants nothing unless an accepted share links it, and then only the share-link actions.
 - A `Deny` naming the resource by its publisher name refuses its use in the grantee project.
+- The same name holds for a grantee resource that starts the shared one: an ingestion rule's converter, a trigger's target, a playbook's executor, an orchestration node. Its `policy_ids`, and its writer's policies, name the shared resource as `srn:project/<publisher>/<type>/<id>`, never under the grantee project.
 
 ### Grantee and acceptance
 

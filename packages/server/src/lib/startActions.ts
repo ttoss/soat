@@ -1,5 +1,6 @@
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
-import { projectSrn, type SrnParent } from './srnNames';
+import { carriedResource } from './carriedResource';
+import type { SrnParent } from './srnNames';
 
 type StartAction = {
   action: string;
@@ -61,20 +62,24 @@ export const startTarget = (args: {
   };
 };
 
-/** Whether `isAllowed` may start the work of `type` named `id`. */
-export const startCheck = (args: {
+/** What starting the work of `type` named `id` asks, in the project that starts it. */
+export const startCheck = async (args: {
   projectPublicId: string;
   type: StartableType;
   id: string;
-}): { action: string; resource: string } => {
-  const { action, ...target } = startTarget(args);
+}): Promise<{ action: string; resource: string }> => {
+  const { action, type, parent, id } = startTarget(args);
   return {
     action,
-    resource: projectSrn({ projectId: args.projectPublicId, ...target }),
+    resource: await carriedResource({
+      projectPublicId: args.projectPublicId,
+      target: { resourceType: type, parent, resourceId: id },
+    }),
   };
 };
 
-export const mayStart = (args: {
+/** Whether `isAllowed` may start the work of `type` named `id`. */
+export const mayStart = async (args: {
   isAllowed: IsAllowedFn;
   projectPublicId: string;
   type: StartableType;
@@ -82,6 +87,6 @@ export const mayStart = (args: {
 }): Promise<boolean> => {
   return args.isAllowed({
     projectPublicId: args.projectPublicId,
-    ...startCheck(args),
+    ...(await startCheck(args)),
   });
 };

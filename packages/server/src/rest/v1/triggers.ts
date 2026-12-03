@@ -195,11 +195,11 @@ const assertCallerMayStart = async (args: {
   if (!canStartTarget) {
     throw callerDenied({
       authUser: args.authUser,
-      ...startCheck({
+      ...(await startCheck({
         projectPublicId: args.projectPublicId,
         type: readTargetType(args.targetType),
         id: args.targetId,
-      }),
+      })),
     });
   }
 };

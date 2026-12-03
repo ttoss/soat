@@ -32,7 +32,11 @@ export const gateStart = async (args: {
     checks: [
       {
         projectPublicId,
-        ...startCheck({ projectPublicId, type: args.type, id: args.id }),
+        ...(await startCheck({
+          projectPublicId,
+          type: args.type,
+          id: args.id,
+        })),
         context: buildResourceTagContext({
           resourceType: startTarget(args).type,
           tags: null,
