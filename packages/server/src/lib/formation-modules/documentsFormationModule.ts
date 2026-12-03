@@ -8,6 +8,7 @@ import {
   getDocumentSourceContent,
   updateDocument,
 } from '../documents';
+import { normalizeStatedPath } from '../documentWriteGuard';
 import { contentBytes } from '../quotaStorage';
 import {
   toNullableNumber,
@@ -34,13 +35,21 @@ export const documentsFormationModule = defineFormationModule({
     create: 'documents:CreateDocument',
     update: 'documents:UpdateDocument',
     delete: 'documents:DeleteDocument',
-    createPath: {
+    path: {
       fields: ['path', 'filename'],
       key: (properties) => {
         return callerDocumentPath({
           path: toOptionalString(properties.path) ?? undefined,
           filename: toOptionalString(properties.filename) ?? undefined,
         });
+      },
+      stored: async (id) => {
+        const doc = await getDocument({ id });
+        return doc ? { path: doc.path ?? null } : null;
+      },
+      moved: ({ properties }) => {
+        const path = toNullableString(properties.path);
+        return path === undefined ? undefined : normalizeStatedPath(path);
       },
     },
   },
