@@ -785,6 +785,12 @@ describe('Conversations', () => {
       const message = listed.body.data.find((m: { document_id: string }) => {
         return m.document_id === event.resourceId;
       });
+      expect(event.name).toBe(
+        `srn:project/${projectId}/document/${event.resourceId}`
+      );
+      expect(event.path).toMatch(
+        new RegExp(`^/\\.system/conversations/${conversationId}/`)
+      );
       expect(asWire(event.data)).toEqual({
         ...message,
         conversation_id: conversationId,
@@ -815,6 +821,12 @@ describe('Conversations', () => {
         },
       });
 
+      expect(event.name).toBe(
+        `srn:project/${projectId}/document/${documentId}`
+      );
+      expect(event.path).toMatch(
+        new RegExp(`^/\\.system/conversations/${conversationId}/`)
+      );
       expect(asWire(event.data)).toEqual({
         ...message,
         conversation_id: conversationId,

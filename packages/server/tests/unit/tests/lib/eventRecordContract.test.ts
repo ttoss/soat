@@ -90,6 +90,7 @@ describe('eventRecordFindings', () => {
       type: 'conversation_messages.created',
       resourceType: 'conversation_message',
       resourceId: 'doc_1',
+      name: 'srn:project/proj_1/document/doc_1',
     });
     expect(
       eventRecordFindings({ ...message, data: { document_id: 'doc_1' } })
@@ -97,6 +98,20 @@ describe('eventRecordFindings', () => {
     expect(eventRecordFindings({ ...message, data: { id: 'doc_1' } })).toEqual([
       'conversation_messages.created (doc_1): data.document_id is undefined, not the resource_id',
     ]);
+  });
+
+  test('a conversation message named by a type of its own is a finding', () => {
+    expect(
+      eventRecordFindings(
+        event({
+          type: 'conversation_messages.created',
+          resourceType: 'conversation_message',
+          resourceId: 'doc_1',
+          name: 'srn:project/proj_1/conversation_message/doc_1',
+          data: { document_id: 'doc_1' },
+        })
+      )
+    ).toHaveLength(1);
   });
 
   test('a user-authored event name is not held to it', () => {
