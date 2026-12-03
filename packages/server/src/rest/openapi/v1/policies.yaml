@@ -34,8 +34,8 @@ paths:
         lists that organization's policies instead, which needs
         `organizations:ListPolicies` on
         `srn:organization/<organization_id>/policy`. Without any, the
-        unrestricted admin lists every policy, global, project and project
-        group ones. Pass `user_id` (unrestricted admin only) to list only the
+        unrestricted admin lists every policy, global, project and
+        organization ones. Pass `user_id` (unrestricted admin only) to list only the
         policies attached to that user. `scope=global` lists only the global
         policies: every one to the unrestricted admin, the published ones to
         any caller holding `policies:ListPolicies` in a project or
@@ -143,8 +143,8 @@ paths:
         (`srn:organization/<organization_id>/<type>/<id>`) and those of a
         project in it, else `400`; an `Allow` without `resource` grants a
         organization action on the organization and any other action on
-        its projects, read when the policy is evaluated. Only the project
-        group and its keys may carry it in `policy_ids`. Without a project or
+        its projects, read when the policy is evaluated. Only the
+        organization and its keys may carry it in `policy_ids`. Without a project or
         an organization, creates a global policy, which only the unrestricted
         admin may.
       operationId: createPolicy
@@ -411,8 +411,8 @@ paths:
         `srn:organization/<organization_id>/policy/<policy_id>`; a global
         one, the unrestricted admin, and an unpublished one is `404` to anyone
         else. Refused with `409
-        POLICY_HAS_DEPENDENTS` while a trigger, agent, webhook, user, project
-        group or API key names it in its `policy_ids`.
+        POLICY_HAS_DEPENDENTS` while a trigger, agent, webhook, user,
+        organization or API key names it in its `policy_ids`.
       operationId: deletePolicy
       x-raises:
         - AGENT_NOT_FOUND

@@ -248,8 +248,8 @@ export const updateOrganization = async (args: {
 
 /**
  * Runs `write` in one transaction holding the organization's row: `SHARE` to
- * put a project in it, `UPDATE` to delete it, so no project lands in a project
- * group being deleted. `RESOURCE_NOT_FOUND` once the organization is gone.
+ * put a project in it, `UPDATE` to delete it, so no project lands in an
+ * organization being deleted. `RESOURCE_NOT_FOUND` once the organization is gone.
  */
 const withOrganizationLocked = <T>(args: {
   group: OrganizationRow;

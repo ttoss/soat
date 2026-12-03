@@ -8,8 +8,8 @@ import { recordAuthorizationDecision } from 'src/middleware/audit';
 import type { AuthenticatedContext } from './helpers';
 
 /**
- * Whether the organization is within the caller's reach: a key of the project
- * group, or policies that all name it, as `beyondReach` (`resourceAccess.ts`)
+ * Whether the organization is within the caller's reach: a key of the
+ * organization, or policies that all name it, as `beyondReach` (`resourceAccess.ts`)
  * asks of a project. A key of another organization or of a project reaches none.
  */
 const withinReach = async (args: {
