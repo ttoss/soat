@@ -7,17 +7,13 @@ const COLUMNS = [
   ['acts_for_issued_at', 'timestamptz'],
 ] as const;
 
-/**
- * Whom a trigger's last write acted for. Nullable: a row the previous release
- * writes names no one and fires as it does today.
- */
+/** Whom a trigger's last write acted for. Nullable: a writer may name no one. */
 export const triggerActsFor = defineMigration({
   name: '2026-11-30-trigger-acts-for',
-  description:
-    'triggers.acts_for_*, so an unprompted firing acts for whom the last write acted for.',
+  description: "triggers.acts_for_*, whom a trigger's last write acted for.",
   isApplied: async (context) => {
     if (!(await context.tableExists({ table: TABLE }))) return true;
-    return context.columnExists({ table: TABLE, column: 'acts_for_issued_at' });
+    return context.columnExists({ table: TABLE, column: 'acts_for_id' });
   },
   up: async (context) => {
     for (const [column, type] of COLUMNS) {
