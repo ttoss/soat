@@ -4,17 +4,18 @@ import { DomainError } from '../errors';
 import { callerDenied } from './authorizationDenial';
 import { organizationSrn } from './srnNames';
 
-/** An organization action on one key of the organization, or on its keys as a whole. */
-const assertOrganizationKeyAction = async (args: {
+/** An organization action on one resource of a type of the organization, or on the type as a whole. */
+const assertOrganizationAction = async (args: {
   authUser: AuthUser;
   organizationPublicId: string;
   action: string;
-  keyPublicId?: string;
+  type: 'api_key' | 'project';
+  id?: string;
 }): Promise<void> => {
   const resource = organizationSrn({
     organizationId: args.organizationPublicId,
-    type: 'api_key',
-    id: args.keyPublicId,
+    type: args.type,
+    id: args.id,
   });
   const allowed = await args.authUser.isAllowedOnOrganization({
     organizationPublicId: args.organizationPublicId,
@@ -57,25 +58,51 @@ export const resolveCreatedKeyOrganization = async (args: {
       : null;
   if (!group)
     throw new DomainError('VALIDATION_FAILED', 'Invalid organization');
-  await assertOrganizationKeyAction({
+  await assertOrganizationAction({
     authUser: args.authUser,
     organizationPublicId: group.publicId as string,
     action: 'organizations:CreateApiKey',
+    type: 'api_key',
   });
   return { id: group.id as number, publicId: group.publicId as string };
 };
 
-/** Revoking an organization key is an organization action on that key. */
-export const assertOrganizationKeyRevocable = async (args: {
+/** Reading, updating or revoking an organization key is an organization action on that key. */
+export const assertOrganizationKeyItemAction = async (args: {
   authUser: AuthUser;
   key: { id: string; organization_id: string | null };
+  action:
+    | 'organizations:GetApiKey'
+    | 'organizations:UpdateApiKey'
+    | 'organizations:RevokeApiKey';
 }): Promise<void> => {
   if (args.key.organization_id === null) return;
-  await assertOrganizationKeyAction({
+  await assertOrganizationAction({
     authUser: args.authUser,
     organizationPublicId: args.key.organization_id,
-    action: 'organizations:RevokeApiKey',
-    keyPublicId: args.key.id,
+    action: args.action,
+    type: 'api_key',
+    id: args.key.id,
+  });
+};
+
+const LISTED_TYPES = {
+  'organizations:ListApiKeys': 'api_key',
+  'organizations:ListProjects': 'project',
+} as const;
+
+/** An organization key lists its organization's keys or projects by an organization action on that type. */
+export const assertOrganizationKeyListAction = async (args: {
+  authUser: AuthUser;
+  action: keyof typeof LISTED_TYPES;
+}): Promise<void> => {
+  const organizationPublicId = args.authUser.apiKeyOrganizationPublicId;
+  if (organizationPublicId === undefined) return;
+  await assertOrganizationAction({
+    authUser: args.authUser,
+    organizationPublicId,
+    action: args.action,
+    type: LISTED_TYPES[args.action],
   });
 };
 

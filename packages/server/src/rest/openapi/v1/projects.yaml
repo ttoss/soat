@@ -29,8 +29,10 @@ paths:
         - JWT admin: returns all projects.
         - JWT regular user: returns only projects granted by the user's policies.
         - API key scoped to a project: returns only that project.
+        - Organization key: needs `organizations:ListProjects` on `srn:organization/<organization_id>/project` (`403` otherwise).
       operationId: listProjects
       x-raises:
+        - FORBIDDEN
         - INVALID_CURSOR
         - UNAUTHORIZED
         - VALIDATION_FAILED
@@ -57,6 +59,12 @@ paths:
           $ref: './errors.yaml#/components/responses/BadRequest'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden (an organization key without `organizations:ListProjects`)
           content:
             application/json:
               schema:

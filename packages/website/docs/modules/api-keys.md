@@ -130,7 +130,7 @@ An OAuth access token, an [IAM token](./iam.md#iam-tokens), an `On-Behalf-Of` as
 
 ### Organization keys
 
-A key created with `organization_id` in place of `project_id` acts on its [group](./organizations.md#organization-keys)'s own resources and the projects in it, and manages only keys of the organization or of a project in it. Creating one needs `organizations:CreateApiKey`, deleting one `organizations:RevokeApiKey`, on the organization's SRN.
+A key created with `organization_id` in place of `project_id` acts on its [group](./organizations.md#organization-keys)'s own resources and the projects in it, and manages only keys of the organization or of a project in it. Creating one needs `organizations:CreateApiKey`, reading one `organizations:GetApiKey`, updating one `organizations:UpdateApiKey`, deleting one `organizations:RevokeApiKey`, on the organization's SRN. An organization key lists keys only with `organizations:ListApiKeys` on `srn:organization/<organization_id>/api_key`.
 
 ### Revoking a Key
 

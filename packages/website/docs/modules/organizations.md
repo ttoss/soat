@@ -17,16 +17,16 @@ The unrestricted admin creates an organization for an owner (a [user](./users.md
 
 ## Data Model
 
-| Field                | Type     | Description                                                                                       |
-| -------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| Field                | Type     | Description                                                                                      |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------ |
 | `id`                 | string   | Public identifier prefixed with `org_`                                                           |
 | `name`               | string   | The organization's name                                                                          |
 | `owner_id`           | string   | The user holding the organization's own resources                                                |
 | `policy_ids`         | string[] | Policies the owner attached: global ones, the organization's own, or policies of a project in it |
-| `control_policy_ids` | string[] | Global policies the unrestricted admin attached; only it writes them                              |
+| `control_policy_ids` | string[] | Global policies the unrestricted admin attached; only it writes them                             |
 | `project_ids`        | string[] | The projects in the organization                                                                 |
-| `created_at`         | string   | ISO 8601 creation timestamp                                                                       |
-| `updated_at`         | string   | ISO 8601 last-updated timestamp                                                                   |
+| `created_at`         | string   | ISO 8601 creation timestamp                                                                      |
+| `updated_at`         | string   | ISO 8601 last-updated timestamp                                                                  |
 
 ## Key Concepts
 
@@ -38,17 +38,17 @@ An organization's own resources are `srn:organization/<organization_id>/<type>/<
 
 Each is checked on its organization's SRN alone; `iam/check` refuses one on a project SRN, and a project action on an organization SRN, with `400`.
 
-| Action                                                                                                                                                 | Type                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `organizations:GetOrganization`, `organizations:UpdateOrganization`, `organizations:CreateProject`                                                  | whole organization |
-| `organizations:ArchiveProject`                                                                                                                        | `project`           |
-| `organizations:CreateApiKey`, `organizations:RotateApiKey`, `organizations:RevokeApiKey`                                                            | `api_key`           |
-| `organizations:ListMembers`, `organizations:AddMember`, `organizations:UpdateMember`, `organizations:RemoveMember`                                 | `member`            |
-| `organizations:GetUsage`                                                                                                                              | `usage`             |
-| `organizations:ListStatements`, `organizations:GetStatement`                                                                                         | `statement`         |
-| `organizations:ListPolicies`, `organizations:CreatePolicy`, `organizations:GetPolicy`, `organizations:UpdatePolicy`, `organizations:DeletePolicy` | `policy`            |
+| Action                                                                                                                                                                         | Type               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `organizations:GetOrganization`, `organizations:UpdateOrganization`, `organizations:CreateProject`                                                                             | whole organization |
+| `organizations:ListProjects`, `organizations:ArchiveProject`                                                                                                                   | `project`          |
+| `organizations:ListApiKeys`, `organizations:CreateApiKey`, `organizations:GetApiKey`, `organizations:UpdateApiKey`, `organizations:RotateApiKey`, `organizations:RevokeApiKey` | `api_key`          |
+| `organizations:ListMembers`, `organizations:AddMember`, `organizations:UpdateMember`, `organizations:RemoveMember`                                                             | `member`           |
+| `organizations:GetUsage`                                                                                                                                                       | `usage`            |
+| `organizations:ListStatements`, `organizations:GetStatement`                                                                                                                   | `statement`        |
+| `organizations:ListPolicies`, `organizations:CreatePolicy`, `organizations:GetPolicy`, `organizations:UpdatePolicy`, `organizations:DeletePolicy`                              | `policy`           |
 
-The runtime serves `GetOrganization`, `UpdateOrganization`, `CreateProject` ([`POST /api/v1/organizations/{organization_id}/projects`](/docs/api/organizations/create-organization-project)), `CreateApiKey` and `RevokeApiKey` (a key's `organization_id`), and the policy actions ([organization policies](./policies.md#organization-policies)); a service fronting the runtime asks `iam/check` for the rest.
+The runtime serves `GetOrganization`, `UpdateOrganization`, `CreateProject` ([`POST /api/v1/organizations/{organization_id}/projects`](/docs/api/organizations/create-organization-project)), `ListProjects` and `ListApiKeys` (to an organization key), `CreateApiKey`, `GetApiKey`, `UpdateApiKey` and `RevokeApiKey` (a key's `organization_id`), and the policy actions ([organization policies](./policies.md#organization-policies)); a service fronting the runtime asks `iam/check` for the rest.
 
 ### Registered organization actions
 
@@ -67,7 +67,7 @@ A caller refused an organization action gets `404 RESOURCE_NOT_FOUND`, as for an
 
 ### Organization keys
 
-A key created with `organization_id` in place of `project_id` acts on its organization's own resources and on the projects in it, nowhere else, read live as projects join and leave. Creating one needs `organizations:CreateApiKey` on `srn:organization/<organization_id>/api_key`; deleting one, `organizations:RevokeApiKey` on its own SRN. An organization key's `policy_ids` take global policies and the organization's own, and any other, a project's included, is `400 POLICY_OUTSIDE_PROJECT`; narrowed by them, it reaches no organization action they deny. It lists and manages only keys of its organization or of a project in it.
+A key created with `organization_id` in place of `project_id` acts on its organization's own resources and on the projects in it, nowhere else, read live as projects join and leave. Creating one needs `organizations:CreateApiKey` on `srn:organization/<organization_id>/api_key`; reading, updating and deleting one, `organizations:GetApiKey`, `organizations:UpdateApiKey` and `organizations:RevokeApiKey` on its own SRN. An organization key lists keys with `organizations:ListApiKeys` on `srn:organization/<organization_id>/api_key`, and projects with `organizations:ListProjects` on `srn:organization/<organization_id>/project`; without one, the list is `403 FORBIDDEN` naming it. An organization key's `policy_ids` take global policies and the organization's own, and any other, a project's included, is `400 POLICY_OUTSIDE_PROJECT`; narrowed by them, it reaches no organization action they deny. It lists and manages only keys of its organization or of a project in it.
 
 An [IAM token](./iam.md#iam-tokens) minted from an organization key names `project_id`, a project of the organization, and acts in that project alone, as one minted from a project key.
 

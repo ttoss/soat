@@ -3,6 +3,7 @@ import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import type { RetrievalMode } from 'src/lib/conversationRetrieval';
+import { assertOrganizationKeyListAction } from 'src/lib/organizationKeys';
 import { listProjectPrices, upsertProjectPrices } from 'src/lib/priceBook';
 import { publishProjectEvent } from 'src/lib/projectEvents';
 import { pauseProject, resumeProject } from 'src/lib/projectPauseActions';
@@ -95,6 +96,10 @@ projectsRouter.post('/projects', async (ctx: Context) => {
 
 projectsRouter.get('/projects', async (ctx: Context) => {
   requireAuth(ctx);
+  await assertOrganizationKeyListAction({
+    authUser: ctx.authUser,
+    action: 'organizations:ListProjects',
+  });
 
   ctx.body = await listProjects({
     authUser: ctx.authUser,

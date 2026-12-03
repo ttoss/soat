@@ -65,7 +65,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   price: def(['price_book', 'ai_provider']),
   project: def(TOP, {
     checkedBy: ['projects'],
-    groupActions: groupActions('ArchiveProject'),
+    groupActions: groupActions('ListProjects', 'ArchiveProject'),
   }),
   organization: def(TOP, {
     groupActions: groupActions(
@@ -88,7 +88,14 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   }),
   api_key: def(['organization', 'project', 'user'], {
     checkedBy: ['api-keys'],
-    groupActions: groupActions('CreateApiKey', 'RotateApiKey', 'RevokeApiKey'),
+    groupActions: groupActions(
+      'ListApiKeys',
+      'CreateApiKey',
+      'GetApiKey',
+      'UpdateApiKey',
+      'RotateApiKey',
+      'RevokeApiKey'
+    ),
   }),
   usage: def(['organization', 'project'], {
     cardinality: 'singleton',
