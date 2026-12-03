@@ -70,6 +70,8 @@ type PolicySetsCheck = {
   resources?: string[];
   /** The resource's type, required when its first name is a path alias. */
   resourceType?: string;
+  /** A shared resource of the same project the resource is reached through. */
+  via?: string;
   /** One bag per tagged node of the resource's chain. */
   tagBags?: readonly Record<string, string>[];
   context?: Record<string, string>;
@@ -103,6 +105,7 @@ const checkedNames = (check: CheckedResource): string[] => {
 export type LoadSrnLinks = (args: {
   name: string;
   actingProjectPublicId?: string;
+  via?: string;
 }) => Promise<SrnLink[]>;
 
 /** The chain a check is decided on, with the live links of its first name. */
@@ -119,6 +122,7 @@ const checkChain = async (args: {
     links: await args.loadLinks({
       name,
       actingProjectPublicId: args.check.projectPublicId,
+      via: args.check.via,
     }),
     tagBags: args.check.tagBags ?? [],
   };

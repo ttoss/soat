@@ -9,8 +9,8 @@ import { type WorkAuthority, workAuthorityMissing } from './workAuthority';
  * both surfaces (an agent's turn, `callTool`): `tools:CallTool` on the tool's
  * own name, in the project the call runs in, under the turn's authority,
  * whatever the tool's type; a shared tool reaches that project through its
- * share link. An `inline` definition is the request's own and has no tool to
- * check.
+ * share link, and a shared agent's own tool through the agent's. An `inline`
+ * definition is the request's own and has no tool to check.
  */
 export const gateToolCall = async (args: {
   /** The tool and its own project, whose name the check reads. */
@@ -28,6 +28,8 @@ export const gateToolCall = async (args: {
   const owner = await db.Project.findByPk(args.tool.projectId, {
     attributes: ['publicId'],
   });
+  const ownerPublicId = (owner?.publicId as string | undefined) ?? '';
+  const agentId = args.agentAuthority?.agentId;
   await assertAllowedUnder({
     authority: turnAuthority(args),
     checks: [
@@ -35,10 +37,19 @@ export const gateToolCall = async (args: {
         projectPublicId: args.callingProjectPublicId,
         action: 'tools:CallTool',
         resource: projectSrn({
-          projectId: (owner?.publicId as string | undefined) ?? '',
+          projectId: ownerPublicId,
           type: 'tool',
           id: args.tool.publicId,
         }),
+        ...(agentId
+          ? {
+              via: projectSrn({
+                projectId: ownerPublicId,
+                type: 'agent',
+                id: agentId,
+              }),
+            }
+          : {}),
       },
     ],
   });
