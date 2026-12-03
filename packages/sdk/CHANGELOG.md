@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.147.1](https://github.com/ttoss/soat/compare/v0.147.0...v0.147.1) (2026-12-03)
+
+**Note:** Version bump only for package @soat/sdk
+
 # [0.147.0](https://github.com/ttoss/soat/compare/v0.146.0...v0.147.0) (2026-12-03)
 
 * feat(iam)!: rename project groups to organizations (#2319) ([1dd37f5](https://github.com/ttoss/soat/commit/1dd37f5e23f1421f0753a488995fe0cd668c68f9)), closes [#2319](https://github.com/ttoss/soat/issues/2319)
