@@ -805,6 +805,11 @@ export const ERROR_CODES = {
     description:
       "An event subscriber's (an event trigger's or a webhook's) `policy_ids` cannot read the resources of an event type it subscribes to, so it would never receive those events. `meta.unread` lists each platform namespace left unread: `namespace`, the read `action` and the `resource` it is checked on.",
   },
+  EVENT_NOT_REGISTERED: {
+    httpStatus: 400,
+    description:
+      'The event published into a project is not one the deployment registered. A platform event is emitted by the platform itself and is never published.',
+  },
   INVALID_EVENT_PATTERN: {
     httpStatus: 400,
     description:

@@ -28,6 +28,7 @@ const TEST_SEAMS = [
   'packages/server/src/lib/auditQueue.ts resetAuditQueue',
   'packages/server/src/lib/builtinActionCatalog.ts resetBuiltinActionCatalog',
   'packages/server/src/lib/eventBus.ts droppedEventCount',
+  'packages/server/src/lib/eventCatalog.ts unregisterEvents',
   'packages/server/src/lib/fileStorage.ts resetStorageProviders',
   'packages/server/src/lib/formationsRegistry.ts builtInResourceTypes',
   'packages/server/src/lib/formationsRegistry.ts enableFormationResourceTypes',

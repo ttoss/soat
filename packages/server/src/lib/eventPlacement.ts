@@ -1,4 +1,4 @@
-import type { SoatResourceType } from './soatEvents';
+import type { EventResourceType, SoatResourceType } from './soatEvents';
 import { projectPathSrn, projectSrn, type SrnParent } from './srnNames';
 
 /**
@@ -48,7 +48,7 @@ const isPathType = (resourceType: string): boolean => {
  * without its parent: such an event has no name and is never emitted.
  */
 export const readEventPlacement = (args: {
-  resourceType: SoatResourceType;
+  resourceType: EventResourceType;
   parentId?: string;
   path?: string | null;
   previousPath?: string | null;
@@ -66,7 +66,7 @@ export const readEventPlacement = (args: {
 /** The identity name of the resource an event is about. */
 export const eventResourceName = (args: {
   projectPublicId: string;
-  resourceType: SoatResourceType;
+  resourceType: EventResourceType;
   resourceId: string;
   parentId?: string;
 }): string => {
@@ -89,7 +89,7 @@ export const eventResourceName = (args: {
 /** The collection of one resource type, across every parent of a child type. */
 export const eventTypeScope = (args: {
   projectPublicId: string;
-  resourceType: SoatResourceType;
+  resourceType: EventResourceType;
 }): string => {
   const parentType = parentTypeOf(args.resourceType);
   const parent: SrnParent | undefined =

@@ -603,6 +603,86 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+  /api/v1/projects/{project_id}/events:
+    post:
+      tags:
+        - Projects
+      summary: Publish an event
+      description: >-
+        Publishes one occurrence of an event the deployment registers into the
+        project. Event triggers and webhooks receive it as they receive a
+        platform event: the same `events` patterns, `event_resources` and
+        `event_data` filters, and the same read guard, here the registered
+        read action on the event's resource. Operator only: a credential of
+        an unrestricted admin, bound to this project or to none. A platform
+        event is never published; only the platform emits it. Answers the
+        event as subscribers receive it.
+      operationId: publishProjectEvent
+      x-raises:
+        - API_KEY_PROJECT_SCOPE
+        - EVENT_NOT_REGISTERED
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: projects:PublishProjectEvent
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          description: Project public ID (proj_ prefix)
+          schema:
+            type: string
+            example: proj_V1StGXR8Z5jdHi6B
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishProjectEventRequest'
+      responses:
+        '200':
+          description: The published event
+          content:
+            application/json:
+              schema:
+                $ref: './webhooks.yaml#/components/schemas/EventEnvelope'
+        '400':
+          description: >-
+            Bad Request (the event is not registered, or `resource_id` or
+            `data` is malformed)
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden (the caller is not the operator)
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
   /api/v1/projects/{project_id}/resume:
     post:
       tags:
@@ -1058,6 +1138,26 @@ components:
           type: string
           format: date-time
           example: '2024-01-01T00:00:00.000Z'
+    PublishProjectEventRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - event
+        - resource_id
+      properties:
+        event:
+          type: string
+          description: A registered event name, e.g. `repositories.pull_request_merged`
+          example: repositories.pull_request_merged
+        resource_id:
+          type: string
+          description: >-
+            The id of the resource the event is about, of the type the event is
+            registered on; it is the last step of the event's `srn`
+          example: '1296269'
+        data:
+          type: object
+          description: The event payload, delivered as the envelope's `data`
     PauseProjectRequest:
       type: object
       additionalProperties: false

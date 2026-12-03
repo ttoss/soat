@@ -93,7 +93,7 @@ An event is named `<resource type, plural>.<verb>` (`files.created`, `generation
 | `files.*`       | Any event starting with `files.`  |
 | `*`             | Every event in the project        |
 
-Every event is listed in the [Webhook Events Reference](../webhook-events.md), generated from the event registry. A pattern whose first segment is a platform namespace must resolve to a registered event (`files.creatd` is `400 INVALID_EVENT_PATTERN`); a name outside every platform namespace (`orders.shipped`) is accepted, since an orchestration [`emit_event` node](./orchestrations.md#emitting-events) emits names SOAT does not own. Example: [Chat with an LLM - Step 9 (Create a session webhook subscription)](/docs/tutorials/chat-with-llm#step-9---create-a-session-webhook-subscription).
+Every event is listed in the [Webhook Events Reference](../webhook-events.md), generated from the event registry. A pattern whose first segment is a platform namespace must resolve to a registered event (`files.creatd` is `400 INVALID_EVENT_PATTERN`); so does a namespace the deployment [registers](./iam.md#registered-events), whose events a webhook receives like platform ones; a name outside every such namespace (`orders.shipped`) is accepted, since an orchestration [`emit_event` node](./orchestrations.md#emitting-events) emits names SOAT does not own. Example: [Chat with an LLM - Step 9 (Create a session webhook subscription)](/docs/tutorials/chat-with-llm#step-9---create-a-session-webhook-subscription).
 
 ### Delivery
 
@@ -225,7 +225,7 @@ Each attempt is signed when sent, so a retry carries a fresh timestamp.
 
 ### Policy IDs and the Read Guard
 
-A delivery happens when nobody is present, so a webhook carries its own identity: `policy_ids`, at least one [policy](./policies.md). An event is delivered only when those policies allow reading its resource (the resource's `Get` action, such as `files:GetFile`, on the event's `srn` and current path; a custom `emit_event` event is about its run, `orchestrations:GetRun`), so a webhook never learns of a resource its identity cannot see, nor of one moved out of the path it reads. The guard is evaluated per event, so editing or detaching a policy takes effect on the next one.
+A delivery happens when nobody is present, so a webhook carries its own identity: `policy_ids`, at least one [policy](./policies.md). An event is delivered only when those policies allow reading its resource (the resource's `Get` action, such as `files:GetFile`, on the event's `srn` and current path; a custom `emit_event` event is about its run, `orchestrations:GetRun`; a [registered event](./iam.md#registered-events), its registered `read_action`), so a webhook never learns of a resource its identity cannot see, nor of one moved out of the path it reads. The guard is evaluated per event, so editing or detaching a policy takes effect on the next one.
 
 - Every create and update needs a caller who holds every grant of the policies the webhook carries after the write, inside its project, else `403 POLICY_GRANT_NOT_HELD`: repointing `url` is checked like attaching them. Editing an attached policy is checked the same way in every project a webhook carries it.
 - A create or update leaving the webhook subscribed to a platform namespace its `policy_ids` cannot read is `400 EVENTS_UNREADABLE`, by the rule [event triggers](./triggers.md#event-triggers) follow.

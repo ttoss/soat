@@ -307,6 +307,28 @@ A pattern whose first segment is a **platform namespace** must resolve to a
 (`orders.shipped`) is accepted as written, since an orchestration
 [`emit_event` node](./orchestrations.md) emits names SOAT does not own.
 
+**Deployment-registered events.** A deployment fronting SOAT registers events
+of its own in the `events` of its
+[IAM registrations file](./iam.md#registered-events), each with the project
+resource type it is about and the action that reads that resource, and
+publishes each occurrence into a project with
+[`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event).
+An event trigger hears it as it hears a platform event: the same pattern
+grammar (a registered namespace is checked like a platform one), the same
+`event_resources` and `event_data` filters, the same read guard and
+`EVENTS_UNREADABLE` check, here with the registered read action, the same
+causation guard and the same envelope as input:
+
+```json
+{
+  "event": "repositories.pull_request_merged",
+  "resource_type": "repository",
+  "resource_id": "1296269",
+  "srn": "srn:project/proj_ABC/repository/1296269",
+  "data": { "number": 17, "base": "main" }
+}
+```
+
 **The event payload is the firing input**, the same
 [envelope](./webhooks.md#event-payload) a webhook subscriber receives:
 
@@ -345,7 +367,9 @@ filter and policies it leaves. The check is the read guard's, on
 `srn:project/<project>/<type>` (`srn:project/<project>/<parent>/*/<type>` for a
 child type), or on each `event_resources` item reaching into that type, so a policy reading one resource covers a subscriber whose
 `event_resources` names only it. `*` needs a read on every namespace. A name
-outside every platform namespace is not checked.
+outside every platform or registered namespace is not checked. A registered
+event in a platform namespace (`conversations.started` beside
+`conversations.created`) adds its own read to that namespace.
 
 #### Loops and Cost
 
@@ -364,7 +388,9 @@ generation, a `builtin` tool call, and a write an `http` or `mcp` tool's server
 makes back into the API with the [`X-Soat-Causation`](./tools.md#causation-x-soat-causation)
 header it received. A loop through a system that drops that header — a
 [webhook](./webhooks.md) receiver or tool server that calls back without it —
-starts a fresh chain and is not detected.
+starts a fresh chain and is not detected. A deployment publishing an event
+caused by such a call sends the header back on the publish, so the event
+carries the chain.
 
 **Quota admission.** A firing is admitted against the project's `requests`
 [quotas](./quotas.md) before dispatch (an event trigger bypasses the HTTP

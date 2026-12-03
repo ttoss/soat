@@ -270,6 +270,11 @@
       "hint": "Add each `meta.unread` action to a policy in `policy_ids`, or narrow `events` or `event_resources` to what the policies read.",
       "routes": []
     },
+    "EVENT_NOT_REGISTERED": {
+      "http_status": 400,
+      "hint": "Publish an event the deployment registers in the `events` of its IAM registrations file, or register it there and restart.",
+      "routes": []
+    },
     "EXCEPTION_ALREADY_RESOLVED": {
       "http_status": 409,
       "hint": "The request is well-formed but the resource is not in a state that allows it. Resolve the conflicting state named in the message, then retry.",
@@ -796,6 +801,16 @@
         }
       ]
     },
+    "ORGANIZATION_HAS_PROJECTS": {
+      "http_status": 409,
+      "hint": "Take each project out of the organization (`DELETE /api/v1/organizations/{organization_id}/projects/{project_id}`), then delete the organization.",
+      "routes": [
+        {
+          "method": "DELETE",
+          "path": "/organizations/{organization_id}/projects/{project_id}"
+        }
+      ]
+    },
     "OUTPUT_SCHEMA_STREAMING_UNSUPPORTED": {
       "http_status": 400,
       "hint": "Set `stream` to false, or remove `output_schema` from the agent or the request.",
@@ -1010,16 +1025,6 @@
       "http_status": 409,
       "hint": "The request is well-formed but the resource is not in a state that allows it. Resolve the conflicting state named in the message, then retry.",
       "routes": []
-    },
-    "ORGANIZATION_HAS_PROJECTS": {
-      "http_status": 409,
-      "hint": "Take each project out of the organization (`DELETE /api/v1/organizations/{organization_id}/projects/{project_id}`), then delete the organization.",
-      "routes": [
-        {
-          "method": "DELETE",
-          "path": "/organizations/{organization_id}/projects/{project_id}"
-        }
-      ]
     },
     "PROJECT_HAS_DEPENDENTS": {
       "http_status": 409,

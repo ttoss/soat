@@ -1627,6 +1627,18 @@ describe('MCP tools - happy path', () => {
       expect(resumed.status).toBe(200);
       expect(parseResult(resumed).paused_at).toBeNull();
     });
+
+    test('publish-project-event refuses an event no deployment registers', async () => {
+      const res = await mcpCall('publish-project-event', {
+        project_id: projectId,
+        event: 'documents.created',
+        resource_id: 'doc_1',
+      });
+      expect(res.body.result.isError).toBe(true);
+      expect(res.body.result.structuredContent.error.code).toBe(
+        'EVENT_NOT_REGISTERED'
+      );
+    });
   });
 
   // ── Metadata schemas ─────────────────────────────────────────────────────

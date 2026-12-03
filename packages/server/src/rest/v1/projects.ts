@@ -4,6 +4,7 @@ import { DomainError } from 'src/errors';
 import { callerDenied } from 'src/lib/authorizationDenial';
 import type { RetrievalMode } from 'src/lib/conversationRetrieval';
 import { listProjectPrices, upsertProjectPrices } from 'src/lib/priceBook';
+import { publishProjectEvent } from 'src/lib/projectEvents';
 import { pauseProject, resumeProject } from 'src/lib/projectPauseActions';
 import {
   createProject,
@@ -344,6 +345,34 @@ projectsRouter.put('/projects/:project_id/prices', async (ctx: Context) => {
   });
 
   ctx.body = await upsertProjectPrices({ projectId: projectPublicId, prices });
+});
+
+/**
+ * @openapi
+ * /api/v1/projects/{project_id}/events:
+ *   post:
+ *     $ref: 'openapi/v1/projects.yaml#/paths/~1api~1v1~1projects~1{project_id}~1events/post'
+ */
+projectsRouter.post('/projects/:project_id/events', async (ctx: Context) => {
+  // Only the operator publishes: a member could otherwise forge the events
+  // its own triggers trust.
+  await requireProjectAdmin({
+    ctx,
+    projectPublicId: ctx.params.project_id,
+    action: 'projects:PublishProjectEvent',
+  });
+  const body = ctx.request.body as {
+    event: string;
+    resource_id: string;
+    data?: unknown;
+  };
+
+  ctx.body = await publishProjectEvent({
+    projectPublicId: ctx.params.project_id,
+    event: body.event,
+    resourceId: body.resource_id,
+    data: body.data,
+  });
 });
 
 export { projectsRouter };

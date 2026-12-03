@@ -45,6 +45,11 @@
       "operationId": "updateProjectPrices",
       "action": "projects:ManageProjectPrices",
       "description": "Upsert a project's per-provider-slug price rows"
+    },
+    {
+      "operationId": "publishProjectEvent",
+      "action": "projects:PublishProjectEvent",
+      "description": "Publish a deployment-registered event into a project (operator only)"
     }
   ]
 }

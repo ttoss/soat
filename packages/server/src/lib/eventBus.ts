@@ -10,6 +10,9 @@ import {
 } from './eventPlacement';
 import { loggableError } from './loggableError';
 import type {
+  EventResourceType,
+  RegisteredEventName,
+  RegisteredResourceType,
   SoatEventName,
   SoatEventType,
   SoatEventTypeFor,
@@ -24,6 +27,7 @@ import { retryTransient } from './transientRetry';
  */
 export type {
   CustomEventName,
+  EventResourceType,
   SoatEventName,
   SoatEventType,
   SoatEventTypeFor,
@@ -118,13 +122,14 @@ export interface SoatEvent {
    */
   id: string;
   /**
-   * A registered platform event name, or — for an orchestration `emit_event`
-   * node — the name the template author wrote. See `soatEvents.ts`.
+   * A platform event name, a deployment-registered one (`eventCatalog.ts`),
+   * or — for an orchestration `emit_event` node — the name the template
+   * author wrote. See `soatEvents.ts`.
    */
   type: SoatEventName;
   projectId: number;
   projectPublicId: string;
-  resourceType: SoatResourceType;
+  resourceType: EventResourceType;
   resourceId: string;
   /** The resource's identity name, nested under its parent for a child. */
   name: string;
@@ -364,6 +369,39 @@ export const emitCustomEvent = <R extends SoatResourceType>(
   } & EventPlacement<R>
 ): void => {
   emitEnvelope({ ...args, type: asCustomEventName({ name: args.type }) });
+};
+
+/**
+ * Emits an event a fronting deployment registered and published into a
+ * project, and answers it. Its type is a project-held resource
+ * (`eventRegistrations.ts`), so the name needs no parent or path.
+ */
+export const emitRegisteredEvent = (args: {
+  type: RegisteredEventName;
+  projectId: number;
+  projectPublicId: string;
+  resourceType: RegisteredResourceType;
+  resourceId: string;
+  data: Record<string, unknown>;
+}): SoatEvent => {
+  const event: SoatEvent = {
+    id: randomUUID(),
+    type: args.type,
+    projectId: args.projectId,
+    projectPublicId: args.projectPublicId,
+    resourceType: args.resourceType,
+    resourceId: args.resourceId,
+    name: eventResourceName({
+      projectPublicId: args.projectPublicId,
+      resourceType: args.resourceType,
+      resourceId: args.resourceId,
+    }),
+    data: args.data,
+    timestamp: new Date().toISOString(),
+    causationChain: currentCausationChain(),
+  };
+  emitEvent(event);
+  return event;
 };
 
 export { eventBus };

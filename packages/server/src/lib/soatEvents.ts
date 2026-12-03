@@ -203,8 +203,26 @@ export type SoatEventType = EventTypesByResource[SoatResourceType];
 declare const customEventBrand: unique symbol;
 export type CustomEventName = string & { readonly [customEventBrand]: never };
 
+/**
+ * An event a fronting deployment registered (`eventCatalog.ts`), and the
+ * resource type it is about. Branded so only the registration parser, which
+ * checks both against the registries, produces them.
+ */
+declare const registeredEventBrand: unique symbol;
+export type RegisteredEventName = string & {
+  readonly [registeredEventBrand]: never;
+};
+declare const registeredResourceTypeBrand: unique symbol;
+export type RegisteredResourceType = string & {
+  readonly [registeredResourceTypeBrand]: never;
+};
+
 /** The `type` an envelope on the bus can carry. */
-export type SoatEventName = SoatEventType | CustomEventName;
+export type SoatEventName =
+  SoatEventType | CustomEventName | RegisteredEventName;
+
+/** The resource type an envelope on the bus can be about. */
+export type EventResourceType = SoatResourceType | RegisteredResourceType;
 
 /**
  * Every registered event name, flattened. The assertion is `Object.keys`
