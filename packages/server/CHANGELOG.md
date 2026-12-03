@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.147.2](https://github.com/ttoss/soat/compare/v0.147.1...v0.147.2) (2026-12-03)
+
+### Bug Fixes
+
+* **docs:** name organizations in prose wrapped across lines ([#2329](https://github.com/ttoss/soat/issues/2329)) ([2f780cb](https://github.com/ttoss/soat/commit/2f780cb89287c9b74928eb49ff79fae57918272d))
+
 ## [0.147.1](https://github.com/ttoss/soat/compare/v0.147.0...v0.147.1) (2026-12-03)
 
 ### Bug Fixes
