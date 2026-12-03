@@ -113,7 +113,7 @@ describe('organization actions to list projects and list, read and update keys',
         await check(
           ownerToken,
           'organizations:ListProjects',
-          organizationSrn('project')
+          `srn:organization/${organizationId}`
         )
       ).toBe(true);
       expect(

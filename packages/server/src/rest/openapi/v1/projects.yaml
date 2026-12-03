@@ -29,7 +29,7 @@ paths:
         - JWT admin: returns all projects.
         - JWT regular user: returns only projects granted by the user's policies.
         - API key scoped to a project: returns only that project.
-        - Organization key: needs `organizations:ListProjects` on `srn:organization/<organization_id>/project` (`403` otherwise).
+        - Organization key: needs `organizations:ListProjects` on `srn:organization/<organization_id>` (`403` otherwise).
       operationId: listProjects
       x-raises:
         - FORBIDDEN

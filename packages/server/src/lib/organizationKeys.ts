@@ -4,12 +4,12 @@ import { DomainError } from '../errors';
 import { callerDenied } from './authorizationDenial';
 import { organizationSrn } from './srnNames';
 
-/** An organization action on one resource of a type of the organization, or on the type as a whole. */
+/** An organization action on the organization, on one of its keys, or on its keys as a whole. */
 const assertOrganizationAction = async (args: {
   authUser: AuthUser;
   organizationPublicId: string;
   action: string;
-  type: 'api_key' | 'project';
+  type?: 'api_key';
   id?: string;
 }): Promise<void> => {
   const resource = organizationSrn({
@@ -86,9 +86,10 @@ export const assertOrganizationKeyItemAction = async (args: {
   });
 };
 
+/** `project` is a top-level type, so projects are listed on the organization itself. */
 const LISTED_TYPES = {
   'organizations:ListApiKeys': 'api_key',
-  'organizations:ListProjects': 'project',
+  'organizations:ListProjects': undefined,
 } as const;
 
 /** An organization key lists its organization's keys or projects by an organization action on that type. */

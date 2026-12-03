@@ -65,12 +65,13 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   price: def(['price_book', 'ai_provider']),
   project: def(TOP, {
     checkedBy: ['projects'],
-    groupActions: groupActions('ListProjects', 'ArchiveProject'),
+    groupActions: groupActions('ArchiveProject'),
   }),
   organization: def(TOP, {
     groupActions: groupActions(
       'GetOrganization',
       'UpdateOrganization',
+      'ListProjects',
       'CreateProject'
     ),
   }),
