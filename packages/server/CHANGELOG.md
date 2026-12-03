@@ -3,6 +3,47 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.150.0](https://github.com/ttoss/soat/compare/v0.149.1...v0.150.0) (2026-12-03)
+
+* fix(iam)!: a deny naming an unbound policy variable denies (#2355) ([9102404](https://github.com/ttoss/soat/commit/91024041)), closes [#2355](https://github.com/ttoss/soat/issues/2355)
+* feat(iam)!: action-scoped condition keys tasks:Transition and tasks:State (#2350) ([ddcda5a](https://github.com/ttoss/soat/commit/ddcda5a240e32b3e5c62738bf23997eb96918909)), closes [#2350](https://github.com/ttoss/soat/issues/2350)
+* fix(iam)!: check organization actions only on types an organization SRN names (#2348) ([05971b5](https://github.com/ttoss/soat/commit/05971b5e4f08998d30d8dc8e1da0cd9d11a47415)), closes [#2348](https://github.com/ttoss/soat/issues/2348)
+* fix(events)!: name conversation message events by their document (#2347) ([fe31688](https://github.com/ttoss/soat/commit/fe31688ffff04b599d0190efa13b6dd8eab221fc)), closes [#2347](https://github.com/ttoss/soat/issues/2347)
+* feat(api-keys)!: serve the partial key update as PATCH /api-keys/{api_key_id} (#2343) ([3d109bd](https://github.com/ttoss/soat/commit/3d109bd4baa7803df1c0298c65bc3d74270155cd)), closes [#2343](https://github.com/ttoss/soat/issues/2343)
+
+### Bug Fixes
+
+* **agents:** a shared agent's own tools reach the grantee through its share ([#2345](https://github.com/ttoss/soat/issues/2345)) ([ff8b0dd](https://github.com/ttoss/soat/commit/ff8b0ddf80f04cdc1242be9d2a2d6322c9aad7cb))
+* **errors:** link a relayed refusal's docs_url to the code it answers ([#2352](https://github.com/ttoss/soat/issues/2352)) ([de56000](https://github.com/ttoss/soat/commit/de560006cd2a357923967d3ba5827a20fbda9bdd))
+* **formations:** ask a path-addressed update or delete on its stored path ([#2346](https://github.com/ttoss/soat/issues/2346)) ([8786f18](https://github.com/ttoss/soat/commit/8786f180440e7a15fb86c2b795f21e9cc48a4e9d))
+* **playbooks:** drop the unreachable non-boolean reuse_existing check ([#2351](https://github.com/ttoss/soat/issues/2351)) ([335d51e](https://github.com/ttoss/soat/commit/335d51e056f66da5ee00df86aeb974ffc951f407))
+
+### Features
+
+* **iam:** let several registered modules declare actions on one type ([#2353](https://github.com/ttoss/soat/issues/2353)) ([603f26a](https://github.com/ttoss/soat/commit/603f26ade358a6dff303faf3e2751b0993da355c))
+* **iam:** refuse a policy whose path segment names no path ([#2349](https://github.com/ttoss/soat/issues/2349)) ([7bd1106](https://github.com/ttoss/soat/commit/7bd1106be503e5da6563c3ac030b575996b51ccc))
+* **organizations:** organization actions to list projects and list, read and update keys ([#2344](https://github.com/ttoss/soat/issues/2344)) ([4101c73](https://github.com/ttoss/soat/commit/4101c73116e4f772d0b07117878ddc25aff70705))
+* **tasks:** preview a transition with the payload it would carry ([#2354](https://github.com/ttoss/soat/issues/2354)) ([174bc1f](https://github.com/ttoss/soat/commit/174bc1f306dbe8bc3afeea5e971c8e08d7849796))
+
+### BREAKING CHANGES
+
+* `PUT /api/v1/api-keys/{api_key_id}` is replaced by
+  `PATCH /api/v1/api-keys/{api_key_id}` with the same body and responses.
+* a policy naming `organizations:ArchiveProject` is refused
+  with `400`; an IAM registration declaring an organization action on a type
+  that does not sit under `organization` fails at boot.
+* conversation_messages.* events carry
+  srn:project/<project>/document/<document_id> as their srn, not
+  srn:project/<project>/conversation_message/<document_id>; an event_resources
+  pattern naming conversation_message no longer matches them.
+* POST /tasks/{task_id}/transitions answers 400 for a body
+  naming no transition before any 403, and GET /tasks/{task_id}/transitions
+  reports FORBIDDEN for a transition the caller's policies do not let it fire.
+* a `Deny` statement whose condition names an unbound
+  policy variable or a condition key the check does not supply holds
+  (denies); an `Allow` with one fails closed.
+
+
 ## [0.149.1](https://github.com/ttoss/soat/compare/v0.149.0...v0.149.1) (2026-12-03)
 
 **Note:** Version bump only for package @soat/server
