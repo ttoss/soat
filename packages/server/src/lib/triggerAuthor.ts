@@ -13,10 +13,6 @@ export type TriggerWriterCredential = Pick<
  */
 export const triggerAuthorColumns = (
   writer: TriggerWriterCredential
-): {
-  actsForType: string | null;
-  actsForId: string | null;
-  actsForIssuedAt: null;
-} => {
-  return { ...actsForColumns(actsForOf(writer)), actsForIssuedAt: null };
+): { actsForType: string | null; actsForId: string | null } => {
+  return actsForColumns(actsForOf(writer));
 };

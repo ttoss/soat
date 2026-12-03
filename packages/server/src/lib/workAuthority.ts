@@ -167,18 +167,7 @@ const isGrantHolder = (holder: unknown): holder is AuthorityGrant['holder'] => {
   return typeof holder === 'string' && Object.hasOwn(GRANT_READERS, holder);
 };
 
-/** A trigger's grant stored before triggers joined `RESOURCE_GRANT_PRINCIPALS`. */
-const legacyTriggerGrant = (value: unknown): AuthorityGrant | null => {
-  return isPlainObject(value) &&
-    value.holder === 'trigger' &&
-    str(value.trigger)
-    ? { holder: 'resource', carrier: 'triggers', id: value.trigger }
-    : null;
-};
-
 const parseGrant = (value: unknown): AuthorityGrant | null => {
-  const legacy = legacyTriggerGrant(value);
-  if (legacy) return legacy;
   if (!isPlainObject(value) || !isGrantHolder(value.holder)) return null;
   return GRANT_READERS[value.holder](value);
 };
