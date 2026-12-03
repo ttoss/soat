@@ -126,6 +126,10 @@ test that fails when a new site skips it.
   `policy_ids` are: `caller` (default) caps the caller; `agent` makes them the
   agent's own grant, required (`assertRunAsHasPolicies`).
   `tests/unit/tests/rest/agentRunAs.test.ts`.
+- A `run_as: agent` turn holds the `agents` resource grant; how every
+  carrier's `policy_ids` are read (actor binding, policy owner) is its entry
+  in `RESOURCE_GRANT_READINGS` (`lib/resourceGrantCarriers.ts`), never a
+  branch at a call site. `agentRunAs.test.ts`, `agentPolicyActor.test.ts`.
 - Every JWT is signed by `signToken` with a `typ` from `TOKEN_TYPES`
   (`lib/signedTokens.ts`) and verified by `verifyToken` naming the kinds it
   accepts. `tests/harness/signedTokens.test.mjs`.

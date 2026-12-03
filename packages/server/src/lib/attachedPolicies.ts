@@ -76,16 +76,17 @@ export const resolveAttachedDocument = async (args: {
 };
 
 /**
- * The policy set `policyIds` act under when nobody called: the grant alone. An
- * empty list is a set with no policy, which allows nothing.
+ * The policy set `policyIds` act under, `${iam:ActorId}` bound to `actorId`.
+ * An empty list is a set with no policy, which allows nothing.
  */
 export const resolveAttachedPolicySet = async (args: {
   policyIds: unknown;
+  actorId: string | null;
 }): Promise<OwnedPolicy[]> => {
   return (
     (await resolveAttachedPolicies({
       policyIds: args.policyIds,
-      actorId: null,
+      actorId: args.actorId,
     })) ?? []
   );
 };
@@ -107,5 +108,10 @@ export const resolveBoundSets = async (args: {
   if ('policy' in bound) {
     return [ownedBy({ owner: pinned, documents: [bound.policy] })];
   }
-  return [await resolveAttachedPolicySet({ policyIds: bound.policyIds })];
+  return [
+    await resolveAttachedPolicySet({
+      policyIds: bound.policyIds,
+      actorId: null,
+    }),
+  ];
 };

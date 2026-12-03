@@ -5,8 +5,8 @@ import { workCaller } from '../middleware/auth';
 import { actionNotHeld } from './authorizationDenial';
 import { carriedResource } from './carriedResource';
 import {
+  type ActingResourceCarrier,
   RESOURCE_GRANT_PRINCIPALS,
-  type ResourceGrantCarrier,
 } from './resourceGrantCarriers';
 import {
   narrowAuthority,
@@ -18,7 +18,7 @@ import type { CarriedAction } from './writerRule';
 const log = createDebug('soat:resourceWork');
 
 type ResourceWork = {
-  carrier: ResourceGrantCarrier;
+  carrier: ActingResourceCarrier;
   id: string;
   projectPublicId: string;
   chain?: WorkAuthority | null;
@@ -62,7 +62,7 @@ const assertGrantStarts = async (
  * grant alone.
  */
 export const resourceWorkAuthority = async (args: {
-  carrier: ResourceGrantCarrier;
+  carrier: ActingResourceCarrier;
   id: string;
   projectId: number;
   startedBy: WorkAuthority | null;

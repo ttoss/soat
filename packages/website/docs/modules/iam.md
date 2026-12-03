@@ -456,7 +456,7 @@ A condition value may name `${iam:ActorId}`, replaced at evaluation time:
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
 | `${iam:ActorId}` | The [actor](./actors.md) a generation runs for, in its [agent's `policy_ids`](./agents.md#execution-identity) |
 
-Anywhere else, or in a generation with no actor, the variable is **unbound**, and a condition naming an unbound variable matches nothing under every operator, `StringNotEquals` included. Any other `${...}` is rejected with `400 VALIDATION_FAILED` when the policy is written.
+Under `run_as: agent`, it stays bound to that actor in every check of the turn and of the work the turn starts. Anywhere else, or in a generation with no actor, the variable is **unbound**, and a condition naming an unbound variable matches nothing under every operator, `StringNotEquals` included. Any other `${...}` is rejected with `400 VALIDATION_FAILED` when the policy is written.
 
 ## Authorization Model
 

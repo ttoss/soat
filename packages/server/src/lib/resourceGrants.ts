@@ -8,14 +8,43 @@ const ownPolicyIds = async (
   return (await row)?.policyIds ?? null;
 };
 
+/** The `policy_ids` an archived config names. */
+const configPolicyIds = (config: unknown): string[] | null => {
+  const ids = isPlainObject(config) ? config.policy_ids : null;
+  return Array.isArray(ids) ? ids.map(String) : null;
+};
+
 /**
  * The `policy_ids` each carrier's row named by public id holds now, `null`
  * for a row that is gone or names none: such a grant allows nothing.
  */
 const POLICY_IDS_OF: Record<
   ResourceGrantCarrier,
-  (publicId: string) => Promise<string[] | null>
+  (publicId: string, version?: number) => Promise<string[] | null>
 > = {
+  // A turn serving an archived version holds that version's grant; one
+  // serving the live row holds the agent's as it stands.
+  agents: async (publicId, version) => {
+    if (version === undefined) {
+      return ownPolicyIds(
+        db.Agent.findOne({ where: { publicId }, attributes: ['policyIds'] })
+      );
+    }
+    const archived = await db.AgentVersion.findOne({
+      where: { version },
+      attributes: ['config'],
+      include: [
+        {
+          model: db.Agent,
+          as: 'agent',
+          where: { publicId },
+          attributes: [],
+          required: true,
+        },
+      ],
+    });
+    return configPolicyIds(archived?.config);
+  },
   evals: (publicId) => {
     return ownPolicyIds(
       db.Eval.findOne({ where: { publicId }, attributes: ['policyIds'] })
@@ -51,10 +80,7 @@ const POLICY_IDS_OF: Record<
       where: { publicId },
       attributes: ['config'],
     });
-    const ids = isPlainObject(version?.config)
-      ? version.config.policy_ids
-      : null;
-    return Array.isArray(ids) ? ids.map(String) : null;
+    return configPolicyIds(version?.config);
   },
 };
 
@@ -62,6 +88,7 @@ const POLICY_IDS_OF: Record<
 export const resourcePolicyIds = (args: {
   carrier: ResourceGrantCarrier;
   id: string;
+  version?: number;
 }): Promise<string[] | null> => {
-  return POLICY_IDS_OF[args.carrier](args.id);
+  return POLICY_IDS_OF[args.carrier](args.id, args.version);
 };

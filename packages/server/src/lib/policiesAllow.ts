@@ -15,6 +15,8 @@ const policiesAuthority = (args: {
         policyIds: async () => {
           return args.policyIds;
         },
+        actorId: null,
+        owner: 'stored',
       }),
       caps: [],
       replayed: false,

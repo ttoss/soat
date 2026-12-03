@@ -2,11 +2,11 @@ import type { AuthUser } from '../Context';
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { actsForOf } from './actsFor';
+import { legacyAgentCap, legacyAgentGrant } from './agentGrants';
 import {
   type DeniedPrincipal,
   readDeniedPrincipal,
 } from './authorizationDenial';
-import { type PolicyDocument, validatePolicyDocument } from './iam';
 import { isPlainObject } from './plainObject';
 import {
   parseBound,
@@ -14,6 +14,7 @@ import {
   serializeBound,
 } from './principalBound';
 import {
+  type ActingResourceCarrier,
   isResourceGrantCarrier,
   RESOURCE_GRANT_PRINCIPAL_TYPES,
   RESOURCE_GRANT_PRINCIPALS,
@@ -23,15 +24,23 @@ import {
 import { readToolContextLayer } from './toolContextLayer';
 
 /**
- * Who holds an authority's grant: a user (a credential's owner), a
- * `run_as: agent` agent under the
- * `policy_ids` its turn resolved (`null` grants nothing), or a resource of
- * `RESOURCE_GRANT_PRINCIPALS` under its own `policy_ids`, read live.
+ * Who holds an authority's grant: a user (a credential's owner), or a
+ * resource under its own `policy_ids`, read live as `RESOURCE_GRANT_READINGS`
+ * says. A resource's `actor` is the actor a `run_as: agent` turn acts for;
+ * its `version` the archived agent version the turn serves, absent for the
+ * live row.
  */
 export type AuthorityGrant =
   | { holder: 'user'; user: string }
-  | { holder: 'agent'; agent: string; policy: PolicyDocument | null }
-  | { holder: 'resource'; carrier: ResourceGrantCarrier; id: string };
+  | {
+      holder: 'resource';
+      carrier: ResourceGrantCarrier;
+      id: string;
+      actor?: string;
+      version?: number;
+    };
+
+export type ResourceGrant = Extract<AuthorityGrant, { holder: 'resource' }>;
 
 /**
  * What narrows the grant, each read live at every check: another holder's
@@ -133,14 +142,20 @@ const str = (value: unknown): value is string => {
   return typeof value === 'string' && value.length > 0;
 };
 
-const parseAgentGrant = (args: {
-  agent: string;
-  policy: unknown;
-}): AuthorityGrant | null => {
-  const { agent, policy } = args;
-  if (policy === null) return { holder: 'agent', agent, policy };
-  if (!validatePolicyDocument(policy).valid) return null;
-  return { holder: 'agent', agent, policy: policy as PolicyDocument };
+const readResourceGrant = (
+  value: Record<string, unknown>
+): ResourceGrant | null => {
+  const { carrier, id, actor, version } = value;
+  if (!isResourceGrantCarrier(carrier) || !str(id)) return null;
+  if (actor !== undefined && !str(actor)) return null;
+  if (version !== undefined && !Number.isInteger(version)) return null;
+  return {
+    holder: 'resource',
+    carrier,
+    id,
+    ...(str(actor) ? { actor } : {}),
+    ...(typeof version === 'number' ? { version } : {}),
+  };
 };
 
 /** One reader per grant holder; a holder none reads is not a grant. */
@@ -151,23 +166,14 @@ const GRANT_READERS: Record<
   user: (value) => {
     return str(value.user) ? { holder: 'user', user: value.user } : null;
   },
-  agent: (value) => {
-    return str(value.agent)
-      ? parseAgentGrant({ agent: value.agent, policy: value.policy })
-      : null;
-  },
-  resource: (value) => {
-    return isResourceGrantCarrier(value.carrier) && str(value.id)
-      ? { holder: 'resource', carrier: value.carrier, id: value.id }
-      : null;
-  },
+  resource: readResourceGrant,
 };
 
 const isGrantHolder = (holder: unknown): holder is AuthorityGrant['holder'] => {
   return typeof holder === 'string' && Object.hasOwn(GRANT_READERS, holder);
 };
 
-/** A trigger's grant stored before triggers joined `RESOURCE_GRANT_PRINCIPALS`. */
+/** A trigger's grant stored under a holder of its own. */
 const legacyTriggerGrant = (value: unknown): AuthorityGrant | null => {
   return isPlainObject(value) &&
     value.holder === 'trigger' &&
@@ -177,7 +183,7 @@ const legacyTriggerGrant = (value: unknown): AuthorityGrant | null => {
 };
 
 const parseGrant = (value: unknown): AuthorityGrant | null => {
-  const legacy = legacyTriggerGrant(value);
+  const legacy = legacyTriggerGrant(value) ?? legacyAgentGrant(value);
   if (legacy) return legacy;
   if (!isPlainObject(value) || !isGrantHolder(value.holder)) return null;
   return GRANT_READERS[value.holder](value);
@@ -189,6 +195,8 @@ const CAP_READERS: Record<
   (value: Record<string, unknown>) => AuthorityCap | null
 > = {
   grant: (value) => {
+    const legacy = legacyAgentCap(value);
+    if (legacy) return legacy;
     const grant = parseGrant(value.grant);
     return grant ? { kind: 'grant', grant } : null;
   },
@@ -465,12 +473,22 @@ export const resumedAuthority = (args: {
   return narrowAuthority({ authority: stored, by: resumer });
 };
 
-/** Agent `agent`'s grant: its resolved `policy_ids`; `null` grants nothing. */
-export const agentHeldGrant = (args: {
+/**
+ * A `run_as: agent` turn's grant: the `policy_ids` of the agent version it
+ * serves, read live, for the actor it acts for.
+ */
+export const agentGrant = (args: {
   agent: string;
-  policy: PolicyDocument | null;
+  actor: string | null;
+  version: number | null;
 }): AuthorityGrant => {
-  return { holder: 'agent', agent: args.agent, policy: args.policy };
+  return {
+    holder: 'resource',
+    carrier: 'agents',
+    id: args.agent,
+    ...(args.actor ? { actor: args.actor } : {}),
+    ...(args.version === null ? {} : { version: args.version }),
+  };
 };
 
 /** The chain work carries on, or an empty one. */
@@ -494,7 +512,7 @@ const chainOf = (chain?: WorkAuthority | null): Omit<Chain, 'project'> => {
  * trigger, work id and the principal it acts for.
  */
 export const resourceGrantAuthority = (args: {
-  carrier: ResourceGrantCarrier;
+  carrier: ActingResourceCarrier;
   id: string;
   projectPublicId: string;
   chain?: WorkAuthority | null;

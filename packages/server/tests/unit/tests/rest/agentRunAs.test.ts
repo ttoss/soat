@@ -1,5 +1,6 @@
 import { db } from 'src/db';
 import { parseWorkAuthority } from 'src/lib/workAuthority';
+import { authUserOfWork } from 'src/middleware/auth';
 
 import {
   type AgentToolTurn,
@@ -201,12 +202,85 @@ describe('Agent run_as', () => {
       const [result] = JSON.parse(res.body.output?.content ?? '[]');
       expect(result.error).toBeUndefined();
       const task = await db.Task.findOne({ where: { publicId: result.id } });
-      expect(parseWorkAuthority(task!.authority)).toMatchObject({
+      const stored = parseWorkAuthority(task!.authority);
+      expect(stored).toMatchObject({
         project: turn.projectId,
-        grant: { holder: 'agent', agent: taskAgent },
+        grant: { holder: 'resource', carrier: 'agents', id: taskAgent },
         // The project's `agent_policy_ids`, read live at every later check.
         caps: [{ kind: 'project_agents', project: turn.projectId }],
       });
+
+      const createsTask = async () => {
+        const authUser = await authUserOfWork({ db, authority: stored! });
+        return authUser!.isAllowed({
+          projectPublicId: turn.projectId,
+          action: 'tasks:CreateTask',
+        });
+      };
+      expect(await createsTask()).toBe(true);
+      const edit = await turn
+        .api()
+        .patch(`/api/v1/agents/${taskAgent}`)
+        .send({ policy_ids: [readDocumentsPolicy] });
+      expect(edit.status).toBe(200);
+      expect(await createsTask()).toBe(false);
+    });
+
+    test('work stored under an agent holder reads as the agent grant', async () => {
+      const policy = {
+        statement: [{ effect: 'Allow', action: ['documents:GetDocument'] }],
+      };
+      const stored = parseWorkAuthority({
+        project: turn.projectId,
+        grant: { holder: 'agent', agent: agentId, policy },
+        caps: [
+          { kind: 'grant', grant: { holder: 'agent', agent: agentId, policy } },
+        ],
+        principal: { type: 'user', id: 'usr_legacy' },
+        trigger: null,
+        work: null,
+        acts_for: null,
+      });
+
+      expect(stored).toMatchObject({
+        grant: { holder: 'resource', carrier: 'agents', id: agentId },
+        caps: [
+          {
+            kind: 'bound',
+            bound: { policy },
+            by: { type: 'agent', id: agentId },
+          },
+        ],
+      });
+    });
+
+    test('a released version runs under the policy_ids it archived', async () => {
+      const releasedAgent = await turn.createAgent({
+        run_as: 'agent',
+        policy_ids: [readDocumentsPolicy],
+        tool_bindings: [{ tool_id: getDocumentTool.id }],
+      });
+      const callsOnly = await turn.createPolicy({
+        statement: [{ effect: 'Allow', action: ['tools:CallTool'] }],
+      });
+      const draft = await turn
+        .api()
+        .patch(`/api/v1/agents/${releasedAgent}`)
+        .send({ policy_ids: [callsOnly] });
+      expect(draft.status).toBe(200);
+      const release = await turn
+        .api()
+        .put(`/api/v1/agents/${releasedAgent}/release`)
+        .send({ stable_version: 1, canary_version: 2, canary_percent: 0 });
+      expect(release.status).toBe(200);
+
+      const { result } = await readDocumentAs({
+        token: runnerToken,
+        agentId: releasedAgent,
+      });
+
+      expect(result.error).toBeUndefined();
+      expect(result.id).toBe(documentId);
     });
 
     test('the agent grant does not reach past its policies', async () => {

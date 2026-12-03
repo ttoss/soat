@@ -113,6 +113,7 @@ pinReferences({
       'reads the project of an agent already resolved, for the pause check',
     'lib/quotaEnforcement.ts':
       'reads the running agent to find the quotas that apply',
+    'lib/resourceGrants.ts': "reads a running agent's own grant",
     'lib/scopedIdFilters.ts': 'narrows a listing already scoped to the caller',
     'lib/sessions.ts':
       'narrows a listing already scoped to the caller, and reads by internal id',

@@ -4,7 +4,7 @@ import {
   resolveBoundSets,
 } from '../lib/attachedPolicies';
 import type { DeniedPrincipal } from '../lib/authorizationDenial';
-import type { OwnedPolicy, PolicyDocument } from '../lib/iam';
+import { ownedBy, type OwnedPolicy } from '../lib/iam';
 import { buildConsentPolicyFromScopeClaim } from '../lib/oauthConsent';
 import {
   loadOrganizationConfinement,
@@ -25,7 +25,12 @@ const policiesBound = (args: { policyIds: string[] }): Bound => {
   return {
     allows: 'policies',
     load: async () => {
-      return [await resolveAttachedPolicySet({ policyIds: args.policyIds })];
+      return [
+        await resolveAttachedPolicySet({
+          policyIds: args.policyIds,
+          actorId: null,
+        }),
+      ];
     },
   };
 };
@@ -137,38 +142,36 @@ export const principalBoundCap = (args: {
 
 /**
  * A resource's own `policy_ids`, read live when checked: its firings' or its
- * work's grant. A resource no longer stored, or one with no policy, grants
- * nothing.
+ * work's grant, `${iam:ActorId}` bound to `actorId`, each policy owned by its
+ * stored owner or by the pinned project (`owner`). A resource no longer
+ * stored, or one with no policy, grants nothing.
  */
 export const ownPoliciesGrant = (args: {
   principal: DeniedPrincipal;
   policyIds: () => Promise<readonly string[] | null>;
+  actorId: string | null;
+  owner: 'stored' | 'pinned';
 }): Grant => {
   return {
     principal: args.principal,
     holder: 'resource',
     bound: {
       allows: 'policies',
-      load: async () => {
+      load: async (pinned) => {
+        const policies = await resolveAttachedPolicySet({
+          policyIds: await args.policyIds(),
+          actorId: args.actorId,
+        });
+        if (args.owner === 'stored') return [policies];
         return [
-          await resolveAttachedPolicySet({ policyIds: await args.policyIds() }),
+          ownedBy({
+            owner: pinned,
+            documents: policies.map(({ document }) => {
+              return document;
+            }),
+          }),
         ];
       },
     },
-  };
-};
-
-/**
- * A `run_as: agent` turn's grant: the agent's resolved `policy_ids`. None
- * resolving grants nothing.
- */
-export const agentGrant = (args: {
-  agentId: string;
-  policy: PolicyDocument | null;
-}): Grant => {
-  return {
-    principal: { type: 'agent', id: args.agentId },
-    holder: 'resource',
-    bound: docsBound(args.policy ? [args.policy] : []),
   };
 };
