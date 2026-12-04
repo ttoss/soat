@@ -15,7 +15,7 @@ describe('findAllowResourcesOutsideReach', () => {
   test('an organization policy reaches its own subtree and any project, never another organization', () => {
     expect(
       findAllowResourcesOutsideReach({
-        owner: { kind: 'organization', id: 'org_a' },
+        owner: { type: 'organization', id: 'org_a' },
         document: allowOn([
           '*',
           'srn:organization/org_a/billing',
@@ -31,7 +31,7 @@ describe('findAllowResourcesOutsideReach', () => {
   test("a project policy reaches its subtree and another project's shareable resource", () => {
     expect(
       findAllowResourcesOutsideReach({
-        owner: { kind: 'project', id: 'proj_a' },
+        owner: { type: 'project', id: 'proj_a' },
         document: allowOn([
           'srn:project/proj_a',
           'srn:project/proj_a/agent/agt_1',
@@ -46,13 +46,13 @@ describe('findAllowResourcesOutsideReach', () => {
   test('a top-level policy reaches everything; a Deny is never refused', () => {
     expect(
       findAllowResourcesOutsideReach({
-        owner: { kind: 'top' },
+        owner: 'top',
         document: allowOn(['srn:**/agent/*']),
       })
     ).toEqual([]);
     expect(
       findAllowResourcesOutsideReach({
-        owner: { kind: 'project', id: 'proj_a' },
+        owner: { type: 'project', id: 'proj_a' },
         document: {
           statement: [
             { effect: 'Deny', action: ['*'], resource: ['srn:project/proj_b'] },

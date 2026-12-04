@@ -34,7 +34,7 @@ const PROJECT = 'prj_1';
 const ACTION = 'memories:ListMemories';
 
 const owned = (statement: PolicyDocument['statement']) => {
-  return [{ owner: { kind: 'top' as const }, document: { statement } }];
+  return [{ owner: 'top' as const, document: { statement } }];
 };
 
 const contains = (tags: Bag | null, pair: Bag): boolean => {

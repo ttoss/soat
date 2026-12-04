@@ -1,8 +1,8 @@
+import { globCovers, globOverlaps, matchGlob } from '@ttoss/iam';
 import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
-import { globCovers, globOverlaps, matchGlob } from './globUnits';
 import type {
   Condition,
   OwnedPolicy,
@@ -62,9 +62,9 @@ const reachPatterns = (args: {
   members: GroupMembers;
 }): string[] => {
   const { pattern, owner } = args;
-  if (owner.kind === 'top') return [pattern];
+  if (owner === 'top') return [pattern];
   const root = policyOwnerRoot(owner) ?? pattern;
-  if (owner.kind === 'project') return pattern === '*' ? [root] : [pattern];
+  if (owner.type === 'project') return pattern === '*' ? [root] : [pattern];
   const projects = args.members.get(owner.id) ?? [];
   if (pattern === '*') {
     return [
@@ -253,7 +253,9 @@ const loadGroupMembers = async (
   const groups = [
     ...new Set(
       owners.flatMap((owner) => {
-        return owner.kind === 'organization' ? [owner.id] : [];
+        return owner !== 'top' && owner.type === 'organization'
+          ? [owner.id]
+          : [];
       })
     ),
   ];
@@ -342,7 +344,9 @@ const assertCovered = async (args: {
 
 /** A project policy reaches only its own project, wherever it is attached. */
 const scopeOf = (args: { actsIn: string; policy: GrantedPolicy }): string => {
-  return args.actsIn === EVERY_PROJECT && args.policy.owner.kind === 'project'
+  return args.actsIn === EVERY_PROJECT &&
+    args.policy.owner !== 'top' &&
+    args.policy.owner.type === 'project'
     ? args.policy.owner.id
     : args.actsIn;
 };

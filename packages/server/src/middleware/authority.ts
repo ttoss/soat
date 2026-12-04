@@ -105,7 +105,7 @@ export type Authority = Pick<
 >;
 
 const ADMIN_WILDCARD_POLICY = {
-  owner: { kind: 'top' },
+  owner: 'top',
   document: { statement: [{ effect: 'Allow', action: ['*'] }] },
 } as const satisfies PolicySets[number][number];
 

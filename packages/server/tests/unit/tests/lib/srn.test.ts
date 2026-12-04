@@ -1,4 +1,4 @@
-import { matchGlob } from 'src/lib/globUnits';
+import { matchGlob } from '@ttoss/iam';
 import {
   buildPathAlias,
   buildSrn,
@@ -134,7 +134,7 @@ describe('parseSrn', () => {
       ok: true,
       value: {
         kind: 'alias',
-        projectId: 'prj_a',
+        rootId: 'prj_a',
         segments: ['docs', 'a b.md'],
       },
     });

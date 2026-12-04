@@ -1,6 +1,5 @@
 export { createClient, createConfig } from './generated/client/index.js';
 export { ERROR_CODES, type ErrorCode } from './generated/errorCodes.js';
-export { matchGlob } from './generated/globUnits.js';
 export * from './generated/index.js';
 export {
   buildPathAlias,
@@ -40,3 +39,4 @@ export {
   type SrnBuilder,
   type SrnTypeDeclaration,
 } from './srn.js';
+export { matchGlob } from '@ttoss/iam';

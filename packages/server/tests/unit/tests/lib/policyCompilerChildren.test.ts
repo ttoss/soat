@@ -96,7 +96,7 @@ const rowMatches = (
 };
 
 const owned = (statement: PolicyDocument['statement']) => {
-  return [{ owner: { kind: 'top' as const }, document: { statement } }];
+  return [{ owner: 'top' as const, document: { statement } }];
 };
 
 const allow = (...resource: string[]) => {

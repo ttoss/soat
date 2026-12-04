@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 
 import { db } from '../db';
@@ -35,7 +36,6 @@ import {
   compilePolicy,
   registerResourceFieldMap,
 } from './policyCompiler';
-import { hasPolicyConstraints } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import { assertStorageQuota } from './quotaStorage';
 import { bufferBody, type StorageBody } from './storageBody';

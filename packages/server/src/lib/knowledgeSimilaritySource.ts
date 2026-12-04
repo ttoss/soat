@@ -1,9 +1,12 @@
+import {
+  hasPolicyConstraints,
+  referencesAssociation,
+} from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
-import { hasPolicyConstraints, referencesAssociation } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import {
   compileAcrossPolicySets,

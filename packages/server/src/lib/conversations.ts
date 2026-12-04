@@ -1,3 +1,5 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
+
 import { db } from '../db';
 import { mapMessage } from './conversationMessages';
 import {
@@ -17,7 +19,6 @@ import {
   type CompiledPolicy,
   registerResourceFieldMap,
 } from './policyCompiler';
-import { hasPolicyConstraints } from './policyWhere';
 import type { RequestPrincipal } from './principals';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';

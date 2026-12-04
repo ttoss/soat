@@ -27,7 +27,7 @@ const compilePolicy = (
     links: [],
     policies: args.policies.map((set) => {
       return set.map((document) => {
-        return { owner: { kind: 'top' as const }, document };
+        return { owner: 'top' as const, document };
       });
     }),
   });
@@ -95,7 +95,7 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
     if (!parsed.ok) return null;
     if (parsed.value.kind === 'alias') {
       return {
-        projectPublicId: parsed.value.projectId,
+        projectPublicId: parsed.value.rootId,
         resourceType: 'table_file',
         parentId: undefined,
         row: { publicId: 'fil_1', path: `/${parsed.value.segments.join('/')}` },

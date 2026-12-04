@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -12,7 +13,6 @@ import {
   type CompiledPolicy,
   registerResourceFieldMap,
 } from './policyCompiler';
-import { hasPolicyConstraints } from './policyWhere';
 import { makeResourceAccessor } from './resourceAccessor';
 import { agentReferences } from './resourceReferences';
 import { rowSrn } from './srnNames';

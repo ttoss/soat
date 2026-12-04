@@ -47,7 +47,11 @@ const ownerRootFor = (args: {
   owner: PolicyOwner;
   pattern: string;
 }): string | null | undefined => {
-  if (args.owner.kind !== 'project' || args.owner.id !== ANY_PROJECT) {
+  if (
+    args.owner === 'top' ||
+    args.owner.type !== 'project' ||
+    args.owner.id !== ANY_PROJECT
+  ) {
     return policyOwnerRoot(args.owner);
   }
   const projectId = projectOfTopPattern(args.pattern);
@@ -70,7 +74,7 @@ const patternWithinReach = (args: {
   const root = ownerRootFor({ owner, pattern });
   if (root === null) return true;
   if (root !== undefined && covers(root, pattern)) return true;
-  if (owner.kind === 'organization') {
+  if (owner !== 'top' && owner.type === 'organization') {
     return covers(EVERY_PROJECT_PATTERN, pattern);
   }
   return listShareableSrnTypes().some((type) => {
@@ -98,8 +102,9 @@ const projectsOfPolicy = (policy: OwnedPolicy): string[] | undefined => {
   });
   if (allows.length === 0) return [];
   const { owner } = policy;
-  if (owner.kind === 'project') return [owner.id];
-  if (owner.kind === 'organization') return undefined;
+  if (owner !== 'top') {
+    return owner.type === 'project' ? [owner.id] : undefined;
+  }
   const ids: string[] = [];
   for (const statement of allows) {
     for (const pattern of statement.resource ?? ['*']) {
@@ -196,7 +201,7 @@ export const policySetsConcernOrganization = (args: {
 export const projectOfName = (name: string): string | undefined => {
   const parsed = parseSrn(name);
   if (!parsed.ok) return undefined;
-  if (parsed.value.kind === 'alias') return parsed.value.projectId;
+  if (parsed.value.kind === 'alias') return parsed.value.rootId;
   const [root] = parsed.value.steps;
   return root.type === 'project' ? root.id : undefined;
 };

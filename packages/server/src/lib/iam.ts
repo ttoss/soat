@@ -1,5 +1,6 @@
-import { matchGlob } from './globUnits';
-import { isActionConditionKey } from './iamConditionKeys';
+import type { PolicyDocument } from '@ttoss/iam';
+
+import { IAM_CONDITIONS } from './iamEngine';
 import {
   findOrganizationActionResourceTypes,
   isRegisteredIamAction,
@@ -7,44 +8,16 @@ import {
 } from './iamRegistrations';
 import { listAllActions, listModuleNames } from './permissionCatalog';
 import { collectUndeclaredDenialCodeErrors } from './policyDenial';
-import {
-  hasUnboundPolicyVariable,
-  unsuppliedKeyHolds,
-} from './policyVariables';
 
-export type Effect = 'Allow' | 'Deny';
-
-export type ConditionOperator =
-  'StringEquals' | 'StringNotEquals' | 'StringLike';
-
-export type Condition = {
-  [operator in ConditionOperator]?: Record<string, string>;
-};
-
-/**
- * What a `Deny` statement answers when it decides a request: a deployment's
- * declared `code`, its `message`, and `meta` beside the denial's own.
- */
-export type PolicyDenial = {
-  code: string;
-  message: string;
-  meta?: Record<string, unknown>;
-};
-
-export type Statement = {
-  effect: Effect;
-  action: string[];
-  resource?: string[];
-  condition?: Condition;
-  denial?: PolicyDenial;
-};
-
-/** A check's answer: the `denial` of the `Deny` statement that decided it. */
-export type PolicyDecision = { allowed: boolean; denial: PolicyDenial | null };
-
-export type PolicyDocument = {
-  statement: Statement[];
-};
+export type {
+  Condition,
+  ConditionOperator,
+  Effect,
+  PolicyDecision,
+  PolicyDenial,
+  PolicyDocument,
+  Statement,
+} from '@ttoss/iam';
 
 /**
  * Who a policy belongs to, which bounds where its `Allow`s act: a stored
@@ -52,9 +25,9 @@ export type PolicyDocument = {
  * pinned scope.
  */
 export type PolicyOwner =
-  | { kind: 'top' }
-  | { kind: 'project'; id: string }
-  | { kind: 'organization'; id: string };
+  | 'top'
+  | { type: 'project'; id: string }
+  | { type: 'organization'; id: string };
 
 export type OwnedPolicy = { owner: PolicyOwner; document: PolicyDocument };
 
@@ -69,7 +42,7 @@ export type PolicyDocumentSets = PolicyDocument[][];
 
 /** The owner a credential's own documents take: its pinned project, else the top level. */
 export const pinnedOwner = (pinned: string | null): PolicyOwner => {
-  return pinned === null ? { kind: 'top' } : { kind: 'project', id: pinned };
+  return pinned === null ? 'top' : { type: 'project', id: pinned };
 };
 
 /** Each document of `documents`, owned by `owner`. */
@@ -155,65 +128,8 @@ export const validatePolicyActions = (
   return { valid: errors.length === 0, errors };
 };
 
-const evaluateConditionForKey = (
-  op: ConditionOperator,
-  actual: string | undefined,
-  expected: string
-): boolean => {
-  if (op === 'StringEquals') {
-    return actual === expected;
-  }
-  if (op === 'StringNotEquals') {
-    return actual !== expected;
-  }
-  if (op === 'StringLike') {
-    return matchGlob({ pattern: expected, value: actual ?? '' });
-  }
-  return true;
-};
-
-const namesAbsentActionKey = (args: {
-  condition: Condition;
-  context: Record<string, string>;
-}): boolean => {
-  return Object.values(args.condition).some((block) => {
-    return Object.keys(block ?? {}).some((key) => {
-      return isActionConditionKey(key) && !Object.hasOwn(args.context, key);
-    });
-  });
-};
-
-export const evaluateCondition = (args: {
-  condition: Condition;
-  context: Record<string, string>;
-  /** The statement's effect, which decides a condition on an absent action key. */
-  effect: Effect;
-}): boolean => {
-  const { condition, context } = args;
-  // An action key the check does not carry fails closed under either effect.
-  if (namesAbsentActionKey({ condition, context })) {
-    return unsuppliedKeyHolds({ effect: args.effect });
-  }
-
-  for (const op of Object.keys(condition) as ConditionOperator[]) {
-    const block = condition[op];
-    if (!block) continue;
-
-    for (const [key, expected] of Object.entries(block)) {
-      // A variable nothing bound has no value to compare under any operator.
-      if (hasUnboundPolicyVariable(expected)) {
-        if (unsuppliedKeyHolds({ effect: args.effect })) continue;
-        return false;
-      }
-      const actual = context[key];
-      if (!evaluateConditionForKey(op, actual, expected)) {
-        return false;
-      }
-    }
-  }
-
-  return true;
-};
+/** Whether `condition` holds in `context` for a statement of `effect`. */
+export const evaluateCondition = IAM_CONDITIONS.evaluateCondition;
 
 export { validatePolicyDocument } from './policyDocumentValidation';
 export {

@@ -29,7 +29,7 @@ export const validateProjectPolicyDocument = (args: {
   const document = args.document as PolicyDocument;
   const outside = findAllowResourcesOutsideReach({
     document,
-    owner: { kind: 'project', id: args.projectPublicId ?? ANY_PROJECT },
+    owner: { type: 'project', id: args.projectPublicId ?? ANY_PROJECT },
   });
   return [
     ...validatePolicyActions(document).errors,

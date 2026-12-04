@@ -1,6 +1,6 @@
+import { globToLike } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import type { PolicyDocument } from 'src/lib/iam';
-import { globToLike } from 'src/lib/policyColumns';
 import {
   compilePolicy as compileOwnedPolicy,
   registerResourceFieldMap,
@@ -17,7 +17,7 @@ const compilePolicy = (
     links: [],
     policies: args.policies.map((set) => {
       return set.map((document) => {
-        return { owner: { kind: 'top' as const }, document };
+        return { owner: 'top' as const, document };
       });
     }),
   });

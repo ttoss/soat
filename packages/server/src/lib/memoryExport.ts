@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 import { ownerActorWhere } from 'src/lib/actorOwnership';
@@ -8,7 +9,6 @@ import {
   streamNdjson,
   whereAfterCursor,
 } from 'src/lib/ndjsonExport';
-import { hasPolicyConstraints } from 'src/lib/policyWhere';
 import { applyTagFilter } from 'src/lib/tags';
 
 const log = createDebug('soat:memories');

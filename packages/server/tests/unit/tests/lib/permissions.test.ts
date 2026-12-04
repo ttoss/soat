@@ -24,7 +24,7 @@ describe('project authorizer rejects a check that names no project', () => {
   // come from the missing project.
   const ADMIN: OwnedPolicy[] = [
     {
-      owner: { kind: 'top' },
+      owner: 'top',
       document: { statement: [{ effect: 'Allow', action: ['*'] }] },
     },
   ];
@@ -64,7 +64,7 @@ describe('project authorizer names the set that refused', () => {
   const allow = (action: string): OwnedPolicy[] => {
     return [
       {
-        owner: { kind: 'project', id: 'prj_any' },
+        owner: { type: 'project', id: 'prj_any' },
         document: { statement: [{ effect: 'Allow', action: [action] }] },
       },
     ];
@@ -120,7 +120,7 @@ describe('project authorizer names the set that refused', () => {
 describe('project authorizer decides on the chain', () => {
   const groupPolicy: OwnedPolicy[] = [
     {
-      owner: { kind: 'organization', id: 'grp_g' },
+      owner: { type: 'organization', id: 'grp_g' },
       document: {
         statement: [
           {
@@ -168,7 +168,7 @@ describe('project authorizer decides on the chain', () => {
   test('a check naming no resource is decided on the project', async () => {
     const own: OwnedPolicy[] = [
       {
-        owner: { kind: 'project', id: 'prj_a' },
+        owner: { type: 'project', id: 'prj_a' },
         document: {
           statement: [
             { effect: 'Allow', action: ['*'], resource: ['srn:project/prj_a'] },
@@ -195,7 +195,7 @@ describe('project authorizer decides on the chain', () => {
   test('one tag bag per tagged node must each allow', async () => {
     const tagDeny: OwnedPolicy[] = [
       {
-        owner: { kind: 'project', id: 'prj_a' },
+        owner: { type: 'project', id: 'prj_a' },
         document: {
           statement: [
             { effect: 'Allow', action: ['*'] },
@@ -244,7 +244,7 @@ describe('project authorizer reaches a shared resource through its share link', 
   }) => {
     const policies: OwnedPolicy[] = [
       {
-        owner: { kind: 'project', id: 'prj_g' },
+        owner: { type: 'project', id: 'prj_g' },
         document: { statement: args.statement },
       },
     ];

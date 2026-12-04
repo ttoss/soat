@@ -1,63 +1,19 @@
-import type { PolicySets } from './iam';
+import { IAM_CONDITIONS } from './iamEngine';
 
-/**
- * The keys the platform supplies to a policy condition and the variables a
- * condition value may name. Generic, so a policy reads the same in every
- * deployment.
- */
-const NAMESPACE = 'iam';
+export const RESOURCE_TYPE_KEY = IAM_CONDITIONS.resourceTypeKey;
 
-export const RESOURCE_TYPE_KEY = `${NAMESPACE}:ResourceType`;
+export const RESOURCE_TAG_KEY_PREFIX = IAM_CONDITIONS.resourceTagKeyPrefix;
 
-/** Followed by a tag name, verbatim. */
-export const RESOURCE_TAG_KEY_PREFIX = `${NAMESPACE}:ResourceTag/`;
+export const REQUEST_TAG_KEY_PREFIX = IAM_CONDITIONS.requestTagKeyPrefix;
 
-/** `${iam:ActorId}`: the end user a generation runs for. */
-export const ACTOR_ID_VARIABLE = `${NAMESPACE}:ActorId`;
+export const ACTOR_ID_VARIABLE = 'iam:ActorId';
 
-/**
- * Whether `key` is an action key (`tasks:Transition`): one only the actions
- * declaring it in their permission file supply, unlike the `iam:` family.
- */
-export const isActionConditionKey = (key: string): boolean => {
-  return !key.startsWith(`${NAMESPACE}:`);
-};
+/** A key outside the `iam:` namespace is an action key (`tasks:Transition`). */
+export const isActionConditionKey = IAM_CONDITIONS.isActionConditionKey;
 
-export const resourceTagKey = (tag: string): string => {
-  return `${RESOURCE_TAG_KEY_PREFIX}${tag}`;
-};
+export const resourceTagKey = IAM_CONDITIONS.resourceTagKey;
 
-/**
- * Followed by a tag name, verbatim: the value the request writes for that tag.
- * Absent from a request that writes no such tag, reads included.
- */
-export const REQUEST_TAG_KEY_PREFIX = `${NAMESPACE}:RequestTag/`;
+export const requestTagKey = IAM_CONDITIONS.requestTagKey;
 
-export const requestTagKey = (tag: string): string => {
-  return `${REQUEST_TAG_KEY_PREFIX}${tag}`;
-};
-
-/**
- * Whether a statement in `sets` conditions on `iam:RequestTag/<key>` for one of
- * `keys`: the question to ask before authorizing a write whose value for such a
- * key is not known yet, which no evaluation can answer.
- */
-export const namesRequestTag = (args: {
-  sets: PolicySets;
-  keys: readonly string[];
-}): boolean => {
-  const named = new Set(args.keys.map(requestTagKey));
-  return args.sets
-    .flat()
-    .flatMap(({ document }) => {
-      return document.statement;
-    })
-    .flatMap((statement) => {
-      return Object.values(statement.condition ?? {});
-    })
-    .some((block) => {
-      return Object.keys(block ?? {}).some((key) => {
-        return named.has(key);
-      });
-    });
-};
+/** Whether any statement of `sets` reads one of these request tags. */
+export const namesRequestTag = IAM_CONDITIONS.namesRequestTag;

@@ -1,7 +1,7 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { db } from 'src/db';
 import { emptyPage, paginatedList } from 'src/lib/pagination';
 import { registerResourceFieldMap } from 'src/lib/policyCompiler';
-import { hasPolicyConstraints } from 'src/lib/policyWhere';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 import { projectSrn, rowSrn } from 'src/lib/srnNames';
 import {

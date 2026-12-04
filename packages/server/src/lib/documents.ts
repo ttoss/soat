@@ -1,4 +1,8 @@
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  hasPolicyConstraints,
+  referencesAssociation,
+} from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
@@ -36,7 +40,6 @@ import { assertCreatedDocumentMetadataValid } from './metadataSchemas';
 import { emptyPage, paginatedList } from './pagination';
 import type { PathWrite } from './pathWriteAccess';
 import { registerResourceFieldMap } from './policyCompiler';
-import { hasPolicyConstraints, referencesAssociation } from './policyWhere';
 import type { RequestPrincipal } from './principals';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { toResourceRef } from './resourceVersions';
