@@ -54,9 +54,9 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/cli/package.json ./packages/cli/
 COPY packages/sdk/package.json ./packages/sdk/
 
-# Install only CLI production dependencies (hoisted)
+# Install CLI and SDK production dependencies (hoisted)
 RUN echo "node-linker=hoisted" > .npmrc \
-	&& pnpm install --frozen-lockfile --filter @soat/cli --prod --ignore-scripts
+	&& pnpm install --frozen-lockfile --filter "@soat/cli..." --prod --ignore-scripts
 
 # Copy built dist from builder stage
 COPY --from=builder /app/packages/cli/dist ./packages/cli/dist/
