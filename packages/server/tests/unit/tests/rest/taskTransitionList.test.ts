@@ -37,6 +37,7 @@ type TransitionOption = {
   name: string;
   to: string;
   requires_approval: boolean;
+  fire_on: string | null;
   allowed: boolean;
   error_code: string | null;
 };
@@ -125,6 +126,7 @@ describe('Task transition list', () => {
         name: 'to_review',
         to: 'review',
         requires_approval: false,
+        fire_on: null,
         allowed: true,
         error_code: null,
       });
@@ -306,6 +308,7 @@ describe('Task transition list', () => {
         name: 'publish',
         to: 'published',
         requires_approval: false,
+        fire_on: null,
         allowed: true,
         error_code: null,
       });

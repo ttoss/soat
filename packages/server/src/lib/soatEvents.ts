@@ -146,6 +146,8 @@ export const SOAT_EVENTS = {
     'tasks.closed': 'A task reached a terminal state.',
     'tasks.unblocked':
       "A task's last open dependency closed, was removed or was deleted, so no dependency holds it; the payload carries the task plus `unblocked_by: { task_id, state }`.",
+    'tasks.unheld':
+      'The last open task depending on a task closed, was removed or was deleted, so it holds nothing; the payload carries the task plus `unheld_by: { task_id, state }`.',
     'tasks.hold_cleared':
       "An open task's hold date passed; the payload carries the task plus `cleared_hold: { until, reason }`.",
     'tasks.stalled': 'A task exceeded its stall threshold without progress.',

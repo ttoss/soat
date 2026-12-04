@@ -17,6 +17,12 @@ export type TaskTransitionLink = {
   to_task_id: string;
 };
 
+/** The dependency end whose close, removal or deletion fired the move. */
+export type TaskTransitionDependencyCause = {
+  task_id: string;
+  state: string;
+};
+
 /**
  * Append-only history of a task's state changes. Every move — human, API,
  * automation outcome, approval resolution — writes exactly one row through
@@ -109,6 +115,14 @@ export class TaskTransition extends Model {
   // itself records why the task moved — every automation move stays traceable.
   @Column({ type: DataType.STRING, allowNull: true })
   declare toolId: string | null;
+
+  // Set on a `fire_on` move: the dependency whose close, removal or deletion
+  // freed the task (`unblocked`) or released the last dependent (`unheld`).
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare unblockedBy: TaskTransitionDependencyCause | null;
+
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare unheldBy: TaskTransitionDependencyCause | null;
 
   @Column({ type: DataType.TEXT, allowNull: true })
   declare note: string | null;

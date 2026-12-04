@@ -6,13 +6,11 @@ import { lockForTransaction } from './advisoryLocks';
 import type { Transaction } from './dbTransaction';
 import { paginatedList } from './pagination';
 import { createdByColumns, servedPrincipal } from './principals';
-import { emitTaskEvent } from './taskEvents';
-import { freedAmong } from './taskReadiness';
+import { emitDependencyMoment } from './taskDependencyMoments';
+import { freedAmong, unheldAmong } from './taskReadiness';
 import {
   findTaskInstance,
-  presentTask,
   recordedTaskPrincipal,
-  taskIncludes,
   type TaskInstance,
   type TaskPrincipal,
 } from './tasks';
@@ -61,26 +59,6 @@ const requireTask = async (args: { id: string }): Promise<TaskInstance> => {
     throw notFound({ noun: 'Task', id: args.id, code: 'TASK_NOT_FOUND' });
   }
   return task;
-};
-
-/** Emits `tasks.unblocked` for each task a committed write freed. */
-export const emitUnblocked = async (args: {
-  taskIds: number[];
-  projectId: number;
-  unblockedBy: { task_id: string; state: string };
-}): Promise<void> => {
-  for (const id of args.taskIds) {
-    const task = (await db.Task.findByPk(id, {
-      include: taskIncludes(),
-    })) as TaskInstance | null;
-    if (!task) continue;
-    await emitTaskEvent({
-      type: 'tasks.unblocked',
-      projectId: args.projectId,
-      task: await presentTask({ task }),
-      facts: { unblocked_by: args.unblockedBy },
-    });
-  }
 };
 
 /**
@@ -296,21 +274,39 @@ export const removeTaskDependency = async (args: {
     }
     const dependsOn = row.dependsOnTask!;
     await row.destroy({ transaction: t });
-    // A closed dependency held nothing, so removing it frees nothing.
+    // A closed dependency held nothing, and a closed dependent held nothing
+    // up: removing either end frees and releases nothing.
     if (dependsOn.status !== 'open') return null;
     const freed = await freedAmong({
       candidateIds: [task.id as number],
       transaction: t,
     });
-    return { freed, dependsOn };
+    const unheld =
+      task.status === 'open'
+        ? await unheldAmong({
+            candidateIds: [dependsOn.id as number],
+            transaction: t,
+          })
+        : [];
+    return { freed, unheld, dependsOn };
   });
   if (!removed) return;
-  await emitUnblocked({
+  const projectId = task.projectId as number;
+  await emitDependencyMoment({
+    moment: 'unblocked',
     taskIds: removed.freed,
-    projectId: task.projectId as number,
-    unblockedBy: {
+    projectId,
+    cause: {
       task_id: removed.dependsOn.publicId,
       state: removed.dependsOn.state,
     },
+    chainDepth: 0,
+  });
+  await emitDependencyMoment({
+    moment: 'unheld',
+    taskIds: removed.unheld,
+    projectId,
+    cause: { task_id: task.publicId, state: task.state },
+    chainDepth: 0,
   });
 };

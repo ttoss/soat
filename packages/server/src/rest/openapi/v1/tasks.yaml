@@ -2046,7 +2046,8 @@ components:
           description: >
             Who made the move: `user` or `api_key` for an authenticated caller,
             `automation` for the engine acting on an `on_enter` dispatch
-            outcome, `approval` for an approval resolution. Named
+            outcome or a `fire_on` dependency moment, `approval` for an
+            approval resolution. Named
             `principal_*`, not `actor_*`: these ids never reference the Actors
             module.
         principal_id:
@@ -2057,8 +2058,9 @@ components:
             (`user_...`), or for `api_key` auth the key's own id (`key_...`),
             distinguishing which key acted. Null for `automation`, which has no
             principal: the cause is carried by `generation_id` /
-            `orchestration_run_id` / `tool_id`, one per dispatch kind — exactly
-            one of which is set on an automation move.
+            `orchestration_run_id` / `tool_id`, one per dispatch kind, or by
+            `unblocked_by` / `unheld_by` for a `fire_on` move — exactly one of
+            which is set on an automation move.
         acts_for:
           nullable: true
           description: >-
@@ -2085,6 +2087,20 @@ components:
             Set when a `tool` dispatch caused the move. A tool call produces no
             addressable record of its own, so the tool it called is what records
             why the task moved.
+        unblocked_by:
+          nullable: true
+          description: >-
+            Set on a move a `fire_on: unblocked` transition made: the
+            dependency whose close, removal or deletion freed the task.
+          allOf:
+            - $ref: '#/components/schemas/TaskDependencyMomentCause'
+        unheld_by:
+          nullable: true
+          description: >-
+            Set on a move a `fire_on: unheld` transition made: the last open
+            dependent whose close, removal or deletion released the task.
+          allOf:
+            - $ref: '#/components/schemas/TaskDependencyMomentCause'
         note:
           type: string
           nullable: true
@@ -2108,6 +2124,15 @@ components:
         created_at:
           type: string
           format: date-time
+    TaskDependencyMomentCause:
+      type: object
+      required: [task_id, state]
+      properties:
+        task_id:
+          type: string
+        state:
+          type: string
+          description: Its state after the write that caused the moment.
     TaskTransitionLink:
       type: object
       required: [action, kind, from_task_id, to_task_id]
@@ -2374,6 +2399,7 @@ components:
         - name
         - to
         - requires_approval
+        - fire_on
         - allowed
         - error_code
       properties:
@@ -2385,6 +2411,13 @@ components:
         requires_approval:
           type: boolean
           description: Firing it parks an approval instead of moving the task.
+        fire_on:
+          type: string
+          nullable: true
+          enum: [unblocked, unheld, null]
+          description: >-
+            The dependency moment at which the engine fires it on its own; null
+            when only a caller fires it.
         allowed:
           type: boolean
           description: Whether firing it now as the caller would be accepted.
