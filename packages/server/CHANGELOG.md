@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.152.1](https://github.com/ttoss/soat/compare/v0.152.0...v0.152.1) (2026-12-04)
+
+### Bug Fixes
+
+* **generations:** stop every in-process route with its caller and record its own abort code ([#2367](https://github.com/ttoss/soat/issues/2367)) ([ec7d309](https://github.com/ttoss/soat/commit/ec7d309e12fe077f15b64249104eaffe729c1883))
+
 # [0.152.0](https://github.com/ttoss/soat/compare/v0.151.0...v0.152.0) (2026-12-04)
 
 ### Bug Fixes
