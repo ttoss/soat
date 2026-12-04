@@ -424,7 +424,7 @@ describe('SOAT in-process dispatch', () => {
       const controller = new AbortController();
       const dispatched = dispatchApiRequest({
         method: 'POST',
-        path: `/api/v1/agents/${agentRes.body.id}/generate`,
+        path: `/api/v1/agents/${agentRes.body.id}/generate?wait=true`,
         as: { authorization: `Bearer ${adminToken}` },
         body: { messages: [{ role: 'user', content: 'hi' }] },
         signal: controller.signal,
