@@ -168,6 +168,9 @@ export const listProjects = async (args: {
   const listWhere = async (): Promise<
     Record<string, unknown> | undefined | null
   > => {
+    // The route gated an organization key on `organizations:ListProjects`.
+    const organizationId = args.authUser.apiKeyOrganizationId;
+    if (organizationId !== undefined) return { organizationId };
     const projectIds = await args.authUser.resolveProjectIds({
       action: 'projects:ListProjects',
     });

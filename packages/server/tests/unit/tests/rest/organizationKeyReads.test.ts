@@ -186,10 +186,18 @@ describe('organization actions to list projects and list, read and update keys',
   });
 
   describe('GET /api/v1/projects', () => {
-    test('an organization key holding ListProjects lists', async () => {
+    test("an organization key holding ListProjects lists its organization's projects only", async () => {
+      const outside = await authenticatedTestClient(adminToken)
+        .post('/api/v1/projects')
+        .send({ name: 'outside' });
+      expect(outside.status).toBe(201);
       const { key } = await mintKey([await createPolicy(READ_ACTIONS)]);
       const res = await authenticatedTestClient(key).get('/api/v1/projects');
       expect(res.status).toBe(200);
+      const ids = (res.body.data as { id: string }[]).map((project) => {
+        return project.id;
+      });
+      expect(ids).toEqual([projectId]);
     });
 
     test('403 naming the action for an organization key without it', async () => {
