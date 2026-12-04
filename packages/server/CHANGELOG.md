@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.152.2](https://github.com/ttoss/soat/compare/v0.152.1...v0.152.2) (2026-12-04)
+
+### Bug Fixes
+
+* **generations:** no stop condition holds once the caller aborted ([#2369](https://github.com/ttoss/soat/issues/2369)) ([2d313f1](https://github.com/ttoss/soat/commit/2d313f164a3574f54bf91b6f891bbb5450cc46af))
+
 ## [0.152.1](https://github.com/ttoss/soat/compare/v0.152.0...v0.152.1) (2026-12-04)
 
 ### Bug Fixes
