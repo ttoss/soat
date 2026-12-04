@@ -1,6 +1,6 @@
 {
   "name": "@soat/website",
-  "version": "0.152.0",
+  "version": "0.152.1",
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
