@@ -1,8 +1,10 @@
 import { db } from 'src/db';
+import { DomainError } from 'src/errors';
 import { dispatchApiRequest } from 'src/lib/inProcessApi';
 import { callTool } from 'src/lib/tools';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { mockCreateGeneration } from '../../setupTestsAfterEnv';
 import { authenticatedTestClient, workAuthorityOf } from '../../testClient';
 
 /**
@@ -371,5 +373,88 @@ describe('SOAT in-process dispatch', () => {
         authority: null,
       })
     ).rejects.toMatchObject({ code: 'WORK_AUTHORITY_MISSING' });
+  });
+
+  describe("the caller's signal", () => {
+    const deadline = () => {
+      return new DomainError(
+        'GENERATION_DEADLINE_EXCEEDED',
+        'The generation ran past its deadline and was cancelled.'
+      );
+    };
+
+    afterEach(() => {
+      jest.clearAllMocks();
+    });
+
+    test('aborting it stops a dispatched generation', async () => {
+      const providerRes = await authenticatedTestClient(adminToken)
+        .post('/api/v1/ai-providers')
+        .send({
+          project_id: projectId,
+          name: 'soat-inproc-provider',
+          provider: 'ollama',
+          default_model: 'llama3.2',
+        });
+      expect(providerRes.status).toBe(201);
+      const agentRes = await authenticatedTestClient(adminToken)
+        .post('/api/v1/agents')
+        .send({
+          project_id: projectId,
+          ai_provider_id: providerRes.body.id,
+          name: 'soat-inproc-child',
+        });
+      expect(agentRes.status).toBe(201);
+
+      let signalStarted!: () => void;
+      const started = new Promise<void>((resolve) => {
+        signalStarted = resolve;
+      });
+      let seen: AbortSignal | undefined;
+      mockCreateGeneration.mockImplementationOnce((args) => {
+        seen = args.abortSignal;
+        return new Promise((_resolve, reject) => {
+          signalStarted();
+          args.abortSignal?.addEventListener('abort', () => {
+            reject(args.abortSignal?.reason);
+          });
+        });
+      });
+
+      const controller = new AbortController();
+      const dispatched = dispatchApiRequest({
+        method: 'POST',
+        path: `/api/v1/agents/${agentRes.body.id}/generate?wait=true`,
+        as: { authorization: `Bearer ${adminToken}` },
+        body: { messages: [{ role: 'user', content: 'hi' }] },
+        signal: controller.signal,
+      });
+      await started;
+      const reason = deadline();
+      controller.abort(reason);
+
+      const response = await dispatched;
+      expect(seen?.reason).toBe(reason);
+      expect(response.body).toMatchObject({
+        error: { code: 'GENERATION_DEADLINE_EXCEEDED' },
+      });
+    });
+
+    test('an aborted one stops a dispatched knowledge search', async () => {
+      const controller = new AbortController();
+      controller.abort(deadline());
+
+      const response = await dispatchApiRequest({
+        method: 'POST',
+        path: '/api/v1/knowledge/search',
+        as: { authorization: `Bearer ${adminToken}` },
+        body: { project_id: projectId, query: 'anything' },
+        signal: controller.signal,
+      });
+
+      expect(response.body).toMatchObject({
+        error: { code: 'GENERATION_DEADLINE_EXCEEDED' },
+      });
+    });
   });
 });

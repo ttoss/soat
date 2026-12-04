@@ -6,7 +6,7 @@ import createDebug from 'debug';
 import type { Context } from '../Context';
 import { DomainError } from '../errors';
 import type { ParentToolCall } from './generationProgress';
-import { attachWork } from './inProcessAuthority';
+import { attachSignal, attachWork } from './inProcessAuthority';
 import { type WorkAuthority, workAuthorityMissing } from './workAuthority';
 
 const log = createDebug('soat:inprocess');
@@ -21,11 +21,10 @@ const SYNTHETIC_HOST = 'localhost';
 /**
  * Bounds how long a caller waits for a SOAT action.
  *
- * It bounds the *wait*, not the work, exactly as an aborted fetch would:
- * aborting a request never stops the handler on the other end, it only stops
- * the client listening for the answer. An agent whose `builtin` tool reaches a
- * genuinely stuck action still gets its tool call back instead of hanging for
- * the rest of the generation.
+ * It bounds the *wait*, not the work: a timed-out call is not abandoned (a
+ * generation it started is handed off), so the request's signal is not
+ * aborted. An agent whose `builtin` tool reaches a genuinely stuck action still
+ * gets its tool call back instead of hanging for the rest of the generation.
  */
 export const withCallTimeout = async <T>(args: {
   promise: Promise<T>;
@@ -189,6 +188,8 @@ export const dispatchApiRequest = async (args: {
   headers?: Record<string, string | undefined>;
   /** Serialized as a JSON request body. `undefined` sends none. */
   body?: unknown;
+  /** The caller's; a route reads it with `requestSignal`. */
+  signal?: AbortSignal;
 }): Promise<InProcessApiResponse> => {
   // Imported at call time: `app` mounts the REST router, which reaches this
   // module through the tool layer, so a static import would close that cycle at
@@ -220,6 +221,7 @@ export const dispatchApiRequest = async (args: {
       },
     });
   }
+  if (args.signal) attachSignal({ req, signal: args.signal });
   const ctx: Context = app.createContext(req, new ServerResponse(req));
 
   // Koa's own `handleRequest` seeds this, so an unmatched route reports 404
@@ -253,6 +255,7 @@ export const dispatchApiRequestOrThrow = async (args: {
   headers?: Record<string, string | undefined>;
   body?: unknown;
   as: DispatchAs;
+  signal?: AbortSignal;
   /** Builds the error thrown for a non-2xx response, in the caller's own vocabulary. */
   wrapError: (response: InProcessApiResponse) => Error;
 }): Promise<unknown> => {
@@ -262,6 +265,7 @@ export const dispatchApiRequestOrThrow = async (args: {
     as: args.as,
     headers: args.headers,
     body: args.body,
+    signal: args.signal,
   });
 
   if (response.status < 200 || response.status >= 300) {

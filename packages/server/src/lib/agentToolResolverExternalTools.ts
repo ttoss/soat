@@ -89,7 +89,8 @@ type SoatToolCall = {
  * gone. The turn's authority (`turnAuthority`) travels as a value, never a
  * token, so the route's own check is the agent's gate; a call without one is
  * refused, since sharing a process never implies sharing authority.
- * `abortSignal` is checked before dispatch; a dispatched action runs to its end.
+ * `abortSignal` is checked before dispatch and travels with the request, so a
+ * route that starts long work stops it when the segment is abandoned.
  */
 export const executeSoatTool = async (args: SoatToolCall) => {
   args.abortSignal?.throwIfAborted();
@@ -132,6 +133,7 @@ export const executeSoatTool = async (args: SoatToolCall) => {
             },
             headers: handoff.headers,
             body,
+            signal: args.abortSignal,
             wrapError: (response) => {
               log('builtin tool result: %s status=%d', toolId, response.status);
               return toolCallError({

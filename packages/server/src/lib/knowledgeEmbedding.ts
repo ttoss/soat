@@ -28,14 +28,18 @@ const log = createDebug('soat:knowledge');
 export const embedQueryOrDegrade = async (args: {
   text: string;
   billing: EmbeddingBilling;
+  signal?: AbortSignal;
 }): Promise<number[] | undefined> => {
   try {
     return await getEmbedding({
       text: args.text,
       billing: args.billing,
       subject: null,
+      signal: args.signal,
     });
   } catch (error) {
+    // An abandoned search stops; it does not degrade.
+    args.signal?.throwIfAborted();
     if (error instanceof DomainError) throw error;
     log(
       'embedQueryOrDegrade: embedding failed, degrading to lexical-only: %o',

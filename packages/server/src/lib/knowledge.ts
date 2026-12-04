@@ -73,6 +73,8 @@ export type KnowledgeResult =
 
 type SearchKnowledgeArgs = {
   projectIds?: number[];
+  /** Stops the query embedding, and the search before it scans. */
+  signal?: AbortSignal;
   /** See {@link resolveDocumentSearchLists}. Required, so a caller has to say. */
   embeddingBilling: EmbeddingBilling;
   query?: string;
@@ -348,7 +350,10 @@ const collectScope = async (args: {
  * contract reserves for a search that answered from the lexical channel alone.
  */
 const resolveProbe = async (
-  args: Pick<SearchKnowledgeArgs, 'query' | 'similarTo' | 'embeddingBilling'>
+  args: Pick<
+    SearchKnowledgeArgs,
+    'query' | 'similarTo' | 'embeddingBilling' | 'signal'
+  >
 ): Promise<SearchProbe | undefined> => {
   if (args.similarTo) return { embedding: args.similarTo.embedding };
   if (!args.query) return undefined;
@@ -357,6 +362,7 @@ const resolveProbe = async (
     embedding: await embedQueryOrDegrade({
       text: args.query,
       billing: args.embeddingBilling,
+      signal: args.signal,
     }),
   };
 };
@@ -370,6 +376,7 @@ export const searchKnowledge = async (
   const limit = clampKnowledgeSearchLimit(args.limit);
 
   const probe = await resolveProbe(args);
+  args.signal?.throwIfAborted();
 
   const scopes = await Promise.all(
     [args, ...(args.alsoScopes ?? [])].map((scope) => {
