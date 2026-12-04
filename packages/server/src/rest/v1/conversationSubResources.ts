@@ -17,7 +17,6 @@ import {
 } from 'src/lib/conversations';
 import { mapGeneratedTurn } from 'src/lib/generatedTurn';
 import { NO_PROVENANCE } from 'src/lib/generationProvenance';
-import { requestSignal } from 'src/lib/inProcessAuthority';
 import { readNullableMetadataBag } from 'src/lib/metadataBag';
 import { projectSrn } from 'src/lib/srnNames';
 import { assertAllowedUnder } from 'src/lib/turnAuthority';
@@ -263,8 +262,6 @@ conversationSubResourcesRouter.post(
       }),
       authority: captureAuthority({ authUser: ctx.authUser }),
       authUser: ctx.authUser,
-      // A background turn outlives its caller; a waited one stops with it.
-      abortSignal: wait ? requestSignal(ctx.req) : undefined,
     };
 
     // Resolved and checked first either way, so an unknown agent or one the

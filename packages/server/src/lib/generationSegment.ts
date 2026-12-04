@@ -13,6 +13,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
+import { callerSignal } from './callerSignal';
 import {
   type GenerationInstrumentation,
   generationInstrumentation,
@@ -81,6 +82,8 @@ export const newGenerationLease = (): GenerationLease => {
 type Segment = {
   token: string;
   controller: AbortController;
+  /** The callers' signals the segment stops with, each linked once. */
+  callers: Map<AbortSignal, () => void>;
   stop: () => void;
 };
 
@@ -91,6 +94,13 @@ const deadlineExceeded = (): DomainError => {
     'GENERATION_DEADLINE_EXCEEDED',
     'The generation ran past its deadline and was cancelled.',
     { deadline_ms: generationDeadlineMs() }
+  );
+};
+
+const callerAborted = (): DomainError => {
+  return new DomainError(
+    'GENERATION_ABORTED',
+    'The work waiting on the generation was abandoned, so the generation was stopped.'
   );
 };
 
@@ -141,6 +151,26 @@ const abortSegment = (args: { generationId: string; reason: unknown }) => {
   segment.controller.abort(args.reason);
 };
 
+/**
+ * Stops the segment when `signal` aborts, for that reason: a caller that
+ * stopped waiting, never a provider fault, whatever the cancelled call threw.
+ */
+const stopWithCaller = (args: {
+  generationId: string;
+  signal: AbortSignal | undefined;
+}): void => {
+  const { generationId, signal } = args;
+  const segment = segments.get(generationId);
+  if (!segment || !signal || segment.callers.has(signal)) return;
+  const abort = () => {
+    log('stopWithCaller: caller aborted generationId=%s', generationId);
+    abortSegment({ generationId, reason: callerAborted() });
+  };
+  segment.callers.set(signal, abort);
+  if (signal.aborted) abort();
+  else signal.addEventListener('abort', abort, { once: true });
+};
+
 /** Ends the segment: its timers stop and its token is forgotten. */
 export const endGenerationSegment = (args: { generationId: string }): void => {
   const segment = segments.get(args.generationId);
@@ -149,7 +179,7 @@ export const endGenerationSegment = (args: { generationId: string }): void => {
   segment.stop();
 };
 
-/** Why the segment's signal aborted (deadline, lease lost), if it did. */
+/** Why the segment's signal aborted (deadline, lease lost, caller), if it did. */
 export const segmentAbortReason = (generationId: string): unknown => {
   const signal = segments.get(generationId)?.controller.signal;
   return signal?.aborted ? signal.reason : undefined;
@@ -188,14 +218,21 @@ export const startGenerationSegment = (args: {
     },
   });
 
+  const callers = new Map<AbortSignal, () => void>();
   segments.set(generationId, {
     token,
     controller,
+    callers,
     stop: () => {
       clearTimeout(deadline);
       heartbeat.release();
+      for (const [signal, abort] of callers) {
+        signal.removeEventListener('abort', abort);
+      }
+      callers.clear();
     },
   });
+  stopWithCaller({ generationId, signal: callerSignal() });
 };
 
 /** The token this process's segment of the generation holds, if it runs one. */
@@ -221,8 +258,8 @@ const stepNumberOf = (step: unknown): number | undefined => {
 
 /**
  * The cancellation, timeout, progress and tool set every model call of a
- * segment runs under: the segment's deadline and lease, plus `signal` (the
- * request, a session superseding the turn). The SDK hands the signal to every
+ * segment runs under: the segment's deadline, lease and callers, `signal` (a
+ * session superseding the turn) among them. The SDK hands the signal to every
  * tool. `tools` goes to the SDK only from here, so the instrumentation reads
  * the set the call runs.
  *
@@ -244,10 +281,8 @@ export const segmentCallOptions = (args: {
   timeout: { stepMs: number };
   onStepEnd: (step: unknown) => Promise<void>;
 } => {
+  stopWithCaller({ generationId: args.generationId, signal: args.signal });
   const own = segments.get(args.generationId)?.controller.signal;
-  const signals = [own, args.signal].filter((signal) => {
-    return signal !== undefined;
-  });
   const instrumentation = generationInstrumentation({
     generationId: args.generationId,
     firstIndex: args.steps.firstIndex,
@@ -256,7 +291,7 @@ export const segmentCallOptions = (args: {
   let ended = 0;
   return {
     tools: Object.keys(args.tools).length > 0 ? args.tools : undefined,
-    abortSignal: signals.length > 1 ? AbortSignal.any(signals) : signals[0],
+    abortSignal: own ?? args.signal,
     timeout: { stepMs: modelCallTimeoutMs() },
     onStepStart: instrumentation.onStepStart,
     onToolExecutionStart: instrumentation.onToolExecutionStart,

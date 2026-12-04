@@ -2,7 +2,6 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
 import { projectEmbeddingBilling } from 'src/lib/embedding';
-import { requestSignal } from 'src/lib/inProcessAuthority';
 import { searchKnowledge } from 'src/lib/knowledge';
 import { compileKnowledgeSearchPolicy } from 'src/lib/knowledgeSearchPolicy';
 import {
@@ -175,7 +174,6 @@ knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
     metadata,
     includeDocuments: body.include_documents,
     includeMemories: policy.memoriesForbidden ? false : body.include_memories,
-    signal: requestSignal(ctx.req),
   });
   ctx.body = { results };
 });

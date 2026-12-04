@@ -15,6 +15,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { isAdmissionRefusal } from './admission';
+import { outliveCaller } from './callerSignal';
 import { openRunProbeGate } from './evaluationProbeRuns';
 import {
   ackEvalItemTask,
@@ -477,7 +478,9 @@ export const reapAbandonedEvalRuns = async (args?: {
  */
 export const kickEvalWorker = (): void => {
   if (process.env.EVAL_WORKER_DISABLED === 'true') return;
-  void drainEvalQueueOnce();
+  outliveCaller(() => {
+    void drainEvalQueueOnce();
+  });
 };
 
 const scheduler = createScheduler({

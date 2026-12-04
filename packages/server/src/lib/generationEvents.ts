@@ -1,5 +1,6 @@
 import createDebug from 'debug';
 
+import { outliveCaller } from './callerSignal';
 import { emitResourceEvent, recordDroppedEvent } from './eventBus';
 import { getGeneration, type PersistedGeneration } from './generations';
 
@@ -97,10 +98,12 @@ export const emitGenerationEvent = async (
   });
 
   for (const listener of settledListeners) {
-    void listener({
-      generationId: record.id,
-      assistantContent:
-        'assistantContent' in args ? args.assistantContent : undefined,
+    outliveCaller(() => {
+      void listener({
+        generationId: record.id,
+        assistantContent:
+          'assistantContent' in args ? args.assistantContent : undefined,
+      });
     });
   }
 };

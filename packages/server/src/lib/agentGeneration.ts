@@ -12,6 +12,7 @@ import { buildDepthGuardIfExhausted } from './agentGenerationRecovery';
 import type { GenerationResult } from './agentGenerationTypes';
 import { runNonStreamGeneration } from './agentNonStreamGeneration';
 import { runStreamGeneration } from './agentStreamGeneration';
+import { outliveCaller } from './callerSignal';
 import { DECIDER_USAGE_SOURCE } from './deciderQuestions';
 import { EVAL_USAGE_SOURCE } from './evaluationRunExecution';
 import { SCORER_USAGE_SOURCE } from './evaluationToolScorer';
@@ -427,60 +428,62 @@ export type AcceptedGeneration = {
  *
  * A failure after admission is recorded on the generation record (the caller
  * reads it as `status: failed`), never rethrown — there is no request left to
- * receive it.
+ * receive it. It outlives its caller from the claim on.
  */
-export const startGeneration = async (
+export const startGeneration = (
   args: RequestedGenerationArgs
 ): Promise<AcceptedGeneration> => {
-  const prep = await claimGeneration(args);
-  if (prep.kind === 'replay') return prep.replayed;
-  if (prep.kind === 'short_circuit') {
-    // The depth guard already produced a terminal record; hand back its ids so
-    // the caller polls the same generation it would have received inline.
-    return {
-      id: prep.result.id,
-      traceId: prep.result.traceId,
-      status: 'accepted',
-    };
-  }
-  const { ctx, traceId, parentTraceId, rootTraceId } = prep;
-
-  log(
-    'startGeneration: agentId=%s generationId=%s',
-    args.agentId,
-    ctx.generationId
-  );
-
-  void dispatchGeneration({
-    // Streaming needs the request that is already being answered, so a
-    // background generation is never a stream; the route rejects the
-    // combination rather than silently dropping the caller's stream.
-    stream: false,
-    ctx,
-    traceId,
-    agentId: args.agentId,
-    parentTraceId,
-    rootTraceId,
-    abortSignal: args.abortSignal,
-  }).catch(async (error) => {
-    // A `try` rather than a second `.catch`: recording is best-effort (the
-    // request is already gone), but the swallow must not itself become an
-    // unreachable function on a fire-and-forget path.
-    try {
-      await recordGenerationFailure({
-        generationId: ctx.generationId,
-        traceId,
-        error,
-        model: ctx.model,
-        ...failureProject(ctx),
-        stepsAlreadySpent: 0,
-      });
-    } catch {
-      log('startGeneration: failed to record generation failure');
+  return outliveCaller(async (): Promise<AcceptedGeneration> => {
+    const prep = await claimGeneration(args);
+    if (prep.kind === 'replay') return prep.replayed;
+    if (prep.kind === 'short_circuit') {
+      // The depth guard already produced a terminal record; hand back its ids so
+      // the caller polls the same generation it would have received inline.
+      return {
+        id: prep.result.id,
+        traceId: prep.result.traceId,
+        status: 'accepted',
+      };
     }
-  });
+    const { ctx, traceId, parentTraceId, rootTraceId } = prep;
 
-  return { id: ctx.generationId, traceId, status: 'accepted' };
+    log(
+      'startGeneration: agentId=%s generationId=%s',
+      args.agentId,
+      ctx.generationId
+    );
+
+    void dispatchGeneration({
+      // Streaming needs the request that is already being answered, so a
+      // background generation is never a stream; the route rejects the
+      // combination rather than silently dropping the caller's stream.
+      stream: false,
+      ctx,
+      traceId,
+      agentId: args.agentId,
+      parentTraceId,
+      rootTraceId,
+      abortSignal: args.abortSignal,
+    }).catch(async (error) => {
+      // A `try` rather than a second `.catch`: recording is best-effort (the
+      // request is already gone), but the swallow must not itself become an
+      // unreachable function on a fire-and-forget path.
+      try {
+        await recordGenerationFailure({
+          generationId: ctx.generationId,
+          traceId,
+          error,
+          model: ctx.model,
+          ...failureProject(ctx),
+          stepsAlreadySpent: 0,
+        });
+      } catch {
+        log('startGeneration: failed to record generation failure');
+      }
+    });
+
+    return { id: ctx.generationId, traceId, status: 'accepted' };
+  });
 };
 
 // Re-exported so `rest/v1/agentGeneration.ts` and `sessionOperations.ts` keep

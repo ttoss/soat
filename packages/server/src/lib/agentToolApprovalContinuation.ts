@@ -22,6 +22,7 @@ import {
   type MappedApproval,
   registerApprovalResumeHandler,
 } from './approvals';
+import { outliveCaller } from './callerSignal';
 import { expireChainIfSettled } from './generationChains';
 import { countStoredToolResult } from './generationProvenance';
 import { loggableError } from './loggableError';
@@ -513,7 +514,9 @@ export const resumeToolCallApproval: ApprovalResumeHandler = async ({
   toolContext,
 }) => {
   if (item.origin !== 'tool_call') return;
-  void runToolCallContinuation({ item, decision, toolContext });
+  outliveCaller(() => {
+    void runToolCallContinuation({ item, decision, toolContext });
+  });
 };
 
 registerApprovalResumeHandler(resumeToolCallApproval);

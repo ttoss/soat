@@ -3,6 +3,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
+import { outliveCaller } from './callerSignal';
 import type { ChunkStrategy } from './chunking';
 import { withoutContentBoundTags } from './contentBoundTags';
 import { assertCorpusWriteQuotas } from './corpusWriteQuotas';
@@ -251,8 +252,10 @@ const startDocumentIngestion = async (args: {
     return toIngestedRecord({ docId: pipelineArgs.docId });
   }
   const answer = await toIngestedRecord({ docId: pipelineArgs.docId });
-  setImmediate(() => {
-    void processDocumentIngestion(pipelineArgs);
+  outliveCaller(() => {
+    setImmediate(() => {
+      void processDocumentIngestion(pipelineArgs);
+    });
   });
   return answer;
 };

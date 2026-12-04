@@ -5,8 +5,9 @@ import createDebug from 'debug';
 
 import type { Context } from '../Context';
 import { DomainError } from '../errors';
+import { runWithCallerSignal } from './callerSignal';
 import type { ParentToolCall } from './generationProgress';
-import { attachSignal, attachWork } from './inProcessAuthority';
+import { attachWork } from './inProcessAuthority';
 import { type WorkAuthority, workAuthorityMissing } from './workAuthority';
 
 const log = createDebug('soat:inprocess');
@@ -188,7 +189,7 @@ export const dispatchApiRequest = async (args: {
   headers?: Record<string, string | undefined>;
   /** Serialized as a JSON request body. `undefined` sends none. */
   body?: unknown;
-  /** The caller's; a route reads it with `requestSignal`. */
+  /** The caller's: the request runs in its scope (`callerSignal.ts`). */
   signal?: AbortSignal;
 }): Promise<InProcessApiResponse> => {
   // Imported at call time: `app` mounts the REST router, which reaches this
@@ -221,7 +222,6 @@ export const dispatchApiRequest = async (args: {
       },
     });
   }
-  if (args.signal) attachSignal({ req, signal: args.signal });
   const ctx: Context = app.createContext(req, new ServerResponse(req));
 
   // Koa's own `handleRequest` seeds this, so an unmatched route reports 404
@@ -230,7 +230,12 @@ export const dispatchApiRequest = async (args: {
 
   log('dispatch: %s %s', method, args.path);
 
-  await app.compose(app.middleware)(ctx);
+  await runWithCallerSignal({
+    signal: args.signal,
+    fn: () => {
+      return app.compose(app.middleware)(ctx);
+    },
+  });
 
   const status = typeof ctx.status === 'number' ? ctx.status : 500;
   log('dispatch result: %s %s status=%d', method, args.path, status);

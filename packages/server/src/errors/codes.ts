@@ -164,6 +164,11 @@ export const ERROR_CODES = {
     description:
       'A running generation segment ran past its deadline (`GENERATION_DEADLINE_MS`, thirty minutes by default) and was cancelled, the model call and every tool call it was waiting on included. `meta.deadline_ms` is the limit that applied.',
   },
+  GENERATION_ABORTED: {
+    httpStatus: 409,
+    description:
+      'A running generation segment was stopped because the work waiting on it stopped waiting: a `builtin` call whose generation segment was abandoned (a deadline, a lease lost, a superseding request), or a session turn superseded by a newer request. The model call and every tool call it was waiting on stop with it.',
+  },
   SESSION_EXPIRED: {
     httpStatus: 410,
     description:

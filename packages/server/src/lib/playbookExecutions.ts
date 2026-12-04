@@ -2,6 +2,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import { outliveCaller } from './callerSignal';
 import { onEvent, retryOrRecordDrop, type SoatEvent } from './eventBus';
 import { loggableError } from './loggableError';
 import type { OnBehalfOf } from './onBehalfOf';
@@ -218,7 +219,9 @@ export const runPlaybookNode = async (args: {
   if (args.wait) {
     await executeClaimed({ executionId: execution.id as number });
   } else {
-    void executeInBackground({ executionId: execution.id as number });
+    outliveCaller(() => {
+      void executeInBackground({ executionId: execution.id as number });
+    });
   }
 
   return getPlaybookCaseExecution({

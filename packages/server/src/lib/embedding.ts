@@ -4,6 +4,7 @@ import { type EmbeddingModel, embedMany } from 'ai';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
+import { callerSignal } from './callerSignal';
 import type { EmbeddingWriteAsk } from './embeddingAdmission';
 import type { GenerationEndUser } from './generationAttribution';
 import { resolveBedrockCredentials } from './linkedProviderSecret';
@@ -138,7 +139,6 @@ export type EmbeddingTarget =
 const embedInProviderCalls = async (args: {
   model: EmbeddingModel;
   texts: string[];
-  signal?: AbortSignal;
 }): Promise<{
   embeddings: number[][];
   tokens: number;
@@ -159,7 +159,7 @@ const embedInProviderCalls = async (args: {
       return embedMany({
         model: args.model,
         values,
-        abortSignal: args.signal,
+        abortSignal: callerSignal(),
       });
     })
   );
@@ -220,7 +220,6 @@ export const getEmbeddings = async (
     billing: EmbeddingBilling;
     /** A model pinned earlier (an eval run's); the deployment's when absent. */
     pinned?: EmbeddingModelChoice;
-    signal?: AbortSignal;
   } & EmbeddingTarget
 ): Promise<number[][]> => {
   const { provider, model } = args.pinned ?? configuredEmbeddingModel();
@@ -236,7 +235,6 @@ export const getEmbeddings = async (
   const batch = await embedInProviderCalls({
     model: buildEmbeddingModel({ provider, model }),
     texts: args.texts,
-    signal: args.signal,
   });
 
   // Awaited, not fire-and-forget: most callers swallow an embedding failure and
@@ -259,11 +257,7 @@ export const getEmbeddings = async (
 };
 
 export const getEmbedding = async (
-  args: {
-    text: string;
-    billing: EmbeddingBilling;
-    signal?: AbortSignal;
-  } & EmbeddingTarget
+  args: { text: string; billing: EmbeddingBilling } & EmbeddingTarget
 ): Promise<number[]> => {
   const { text, ...rest } = args;
   const [embedding] = await getEmbeddings({ ...rest, texts: [text] });

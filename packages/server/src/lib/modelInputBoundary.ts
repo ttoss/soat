@@ -4,6 +4,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import { withCallerSignal } from './callerSignal';
 import { readFileBuffer } from './fileStorage';
 import {
   assertWithinInputLimits,
@@ -193,8 +194,8 @@ const withFileReferenceUrls = (urls: SupportedUrls): SupportedUrls => {
  * Every model a provider row serves crosses this boundary
  * (`modelPricingGate.ts`): a call carrying input the model declares it cannot
  * read, or over a limit it declares, is refused before it leaves, a file
- * reference becomes its bytes, and a `tool_choice: "none"` call names no tool
- * (`toolFreeCall.ts`).
+ * reference becomes its bytes, a `tool_choice: "none"` call names no tool
+ * (`toolFreeCall.ts`), and the call stops with its in-process caller.
  */
 export const withInputBoundary = (args: {
   model: LanguageModel;
@@ -237,7 +238,11 @@ export const withInputBoundary = (args: {
           return fileIdAt({ prompt, at });
         },
       });
-      return { ...sent, prompt: resolved };
+      return {
+        ...sent,
+        prompt: resolved,
+        abortSignal: withCallerSignal(sent.abortSignal),
+      };
     },
   };
   const wrapped = wrapLanguageModel({ model: args.model, middleware });
