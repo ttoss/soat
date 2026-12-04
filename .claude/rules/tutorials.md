@@ -69,9 +69,8 @@ ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.t
 export SOAT_TOKEN=$ADMIN_TOKEN
 # run every CLI snippet top to bottom in one shell
 
-TUTORIAL_ID=<name> docker compose -f tests/docker-compose.tutorials.yml \
-  up --build --renew-anon-volumes --remove-orphans \
-  --abort-on-container-exit --exit-code-from tutorials 2>&1 | tee /tmp/tutorial_run.log | tail -60
+TUTORIAL_ID=<name> bash tests/compose-test.sh tests/docker-compose.tutorials.yml tutorials \
+  2>&1 | tee /tmp/tutorial_run.log | tail -60
 
 cd packages/website && pnpm run build      # no warnings or errors
 ```

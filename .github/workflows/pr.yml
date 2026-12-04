@@ -418,7 +418,7 @@ jobs:
           phase: wait
 
       - name: Run tutorials tests
-        run: docker compose -f tests/docker-compose.tutorials.yml up --build --renew-anon-volumes --remove-orphans --abort-on-container-exit --exit-code-from tutorials
+        run: bash tests/compose-test.sh tests/docker-compose.tutorials.yml tutorials
         env:
           TUTORIAL_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
