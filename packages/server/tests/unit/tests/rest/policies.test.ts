@@ -161,8 +161,7 @@ describe('Policies', () => {
                 effect: 'Deny',
                 action: ['files:GetFile'],
                 resource: ['*'],
-                // Plural typo: absent from the evaluation context, so this
-                // Deny would never deny.
+                // Plural typo: not a key the platform supplies.
                 condition: {
                   StringEquals: { 'iam:ResourceTags/env': 'prod' },
                 },
