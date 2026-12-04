@@ -308,7 +308,7 @@ These three keys are always taken from the session and actor: a caller-provided 
 }
 ```
 
-When a new generation request arrives while a previous one is in flight, the server **cancels the previous generation** and starts a fresh one, so the model always sees the complete message history.
+When a new generation request arrives while a previous one is in flight, the server **cancels the previous generation** and starts a fresh one, so the model always sees the complete message history. The cancelled generation fails with `GENERATION_ABORTED` ([Generations](./generations.md#lifecycle)).
 
 A session's generations, the one in flight included, are listed by [`GET /generations?session_id=`](/docs/api/generations/list-generations).
 

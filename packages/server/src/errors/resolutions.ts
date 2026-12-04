@@ -112,6 +112,8 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     'Start a new generation; the interrupted one cannot be resumed. Its trace keeps the steps that were recorded before the process stopped.',
   GENERATION_DEADLINE_EXCEEDED:
     'Bound the turn so it finishes within `GENERATION_DEADLINE_MS`: fewer steps (`max_steps`), or tools that answer sooner; an operator can raise the deadline.',
+  GENERATION_ABORTED:
+    'Nothing to fix in the generation: whatever started it stopped waiting. Start a new generation if its answer is still wanted.',
   DECISION_INTERRUPTED:
     'Request a new decision with `{{POST /deciders/{decider_id}/decisions}}` or `{{POST /decisions}}`; nothing about the interrupted one can be resumed.',
   PROJECT_PAUSED:

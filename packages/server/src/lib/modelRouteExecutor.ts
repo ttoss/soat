@@ -1,6 +1,7 @@
 import type { LanguageModel } from 'ai';
 import createDebug from 'debug';
 
+import { withCallerSignal } from './callerSignal';
 import { type InputModality, readInputModalities } from './inputModalities';
 import {
   inputModalityRefusal,
@@ -153,8 +154,8 @@ export const servedModelName = (args: {
 
 /**
  * A per-attempt signal: the target's own timeout composed with the caller's
- * signal. The generation paths already thread `abortSignal` end-to-end, so both
- * must be able to cancel the attempt — but only the timeout is a failover
+ * signal (the in-process caller's included), so both can cancel the attempt —
+ * but only the timeout is a failover
  * (see `classifyModelRouteError`).
  */
 const composeAttemptSignal = (args: {
@@ -250,7 +251,11 @@ const runWithFallback = async <T>(args: {
   }) => PromiseLike<T>;
 }): Promise<T> => {
   const { spec, routing } = args;
-  const targets = selectTargets({ spec, options: args.options });
+  const options = {
+    ...args.options,
+    abortSignal: withCallerSignal(args.options.abortSignal),
+  };
+  const targets = selectTargets({ spec, options });
   let targetsTried = 0;
   let lastError: unknown;
 
@@ -263,9 +268,9 @@ const runWithFallback = async <T>(args: {
         const result = await args.invoke({
           model: target.model,
           options: {
-            ...args.options,
+            ...options,
             abortSignal: composeAttemptSignal({
-              callerSignal: args.options.abortSignal,
+              callerSignal: options.abortSignal,
               timeoutMs: target.timeoutMs,
             }),
           },
@@ -282,7 +287,7 @@ const runWithFallback = async <T>(args: {
       } catch (error) {
         const errorClass = classifyModelRouteError({
           error,
-          callerSignal: args.options.abortSignal,
+          callerSignal: options.abortSignal,
         });
         routing.attempts.push({
           target_index: target.index,

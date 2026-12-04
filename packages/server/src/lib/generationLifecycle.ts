@@ -105,8 +105,8 @@ export const recordGenerationFailure = async (args: {
   /** The conversation positions the turn replayed; `null` when it replays none. */
   replayed: ReplayedWindow | null;
 }): Promise<unknown> => {
-  // A segment cancelled at its deadline or on losing its lease fails for that
-  // reason, whatever the cancelled call threw.
+  // A segment cancelled at its deadline, on losing its lease or by its caller
+  // fails for that reason, whatever the cancelled call threw.
   const cause = replayRefusal({
     error: segmentAbortReason(args.generationId) ?? args.error,
     replayed: args.replayed,

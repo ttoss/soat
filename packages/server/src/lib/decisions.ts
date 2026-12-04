@@ -2,6 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
+import { outliveCaller } from './callerSignal';
 import {
   answersByName,
   type DeciderQuestions,
@@ -231,12 +232,14 @@ const recordAndEvaluate = async (args: {
   // Read before the evaluation starts, whose first write moves the row to
   // `running`: the background answer is the decision as it was admitted.
   const queued = mapDecision(await decisions.reload(decision));
-  void evaluate().catch((error: unknown) => {
-    log(
-      'recordAndEvaluate: evaluation failed id=%s %o',
-      decision.publicId,
-      loggableError(error)
-    );
+  outliveCaller(() => {
+    void evaluate().catch((error: unknown) => {
+      log(
+        'recordAndEvaluate: evaluation failed id=%s %o',
+        decision.publicId,
+        loggableError(error)
+      );
+    });
   });
   return queued;
 };

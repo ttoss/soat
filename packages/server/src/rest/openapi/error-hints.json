@@ -385,6 +385,11 @@
       "hint": "Register the resource type again so its handler can act on the resource, or remove the resource outside the formation.",
       "routes": []
     },
+    "GENERATION_ABORTED": {
+      "http_status": 409,
+      "hint": "Nothing to fix in the generation: whatever started it stopped waiting. Start a new generation if its answer is still wanted.",
+      "routes": []
+    },
     "GENERATION_ALREADY_IN_PROGRESS": {
       "http_status": 409,
       "hint": "A generation is already running for this target. Poll it to completion, or cancel it, before starting another.",

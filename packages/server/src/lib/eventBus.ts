@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
 import { db } from '../db';
+import { outliveCaller } from './callerSignal';
 import { currentCausationChain } from './eventCausation';
 import {
   type EventPlacement,
@@ -177,8 +178,11 @@ class SoatEventBus extends EventEmitter {}
 
 const eventBus = new SoatEventBus();
 
+/** Subscribers' work outlives the emitter: it starts outside its caller. */
 export const emitEvent = (event: SoatEvent) => {
-  eventBus.emit('soat:event', event);
+  outliveCaller(() => {
+    return eventBus.emit('soat:event', event);
+  });
 };
 
 /**

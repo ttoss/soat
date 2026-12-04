@@ -1,6 +1,7 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
+import { outliveCaller } from './callerSignal';
 import { loggableError } from './loggableError';
 import {
   type ClaimedTask,
@@ -234,7 +235,9 @@ export const kickWorker = (): void => {
   if (process.env.ORCHESTRATION_WORKER_DISABLED === 'true') return;
   // `drainQueueOnce` catches its own claim and per-task errors and resolves to a
   // count, so this fire-and-forget kick never rejects.
-  void drainQueueOnce();
+  outliveCaller(() => {
+    void drainQueueOnce();
+  });
 };
 
 /**

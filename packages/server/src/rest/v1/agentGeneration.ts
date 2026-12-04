@@ -17,7 +17,6 @@ import type { GenerationIds } from 'src/lib/agentGenerationTypes';
 import type { StreamedGenerationPart } from 'src/lib/agentStreamGeneration';
 import { storeResumedConversationTurn } from 'src/lib/conversationGeneration';
 import type { GenerationInputMessage } from 'src/lib/generationInputMessages';
-import { requestSignal } from 'src/lib/inProcessAuthority';
 import { validateMetadataBag } from 'src/lib/metadataBag';
 import { serveSse, type SseFrame } from 'src/lib/sse';
 import { captureAuthority } from 'src/lib/workAuthority';
@@ -181,18 +180,15 @@ const respondAccepted = (args: {
 };
 
 /**
- * The blocking run, stopped with its in-process caller. An unkeyed request
- * calls `createGeneration` itself: it is the provider boundary the test
- * suite's sanctioned spy sits on.
+ * The blocking run. An unkeyed request calls `createGeneration` itself: it is
+ * the provider boundary the test suite's sanctioned spy sits on.
  */
 const runWaitedGeneration = (args: {
   generationArgs: ReturnType<typeof buildGenerationArgs>;
   stream: boolean;
-  abortSignal: AbortSignal | undefined;
   onRecorded: (ids: GenerationIds) => void;
 }) => {
-  const { stream, abortSignal, onRecorded } = args;
-  const generationArgs = { ...args.generationArgs, abortSignal };
+  const { generationArgs, stream, onRecorded } = args;
   const { idempotencyKey } = generationArgs;
   return idempotencyKey
     ? createIdempotentGeneration({
@@ -249,7 +245,6 @@ agentGenerationRouter.post(
     const result = await runWaitedGeneration({
       generationArgs,
       stream: body.stream === true,
-      abortSignal: requestSignal(ctx.req),
       onRecorded: (ids) => {
         recorded = ids;
       },
