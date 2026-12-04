@@ -617,10 +617,9 @@ describe('IAM', () => {
       ).toBe(true);
     });
 
-    test('an unrecognized operator is treated as a pass', () => {
+    test('an unrecognized operator fails closed', () => {
       expect(
         evaluateCondition({
-          // Unknown operators fall through evaluateConditionForKey to `true`.
           condition: {
             DateGreaterThan: { 'iam:ResourceTag/env': 'prod' },
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -628,7 +627,7 @@ describe('IAM', () => {
           context: { 'iam:ResourceTag/env': 'dev' },
           effect: 'Allow',
         })
-      ).toBe(true);
+      ).toBe(false);
     });
   });
 

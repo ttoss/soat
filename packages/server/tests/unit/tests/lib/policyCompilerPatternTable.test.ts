@@ -302,15 +302,12 @@ describe('iam:ResourceType on a path pattern lists one type', () => {
       where: {
         [Op.and]: [
           {
-            [Op.or]: [
+            [Op.and]: [
+              { '$file.path$': { [Op.ne]: null } },
               {
-                [Op.and]: [
-                  {
-                    '$file.path$': {
-                      [Op.regexp]: '^/reports(?:/[^/]+)*/[^/]*\\.pdf(/|$)',
-                    },
-                  },
-                ],
+                '$file.path$': {
+                  [Op.regexp]: '^/reports(?:/[^/]+)*/[^/]*\\.pdf(/|$)',
+                },
               },
             ],
           },
