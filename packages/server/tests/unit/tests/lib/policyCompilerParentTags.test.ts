@@ -39,27 +39,33 @@ const ROW_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
 type Store = { pk: number; storeId: string; storeTags: Bag | null };
 type Row = { key: number; store: Store; tags: Bag | null };
 
-/** Throwaway tables shaped like `memory_stores` and `memories`, so the compiled WHERE runs in Postgres. */
-const StoreModel = db.sequelize.define(
-  'IamParentTagsStore',
-  { publicId: DataType.STRING, tags: DataType.JSONB },
-  { underscored: true, tableName: 'iam_parent_tags_stores' }
-);
-const MemoryModel = db.sequelize.define(
-  'IamParentTagsMemory',
-  {
-    key: DataType.INTEGER,
-    publicId: DataType.STRING,
-    tags: DataType.JSONB,
-  },
-  { underscored: true, tableName: 'iam_parent_tags_memories' }
-);
-MemoryModel.belongsTo(StoreModel, { as: 'memoryStore', foreignKey: 'storeId' });
-
 const STORES: Store[] = [];
 const ROWS: Row[] = [];
 
+type DefinedModel = ReturnType<typeof db.sequelize.define>;
+let StoreModel: DefinedModel;
+let MemoryModel: DefinedModel;
+
+/** Throwaway tables shaped like `memory_stores` and `memories`, so the compiled WHERE runs in Postgres. */
 beforeAll(async () => {
+  StoreModel = db.sequelize.define(
+    'IamParentTagsStore',
+    { publicId: DataType.STRING, tags: DataType.JSONB },
+    { underscored: true, tableName: 'iam_parent_tags_stores' }
+  );
+  MemoryModel = db.sequelize.define(
+    'IamParentTagsMemory',
+    {
+      key: DataType.INTEGER,
+      publicId: DataType.STRING,
+      tags: DataType.JSONB,
+    },
+    { underscored: true, tableName: 'iam_parent_tags_memories' }
+  );
+  MemoryModel.belongsTo(StoreModel, {
+    as: 'memoryStore',
+    foreignKey: 'storeId',
+  });
   await StoreModel.sync({ force: true });
   await MemoryModel.sync({ force: true });
   for (const storeId of STORE_IDS) {
