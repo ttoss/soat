@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import type { PolicyDocument } from 'src/lib/iam';
 import {
@@ -296,7 +297,7 @@ describe('iam:ResourceType on a path pattern lists one type', () => {
     });
   };
 
-  test('documents under the path, and no file', () => {
+  test('documents under the path', () => {
     expect(compileFor('document')).toEqual({
       hasAccess: true,
       where: {
@@ -314,6 +315,11 @@ describe('iam:ResourceType on a path pattern lists one type', () => {
         ],
       },
     });
-    expect(compileFor('file')).toEqual({ where: {}, hasAccess: false });
+  });
+
+  test('no file, and the listing fence admits no row', () => {
+    const compiled = compileFor('file');
+    expect(compiled.hasAccess).toBe(false);
+    expect(hasPolicyConstraints(compiled.where)).toBe(true);
   });
 });
