@@ -400,6 +400,24 @@ describe('Workflow transitions fired on a dependency moment', () => {
       expect((await readTask(held)).state).toBe('dropped');
     });
 
+    test('closing a dependent fires every task it was the last to hold', async () => {
+      const first = await createTask(boardId);
+      const second = await createTask(boardId);
+      const dependent = await createTask(boardId);
+      await dependOn(dependent, first);
+      await dependOn(dependent, second);
+
+      expect((await fire(dependent, 'close')).status).toBe(200);
+
+      for (const held of [first, second]) {
+        expect((await readTask(held)).state).toBe('dropped');
+        expect((await lastMove(held)).unholding_task).toEqual({
+          task_id: dependent,
+          state: 'done',
+        });
+      }
+    });
+
     test('removing the last dependency edge fires it', async () => {
       const held = await createTask(boardId);
       const dependent = await createTask(boardId);
