@@ -33,3 +33,23 @@ export const attachedWork = (
 ): AttachedWork | undefined => {
   return ATTACHED.get(req);
 };
+
+const SIGNALS = new WeakMap<IncomingMessage, AbortSignal>();
+
+export const attachSignal = (args: {
+  req: IncomingMessage;
+  signal: AbortSignal;
+}): void => {
+  SIGNALS.set(args.req, args.signal);
+};
+
+/**
+ * The in-process caller's signal: aborted once the work that dispatched the
+ * request is abandoned. A route that starts long work hands it on, so that
+ * work stops too. A request off the network carries none.
+ */
+export const requestSignal = (
+  req: IncomingMessage
+): AbortSignal | undefined => {
+  return SIGNALS.get(req);
+};
