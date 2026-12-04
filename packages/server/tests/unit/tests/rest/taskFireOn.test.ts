@@ -44,8 +44,8 @@ type HistoryRow = {
   transition: string | null;
   principal_type: string;
   principal_id: string | null;
-  unblocked_by: { task_id: string; state: string } | null;
-  unheld_by: { task_id: string; state: string } | null;
+  unblocking_task: { task_id: string; state: string } | null;
+  unholding_task: { task_id: string; state: string } | null;
 };
 
 describe('Workflow transitions fired on a dependency moment', () => {
@@ -270,8 +270,8 @@ describe('Workflow transitions fired on a dependency moment', () => {
         transition: 'reach',
         principal_type: 'automation',
         principal_id: null,
-        unblocked_by: { task_id: blocker, state: 'done' },
-        unheld_by: null,
+        unblocking_task: { task_id: blocker, state: 'done' },
+        unholding_task: null,
       });
     });
 
@@ -292,7 +292,7 @@ describe('Workflow transitions fired on a dependency moment', () => {
         state: 'done',
         automation_chain_depth: 2,
       });
-      expect((await lastMove(c)).unblocked_by).toEqual({
+      expect((await lastMove(c)).unblocking_task).toEqual({
         task_id: b,
         state: 'done',
       });
@@ -381,8 +381,8 @@ describe('Workflow transitions fired on a dependency moment', () => {
       expect(await lastMove(held)).toMatchObject({
         transition: 'drop',
         principal_type: 'automation',
-        unheld_by: { task_id: dependent, state: 'done' },
-        unblocked_by: null,
+        unholding_task: { task_id: dependent, state: 'done' },
+        unblocking_task: null,
       });
     });
 
@@ -411,7 +411,7 @@ describe('Workflow transitions fired on a dependency moment', () => {
       expect(res.status).toBe(204);
 
       expect((await readTask(held)).state).toBe('dropped');
-      expect((await lastMove(held)).unheld_by).toEqual({
+      expect((await lastMove(held)).unholding_task).toEqual({
         task_id: dependent,
         state: 'waiting',
       });

@@ -2059,7 +2059,7 @@ components:
             distinguishing which key acted. Null for `automation`, which has no
             principal: the cause is carried by `generation_id` /
             `orchestration_run_id` / `tool_id`, one per dispatch kind, or by
-            `unblocked_by` / `unheld_by` for a `fire_on` move — exactly one of
+            `unblocking_task` / `unholding_task` for a `fire_on` move — exactly one of
             which is set on an automation move.
         acts_for:
           nullable: true
@@ -2087,14 +2087,14 @@ components:
             Set when a `tool` dispatch caused the move. A tool call produces no
             addressable record of its own, so the tool it called is what records
             why the task moved.
-        unblocked_by:
+        unblocking_task:
           nullable: true
           description: >-
             Set on a move a `fire_on: unblocked` transition made: the
             dependency whose close, removal or deletion freed the task.
           allOf:
             - $ref: '#/components/schemas/TaskDependencyMomentCause'
-        unheld_by:
+        unholding_task:
           nullable: true
           description: >-
             Set on a move a `fire_on: unheld` transition made: the last open

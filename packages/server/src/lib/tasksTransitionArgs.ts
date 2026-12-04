@@ -39,8 +39,8 @@ export const dispatchProvenance = (a: TransitionArgs) => {
     generationId: a.generationId ?? null,
     orchestrationRunId: a.orchestrationRunId ?? null,
     toolId: a.toolId ?? null,
-    unblockedBy: firing?.moment === 'unblocked' ? firing.cause : null,
-    unheldBy: firing?.moment === 'unheld' ? firing.cause : null,
+    unblockingTask: firing?.moment === 'unblocked' ? firing.cause : null,
+    unholdingTask: firing?.moment === 'unheld' ? firing.cause : null,
   };
 };
 

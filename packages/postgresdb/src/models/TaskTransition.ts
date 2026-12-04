@@ -119,10 +119,10 @@ export class TaskTransition extends Model {
   // Set on a `fire_on` move: the dependency whose close, removal or deletion
   // freed the task (`unblocked`) or released the last dependent (`unheld`).
   @Column({ type: DataType.JSON, allowNull: true })
-  declare unblockedBy: TaskTransitionDependencyCause | null;
+  declare unblockingTask: TaskTransitionDependencyCause | null;
 
   @Column({ type: DataType.JSON, allowNull: true })
-  declare unheldBy: TaskTransitionDependencyCause | null;
+  declare unholdingTask: TaskTransitionDependencyCause | null;
 
   @Column({ type: DataType.TEXT, allowNull: true })
   declare note: string | null;
