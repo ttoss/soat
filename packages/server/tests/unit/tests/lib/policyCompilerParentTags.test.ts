@@ -1,4 +1,5 @@
-import { Op } from '@ttoss/postgresdb';
+import { DataType, Op } from '@ttoss/postgresdb';
+import { db } from 'src/db';
 import type { PolicyDocument } from 'src/lib/iam';
 import {
   compilePolicy,
@@ -23,12 +24,6 @@ const MEMORY_MAP = {
 registerResourceFieldMap(MEMORY_MAP);
 
 type Bag = Record<string, string>;
-type Row = {
-  publicId: string;
-  tags: Bag | null;
-  storeId?: string;
-  storeTags?: Bag | null;
-};
 
 const PROJECT = 'prj_1';
 const ACTION = 'memories:ListMemories';
@@ -37,104 +32,135 @@ const owned = (statement: PolicyDocument['statement']) => {
   return [{ owner: 'top' as const, document: { statement } }];
 };
 
-const contains = (tags: Bag | null, pair: Bag): boolean => {
-  return (
-    tags !== null &&
-    Object.entries(pair).every(([key, value]) => {
-      return tags[key] === value;
-    })
-  );
-};
+const STORE_IDS = ['mst_a', 'mst_b'];
+const STORE_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
+const ROW_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
 
-/** Reads the subset of a WHERE clause the compiler emits for ids and tags. */
-const rowMatches = (where: Record<string | symbol, unknown>, row: Row) => {
-  return Reflect.ownKeys(where).every((key): boolean => {
-    const value = where[key];
-    if (key === Op.and) {
-      return (value as Record<string, unknown>[]).every((part) => {
-        return rowMatches(part, row);
+type Store = { pk: number; storeId: string; storeTags: Bag | null };
+type Row = { key: number; store: Store; tags: Bag | null };
+
+/** Throwaway tables shaped like `memory_stores` and `memories`, so the compiled WHERE runs in Postgres. */
+const StoreModel = db.sequelize.define(
+  'IamParentTagsStore',
+  { publicId: DataType.STRING, tags: DataType.JSONB },
+  { underscored: true, tableName: 'iam_parent_tags_stores' }
+);
+const MemoryModel = db.sequelize.define(
+  'IamParentTagsMemory',
+  {
+    key: DataType.INTEGER,
+    publicId: DataType.STRING,
+    tags: DataType.JSONB,
+  },
+  { underscored: true, tableName: 'iam_parent_tags_memories' }
+);
+MemoryModel.belongsTo(StoreModel, { as: 'memoryStore', foreignKey: 'storeId' });
+
+const STORES: Store[] = [];
+const ROWS: Row[] = [];
+
+beforeAll(async () => {
+  await StoreModel.sync({ force: true });
+  await MemoryModel.sync({ force: true });
+  for (const storeId of STORE_IDS) {
+    for (const storeTags of STORE_BAGS) {
+      const created = await StoreModel.create({
+        publicId: storeId,
+        tags: storeTags,
       });
+      const store = { pk: Number(created.get('id')), storeId, storeTags };
+      STORES.push(store);
+      for (const tags of ROW_BAGS) {
+        const key = ROWS.length;
+        await MemoryModel.create({
+          key,
+          publicId: 'mem_1',
+          tags,
+          storeId: store.pk,
+        });
+        ROWS.push({ key, store, tags });
+      }
     }
-    if (key === Op.or) {
-      return (value as Record<string, unknown>[]).some((part) => {
-        return rowMatches(part, row);
-      });
-    }
-    if (key === Op.not) {
-      return !rowMatches(value as Record<string, unknown>, row);
-    }
-    if (key === 'publicId') return row.publicId === value;
-    if (key === 'tags') {
-      if (value === null) return row.tags === null;
-      return contains(row.tags, (value as Record<symbol, Bag>)[Op.contains]);
-    }
-    if (key === '$memoryStore.public_id$') return row.storeId === value;
-    if (key === '$memoryStore.tags$') {
-      const storeTags = row.storeTags ?? null;
-      if (value === null) return storeTags === null;
-      const pair = (value as Record<symbol, string>)[Op.contains];
-      return contains(storeTags, JSON.parse(pair) as Bag);
-    }
-    throw new Error(`unexpected column ${String(key)}`);
+  }
+});
+
+afterAll(async () => {
+  await MemoryModel.drop();
+  await StoreModel.drop();
+});
+
+const selectedKeys = async (args: {
+  where: Record<string | symbol, unknown>;
+  storePk?: number;
+}): Promise<number[]> => {
+  const found = await MemoryModel.findAll({
+    attributes: ['key'],
+    where:
+      args.storePk === undefined
+        ? args.where
+        : { [Op.and]: [args.where, { storeId: args.storePk }] },
+    include: [{ model: StoreModel, as: 'memoryStore', attributes: [] }],
   });
+  return found
+    .map((row) => {
+      return Number(row.get('key'));
+    })
+    .sort((a, b) => {
+      return a - b;
+    });
 };
 
-const listed = (args: {
+/** One store's memories, listed with the store's bag known. */
+const listed = async (args: {
   statement: PolicyDocument['statement'];
-  storeId: string;
-  storeTags: Bag | null;
-  row: Row;
-}): boolean => {
+  store: Store;
+}): Promise<number[]> => {
   const compiled = compilePolicy({
     policies: [owned(args.statement)],
     action: ACTION,
     resourceType: 'memory',
     projectPublicId: PROJECT,
     links: [],
-    parent: { id: args.storeId, tags: args.storeTags },
+    parent: { id: args.store.storeId, tags: args.store.storeTags },
   });
-  return compiled.hasAccess && rowMatches(compiled.where, args.row);
+  if (!compiled.hasAccess) return [];
+  return selectedKeys({ where: compiled.where, storePk: args.store.pk });
 };
 
 /** Every store's memories in one list: the store's bag is read per row. */
-const listedAcrossStores = (args: {
-  statement: PolicyDocument['statement'];
-  storeId: string;
-  storeTags: Bag | null;
-  row: Row;
-}): boolean => {
+const listedAcrossStores = async (
+  statement: PolicyDocument['statement']
+): Promise<number[]> => {
   const compiled = compilePolicy({
-    policies: [owned(args.statement)],
+    policies: [owned(statement)],
     action: ACTION,
     resourceType: 'memory',
     projectPublicId: PROJECT,
     links: [],
   });
-  return (
-    compiled.hasAccess &&
-    rowMatches(compiled.where, {
-      ...args.row,
-      storeId: args.storeId,
-      storeTags: args.storeTags,
-    })
-  );
+  if (!compiled.hasAccess) return [];
+  return selectedKeys({ where: compiled.where });
 };
 
 const evaluated = (args: {
   statement: PolicyDocument['statement'];
-  storeId: string;
-  storeTags: Bag | null;
-  row: Row;
-}): boolean => {
-  return decideOnChain({
-    policies: owned(args.statement),
-    chain: {
-      name: `srn:project/${PROJECT}/memory_store/${args.storeId}/memory/${args.row.publicId}`,
-      links: [],
-      tagBags: [args.storeTags ?? {}, args.row.tags ?? {}],
-    },
-    action: ACTION,
-  }).allowed;
+  rows: Row[];
+}): number[] => {
+  return args.rows
+    .filter((row) => {
+      return decideOnChain({
+        policies: owned(args.statement),
+        chain: {
+          name: `srn:project/${PROJECT}/memory_store/${row.store.storeId}/memory/mem_1`,
+          links: [],
+          tagBags: [row.store.storeTags ?? {}, row.tags ?? {}],
+        },
+        action: ACTION,
+      }).allowed;
+    })
+    .map((row) => {
+      return row.key;
+    });
 };
 
 const STATEMENTS: Record<string, PolicyDocument['statement']> = {
@@ -212,65 +238,83 @@ const STATEMENTS: Record<string, PolicyDocument['statement']> = {
   ],
 };
 
-const STORE_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
-const ROW_BAGS: (Bag | null)[] = [{ team: 'a' }, { team: 'x' }, {}, null];
+const POLICIES = Object.keys(STATEMENTS);
 
-const cases = Object.keys(STATEMENTS).flatMap((policy) => {
-  return ['mst_a', 'mst_b'].flatMap((storeId) => {
-    return STORE_BAGS.flatMap((storeTags) => {
-      return ROW_BAGS.map((rowTags) => {
-        return {
-          policy,
-          storeId,
-          storeTags,
-          row: { publicId: 'mem_1', tags: rowTags },
-        };
-      });
+const STORE_CASES = POLICIES.flatMap((policy) => {
+  return STORE_IDS.flatMap((storeId) => {
+    return STORE_BAGS.map((storeTags) => {
+      return { policy, storeId, storeTags };
     });
   });
 });
 
+const storeOf = (args: { storeId: string; storeTags: Bag | null }) => {
+  const store = STORES.find((candidate) => {
+    return (
+      candidate.storeId === args.storeId &&
+      JSON.stringify(candidate.storeTags) === JSON.stringify(args.storeTags)
+    );
+  });
+  if (!store) throw new Error(`no store ${args.storeId}`);
+  return store;
+};
+
 describe('a compiled memory list decides the store bag as evaluation does', () => {
-  test.each(cases)(
-    '$policy, $storeId $storeTags, memory $row.tags',
-    ({ policy, ...rest }) => {
-      const args = { statement: STATEMENTS[policy], ...rest };
-      expect(listed(args)).toBe(evaluated(args));
+  test.each(STORE_CASES)(
+    '$policy, $storeId $storeTags',
+    async ({ policy, storeId, storeTags }) => {
+      const store = storeOf({ storeId, storeTags });
+      const statement = STATEMENTS[policy];
+      expect(await listed({ statement, store })).toEqual(
+        evaluated({
+          statement,
+          rows: ROWS.filter((row) => {
+            return row.store === store;
+          }),
+        })
+      );
     }
   );
 
-  test('an Allow conditioned on a store tag lists exactly the memories of stores carrying it', () => {
+  test('an Allow conditioned on a store tag lists exactly the memories of stores carrying it', async () => {
     const statement = STATEMENTS['Allow on a store type, and on a tag'];
-    const row = { publicId: 'mem_1', tags: { team: 'a' } };
-    const show = (storeTags: Bag) => {
-      return listed({ statement, storeId: 'mst_a', storeTags, row });
+    const memoryTaggedA = (store: Store) => {
+      return ROWS.filter((row) => {
+        return row.store === store && row.tags?.team === 'a';
+      }).map((row) => {
+        return row.key;
+      });
     };
-    expect(show({ team: 'a' })).toBe(true);
-    expect(show({ team: 'b' })).toBe(false);
+    const carrying = storeOf({ storeId: 'mst_a', storeTags: { team: 'a' } });
+    const lacking = storeOf({ storeId: 'mst_a', storeTags: { team: 'x' } });
+    expect(await listed({ statement, store: carrying })).toEqual(
+      ROWS.filter((row) => {
+        return row.store === carrying;
+      }).map((row) => {
+        return row.key;
+      })
+    );
+    expect(await listed({ statement, store: lacking })).toEqual(
+      memoryTaggedA(lacking)
+    );
   });
 });
 
 describe("a compiled list across stores decides each row's store bag as evaluation does", () => {
-  test.each(cases)(
-    '$policy, $storeId $storeTags, memory $row.tags',
-    ({ policy, ...rest }) => {
-      const args = { statement: STATEMENTS[policy], ...rest };
-      expect(listedAcrossStores(args)).toBe(evaluated(args));
-    }
-  );
+  test.each(POLICIES)('%s', async (policy) => {
+    const statement = STATEMENTS[policy];
+    expect(await listedAcrossStores(statement)).toEqual(
+      evaluated({ statement, rows: ROWS })
+    );
+  });
 
-  test('a type under a tagged parent with no parent tags column refuses to compile across parents', () => {
+  test('a type under a tagged parent with no parent tags column refuses to compile across parents', async () => {
     const { parentTagsColumn: _omitted, ...withoutParentTags } = MEMORY_MAP;
     registerResourceFieldMap(withoutParentTags);
     try {
-      expect(() => {
-        return listedAcrossStores({
-          statement: STATEMENTS['Allow on a tag'],
-          storeId: 'mst_a',
-          storeTags: null,
-          row: { publicId: 'mem_1', tags: null },
-        });
-      }).toThrow(/parentTagsColumn/);
+      await expect(
+        listedAcrossStores(STATEMENTS['Allow on a tag'])
+      ).rejects.toThrow(/parentTagsColumn/);
     } finally {
       registerResourceFieldMap(MEMORY_MAP);
     }

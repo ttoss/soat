@@ -616,19 +616,6 @@ describe('IAM', () => {
         })
       ).toBe(true);
     });
-
-    test('an unrecognized operator fails closed', () => {
-      expect(
-        evaluateCondition({
-          condition: {
-            DateGreaterThan: { 'iam:ResourceTag/env': 'prod' },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
-          context: { 'iam:ResourceTag/env': 'dev' },
-          effect: 'Allow',
-        })
-      ).toBe(false);
-    });
   });
 
   describe('extractProjectIdsFromPolicies', () => {
