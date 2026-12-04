@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.151.0](https://github.com/ttoss/soat/compare/v0.150.0...v0.151.0) (2026-12-04)
+
+**Note:** Version bump only for package @soat/app
+
 # [0.150.0](https://github.com/ttoss/soat/compare/v0.149.1...v0.150.0) (2026-12-03)
 
 **Note:** Version bump only for package @soat/app
