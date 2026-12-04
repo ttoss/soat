@@ -1307,10 +1307,11 @@ components:
           description: Page within the source PDF (1-indexed). Null for plain text.
           example: 2
         similarity_score:
-          type: number
           nullable: true
+          allOf:
+            - $ref: './knowledge.yaml#/components/schemas/SimilarityScore'
           description: >-
-            Raw cosine similarity (0–1) between the turn's query and the
+            Raw cosine similarity between the turn's query and the
             result. Null when the turn had no query, or the search answered
             from the lexical channel alone. The rank is the array order.
           example: 0.82
@@ -1337,10 +1338,11 @@ components:
           description: Public ID of the injected memory
           example: 'mem_V1StGXR8Z5jdHi6B'
         similarity_score:
-          type: number
           nullable: true
+          allOf:
+            - $ref: './knowledge.yaml#/components/schemas/SimilarityScore'
           description: >-
-            Raw cosine similarity (0–1) between the turn's query and the
+            Raw cosine similarity between the turn's query and the
             result. Null when the turn had no query, or the search answered
             from the lexical channel alone. The rank is the array order.
           example: 0.82

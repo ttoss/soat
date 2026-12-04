@@ -39,7 +39,7 @@ A `KnowledgeResult` is a discriminated union on `source_type`; source-specific f
 | `source_type` | `"document"` \| `"memory"` | Discriminant for the knowledge source type               |
 | `content`     | `string\|null`             | Text content of the result                               |
 | `score`       | `number`                   | Fused relevance ranking; only present when `query` is used — see [Relevance scoring](#relevance-scoring) |
-| `similarity_score` | `number`              | Raw cosine similarity (0–1); present on every `query` result, absent only in the embedding-degrade path — see [Relevance scoring](#relevance-scoring) |
+| `similarity_score` | `number`              | Raw cosine similarity (-1 to 1); present on every `query` result, absent only in the embedding-degrade path — see [Relevance scoring](#relevance-scoring) |
 | `signals`     | `object`                   | Which channels ranked this result and at what position; only present when `query` is used — see [Reading a result](#reading-a-result) |
 | `created_at`  | `string`                   | ISO 8601 creation timestamp                              |
 | `updated_at`  | `string`                   | ISO 8601 last-updated timestamp                          |
@@ -193,7 +193,7 @@ Two fields on every `query` result, with different contracts:
 | Field | Contract |
 | --- | --- |
 | `score` | **Reciprocal rank fusion** value, higher is better. The *ordering* it produces is the contract; the absolute value is not, and nothing filters on it. |
-| `similarity_score` | Raw **cosine similarity** (0–1) between the query embedding and the result. Pinned to that meaning — it is never redefined. |
+| `similarity_score` | Raw **cosine similarity** (-1 to 1) between the query embedding and the result; unrelated texts land near 0, slightly below it included. Pinned to that meaning — it is never redefined. |
 
 `score` is `Σ 1 / (k + rank)` over the channels that ranked the result, `k = 60` by default. A result both channels rank outranks one only a single channel ranks highly, which is the point: agreement is better evidence than either signal alone. The value is deliberately **not** rescaled into 0–1 — that would lend it a stability it does not have, since RRF encodes position, not quality: `1 / (k + 1)` is the same number for the best result of a perfect ranking and the best of a useless one.
 
