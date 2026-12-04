@@ -8,7 +8,7 @@
  * a settle fences by is always the one its own claim wrote.
  */
 import { Op } from '@ttoss/postgresdb';
-import type { Tool } from 'ai';
+import type { StopCondition, Tool, ToolSet } from 'ai';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -257,11 +257,15 @@ const stepNumberOf = (step: unknown): number | undefined => {
 };
 
 /**
- * The cancellation, timeout, progress and tool set every model call of a
- * segment runs under: the segment's deadline, lease and callers, `signal` (a
- * session superseding the turn) among them. The SDK hands the signal to every
- * tool. `tools` goes to the SDK only from here, so the instrumentation reads
- * the set the call runs.
+ * The cancellation, timeout, progress, tool set and stop conditions every
+ * model call of a segment runs under: the segment's deadline, lease and
+ * callers, `signal` (a session superseding the turn) among them. The SDK hands
+ * the signal to every tool. `tools` goes to the SDK only from here, so the
+ * instrumentation reads the set the call runs.
+ *
+ * No stop condition holds once the signal aborted: the SDK then throws before
+ * the next step, so a step whose tools the abort failed ends the call `failed`
+ * for the abort's reason instead of satisfying a condition.
  *
  * Each step is recorded as it ends, at `steps.firstIndex` (the steps the turn
  * spent before this call) plus its number; the SDK awaits it before going on.
@@ -270,6 +274,7 @@ export const segmentCallOptions = (args: {
   generationId: string;
   steps: { target: TraceStepTarget; firstIndex: number };
   tools: Record<string, Tool>;
+  stopWhen: Array<StopCondition<ToolSet>>;
   signal?: AbortSignal;
   onStepEnd?: (step: unknown) => void;
 }): Pick<
@@ -277,12 +282,14 @@ export const segmentCallOptions = (args: {
   'onStepStart' | 'onToolExecutionStart' | 'onToolExecutionEnd'
 > & {
   tools: Record<string, Tool> | undefined;
+  stopWhen: Array<StopCondition<ToolSet>>;
   abortSignal?: AbortSignal;
   timeout: { stepMs: number };
   onStepEnd: (step: unknown) => Promise<void>;
 } => {
   stopWithCaller({ generationId: args.generationId, signal: args.signal });
   const own = segments.get(args.generationId)?.controller.signal;
+  const abortSignal = own ?? args.signal;
   const instrumentation = generationInstrumentation({
     generationId: args.generationId,
     firstIndex: args.steps.firstIndex,
@@ -291,7 +298,12 @@ export const segmentCallOptions = (args: {
   let ended = 0;
   return {
     tools: Object.keys(args.tools).length > 0 ? args.tools : undefined,
-    abortSignal: own ?? args.signal,
+    stopWhen: args.stopWhen.map((condition) => {
+      return (options) => {
+        return abortSignal?.aborted ? false : condition(options);
+      };
+    }),
+    abortSignal,
     timeout: { stepMs: modelCallTimeoutMs() },
     onStepStart: instrumentation.onStepStart,
     onToolExecutionStart: instrumentation.onToolExecutionStart,

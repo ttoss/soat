@@ -33,6 +33,8 @@ describe("An in-process request and its caller's abort", () => {
   let heldStarted: () => void;
   let started: Promise<void>;
   const released: Array<() => void> = [];
+  /** The tools the stub calls, one per step, before it answers. */
+  let toolPlan = ['client_probe'];
 
   const armHold = (predicate: (messages: ChatMessage[]) => boolean) => {
     hold = predicate;
@@ -96,10 +98,11 @@ describe("An in-process request and its caller's abort", () => {
           return message.role === 'tool';
         }).length;
         const answer = () => {
-          if (request.tools && toolResults === 0) {
+          const name = toolPlan[toolResults];
+          if (request.tools && name) {
             return stubCompletion({
               toolCalls: [
-                { id: 'call_probe', name: 'client_probe', arguments: '{}' },
+                { id: `call_${String(toolResults)}`, name, arguments: '{}' },
               ],
             });
           }
@@ -150,6 +153,7 @@ describe("An in-process request and its caller's abort", () => {
     armHold(() => {
       return false;
     });
+    toolPlan = ['client_probe'];
   });
 
   afterAll(async () => {
@@ -327,5 +331,114 @@ describe("An in-process request and its caller's abort", () => {
         });
       });
     }
+  });
+
+  describe('while a server tool named by a has_tool_call stop runs', () => {
+    let toolServer: ReturnType<typeof createServer>;
+    let toolStarted: Promise<void>;
+    let toolHeld: () => void;
+    let agentId: string;
+
+    beforeAll(async () => {
+      toolServer = createServer(() => {
+        // Held open: only the caller's abort ends the call.
+        toolHeld();
+      });
+      await new Promise<void>((resolve) => {
+        toolServer.listen(0, '127.0.0.1', resolve);
+      });
+      const { port } = toolServer.address() as AddressInfo;
+      const tool = await admin()
+        .post('/api/v1/tools')
+        .send({
+          project_id: projectId,
+          name: 'slow_probe',
+          type: 'http',
+          execute: { url: `http://127.0.0.1:${String(port)}`, method: 'POST' },
+        });
+      expect(tool.status).toBe(201);
+      const agent = await admin()
+        .post('/api/v1/agents')
+        .send({
+          project_id: projectId,
+          ai_provider_id: aiProviderId,
+          name: `caller-abort-stop-${Math.random()}`,
+          tool_bindings: [{ tool_id: clientToolId }, { tool_id: tool.body.id }],
+          stop_conditions: [{ type: 'has_tool_call', tool_name: 'slow_probe' }],
+        });
+      expect(agent.status).toBe(201);
+      agentId = agent.body.id;
+    });
+
+    beforeEach(() => {
+      toolStarted = new Promise<void>((resolve) => {
+        toolHeld = resolve;
+      });
+    });
+
+    afterAll(async () => {
+      toolServer.closeAllConnections();
+      await new Promise<void>((resolve) => {
+        toolServer.close(() => {
+          resolve();
+        });
+      });
+    });
+
+    test('aborting it fails the generation GENERATION_ABORTED', async () => {
+      toolPlan = ['slow_probe'];
+      const controller = new AbortController();
+      const dispatched = dispatch({
+        path: `/api/v1/agents/${agentId}/generate?wait=true`,
+        body: { messages: [{ role: 'user', content: 'hi' }] },
+        signal: controller.signal,
+      });
+      await toolStarted;
+      controller.abort();
+
+      const response = await dispatched;
+      expect(response.body).toMatchObject({
+        error: { code: 'GENERATION_ABORTED' },
+      });
+      const generation = await latestGenerationOf(agentId);
+      expect(generation.status).toBe('failed');
+      expect(generation.error).toMatchObject({ code: 'GENERATION_ABORTED' });
+    });
+
+    test('aborting it fails a tool-outputs resume GENERATION_ABORTED', async () => {
+      toolPlan = ['client_probe', 'slow_probe'];
+      const paused = await admin()
+        .post(`/api/v1/agents/${agentId}/generate?wait=true`)
+        .send({ messages: [{ role: 'user', content: 'probe' }] });
+      expect(paused.body.status).toBe('requires_action');
+
+      const controller = new AbortController();
+      const dispatched = dispatch({
+        path: `/api/v1/agents/${agentId}/generate/${paused.body.id}/tool-outputs`,
+        body: {
+          tool_outputs: [
+            {
+              tool_call_id: paused.body.required_action.tool_calls[0].id,
+              output: 'probed',
+            },
+          ],
+        },
+        signal: controller.signal,
+      });
+      await toolStarted;
+      controller.abort();
+
+      const response = await dispatched;
+      expect(response.body).toMatchObject({
+        error: { code: 'GENERATION_ABORTED' },
+      });
+      const generation = await admin().get(
+        `/api/v1/generations/${paused.body.id}`
+      );
+      expect(generation.body.status).toBe('failed');
+      expect(generation.body.error).toMatchObject({
+        code: 'GENERATION_ABORTED',
+      });
+    });
   });
 });

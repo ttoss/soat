@@ -160,12 +160,12 @@ const callGenerateText = async (args: {
       messages: args.nonSystemMessages as ModelMessage[],
       toolChoice: args.toolChoice,
       prepareStep: args.prepareStep,
-      stopWhen: resolveStopWhen(args.typedAgent),
       ...modelCallSettings(args.typedAgent),
       ...segmentCallOptions({
         generationId: args.generationId,
         steps: { target: args.stepTarget, firstIndex: 0 },
         tools: args.resolvedTools,
+        stopWhen: resolveStopWhen(args.typedAgent),
         signal: args.abortSignal,
         onStepEnd: (step) => {
           stepCount += 1;
@@ -666,19 +666,19 @@ export const runToolOutputsGeneration = async (args: {
         provenance: args.pending.provenance,
       }),
       // The turn is the agent's on both sides of the pause. What keeps a
-      // forcing value from demanding the same tool forever is the budget above,
-      // not a rewrite of the choice the author declared.
+      // forcing value from demanding the same tool forever is the budget in
+      // `stopWhen`, not a rewrite of the choice the author declared.
       toolChoice: normalizeToolChoice(args.pending.agentConfig.toolChoice),
-      stopWhen: resolveStopWhen({
-        ...args.pending.agentConfig,
-        stepsAlreadySpent,
-      }),
       ...modelCallSettings(args.pending.agentConfig),
       maxRetries: routedMaxRetries(args.pending.resolvedModel),
       ...segmentCallOptions({
         generationId: args.generationId,
         steps: { target: args.pending, firstIndex: stepsAlreadySpent },
         tools: args.pending.resolvedTools,
+        stopWhen: resolveStopWhen({
+          ...args.pending.agentConfig,
+          stepsAlreadySpent,
+        }),
         onStepEnd: (step) => {
           ranSteps.push(step);
         },
