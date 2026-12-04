@@ -414,12 +414,12 @@ export const runStreamGeneration = async (
     messages: nonSystemMessages as ModelMessage[],
     toolChoice: args.toolChoice,
     prepareStep,
-    stopWhen: resolveStopWhen(args.typedAgent),
     ...modelCallSettings(args.typedAgent),
     ...segmentCallOptions({
       generationId: args.generationId,
       steps: { target: turnStepTarget(args), firstIndex: 0 },
       tools: args.resolvedTools,
+      stopWhen: resolveStopWhen(args.typedAgent),
       signal: args.abortSignal,
     }),
     onError: ({ error }) => {
