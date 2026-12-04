@@ -284,6 +284,14 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SimilarityScore:
+      type: number
+      description: >-
+        Raw cosine similarity, from -1 (opposite) through 0 (unrelated) to 1
+        (identical). Unrelated texts land near 0, slightly below it included.
+      minimum: -1
+      maximum: 1
+      example: 0.82
     KnowledgeResult:
       oneOf:
         - $ref: '#/components/schemas/DocumentKnowledgeResult'
@@ -406,15 +414,14 @@ components:
             vector: 2
             lexical: 1
         similarity_score:
-          type: number
+          allOf:
+            - $ref: '#/components/schemas/SimilarityScore'
           description: >-
-            Raw cosine similarity (0–1) between the query and this result. Pinned to that
+            Raw cosine similarity between the query and this result. Pinned to that
             meaning — unlike `score`, it is never redefined — and populated on every
             result of a `query` search, a lexical-only hit included. Absent only when the
             embedding provider was unreachable and the search answered from the lexical
             channel alone, where there is no query vector to measure against.
-          minimum: 0
-          maximum: 1
           example: 0.82
         created_at:
           type: string
@@ -497,15 +504,14 @@ components:
             vector: 2
             lexical: 1
         similarity_score:
-          type: number
+          allOf:
+            - $ref: '#/components/schemas/SimilarityScore'
           description: >-
-            Raw cosine similarity (0–1) between the query and this result. Pinned to that
+            Raw cosine similarity between the query and this result. Pinned to that
             meaning — unlike `score`, it is never redefined — and populated on every
             result of a `query` search, a lexical-only hit included. Absent only when the
             embedding provider was unreachable and the search answered from the lexical
             channel alone, where there is no query vector to measure against.
-          minimum: 0
-          maximum: 1
           example: 0.79
         created_at:
           type: string
