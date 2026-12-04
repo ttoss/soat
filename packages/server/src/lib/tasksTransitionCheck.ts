@@ -16,6 +16,7 @@ import {
 import { stateCapacityRefusal } from './tasksStateCapacity';
 import { mergeTaskPayload } from './tasksUpdate';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
+import type { FireOnMoment } from './workflowsTypes';
 import {
   findValidTransition,
   type WorkflowState,
@@ -138,6 +139,7 @@ export type TransitionOption = {
   name: string;
   to: string;
   requires_approval: boolean;
+  fire_on: FireOnMoment | null;
   allowed: boolean;
   error_code: string | null;
 };
@@ -150,6 +152,7 @@ const optionOf = (args: {
     name: args.transition.name,
     to: args.transition.to,
     requires_approval: args.transition.requiresApproval === true,
+    fire_on: args.transition.fireOn ?? null,
     allowed: args.refusal === null,
     error_code: args.refusal?.code ?? null,
   };

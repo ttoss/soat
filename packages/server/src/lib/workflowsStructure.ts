@@ -5,6 +5,7 @@ import {
   throwValidationProblems,
   type ValidationProblem,
 } from './validationProblems';
+import { fireOnProblems } from './workflowsFireOn';
 import { retryPolicyProblems } from './workflowsRetryPolicy';
 import type {
   WorkflowDispatch,
@@ -321,6 +322,7 @@ const transitionProblems = (args: {
 
   return [
     ...problems,
+    ...fireOnProblems(args.transitions),
     ...routingProblems({ states: args.states, transitionNames }),
   ];
 };
@@ -329,8 +331,9 @@ const transitionProblems = (args: {
  * Statically validates a workflow definition (§5): unique state names, exactly
  * one initial state, a positive `stalled_after` and `max_tasks` where present
  * (none on a terminal state), transitions
- * referencing existing states, well-formed guards, and on_enter automation whose
- * routing targets exist. Throws `WORKFLOW_VALIDATION_FAILED` listing every
+ * referencing existing states, well-formed guards, `fire_on` transitions the
+ * engine can fire unambiguously, and on_enter automation whose routing targets
+ * exist. Throws `WORKFLOW_VALIDATION_FAILED` listing every
  * problem; a definition with no states is refused on that alone, since every
  * other check reads them.
  */

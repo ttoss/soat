@@ -1,5 +1,6 @@
 import { db } from 'src/db';
 
+import { lockForTransaction } from './advisoryLocks';
 import type { Transaction } from './dbTransaction';
 
 export const BLOCKED_BY_LIMIT = 20;
@@ -202,6 +203,61 @@ export const freedByClose = async (args: {
       return row.taskId;
     }),
     via: args.taskId,
+    transaction: args.transaction,
+  });
+};
+
+/**
+ * Of `candidateIds`, the open tasks no open task depends on any more, read
+ * after the write that released them. Serialized per candidate on an advisory
+ * lock taken after every row lock the write holds, so two writers releasing
+ * one task's last two dependents see each other (`tasks.unheld` fires once)
+ * and no row lock is awaited while one of these is held.
+ */
+export const unheldAmong = async (args: {
+  candidateIds: number[];
+  transaction: Transaction;
+}): Promise<number[]> => {
+  if (args.candidateIds.length === 0) return [];
+  const ids = [...new Set(args.candidateIds)].sort((a, b) => {
+    return a - b;
+  });
+  for (const id of ids) {
+    await lockForTransaction({
+      sequelize: db.sequelize,
+      transaction: args.transaction,
+      namespace: 'taskDependents',
+      id,
+    });
+  }
+  const [rows] = await db.sequelize.query(
+    `SELECT t.id FROM tasks t
+      WHERE t.id IN (:ids) AND t.status = 'open'
+        AND NOT EXISTS (
+          SELECT 1 FROM task_dependencies d
+            JOIN tasks h ON h.id = d.task_id
+           WHERE d.depends_on_task_id = t.id AND h.status = 'open')`,
+    { replacements: { ids }, transaction: args.transaction }
+  );
+  return (rows as { id: number }[]).map((row) => {
+    return row.id;
+  });
+};
+
+/** What closing `taskId` leaves unheld, inside the closing transaction. */
+export const unheldByClose = async (args: {
+  taskId: number;
+  transaction: Transaction;
+}): Promise<number[]> => {
+  const rows = await db.TaskDependency.findAll({
+    where: { taskId: args.taskId },
+    attributes: ['dependsOnTaskId'],
+    transaction: args.transaction,
+  });
+  return unheldAmong({
+    candidateIds: rows.map((row) => {
+      return row.dependsOnTaskId;
+    }),
     transaction: args.transaction,
   });
 };

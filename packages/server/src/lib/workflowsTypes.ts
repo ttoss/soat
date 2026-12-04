@@ -63,4 +63,10 @@ export type WorkflowTransition = {
   to: string;
   guard?: unknown;
   requiresApproval?: boolean;
+  /** The dependency moment at which the engine fires it on its own. */
+  fireOn?: FireOnMoment | null;
 };
+
+export const FIRE_ON_MOMENTS = ['unblocked', 'unheld'] as const;
+
+export type FireOnMoment = (typeof FIRE_ON_MOMENTS)[number];

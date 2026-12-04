@@ -1,14 +1,15 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { emitUnblocked } from './taskDependencies';
-import { freedAmong } from './taskReadiness';
+import { emitDependencyMoments } from './taskDependencyMoments';
+import { freedAmong, unheldAmong } from './taskReadiness';
 
 const log = createDebug('soat:tasks');
 
 /**
  * Deletes the task and, by cascade, its edges; a dependent it was the last
- * open blocker of is freed.
+ * open blocker of is freed, and a dependency it was the last open dependent of
+ * is released.
  */
 export const deleteTask = async (args: { id: string }) => {
   log('deleteTask: id=%s', args.id);
@@ -16,24 +17,37 @@ export const deleteTask = async (args: { id: string }) => {
     where: { publicId: args.id },
     rejectOnEmpty: true,
   });
-  const freed = await db.sequelize.transaction(async (t) => {
+  const moments = await db.sequelize.transaction(async (t) => {
     const dependents = await db.TaskDependency.findAll({
       where: { dependsOnTaskId: task.id as number },
       attributes: ['taskId'],
       transaction: t,
     });
+    const dependencies = await db.TaskDependency.findAll({
+      where: { taskId: task.id as number },
+      attributes: ['dependsOnTaskId'],
+      transaction: t,
+    });
     await task.destroy({ transaction: t });
-    if (task.status !== 'open') return [];
-    return freedAmong({
+    if (task.status !== 'open') return { freed: [], unheld: [] };
+    const freed = await freedAmong({
       candidateIds: dependents.map((edge) => {
         return edge.taskId;
       }),
       transaction: t,
     });
+    const unheld = await unheldAmong({
+      candidateIds: dependencies.map((edge) => {
+        return edge.dependsOnTaskId;
+      }),
+      transaction: t,
+    });
+    return { freed, unheld };
   });
-  await emitUnblocked({
-    taskIds: freed,
+  await emitDependencyMoments({
+    ...moments,
     projectId: task.projectId as number,
-    unblockedBy: { task_id: task.publicId, state: task.state },
+    cause: { task_id: task.publicId, state: task.state },
+    chainDepth: 0,
   });
 };

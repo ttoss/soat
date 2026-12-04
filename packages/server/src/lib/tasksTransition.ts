@@ -4,10 +4,10 @@ import { db } from 'src/db';
 import { DomainError, notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { claimIdempotencyKey } from './idempotencyClaim';
-import { emitUnblocked } from './taskDependencies';
+import { emitDependencyMoments } from './taskDependencyMoments';
 import { emitTaskEvent } from './taskEvents';
 import { appendTaskHistory } from './taskHistory';
-import { freedByClose } from './taskReadiness';
+import { freedByClose, unheldByClose } from './taskReadiness';
 import {
   type ActiveDispatch,
   computeStallDeadline,
@@ -17,163 +17,24 @@ import {
   presentTask,
   stateByName,
   type TaskInstance,
-  type TaskPrincipal,
 } from './tasks';
 import { parkTransitionForApproval } from './tasksApprovalGate';
 import { cancelDispatchOnExit } from './tasksCancelOnExit';
 import { resolveDispatchAuthority } from './tasksDispatchAuthority';
-import { assertTransitionAllowed } from './tasksTransitionCheck';
 import {
-  findTransitionClaim,
-  type TransitionIdempotency,
-} from './tasksTransitionIdempotency';
+  assertAutomationHasProvenance,
+  dispatchProvenance,
+  nextChainDepth,
+  type TransitionArgs,
+} from './tasksTransitionArgs';
+import { assertTransitionAllowed } from './tasksTransitionCheck';
+import { findTransitionClaim } from './tasksTransitionIdempotency';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import { acceptStoredToolContextUpdate } from './toolContextCarrier';
-import {
-  parseWorkAuthority,
-  storedAuthority,
-  type WorkAuthority,
-} from './workAuthority';
+import { parseWorkAuthority, storedAuthority } from './workAuthority';
 import type { WorkflowState, WorkflowTransition } from './workflowsValidation';
 
 const log = createDebug('soat:tasks');
-
-// An `automation` transition carries no principal id — the cause lives
-// in `generationId`/`orchestrationRunId`/`toolId`. With all of those null,
-// nothing records why the task moved, so the write is rejected.
-const assertAutomationHasProvenance = (args: {
-  transitionArgs: TransitionArgs;
-  transitionName: string;
-}): void => {
-  const { transitionArgs: a, transitionName } = args;
-  const hasNoProvenance =
-    a.principal.id == null &&
-    a.generationId == null &&
-    a.orchestrationRunId == null &&
-    a.toolId == null;
-  if (a.principal.kind === 'automation' && hasNoProvenance) {
-    throw new DomainError(
-      'TASK_AUTOMATION_PROVENANCE_MISSING',
-      `Automation transition '${transitionName}' for task '${a.id}' has no recorded cause (no principal, generation, or orchestration run id).`,
-      { transition: transitionName, task_id: a.id }
-    );
-  }
-};
-
-/**
- * The three provenance columns, one per dispatch kind — exactly one of which an
- * automation move carries (`assertAutomationHasProvenance` above rejects a move
- * with none). Built here rather than inline so adding a kind does not push the
- * transaction body past its complexity budget.
- */
-const dispatchProvenance = (a: TransitionArgs) => {
-  return {
-    generationId: a.generationId ?? null,
-    orchestrationRunId: a.orchestrationRunId ?? null,
-    toolId: a.toolId ?? null,
-  };
-};
-
-type TransitionArgs = {
-  id: string;
-  transition: string;
-  note?: string | null;
-  principal: TaskPrincipal;
-  generationId?: string | null;
-  orchestrationRunId?: string | null;
-  /** The tool a `tool` dispatch called — that kind's only recorded cause. */
-  toolId?: string | null;
-  /**
-   * True when stored work made the request (`ctx.authUser.work`). Such a move
-   * is a dispatch's own `builtin` tool continuing the chain — machinery, not a
-   * person directing it — even though it names a user or an API key. Without
-   * this the composed cycle is invisible here; see `isChainHop`.
-   */
-  viaWork?: boolean;
-  /**
-   * The authority a `user`, `api_key` or `trigger` move's dispatches run
-   * under, which the task stores in place of the one it holds.
-   */
-  authority?: WorkAuthority | null;
-  /**
-   * Caller context for the dispatches the task makes from here on.
-   *
-   * The precedence rule is the whole rule: **supplying one replaces the stored
-   * bag wholesale; omitting it (`undefined`) keeps what the task already has.**
-   * So the credential a dispatch runs with belongs to whoever last moved the
-   * task — the same principal `resolveDispatchPrincipal` already makes it run as
-   * — and a bag survives every move that does not speak about it, which is what
-   * carries it across an approval gate, a retry and an automation hop.
-   *
-   * An explicit `{}` clears it.
-   */
-  toolContext?: Record<string, string> | null;
-  /**
-   * The caller's deduplication key and request digest. A move the key already
-   * names on this task replays the task instead of moving it again.
-   */
-  idempotency?: TransitionIdempotency;
-  /**
-   * Keys merged over the payload under the transition's lock before the guard
-   * reads it, as `PATCH` merges them. A refused move writes none of it.
-   */
-  payload?: Record<string, unknown>;
-};
-
-/** How far a task may travel on automation alone before the engine refuses. */
-const DEFAULT_CHAIN_LIMIT = 50;
-
-const chainLimit = (): number => {
-  const configured = Number(process.env.TASK_AUTOMATION_CHAIN_LIMIT);
-  return Number.isFinite(configured) && configured > 0
-    ? configured
-    : DEFAULT_CHAIN_LIMIT;
-};
-
-/**
- * Whether this move continues a machine-driven chain rather than starting one.
- * Two shapes qualify, because the bounded loop can close through either: an
- * `automation` principal (the engine routing a dispatch outcome), and a call
- * stored work makes (the dispatched run calling `transition-task` under its
- * authority, which names the user who started the chain and is otherwise
- * indistinguishable from a person clicking a button).
- *
- * Everything else — a human, a plain API key, an approval resolution — is an
- * outside intervention and resets the chain. `approval` in particular is the
- * clearest evidence there is that the task is not spinning unattended.
- */
-const isChainHop = (args: TransitionArgs): boolean => {
-  return args.principal.kind === 'automation' || args.viaWork === true;
-};
-
-/**
- * Applies the chain budget to the locked task and returns the depth to persist.
- * Throws once the chain would exceed the limit, so the refusal lands *before*
- * the state change — the next `on_enter` never fires, which is what actually
- * breaks the cycle.
- */
-const nextChainDepth = (args: {
-  task: TaskInstance;
-  transitionArgs: TransitionArgs;
-  transitionName: string;
-}): number => {
-  if (!isChainHop(args.transitionArgs)) return 0;
-
-  const limit = chainLimit();
-  const next = (args.task.automationChainDepth ?? 0) + 1;
-  if (next > limit) {
-    throw new DomainError(
-      'TASK_AUTOMATION_CHAIN_LIMIT',
-      `Task '${args.transitionArgs.id}' has run ${limit} automated transitions with no outside intervention; '${args.transitionName}' was refused to break the cycle.`,
-      {
-        transition: args.transitionName,
-        task_id: args.transitionArgs.id,
-        limit,
-      }
-    );
-  }
-  return next;
-};
 
 // Re-validates the move against the committed, locked state, with the move's
 // payload merged in first so the guard reads what the caller sent.
@@ -225,8 +86,9 @@ const claimedUnderLock = async (args: {
 };
 
 /**
- * Appends the move's history row and answers which dependents it frees: any
- * close frees what the task held, a cancellation included.
+ * Appends the move's history row and answers which dependents it frees and
+ * which dependencies it releases: any close frees what the task held and
+ * releases what it waited on, a cancellation included.
  */
 const recordMove = async (args: {
   taskId: number;
@@ -235,7 +97,7 @@ const recordMove = async (args: {
   transitionArgs: TransitionArgs;
   closed: boolean;
   transaction: Transaction;
-}): Promise<number[]> => {
+}): Promise<{ freed: number[]; unheld: number[] }> => {
   const a = args.transitionArgs;
   assertAutomationHasProvenance({
     transitionArgs: a,
@@ -257,9 +119,57 @@ const recordMove = async (args: {
     actsFor: a.principal.actsFor,
     transaction: args.transaction,
   });
-  return args.closed
-    ? freedByClose({ taskId: args.taskId, transaction: args.transaction })
-    : [];
+  if (!args.closed) return { freed: [], unheld: [] };
+  const freed = await freedByClose({
+    taskId: args.taskId,
+    transaction: args.transaction,
+  });
+  // After every row lock: `unheldByClose` serializes on advisory locks.
+  const unheld = await unheldByClose({
+    taskId: args.taskId,
+    transaction: args.transaction,
+  });
+  return { freed, unheld };
+};
+
+/** Applies the move to the locked row; answers whether it closed the task. */
+const moveTaskRow = (args: {
+  task: TaskInstance;
+  transition: WorkflowTransition;
+  states: WorkflowState[];
+  chainDepth: number;
+  toolContext: Record<string, string> | null | undefined;
+  authority: object | null;
+}): boolean => {
+  const { task, transition, states, chainDepth } = args;
+  const toStateDef = stateByName({ states, name: transition.to });
+  const closed = toStateDef?.terminal === true;
+  const enteredStateAt = new Date();
+  task.state = transition.to;
+  task.status = closed ? 'closed' : 'open';
+  task.enteredStateAt = enteredStateAt;
+  // Entering a new state clears the prior dispatch provenance; the new state's
+  // on_enter (if any) sets it again.
+  task.activeDispatch = null;
+  task.automationStatus = null;
+  task.automationChainDepth = chainDepth;
+  // The gate (if any) is discharged by this move; clear it. Re-arm the stall
+  // sweeper for the new state.
+  task.pendingTransition = null;
+  task.pendingApprovalId = null;
+  // Last writer wins, and a terminal move scrubs: a closed task can never
+  // dispatch again, so keeping the bag would only park a credential at rest.
+  if (closed) {
+    task.toolContext = null;
+  } else if (args.toolContext !== undefined) {
+    task.toolContext = args.toolContext;
+  }
+  task.authority = closed ? null : args.authority;
+  task.stallDeadlineAt =
+    closed || !toStateDef
+      ? null
+      : computeStallDeadline({ state: toStateDef, enteredStateAt });
+  return closed;
 };
 
 // Runs the atomic state change under a row lock: re-reads the committed state,
@@ -286,9 +196,11 @@ const performTransitionTxn = async (args: {
       toState: string;
       closed: boolean;
       freed: number[];
+      unheld: number[];
+      chainDepth: number;
     }
 > => {
-  const { transitionArgs: a, states } = args;
+  const { transitionArgs: a } = args;
   return db.sequelize.transaction(async (t) => {
     const task = (await db.Task.findOne({
       where: { publicId: a.id },
@@ -316,36 +228,10 @@ const performTransitionTxn = async (args: {
 
     const fromState = task.state;
     const previousDispatch = task.activeDispatch as ActiveDispatch | null;
-    const toStateDef = stateByName({ states, name: transition.to });
-    const closed = toStateDef?.terminal === true;
-    const enteredStateAt = new Date();
-    task.state = transition.to;
-    task.status = closed ? 'closed' : 'open';
-    task.enteredStateAt = enteredStateAt;
-    // Entering a new state clears the prior dispatch provenance; the new state's
-    // on_enter (if any) sets it again.
-    task.activeDispatch = null;
-    task.automationStatus = null;
-    task.automationChainDepth = chainDepth;
-    // The gate (if any) is discharged by this move; clear it. Re-arm the stall
-    // sweeper for the new state.
-    task.pendingTransition = null;
-    task.pendingApprovalId = null;
-    // Last writer wins, and a terminal move scrubs: a closed task can never
-    // dispatch again, so keeping the bag would only park a credential at rest.
-    if (closed) {
-      task.toolContext = null;
-    } else if (args.toolContext !== undefined) {
-      task.toolContext = args.toolContext;
-    }
-    task.authority = closed ? null : args.authority;
-    task.stallDeadlineAt =
-      closed || !toStateDef
-        ? null
-        : computeStallDeadline({ state: toStateDef, enteredStateAt });
+    const closed = moveTaskRow({ ...args, task, transition, chainDepth });
     await task.save({ transaction: t });
 
-    const freed = await recordMove({
+    const { freed, unheld } = await recordMove({
       taskId: task.id as number,
       fromState,
       transition,
@@ -360,6 +246,8 @@ const performTransitionTxn = async (args: {
       toState: transition.to,
       closed,
       freed,
+      unheld,
+      chainDepth,
     };
   });
 };
@@ -443,12 +331,14 @@ const applyTransition = async (input: {
   });
   if (result.closed) {
     await emitTaskEvent({ type: 'tasks.closed', projectId, task: mapped });
-    await emitUnblocked({
-      taskIds: result.freed,
-      projectId,
-      unblockedBy: { task_id: args.id, state: result.toState },
-    });
   }
+  await emitDependencyMoments({
+    freed: result.freed,
+    unheld: result.unheld,
+    projectId,
+    cause: { task_id: args.id, state: result.toState },
+    chainDepth: result.chainDepth,
+  });
 
   const toStateDef = stateByName({ states, name: result.toState });
   if (toStateDef) {

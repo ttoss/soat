@@ -928,6 +928,18 @@ components:
             the transition as the `approval` principal (its guard re-evaluated at
             resolution time); rejection or expiry clears the gate and appends a
             history note.
+        fire_on:
+          type: string
+          nullable: true
+          enum: [unblocked, unheld, null]
+          description: >-
+            The dependency moment at which the engine fires this transition on
+            its own, as the `automation` principal, when the task is in one of
+            its `from` states: `unblocked` when the task's last open dependency
+            closes, is removed or is deleted; `unheld` when the last open task
+            depending on it closes, is removed or is deleted. Null fires it
+            only on request. Not allowed with `requires_approval`; at most one
+            transition per `fire_on` value may leave a state.
     Workflow:
       type: object
       required:
