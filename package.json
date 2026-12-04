@@ -20,10 +20,10 @@
     "test:harness": "node --test \"tests/harness/*.test.mjs\"",
     "declare-error-codes": "node scripts/declareRouteErrorCodes.mjs",
     "design-bundle": "node scripts/buildDesignBundle.mjs",
-    "smoke-tests": "docker compose -f tests/docker-compose.smoke.yml up --build --renew-anon-volumes --remove-orphans --abort-on-container-exit --exit-code-from smoke-test",
+    "smoke-tests": "bash tests/compose-test.sh tests/docker-compose.smoke.yml smoke-test",
     "postsmoke-tests": "docker compose -f tests/docker-compose.smoke.yml down --volumes",
     "smoke-tests:previous-release": "bash tests/previous-release-smoke.sh",
-    "tutorials-tests": "docker compose -f tests/docker-compose.tutorials.yml up --build --renew-anon-volumes --remove-orphans --abort-on-container-exit --exit-code-from tutorials",
+    "tutorials-tests": "bash tests/compose-test.sh tests/docker-compose.tutorials.yml tutorials",
     "posttutorials-tests": "docker compose -f tests/docker-compose.tutorials.yml down --volumes",
     "syncpack:fix": "syncpack fix",
     "syncpack:lint": "syncpack lint"
