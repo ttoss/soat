@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.152.0](https://github.com/ttoss/soat/compare/v0.151.0...v0.152.0) (2026-12-04)
+
+### Bug Fixes
+
+* **knowledge:** declare similarity_score as the full cosine range -1 to 1 ([#2363](https://github.com/ttoss/soat/issues/2363)) ([dfe5bf0](https://github.com/ttoss/soat/commit/dfe5bf0741be287d1840e403f4ef4a62d6f5fdba))
+* **projects:** an organization key holding listprojects lists its organization's projects ([#2359](https://github.com/ttoss/soat/issues/2359)) ([6d6c5d9](https://github.com/ttoss/soat/commit/6d6c5d99e4f288947ee1ff248174c765a8170440))
+
+### Features
+
+* **generations:** stop a dispatched builtin action with its abandoned segment ([#2365](https://github.com/ttoss/soat/issues/2365)) ([29c5a6e](https://github.com/ttoss/soat/commit/29c5a6e7d6af861d1bfd280a0d64309ef063356e))
+
 # [0.151.0](https://github.com/ttoss/soat/compare/v0.150.0...v0.151.0) (2026-12-04)
 
 ### Features
