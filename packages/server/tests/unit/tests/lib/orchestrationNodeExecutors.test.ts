@@ -9,6 +9,8 @@ import {
 } from 'src/lib/orchestrationNodeExecutors';
 import { buildRunOutput } from 'src/lib/orchestrationRunHelpers';
 
+import { expectPlacementDrop } from '../../eventRecordContract';
+
 /**
  * Two pure tables with an input space no run could cover case by case: how a
  * `state_mapping` writes into run state (prefixing, dotted paths, the
@@ -205,11 +207,14 @@ describe('a node executing after its project was deleted', () => {
     };
     eventBus.on('soat:event', capture);
     try {
-      const result = await executeEmitEventNode({
-        node: { id: 'n1', type: 'emit_event', eventType: 'custom.happened' },
-        state: {},
-        projectId: goneProjectId,
-        runPublicId: 'orch_run_gone',
+      let result: unknown;
+      await expectPlacementDrop(async () => {
+        result = await executeEmitEventNode({
+          node: { id: 'n1', type: 'emit_event', eventType: 'custom.happened' },
+          state: {},
+          projectId: goneProjectId,
+          runPublicId: 'orch_run_gone',
+        });
       });
 
       expect(result).toEqual({
