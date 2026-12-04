@@ -516,9 +516,10 @@ components:
             policy compiler. A context key must be one the platform supplies —
             `iam:ResourceType`, `iam:ResourceTag/<tag>` (the tag on the target
             resource) or `iam:RequestTag/<key>` (the tag value the request
-            writes) — because an unknown key is absent from the evaluation
-            context, so a `Deny` naming one would never deny. The tag name
-            after the slash is opaque and unconstrained. Operator and context
+            writes); any other key is `400 VALIDATION_FAILED`. A listed key
+            the check does not supply is absent: a `Deny` naming it holds and
+            an `Allow` naming it grants nothing. The tag name after the slash
+            is opaque and unconstrained. Operator and context
             keys are matched by exact string and are never case-converted, so
             they round-trip exactly as written: `iam:ResourceTag/cost_center`
             selects the tag `cost_center`, not `costCenter`.
