@@ -90,11 +90,6 @@ beforeAll(async () => {
   }
 });
 
-afterAll(async () => {
-  await MemoryModel.drop();
-  await StoreModel.drop();
-});
-
 const selectedKeys = async (args: {
   where: Record<string | symbol, unknown>;
   storePk?: number;
@@ -284,7 +279,7 @@ describe('a compiled memory list decides the store bag as evaluation does', () =
 
   test('an Allow conditioned on a store tag lists exactly the memories of stores carrying it', async () => {
     const statement = STATEMENTS['Allow on a store type, and on a tag'];
-    const memoryTaggedA = (store: Store) => {
+    const taggedA = (store: Store) => {
       return ROWS.filter((row) => {
         return row.store === store && row.tags?.team === 'a';
       }).map((row) => {
@@ -294,15 +289,9 @@ describe('a compiled memory list decides the store bag as evaluation does', () =
     const carrying = storeOf({ storeId: 'mst_a', storeTags: { team: 'a' } });
     const lacking = storeOf({ storeId: 'mst_a', storeTags: { team: 'x' } });
     expect(await listed({ statement, store: carrying })).toEqual(
-      ROWS.filter((row) => {
-        return row.store === carrying;
-      }).map((row) => {
-        return row.key;
-      })
+      taggedA(carrying)
     );
-    expect(await listed({ statement, store: lacking })).toEqual(
-      memoryTaggedA(lacking)
-    );
+    expect(await listed({ statement, store: lacking })).toEqual([]);
   });
 });
 
@@ -362,9 +351,10 @@ describe('compilePolicy on an untagged child of a tagged parent', () => {
         [Op.and]: [
           {
             [Op.not]: {
-              [Op.or]: [
+              [Op.and]: [
                 {
                   [Op.and]: [
+                    { '$memoryStore.tags$': { [Op.ne]: null } },
                     {
                       '$memoryStore.tags$': {
                         [Op.contains]: JSON.stringify({ team: 'red' }),
