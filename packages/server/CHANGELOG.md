@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.151.0](https://github.com/ttoss/soat/compare/v0.150.0...v0.151.0) (2026-12-04)
+
+### Features
+
+* **tasks:** fire a workflow transition when its task is unblocked or unheld ([#2357](https://github.com/ttoss/soat/issues/2357)) ([13526df](https://github.com/ttoss/soat/commit/13526dfed08d4782314d87467e2b14299a5e4c3e))
+
 # [0.150.0](https://github.com/ttoss/soat/compare/v0.149.1...v0.150.0) (2026-12-03)
 
 * fix(iam)!: a deny naming an unbound policy variable denies (#2355) ([9102404](https://github.com/ttoss/soat/commit/91024041)), closes [#2355](https://github.com/ttoss/soat/issues/2355)
@@ -42,7 +48,6 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * a `Deny` statement whose condition names an unbound
   policy variable or a condition key the check does not supply holds
   (denies); an `Allow` with one fails closed.
-
 
 ## [0.149.1](https://github.com/ttoss/soat/compare/v0.149.0...v0.149.1) (2026-12-03)
 
