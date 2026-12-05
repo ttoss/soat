@@ -51,7 +51,7 @@
 | `packages/website/docs/**` | No history at all |
 | `ERROR_CODES` descriptions, `ERROR_RESOLUTIONS` hints, OpenAPI descriptions | User-facing; no issue numbers |
 | `src/**` and `tests/**` comments and JSDoc | Present-tense reason only, no issue number |
-| `.claude/rules/**`, `CLAUDE.md` | A direct instruction only: no provenance, decision ids, task links, PR numbers, history, measurements or narrative. The Flow graph holds the record |
+| `.claude/rules/**`, `CLAUDE.md` | A direct instruction only: no provenance, decision ids, task links, PR numbers, history, measurements or narrative. Track holds the record |
 | Commit messages, PR descriptions | History belongs here, and only here |
 
 Naming an existing file, test or constant (`pinned by

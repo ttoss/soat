@@ -7,7 +7,7 @@ paths:
 
 # Release Process
 
-## Flow
+## Steps
 
 1. Open a release PR (`release/vX.Y.Z` → `main`) titled `chore(release): …`.
    `pr.yml` runs the same jobs on it as on any PR, including `Release
