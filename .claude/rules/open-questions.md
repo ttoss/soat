@@ -17,7 +17,7 @@ This project adds:
   option worsens. The breaking-change mechanics stay (`!` in the title, the
   changelog entry).
 - **A proposal names the closed decisions it touches.** Before recommending,
-  `list-tasks` with `kind=decision` and the subject's words; the proposal says
+  `list-decisions` in Track and match the subject's words; the proposal says
   which closed decision each option keeps, refines or reverses.
 - **Dominance** is measured on these dimensions; "worsens nothing" names which
   were checked in the run.
