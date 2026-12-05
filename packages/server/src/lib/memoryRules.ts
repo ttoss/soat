@@ -1,4 +1,5 @@
 import type { MemoryRuleEvent } from '@soat/postgresdb';
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 
@@ -9,7 +10,6 @@ import {
 } from './memoryRuleValidation';
 import { type Page, paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
-import { hasPolicyConstraints } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';

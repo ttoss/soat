@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -7,7 +8,6 @@ import { assertItemData, mergePatch, readItemKey } from './collectionItemData';
 import type { CollectionRow } from './collections';
 import { paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
-import { hasPolicyConstraints } from './policyWhere';
 import { assertStorageQuota, jsonBytes } from './quotaStorage';
 import { projectResourceSrn } from './srnNames';
 import { timeoutFromEnv, withStatementTimeout } from './statementTimeout';

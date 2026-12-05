@@ -16,7 +16,7 @@ const log = createDebug('soat:attachedPolicies');
 
 /** Refuses every action: what a policy that no longer resolves allows. */
 const DENY_ALL: OwnedPolicy = {
-  owner: { kind: 'top' },
+  owner: 'top',
   document: { statement: [{ effect: 'Deny', action: ['*'] }] },
 };
 

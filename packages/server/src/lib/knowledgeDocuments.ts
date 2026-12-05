@@ -1,3 +1,7 @@
+import {
+  hasPolicyConstraints,
+  referencesAssociation,
+} from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 
 import { db } from '../db';
@@ -15,7 +19,6 @@ import type {
   SearchSignals,
   SignalCandidate,
 } from './knowledgeRanking';
-import { hasPolicyConstraints, referencesAssociation } from './policyWhere';
 import { clampKnowledgeSearchLimit } from './requestBounds';
 import { applyFilterWhere } from './structuredFilter';
 import { liveDocumentWhere } from './systemPathScope';

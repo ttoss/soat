@@ -1,6 +1,6 @@
+import { globToLike, hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import type { PolicyDocument } from 'src/lib/iam';
-import { globToLike } from 'src/lib/policyColumns';
 import {
   compilePolicy as compileOwnedPolicy,
   registerResourceFieldMap,
@@ -17,7 +17,7 @@ const compilePolicy = (
     links: [],
     policies: args.policies.map((set) => {
       return set.map((document) => {
-        return { owner: { kind: 'top' as const }, document };
+        return { owner: 'top' as const, document };
       });
     }),
   });
@@ -92,7 +92,7 @@ describe('compilePolicy', () => {
       projectPublicId: 'prj_1',
     });
     expect(result.hasAccess).toBe(false);
-    expect(result.where).toEqual({});
+    expect(hasPolicyConstraints(result.where)).toBe(true);
   });
 
   test('returns hasAccess false when action does not match', () => {
@@ -177,7 +177,7 @@ describe('compilePolicy', () => {
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({
-      [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ publicId: 'res_abc123' }] }] }],
+      [Op.and]: [{ publicId: 'res_abc123' }],
     });
   });
 
@@ -202,11 +202,7 @@ describe('compilePolicy', () => {
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({
-      [Op.and]: [
-        {
-          [Op.or]: [{ [Op.and]: [{ publicId: { [Op.like]: 'res\\_%' } }] }],
-        },
-      ],
+      [Op.and]: [{ publicId: { [Op.like]: 'res\\_%' } }],
     });
   });
 
@@ -236,10 +232,9 @@ describe('compilePolicy', () => {
     expect(result.where).toEqual({
       [Op.and]: [
         {
-          [Op.or]: [
-            {
-              [Op.and]: [{ tags: { [Op.contains]: { env: 'production' } } }],
-            },
+          [Op.and]: [
+            { tags: { [Op.ne]: null } },
+            { tags: { [Op.contains]: { env: 'production' } } },
           ],
         },
       ],
@@ -319,10 +314,9 @@ describe('compilePolicy', () => {
     expect(result.where).toEqual({
       [Op.and]: [
         {
-          [Op.or]: [
-            {
-              [Op.and]: [{ path: { [Op.regexp]: '^/docs/readme\\.txt(/|$)' } }],
-            },
+          [Op.and]: [
+            { path: { [Op.ne]: null } },
+            { path: { [Op.regexp]: '^/docs/readme\\.txt(/|$)' } },
           ],
         },
       ],
@@ -353,9 +347,7 @@ describe('compilePolicy', () => {
     expect(result.where).toEqual({
       [Op.and]: [
         {
-          [Op.not]: {
-            [Op.or]: [{ [Op.and]: [{ publicId: 'res_secret' }] }],
-          },
+          [Op.not]: { [Op.and]: [{ publicId: 'res_secret' }] },
         },
       ],
     });
@@ -398,17 +390,7 @@ describe('compilePolicy', () => {
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({
       [Op.and]: [
-        {
-          [Op.or]: [
-            {
-              [Op.and]: [
-                {
-                  [Op.or]: [{ publicId: 'res_abc' }, { publicId: 'res_xyz' }],
-                },
-              ],
-            },
-          ],
-        },
+        { [Op.or]: [{ publicId: 'res_abc' }, { publicId: 'res_xyz' }] },
       ],
     });
   });
@@ -436,8 +418,9 @@ describe('compilePolicy', () => {
     expect(result.where).toEqual({
       [Op.and]: [
         {
-          [Op.or]: [
-            { [Op.and]: [{ path: { [Op.regexp]: '^/docs/[^/]*(/|$)' } }] },
+          [Op.and]: [
+            { path: { [Op.ne]: null } },
+            { path: { [Op.regexp]: '^/docs/[^/]*(/|$)' } },
           ],
         },
       ],
@@ -465,9 +448,7 @@ describe('compilePolicy', () => {
     });
     expect(result.hasAccess).toBe(true);
     expect(result.where).toEqual({
-      [Op.and]: [
-        { [Op.or]: [{ [Op.and]: [{ '$file.public_id$': 'res_abc' }] }] },
-      ],
+      [Op.and]: [{ '$file.public_id$': 'res_abc' }],
     });
   });
 
@@ -494,7 +475,7 @@ describe('compilePolicy', () => {
     expect(result.hasAccess).toBe(true);
   });
 
-  test('StringLike with an unsafe tag key is skipped', () => {
+  test('StringLike reads a tag key with any characters', () => {
     const result = compilePolicy({
       policies: [
         [
@@ -504,7 +485,6 @@ describe('compilePolicy', () => {
                 effect: 'Allow',
                 action: ['test:Do'],
                 resource: ['*'],
-                // The key after the prefix contains a space → rejected as unsafe.
                 condition: { StringLike: { 'iam:ResourceTag/bad key': 'x*' } },
               },
             ],
@@ -515,34 +495,8 @@ describe('compilePolicy', () => {
       resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
-    // No tag fragment was produced, so the '*' resource makes it an allow-all.
     expect(result.hasAccess).toBe(true);
-    expect(result.where).toEqual({});
-  });
-
-  test('unrecognized condition operator produces no fragments', () => {
-    const result = compilePolicy({
-      policies: [
-        [
-          {
-            statement: [
-              {
-                effect: 'Allow',
-                action: ['test:Do'],
-                resource: ['*'],
-                condition: { NumericEquals: { 'iam:ResourceTag/count': '1' } },
-              },
-            ],
-          },
-        ],
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ] as any,
-      action: 'test:Do',
-      resourceType: 'test_resource',
-      projectPublicId: 'prj_1',
-    });
-    expect(result.hasAccess).toBe(true);
-    expect(result.where).toEqual({});
+    expect(hasPolicyConstraints(result.where)).toBe(true);
   });
 
   test('falsy condition block is skipped', () => {
@@ -721,7 +675,8 @@ describe('compilePolicy unbound variable', () => {
       resourceType: 'test_resource',
       projectPublicId: 'prj_1',
     });
-    expect(result).toEqual({ hasAccess: false, where: {} });
+    expect(result.hasAccess).toBe(false);
+    expect(hasPolicyConstraints(result.where)).toBe(true);
   });
 });
 
@@ -770,7 +725,7 @@ describe('compilePolicy project segment', () => {
       },
     ]);
     expect(result.where).toEqual({
-      [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ publicId: 'res_a' }] }] }],
+      [Op.and]: [{ publicId: 'res_a' }],
     });
   });
 
@@ -783,7 +738,7 @@ describe('compilePolicy project segment', () => {
       },
     ]);
     expect(result.where).toEqual({
-      [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ publicId: 'res_a' }] }] }],
+      [Op.and]: [{ publicId: 'res_a' }],
     });
   });
 });
@@ -833,7 +788,7 @@ describe('compilePolicy type segment', () => {
       },
     ]);
     expect(result.where).toEqual({
-      [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ publicId: 'res_a' }] }] }],
+      [Op.and]: [{ publicId: 'res_a' }],
     });
   });
 
@@ -846,7 +801,7 @@ describe('compilePolicy type segment', () => {
       },
     ]);
     expect(result.where).toEqual({
-      [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ publicId: 'res_a' }] }] }],
+      [Op.and]: [{ publicId: 'res_a' }],
     });
   });
 });
@@ -891,9 +846,7 @@ describe('compilePolicy policy sets', () => {
     expect(result).toEqual({
       hasAccess: true,
       where: {
-        [Op.and]: [
-          { [Op.not]: { [Op.or]: [{ [Op.and]: [{ publicId: 'res_a' }] }] } },
-        ],
+        [Op.and]: [{ [Op.not]: { [Op.and]: [{ publicId: 'res_a' }] } }],
       },
     });
   });
@@ -910,12 +863,13 @@ describe('compilePolicy policy sets', () => {
         ],
       };
     };
-    const only = (id: string) => {
-      return { [Op.and]: [{ [Op.or]: [{ [Op.and]: [{ publicId: id }] }] }] };
-    };
     expect(compile([[allowOne('res_a')], [allowOne('res_b')]])).toEqual({
       hasAccess: true,
-      where: { [Op.and]: [only('res_a'), only('res_b')] },
+      where: {
+        [Op.and]: [
+          { [Op.and]: [{ publicId: 'res_a' }, { publicId: 'res_b' }] },
+        ],
+      },
     });
   });
 });

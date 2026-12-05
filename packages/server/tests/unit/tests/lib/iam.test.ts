@@ -14,7 +14,7 @@ import { decideOnChain, type SrnLink } from 'src/lib/srnEvaluation';
 
 const allowedOnStore = (document: PolicyDocument, owner: string): boolean => {
   return decideOnChain({
-    policies: [{ owner: { kind: 'top' }, document }],
+    policies: [{ owner: 'top', document }],
     chain: {
       name: 'srn:project/proj_A/memory_store/mst_1',
       links: [],
@@ -616,20 +616,6 @@ describe('IAM', () => {
         })
       ).toBe(true);
     });
-
-    test('an unrecognized operator is treated as a pass', () => {
-      expect(
-        evaluateCondition({
-          // Unknown operators fall through evaluateConditionForKey to `true`.
-          condition: {
-            DateGreaterThan: { 'iam:ResourceTag/env': 'prod' },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
-          context: { 'iam:ResourceTag/env': 'dev' },
-          effect: 'Allow',
-        })
-      ).toBe(true);
-    });
   });
 
   describe('extractProjectIdsFromPolicies', () => {
@@ -645,8 +631,8 @@ describe('IAM', () => {
     test('a project policy acts in its project, whatever it names', () => {
       expect(
         extractProjectIdsFromPolicies([
-          allowOn({ kind: 'project', id: 'proj_A' }, ['srn:project/proj_B']),
-          allowOn({ kind: 'project', id: 'proj_A' }),
+          allowOn({ type: 'project', id: 'proj_A' }, ['srn:project/proj_B']),
+          allowOn({ type: 'project', id: 'proj_A' }),
         ])
       ).toEqual(['proj_A']);
     });
@@ -654,7 +640,7 @@ describe('IAM', () => {
     test('an organization policy may act in any of its current projects', () => {
       expect(
         extractProjectIdsFromPolicies([
-          allowOn({ kind: 'organization', id: 'grp_G' }),
+          allowOn({ type: 'organization', id: 'grp_G' }),
         ])
       ).toBeUndefined();
     });
@@ -662,7 +648,7 @@ describe('IAM', () => {
     test('a top-level policy acts in the projects its patterns name', () => {
       expect(
         extractProjectIdsFromPolicies([
-          allowOn({ kind: 'top' }, [
+          allowOn('top', [
             'srn:project/proj_A/file/*',
             'srn:project/proj_B',
             'srn:user/usr_1',
@@ -678,7 +664,7 @@ describe('IAM', () => {
       'srn:organization/grp_G',
     ])('a top-level %s may act in any project', (pattern) => {
       expect(
-        extractProjectIdsFromPolicies([allowOn({ kind: 'top' }, [pattern])])
+        extractProjectIdsFromPolicies([allowOn('top', [pattern])])
       ).toBeUndefined();
     });
 
@@ -686,7 +672,7 @@ describe('IAM', () => {
       expect(
         extractProjectIdsFromPolicies([
           {
-            owner: { kind: 'top' },
+            owner: 'top',
             document: { statement: [{ effect: 'Deny', action: ['*'] }] },
           },
         ])
@@ -695,7 +681,7 @@ describe('IAM', () => {
   });
 
   describe('policySetsConcernProject', () => {
-    const TOP: PolicyOwner = { kind: 'top' };
+    const TOP: PolicyOwner = 'top';
     const naming = (...projects: string[]): OwnedPolicy[] => {
       return [
         {
@@ -756,7 +742,7 @@ describe('IAM', () => {
     test('a project policy concerns only its own project', () => {
       const own: OwnedPolicy[] = [
         {
-          owner: { kind: 'project', id: 'proj_A' },
+          owner: { type: 'project', id: 'proj_A' },
           document: { statement: [{ effect: 'Allow', action: ['*'] }] },
         },
       ];
@@ -767,7 +753,7 @@ describe('IAM', () => {
     test("an organization policy concerns the organization's current projects", () => {
       const group: OwnedPolicy[] = [
         {
-          owner: { kind: 'organization', id: 'grp_G' },
+          owner: { type: 'organization', id: 'grp_G' },
           document: { statement: [{ effect: 'Allow', action: ['*'] }] },
         },
       ];

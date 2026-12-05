@@ -405,6 +405,10 @@ importers:
         version: 6.0.3
 
   packages/sdk:
+    dependencies:
+      '@ttoss/iam':
+        specifier: ^0.3.0
+        version: 0.3.0
     devDependencies:
       '@hey-api/openapi-ts':
         specifier: ^0.99.0
@@ -487,6 +491,12 @@ importers:
       '@ttoss/http-server-mcp-openapi':
         specifier: ^0.13.1
         version: 0.13.1(supports-color@8.1.1)
+      '@ttoss/iam':
+        specifier: ^0.3.0
+        version: 0.3.0
+      '@ttoss/iam-postgresdb':
+        specifier: ^0.2.0
+        version: 0.2.0(@ttoss/iam@0.3.0)(sequelize@6.37.8(pg@8.23.1)(supports-color@8.1.1))
       '@ttoss/postgresdb':
         specifier: ^0.14.1
         version: 0.14.1(@types/node@26.6.4)(@types/validator@13.15.10)(reflect-metadata@0.2.2)(supports-color@8.1.1)
@@ -4899,6 +4909,15 @@ packages:
 
   '@ttoss/i18n-core@0.10.1':
     resolution: {integrity: sha512-rcmuzRs1O5gWnhJrE08Efej60RVwBiqpVggZXS4L/doaRDsohCqXzJydkxeTG/T9uZH96lxjOKJYkHQ08GKrqg==}
+
+  '@ttoss/iam-postgresdb@0.2.0':
+    resolution: {integrity: sha512-kF82+WZkiHyT60ug56K5rTU2eEEGZdlTpA9UFIdatd17kzVA/ToVVcCSaT93Lx+o+gN7KFof2lACj2oqzX2QHw==}
+    peerDependencies:
+      '@ttoss/iam': ^0.3.0
+      sequelize: ^6.37.8
+
+  '@ttoss/iam@0.3.0':
+    resolution: {integrity: sha512-B3UK2kId8jVBWJJmlZR7gyzrMx23AaKuYlLopzA75rZmqVxARuV6VIN2gsU4l646UyIDPA5bOCzt9IrqUEvMDw==}
 
   '@ttoss/logger@0.10.0':
     resolution: {integrity: sha512-1a/Zo7VZ1srwFgzVflM56MyFL3SRerk5gBf+LjgYV0mT6524z0DJHPUesRi48NSxVhtBz8cR1lXMlJnZpfFLRQ==}
@@ -19593,6 +19612,13 @@ snapshots:
   '@ttoss/i18n-core@0.10.1':
     dependencies:
       '@formatjs/intl': 6.1.5
+
+  '@ttoss/iam-postgresdb@0.2.0(@ttoss/iam@0.3.0)(sequelize@6.37.8(pg@8.23.1)(supports-color@8.1.1))':
+    dependencies:
+      '@ttoss/iam': 0.3.0
+      sequelize: 6.37.8(pg@8.23.1)(supports-color@8.1.1)
+
+  '@ttoss/iam@0.3.0': {}
 
   '@ttoss/logger@0.10.0': {}
 

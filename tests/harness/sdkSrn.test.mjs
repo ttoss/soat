@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
@@ -8,9 +9,9 @@ import url from 'node:url';
 import { sdkSrnTypes } from '../../packages/sdk/scripts/srnTypes.ts';
 
 /**
- * `@soat/sdk` ships the server's `lib/srn.ts` and `lib/globUnits.ts` verbatim, so a client builds,
- * parses and matches names exactly as the server does, and types its builder on a table generated
- * from the registry's built-in types.
+ * `@soat/sdk` ships the server's `lib/srn.ts` verbatim, so a client builds, parses and matches
+ * names exactly as the server does, and types its builder on a table generated from the
+ * registry's built-in types.
  */
 
 const read = (relativePath) => {
@@ -19,7 +20,14 @@ const read = (relativePath) => {
   });
 };
 
-const SRN_MODULES = ['srn.ts', 'globUnits.ts'];
+const SRN_MODULES = ['srn.ts'];
+
+/** The server's `@ttoss/iam`, which a copy outside the server package cannot resolve by name. */
+const IAM_ENTRY = url.pathToFileURL(
+  createRequire(
+    new URL('../../packages/server/package.json', import.meta.url)
+  ).resolve('@ttoss/iam')
+).href;
 
 /** Node resolves no extensionless specifier, so a copy names each import's file. */
 const loadServerLib = async () => {
@@ -28,8 +36,8 @@ const loadServerLib = async () => {
     fs.writeFileSync(
       path.join(dir, file),
       read(`packages/server/src/lib/${file}`)
-        .replace("from './globUnits';", "from './globUnits.ts';")
         .replace("from './srn';", "from './srn.ts';")
+        .replace("from '@ttoss/iam';", `from '${IAM_ENTRY}';`)
     );
   }
   const load = (file) => {
@@ -60,7 +68,7 @@ const exportsFrom = (from) => {
 describe('SDK SRN export', () => {
   test('the SDK generate step copies the server source verbatim', () => {
     const generate = read('packages/sdk/scripts/generate.ts');
-    assert.match(generate, /SRN_MODULES = \['srn\.ts', 'globUnits\.ts'\]/);
+    assert.match(generate, /SRN_MODULES = \['srn\.ts'\]/);
     assert.match(generate, /readFileSync\(source/);
   });
 
@@ -188,7 +196,7 @@ describe('SRN round trip', () => {
     assert.ok(parsed.ok);
     assert.deepEqual(parsed.value, {
       kind: 'alias',
-      projectId: 'prj_a',
+      rootId: 'prj_a',
       segments,
     });
     assert.equal(srn.srnLeafType(parsed.value), 'path');

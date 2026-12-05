@@ -1,4 +1,5 @@
-import { matchGlob } from './globUnits';
+import { matchGlob, pathSegmentError } from '@ttoss/iam';
+
 import type { ConditionOperator, Effect } from './iam';
 import {
   ACTOR_ID_VARIABLE,
@@ -14,9 +15,8 @@ import {
 } from './permissionCatalog';
 import { validateDenialField } from './policyDenial';
 import { unknownPolicyVariables } from './policyVariables';
-import { srnPatternError, srnPatternTypes } from './srn';
+import { SRN_NAMES, srnPatternError, srnPatternTypes } from './srn';
 import { findSrnType } from './srnRegistry';
-import { pathSegmentError } from './srnRowPattern';
 
 const VALID_EFFECTS: Effect[] = ['Allow', 'Deny'];
 const VALID_OPERATORS: ConditionOperator[] = [
@@ -99,7 +99,7 @@ const resourcePatternErrors = (args: {
   if (typeof res !== 'string' || srnPatternError(res) !== null) {
     return [`${prefix}.resource: "${res}" is invalid — must be ${args.form}`];
   }
-  const pathError = pathSegmentError(res);
+  const pathError = pathSegmentError({ names: SRN_NAMES, pattern: res });
   if (pathError !== null) return [`${prefix}.resource: "${res}": ${pathError}`];
   // An unknown type matches nothing, so a typo would silently void a Deny.
   return srnPatternTypes(res)

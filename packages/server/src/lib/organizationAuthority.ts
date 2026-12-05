@@ -94,7 +94,7 @@ export const loadOwnedOrganizationsGrant = async (args: {
   });
   return groups.map((group) => {
     return {
-      owner: { kind: 'organization', id: group.publicId as string },
+      owner: { type: 'organization', id: group.publicId as string },
       document: {
         statement: [
           { effect: 'Allow', action: listOrganizationActionPatterns() },
@@ -116,12 +116,12 @@ export const loadOrganizationConfinement = async (args: {
   });
   if (!group) {
     return {
-      owner: { kind: 'top' },
+      owner: 'top',
       document: { statement: [{ effect: 'Deny', action: ['*'] }] },
     };
   }
   return {
-    owner: { kind: 'organization', id: group.publicId as string },
+    owner: { type: 'organization', id: group.publicId as string },
     document: { statement: [{ effect: 'Allow', action: ['*'] }] },
   };
 };

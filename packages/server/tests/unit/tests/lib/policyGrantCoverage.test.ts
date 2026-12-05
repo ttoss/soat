@@ -1,4 +1,4 @@
-import { globCovers, globOverlaps } from 'src/lib/globUnits';
+import { globCovers, globOverlaps } from '@ttoss/iam';
 import type { OwnedPolicy, PolicyDocument, PolicyOwner } from 'src/lib/iam';
 import { findUncoveredGrants } from 'src/lib/policyGrantCoverage';
 
@@ -19,7 +19,7 @@ const allow = (
   };
 };
 
-const PROJECT_A: PolicyOwner = { kind: 'project', id: 'proj_a' };
+const PROJECT_A: PolicyOwner = { type: 'project', id: 'proj_a' };
 
 const uncovered = (args: {
   writer: PolicyDocument[][];
@@ -193,7 +193,7 @@ describe('policyGrantCoverage', () => {
       expect(
         uncovered({
           writer: [[allow(['*'])]],
-          writerOwner: { kind: 'project', id: 'proj_b' },
+          writerOwner: { type: 'project', id: 'proj_b' },
           granted: allow(['agents:GetAgent']),
         })
       ).toHaveLength(1);
@@ -204,9 +204,9 @@ describe('policyGrantCoverage', () => {
       expect(
         uncovered({
           writer: [[allow(['agents:*'], ['srn:project/proj_a'])]],
-          writerOwner: { kind: 'top' },
+          writerOwner: 'top',
           granted: allow(['agents:GetAgent'], ['srn:project/*/agent/*']),
-          grantedOwner: { kind: 'organization', id: 'grp_g' },
+          grantedOwner: { type: 'organization', id: 'grp_g' },
           projectPublicId: '*',
           members,
         })
@@ -224,7 +224,7 @@ describe('policyGrantCoverage', () => {
       expect(
         uncovered({
           writer: [[allow(['agents:*'])]],
-          writerOwner: { kind: 'organization', id: 'grp_g' },
+          writerOwner: { type: 'organization', id: 'grp_g' },
           granted: allow(['agents:GetAgent'], ['srn:project/proj_a/agent/*']),
           members: new Map([['grp_g', ['proj_a']]]),
         })

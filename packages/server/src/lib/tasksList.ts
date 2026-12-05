@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 
@@ -5,7 +6,6 @@ import { DomainError } from '../errors';
 import { nullableInWhere } from './nullableFilter';
 import { firstPageOnly, paginatedList } from './pagination';
 import { registerResourceFieldMap } from './policyCompiler';
-import { hasPolicyConstraints } from './policyWhere';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import {
   applyFilterWhere,

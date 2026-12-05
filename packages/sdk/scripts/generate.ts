@@ -17,8 +17,8 @@ const MERGED_SPEC_FILE = path.resolve(__dirname, '../merged-spec.json');
 const SDK_ROOT = path.resolve(__dirname, '..');
 const ERROR_CODES_FILE = path.resolve(SDK_ROOT, 'src/generated/errorCodes.ts');
 const SRN_TYPES_FILE = path.resolve(SDK_ROOT, 'src/generated/srnTypes.ts');
-/** The server's SRN grammar and its globs, shipped verbatim so clients build and match names as the server does. */
-const SRN_MODULES = ['srn.ts', 'globUnits.ts'];
+/** The server's SRN grammar, shipped verbatim so clients build and match names as the server does. */
+const SRN_MODULES = ['srn.ts'];
 
 /**
  * The prefix every REST operation shares. `oauth.yaml` also describes the

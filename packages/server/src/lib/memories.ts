@@ -1,4 +1,5 @@
 import type { MemorySource } from '@soat/postgresdb';
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { db } from 'src/db';
 import { ownerActorWhere, resolveOwnerActorDbId } from 'src/lib/actorOwnership';
 import {
@@ -15,7 +16,6 @@ import { mapMemory, memories, memoryIncludes } from 'src/lib/memoryMapper';
 import { validMemoryWhere } from 'src/lib/memoryValidity';
 import { paginatedList } from 'src/lib/pagination';
 import { registerResourceFieldMap } from 'src/lib/policyCompiler';
-import { hasPolicyConstraints } from 'src/lib/policyWhere';
 import type { RequestPrincipal } from 'src/lib/principals';
 import { assertStorageQuota, contentBytes } from 'src/lib/quotaStorage';
 import { applyTagFilter } from 'src/lib/tags';

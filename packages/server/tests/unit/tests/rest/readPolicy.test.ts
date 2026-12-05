@@ -16,14 +16,14 @@ registerResourceFieldMap({
 const ACTION = 'documents:ListDocuments';
 
 const allowAll: OwnedPolicy = {
-  owner: { kind: 'top' },
+  owner: 'top',
   document: {
     statement: [{ effect: 'Allow', action: [ACTION], resource: ['*'] }],
   },
 };
 
 const denyPrivate: OwnedPolicy = {
-  owner: { kind: 'top' },
+  owner: 'top',
   document: {
     statement: [
       { effect: 'Allow', action: [ACTION], resource: ['*'] },

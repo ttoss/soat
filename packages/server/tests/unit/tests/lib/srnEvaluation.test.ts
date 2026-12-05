@@ -16,9 +16,9 @@ import { SRN_PATTERN_CASES } from '../../fixtures/srnPatternCases';
 // a pure algorithm whose cases cost a project, an organization and a share each
 // through HTTP.
 
-const TOP: PolicyOwner = { kind: 'top' };
-const PROJECT_A: PolicyOwner = { kind: 'project', id: 'prj_a' };
-const GROUP_G: PolicyOwner = { kind: 'organization', id: 'grp_g' };
+const TOP: PolicyOwner = 'top';
+const PROJECT_A: PolicyOwner = { type: 'project', id: 'prj_a' };
+const GROUP_G: PolicyOwner = { type: 'organization', id: 'grp_g' };
 
 const allow = (action: string[], resource?: string[]): PolicyDocument => {
   return { statement: [{ effect: 'Allow', action, resource }] };
@@ -288,7 +288,7 @@ describe('decideOnChain', () => {
     test("the publisher's own policies still reach it", () => {
       const policies = [
         {
-          owner: { kind: 'project' as const, id: 'prj_b' },
+          owner: { type: 'project' as const, id: 'prj_b' },
           document: allow(['*']),
         },
       ];

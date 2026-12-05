@@ -92,16 +92,15 @@ const callsReading = (call) => {
 describe('the metadata boundary', () => {
   /**
    * The modules that decide access: `iam.ts` evaluates a policy against the
-   * context and owns the condition-key vocabulary, `policyCompiler.ts` and
-   * `policyTagFragments.ts` turn the same policy into the `where` a listing is
-   * fenced with, and `tags.ts` builds the context every `isAllowed` call
-   * passes. None of them knows the other bag exists.
+   * context and owns the condition-key vocabulary, `policyCompiler.ts` turns
+   * the same policy into the `where` a listing is fenced with, and `tags.ts`
+   * builds the context every `isAllowed` call passes. None of them knows the
+   * other bag exists.
    */
   test('the modules that decide access never name the bag', () => {
     const naming = [
       'iam.ts',
       'policyCompiler.ts',
-      'policyTagFragments.ts',
       'tags.ts',
     ].filter((module) => {
       return /metadata/i.test(code(path.join(libDir, module)));
@@ -137,10 +136,10 @@ describe('the metadata boundary', () => {
    */
   test('the field-map registry declares no metadata column', () => {
     const declaration = /export type ResourceFieldMap = \{([^}]*)\}/.exec(
-      code(path.join(libDir, 'policyColumns.ts'))
+      code(path.join(libDir, 'policyCompiler.ts'))
     );
 
-    assert.ok(declaration, 'ResourceFieldMap is declared in policyColumns.ts');
+    assert.ok(declaration, 'ResourceFieldMap is declared in policyCompiler.ts');
     assert.equal(/metadata/i.test(declaration[1]), false);
   });
 

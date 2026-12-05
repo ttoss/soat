@@ -14,10 +14,10 @@ export type StoredPolicy = {
 /** The owner of a stored policy: its organization, its project, or the top level. */
 export const storedPolicyOwner = (row: StoredPolicy): PolicyOwner => {
   if (row.organization) {
-    return { kind: 'organization', id: row.organization.publicId };
+    return { type: 'organization', id: row.organization.publicId };
   }
-  if (row.project) return { kind: 'project', id: row.project.publicId };
-  return { kind: 'top' };
+  if (row.project) return { type: 'project', id: row.project.publicId };
+  return 'top';
 };
 
 /**
@@ -50,7 +50,7 @@ export const validateOrganizationPolicyDocument = (args: {
   const document = args.document as PolicyDocument;
   const outside = findAllowResourcesOutsideReach({
     document,
-    owner: { kind: 'organization', id: args.organizationPublicId },
+    owner: { type: 'organization', id: args.organizationPublicId },
   });
   return [
     ...validatePolicyActions(document).errors,

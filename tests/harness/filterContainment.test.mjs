@@ -29,12 +29,6 @@ describe('bag containment', () => {
   };
 
   /**
-   * `policyTagFragments.ts` builds its own: a policy fragment names a column
-   * reached through an association (`$document.tags$`), whose operand
-   * Sequelize cannot type from the model attribute and so travels as JSON
-   * text, and it carries negation and `LIKE` arms that the filter grammar has
-   * no spelling for.
-   *
    * `guardrailRuntimeMetrics.ts` asks array membership, not bag equality: a
    * usage event's `guardrail_ids` is a list of ids, with no pairs to match;
    * `attachedPolicies.ts` the same of an agent's or a trigger's `policy_ids`.
@@ -42,7 +36,6 @@ describe('bag containment', () => {
   const SPELLS_CONTAINMENT = [
     'attachedPolicies.ts',
     'structuredFilter.ts',
-    'policyTagFragments.ts',
     'guardrailRuntimeMetrics.ts',
   ];
 

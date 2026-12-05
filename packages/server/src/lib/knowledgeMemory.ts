@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 
 import { db } from '../db';
@@ -15,7 +16,6 @@ import type {
   SignalCandidate,
 } from './knowledgeRanking';
 import { validMemoryWhere } from './memoryValidity';
-import { hasPolicyConstraints } from './policyWhere';
 import { projectScopeWhere } from './projectScope';
 import { clampKnowledgeSearchLimit } from './requestBounds';
 import { hasTagFilter, tagContainment } from './tags';
@@ -424,7 +424,7 @@ const buildSearchWheres = (args: {
       ...(args.excludeMemoryIds && args.excludeMemoryIds.length > 0
         ? [{ publicId: { [Op.notIn]: args.excludeMemoryIds } }]
         : []),
-      ...(hasPolicyConstraints(args.policyWhere?.memory)
+      ...(args.policyWhere && hasPolicyConstraints(args.policyWhere.memory)
         ? [args.policyWhere.memory]
         : []),
     ],

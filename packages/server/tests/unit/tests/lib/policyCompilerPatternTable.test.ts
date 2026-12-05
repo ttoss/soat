@@ -1,3 +1,4 @@
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import type { PolicyDocument } from 'src/lib/iam';
 import {
@@ -27,7 +28,7 @@ const compilePolicy = (
     links: [],
     policies: args.policies.map((set) => {
       return set.map((document) => {
-        return { owner: { kind: 'top' as const }, document };
+        return { owner: 'top' as const, document };
       });
     }),
   });
@@ -95,7 +96,7 @@ describe('compilePolicy agrees with evaluation on the shared pattern table', () 
     if (!parsed.ok) return null;
     if (parsed.value.kind === 'alias') {
       return {
-        projectPublicId: parsed.value.projectId,
+        projectPublicId: parsed.value.rootId,
         resourceType: 'table_file',
         parentId: undefined,
         row: { publicId: 'fil_1', path: `/${parsed.value.segments.join('/')}` },
@@ -296,27 +297,29 @@ describe('iam:ResourceType on a path pattern lists one type', () => {
     });
   };
 
-  test('documents under the path, and no file', () => {
+  test('documents under the path', () => {
     expect(compileFor('document')).toEqual({
       hasAccess: true,
       where: {
         [Op.and]: [
           {
-            [Op.or]: [
+            [Op.and]: [
+              { '$file.path$': { [Op.ne]: null } },
               {
-                [Op.and]: [
-                  {
-                    '$file.path$': {
-                      [Op.regexp]: '^/reports(?:/[^/]+)*/[^/]*\\.pdf(/|$)',
-                    },
-                  },
-                ],
+                '$file.path$': {
+                  [Op.regexp]: '^/reports(?:/[^/]+)*/[^/]*\\.pdf(/|$)',
+                },
               },
             ],
           },
         ],
       },
     });
-    expect(compileFor('file')).toEqual({ where: {}, hasAccess: false });
+  });
+
+  test('no file, and the listing fence admits no row', () => {
+    const compiled = compileFor('file');
+    expect(compiled.hasAccess).toBe(false);
+    expect(hasPolicyConstraints(compiled.where)).toBe(true);
   });
 });
