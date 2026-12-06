@@ -1,13 +1,15 @@
+import {
+  type AuthorizationCheck,
+  createAuthorizer,
+  createRefusals,
+} from '@ttoss/iam';
 import createDebug from 'debug';
 
-import type {
-  DeniedPrincipal,
-  Refusal,
-  RefusedBy,
-} from './authorizationDenial';
+import type { DeniedPrincipal, RefusedBy } from './authorizationDenial';
 import type { PolicySets } from './iam';
+import { IAM_EVALUATOR } from './iamEngine';
 import { buildSrn } from './srn';
-import { decideOnChain, type SrnChain, type SrnLink } from './srnEvaluation';
+import type { SrnChain, SrnLink } from './srnEvaluation';
 
 const log = createDebug('soat:permissions');
 
@@ -59,42 +61,10 @@ export const unlabelPolicySets = (labeled: LabeledPolicySets): PolicySets => {
   });
 };
 
-const refusalKey = (action: string, resource?: string): string => {
-  return resource === undefined ? action : `${action}\n${resource}`;
-};
-
-type PolicySetsCheck = {
+type PolicySetsCheck = AuthorizationCheck & {
   projectPublicId: string;
-  action: string;
-  resource?: string;
-  resources?: string[];
-  /** The resource's type, required when its first name is a path alias. */
-  resourceType?: string;
   /** A shared resource of the same project the resource is reached through. */
   via?: string;
-  /** One bag per tagged node of the resource's chain. */
-  tagBags?: readonly Record<string, string>[];
-  context?: Record<string, string>;
-};
-
-/** What a check names, as the chain it is decided on. */
-type CheckedResource = Omit<PolicySetsCheck, 'projectPublicId' | 'action'> & {
-  projectPublicId?: string;
-};
-
-/**
- * The names a check is decided on: its resource and the other names it offers
- * (a path alias), else the project itself.
- */
-const checkedNames = (check: CheckedResource): string[] => {
-  const names = [
-    ...(check.resource === undefined ? [] : [check.resource]),
-    ...(check.resources ?? []),
-  ];
-  if (names.length > 0) return names;
-  return check.projectPublicId === undefined
-    ? []
-    : [buildSrn({ steps: [{ type: 'project', id: check.projectPublicId }] })];
 };
 
 /**
@@ -108,53 +78,9 @@ export type LoadSrnLinks = (args: {
   via?: string;
 }) => Promise<SrnLink[]>;
 
-/** The chain a check is decided on, with the live links of its first name. */
-const checkChain = async (args: {
-  check: CheckedResource;
-  loadLinks: LoadSrnLinks;
-}): Promise<SrnChain | null> => {
-  const [name, ...aliases] = checkedNames(args.check);
-  if (name === undefined) return null;
-  return {
-    name,
-    aliases,
-    resourceType: args.check.resourceType,
-    links: await args.loadLinks({
-      name,
-      actingProjectPublicId: args.check.projectPublicId,
-      via: args.check.via,
-    }),
-    tagBags: args.check.tagBags ?? [],
-  };
-};
-
-/**
- * The first group refusing `check`, with the denial of the `Deny` that
- * decided it. A group holding no set allows nothing, as one holding an empty
- * set.
- */
-const findRefusal = (args: {
-  groups: LabeledPolicySets;
-  chain: SrnChain | null;
-  action: string;
-  context?: Record<string, string>;
-}): Refusal | undefined => {
-  for (const { principal, sets } of args.groups) {
-    if (sets.length === 0 || args.chain === null) {
-      return { principal, denial: null };
-    }
-    for (const policies of sets) {
-      const decision = decideOnChain({
-        policies,
-        chain: args.chain,
-        action: args.action,
-        context: args.context,
-      });
-      if (!decision.allowed) return { principal, denial: decision.denial };
-    }
-  }
-  return undefined;
-};
+const { policyGroupsAllow: groupsAllow } = createRefusals({
+  evaluator: IAM_EVALUATOR,
+});
 
 /**
  * Whether `groups` allow `check`, as the request evaluator decides it, but
@@ -167,15 +93,14 @@ export const policyGroupsAllow = (args: {
   action: string;
   context?: Record<string, string>;
 }): boolean => {
-  return findRefusal(args) === undefined;
+  return groupsAllow(args);
 };
 
 /**
  * Authorizer over policy sets that must each allow the request, confined to
  * one project. `getSets` is read per check of its project, so a revoked policy
- * takes effect on the next one. `refusedBy` names the first group whose set refused a
- * check and the denial that set's `Deny` declares; a refusal by the project
- * guards names none.
+ * takes effect on the next one. `refusedBy` names the first group whose set
+ * refused a check and its denial; a refusal by the project guards names none.
  */
 export const createPolicySetsIsAllowed = (args: {
   projectPublicId?: string;
@@ -184,7 +109,24 @@ export const createPolicySetsIsAllowed = (args: {
 }): ((reqArgs: PolicySetsCheck) => Promise<boolean>) & {
   refusedBy: RefusedBy;
 } => {
-  const refusals = new Map<string, Refusal>();
+  const authorizer = createAuthorizer<DeniedPrincipal, PolicySetsCheck>({
+    evaluator: IAM_EVALUATOR,
+    getSets: (check) => {
+      return args.getSets(check.projectPublicId);
+    },
+    loadLinks: ({ name, check }) => {
+      return args.loadLinks({
+        name,
+        actingProjectPublicId: check.projectPublicId,
+        via: check.via,
+      });
+    },
+    defaultResource: (check) => {
+      return buildSrn({
+        steps: [{ type: 'project', id: check.projectPublicId }],
+      });
+    },
+  });
   const check = async (reqArgs: PolicySetsCheck): Promise<boolean> => {
     if (
       !hasProjectPublicId({
@@ -203,47 +145,9 @@ export const createPolicySetsIsAllowed = (args: {
       return false;
     }
 
-    const [groups, chain] = await Promise.all([
-      args.getSets(reqArgs.projectPublicId),
-      checkChain({ check: reqArgs, loadLinks: args.loadLinks }),
-    ]);
-    const refusal = findRefusal({
-      groups,
-      chain,
-      action: reqArgs.action,
-      context: reqArgs.context,
-    });
-    if (!refusal) return true;
-    const resources = [
-      ...(reqArgs.resource === undefined ? [] : [reqArgs.resource]),
-      ...(reqArgs.resources ?? []),
-    ];
-    for (const key of [
-      refusalKey(reqArgs.action),
-      ...resources.map((resource) => {
-        return refusalKey(reqArgs.action, resource);
-      }),
-    ]) {
-      refusals.set(key, refusal);
-    }
-    return false;
+    return authorizer.isAllowed(reqArgs);
   };
-  return Object.assign(check, {
-    refusedBy: ({
-      action,
-      resource,
-    }: {
-      action: string;
-      resource: string | null;
-    }) => {
-      return (
-        (resource === null
-          ? undefined
-          : refusals.get(refusalKey(action, resource))) ??
-        refusals.get(refusalKey(action))
-      );
-    },
-  });
+  return Object.assign(check, { refusedBy: authorizer.refusedBy });
 };
 
 /**
