@@ -3,6 +3,46 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.153.0](https://github.com/naturali-ai/engine/compare/v0.152.3...v0.153.0) (2026-12-06)
+
+* refactor!: rename every public name of the engine to naturali engine (#2380) ([216e181](https://github.com/naturali-ai/engine/commit/216e181810a073bf215ba69b241baf26c796e48e)), closes [#2380](https://github.com/naturali-ai/engine/issues/2380)
+
+### BREAKING CHANGES
+
+* every public name of the engine changes.
+  - npm packages: @soat/sdk -> @naturali/engine-sdk, @soat/cli ->
+    @naturali/engine-cli, @soat/server, @soat/postgresdb, @soat/app,
+    @soat/website -> @naturali/engine-<name>
+  - CLI binary: soat -> naturali-engine; profile file ~/.soat/config.json ->
+    ~/.naturali-engine/config.json
+  - Docker image: ttoss/soat -> naturali/engine
+  - Environment variables: every SOAT_* -> NATURALI_ENGINE_* (BASE_URL,
+    TOKEN, PROFILE, ADMIN_USERNAME, ADMIN_PASSWORD, BCRYPT_ROUNDS,
+    HEADER_PREFIX, RESERVED_TOOL_CONTEXT_PREFIX, DOCS_BASE_URL,
+    OMIT_ERROR_HINTS, OMIT_ERROR_DOCS_URL, ERROR_HINTS_CONFIG,
+    ERROR_LOGS_ENABLED, TOOL_CALL_TIMEOUT_MS, GUARDRAIL_CONTEXT_TIMEOUT_MS,
+    SCORER_BASE_URL, WEBHOOK_BASE_URL, TOOL_ECHO_BASE_URL, ROUTE_PREFIX, ...)
+  - HTTP headers: default prefix X-Soat- -> X-Naturali-Engine- (context
+    headers, X-Naturali-Engine-Signature, -Event, -Event-Id, -Delivery,
+    -Causation, -On-Behalf-Of, -Tool-Assertion, -Idempotency-Key)
+  - OpenAPI extensions: x-soat-* -> x-naturali-engine-* (ref, pin,
+    tool-forced, tool-unsupported, server-managed, agent-exclude,
+    mcp-exclude)
+  - Platform SKU vendor slug: soat -> naturali-engine (price books, usage
+    events); model-route provider label soat.model-route ->
+    naturali-engine.model-route
+  - MCP server name: soat -> naturali-engine
+  - SDK client: SoatClient -> NaturaliEngineClient
+  - Debug namespaces: soat:* -> naturali-engine:*
+  - OpenAPI title: SOAT API -> naturali engine API
+  - Web console: localStorage key soat_token -> naturali_engine_token (one
+    sign-in again); guide agent soat-app-guide -> naturali-engine-app-guide
+  - Site: https://soat.ttoss.dev -> https://naturali.ai/engine/ (Docusaurus
+    url https://naturali.ai, baseUrl /engine/); tutorial
+    agent-soat-tools -> agent-builtin-tools; advanced/building-on-soat ->
+    advanced/building-on-naturali-engine
+  - Repository: ttoss/soat -> naturali-ai/engine
+
 ## [0.152.3](https://github.com/ttoss/soat/compare/v0.152.2...v0.152.3) (2026-12-06)
 
 **Note:** Version bump only for package @soat/website
