@@ -29,7 +29,7 @@ const mcpServer = new McpServer({
   websiteUrl: 'https://naturali.ai/engine',
   icons: [
     {
-      src: 'https://naturali.ai/engine/img/soat-logo.png',
+      src: 'https://naturali.ai/engine/img/brand/naturali-engine-icon-512.png',
       mimeType: 'image/png',
     },
   ],

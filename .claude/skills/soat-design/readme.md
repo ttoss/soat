@@ -54,12 +54,12 @@ The system descends from the mark: **one process** — a core held between two b
 | **Inlets** | the four callers (REST, MCP, CLI, SDK) entering the boundary | diagrams only, `--soat-violet` lines |
 | **Strike** | a line through what you do not have to run | diagrams only, Core Cyan |
 
-- **Masters** live in `packages/website/static/img/brand/`: `soat-wordmark-{dark,light,mono}.svg` (`S[•]AT`, outlined Space Grotesk 700 with the O replaced by the brackets and core; the brackets are punctuation, drawn lighter than the letters — 96 units against the 132-unit stem) and `soat-symbol-{dark,light,mono}.svg`, plus `favicon.svg` (a 16 px pixel-aligned cut that follows the colour scheme). Use a master; never retype the wordmark or redraw the symbol.
+- **Masters** live in `packages/website/static/img/brand/`: `naturali-engine-wordmark-{dark,light}.svg` (the naturali brand book's engine lockup) and `naturali-engine-symbol-{dark,light}.svg` (the naturali symbol), plus `favicon.svg` (the symbol on its own tile). Use a master; never retype the wordmark or redraw the symbol.
 - **Wordmark first.** Headers and navbars show the wordmark alone; the symbol stands in only where the space is square (favicon, avatar, app icon, empty states).
 - **Solid, never a gradient.** The boundary is one flat colour, and so is everything else the brand fills.
 - **Never close the brackets into a box.** A closed rounded square with a centred dot reads as another company's camera glyph; the open sides are what make the mark SOAT's.
 - **Clear space:** the bracket's arm length on every side of the symbol; the height of the O around the wordmark. **Minimum size:** wordmark 16 px tall, symbol 16 px (the favicon cut).
-- **Rasters:** `static/img/soat-logo.png` is the 512 px avatar (symbol on Space Black) used as the MCP server icon and in JSON-LD; `soat-logo-no-bg.png` is the transparent symbol in Electric Blue; `favicon.ico` carries 16/32/48 px.
+- **Rasters:** `static/img/brand/naturali-engine-icon-512.png` is the 512 px avatar (the naturali app icon) used as the MCP server icon, in JSON-LD and in the web manifest; `favicon.ico` carries 16/32 px.
 - **Diagrams extend the mark:** the process is drawn between brackets, a caller enters through an inlet, PostgreSQL sits outside it, and what SOAT replaces is struck. Draw them from real module names, ports and commands.
 
 **Theme strategy — dual-theme by design.** SOAT does not invert; it *shifts the functional hue*. **Dark mode is the native environment** (deep space, luminous accents). Light mode is accessibility-first on white.
@@ -126,7 +126,7 @@ SOAT favors **thin, geometric, stroke-based icons** with no fills — matching t
 
 **`guidelines/`** — foundation specimen cards (Design System tab): Colors, Type, Spacing, Brand.
 
-**Imagery** lives in the repository, not in this skill: `packages/website/static/img/brand/` holds the SVG masters (see *The mark*); `packages/website/static/img/` holds `favicon.ico`, `soat-logo.png` (avatar), `soat-logo-no-bg.png` (transparent symbol), `social-card.png`, `soat-architecture.png` (README diagram) and `architecture.svg` (docs diagram).
+**Imagery** lives in the repository, not in this skill: `packages/website/static/img/brand/` holds the SVG masters and device icons (see *The mark*); `packages/website/static/img/` holds `favicon.ico`, `social-card.png` and `architecture.svg` (docs and README diagram).
 
 ---
 

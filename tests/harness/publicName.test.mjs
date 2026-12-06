@@ -29,12 +29,16 @@ const EXEMPT_FILES = [
   // The visual identity and its tooling carry their own names.
   /^\.claude\/skills\/soat-design\//,
   /^scripts\/buildDesignBundle\.mjs$/,
-  /\/brand\//,
 ];
 
-/** Names the visual identity owns: its skill, bundle, assets and tokens. */
-const IDENTITY_NAMES =
-  /soat-design|SOATDesignSystem|soat-symbol|soat-wordmark|soat-logo|soat-architecture|soat-\$\{master\}|--soat-/g;
+/** Names the visual identity owns: its skill, bundle and palette tokens. */
+const IDENTITY_NAMES = /soat-design|SOATDesignSystem|--soat-/g;
+
+/** The directories whose files the site and the console serve as they are. */
+const SERVED_ASSET_DIRS = [
+  'packages/website/static',
+  'packages/app/src/assets',
+];
 
 const trackedFiles = () => {
   return execFileSync('git', ['ls-files', '-z'], {
@@ -66,7 +70,44 @@ const isBinary = (buffer) => {
   return buffer.subarray(0, 8000).includes(0);
 };
 
+const servedAssets = () => {
+  return execFileSync('git', ['ls-files', '-z', ...SERVED_ASSET_DIRS], {
+    cwd: repoRoot,
+    encoding: 'utf-8',
+  })
+    .split('\0')
+    .filter(Boolean);
+};
+
+/** An asset's name, and the accessible name an SVG announces. */
+const assetNames = (file) => {
+  const names = [path.basename(file)];
+  if (file.endsWith('.svg')) {
+    const svg = fs.readFileSync(path.join(repoRoot, file), 'utf-8');
+    for (const match of svg.matchAll(
+      /aria-label="([^"]*)"|<title>([^<]*)<\/title>/g
+    )) {
+      names.push(match[1] ?? match[2]);
+    }
+  }
+  return names;
+};
+
+const offendingAssetNames = (file) => {
+  return assetNames(file)
+    .filter((name) => {
+      return PREVIOUS_NAME.test(name);
+    })
+    .map((name) => {
+      return `${file}: ${name}`;
+    });
+};
+
 describe('public name', () => {
+  test('no served asset carries the previous name in its name or label', () => {
+    assert.deepEqual(servedAssets().flatMap(offendingAssetNames), []);
+  });
+
   test('no tracked path carries the previous name', () => {
     assert.deepEqual(trackedFiles().filter(carriesPreviousName), []);
   });

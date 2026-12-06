@@ -108,7 +108,7 @@ export const HEAD_TAGS: Config['headTags'] = [
       name: 'Triangulos Tecnologia LTDA',
       alternateName: 'naturali',
       url: 'https://naturali.ai',
-      logo: 'https://naturali.ai/engine/img/soat-logo.png',
+      logo: 'https://naturali.ai/engine/img/brand/naturali-engine-icon-512.png',
       sameAs: [
         'https://github.com/naturali-ai',
         'https://github.com/naturali-ai/engine',

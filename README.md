@@ -3,7 +3,7 @@
 The self-hosted backend for AI applications. Ship the product, not the plumbing.
 
 <p align="center">
-  <img src="./packages/website/static/img/soat-architecture.png" alt="naturali engine Architecture" width="100%">
+  <img src="./packages/website/static/img/architecture.svg" alt="naturali engine architecture" width="100%">
 </p>
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)

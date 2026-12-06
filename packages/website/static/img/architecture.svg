@@ -44,7 +44,7 @@
 
   <!-- ─── Middle: Control Plane ─── -->
   <rect x="72" y="148" width="576" height="220" rx="12" fill="#101722" stroke="#00E5FF" stroke-opacity="0.2" stroke-width="1.4"/>
-  <text x="360" y="176" text-anchor="middle" fill="#F0F8FF" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700" letter-spacing="0.4">naturali engine CONTROL PLANE</text>
+  <text x="360" y="176" text-anchor="middle" fill="#F0F8FF" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700" letter-spacing="0.4">NATURALI ENGINE CONTROL PLANE</text>
 
   <!-- Row 1: Three module panels -->
   <!-- API Layer -->

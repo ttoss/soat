@@ -282,9 +282,9 @@ test('files are outside negotiation', () => {
     '/assets/js/main.1a2b3c.js'
   );
   assert.equal(
-    run({ uri: '/img/soat-architecture.png', accept: 'image/webp,*/*;q=0.8' })
+    run({ uri: '/img/social-card.png', accept: 'image/webp,*/*;q=0.8' })
       .uri,
-    '/img/soat-architecture.png'
+    '/img/social-card.png'
   );
 
   // A URL naming the twin is served as asked, not rewritten twice.
