@@ -1,6 +1,6 @@
 #!/bin/bash
-# The previous release (`naturali/engine:<newest published version>`, resolved by
-# `scripts/previousRelease.mjs`) boots on its own schema, keeps serving while
+# The previous release (the newest published version and the image it was
+# published as, resolved by `scripts/previousRelease.mjs`) boots on its own schema, keeps serving while
 # this checkout's `migrate.mjs run` changes it, then passes its own smoke
 # tests: `.claude/rules/postgresdb.md`, first section.
 set -euo pipefail
@@ -8,11 +8,11 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-previous="$(node scripts/previousRelease.mjs)"
+resolved="$(node scripts/previousRelease.mjs)"
+read -r previous image <<<"$resolved"
 tag="v$previous"
-image="naturali/engine:$previous"
 project="naturali-engine-previous-release"
-echo "Previous release: $previous"
+echo "Previous release: $previous ($image)"
 
 if ! git rev-parse -q --verify "refs/tags/$tag^{commit}" >/dev/null; then
   git fetch --no-tags --depth=1 origin "+refs/tags/$tag:refs/tags/$tag"

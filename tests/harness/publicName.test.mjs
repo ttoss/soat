@@ -26,6 +26,9 @@ const EXEMPT_FILES = [
   // The stack serving the previous domain, until the docs deploy to the
   // engine site bucket and this file goes.
   /^packages\/website\/carlin\.yml$/,
+  // Releases cut before the rename are published only under the earlier
+  // Docker Hub repository, until a release is published as naturali/engine.
+  /^scripts\/previousRelease\.mjs$/,
   // The visual identity and its tooling carry their own names.
   /^\.claude\/skills\/soat-design\//,
   /^scripts\/buildDesignBundle\.mjs$/,
