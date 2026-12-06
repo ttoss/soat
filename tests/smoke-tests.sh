@@ -3602,7 +3602,10 @@ PROJECT_DETAIL_TOOL_RESP=$($NATURALI_ENGINE_CLI create-tool \
 PROJECT_DETAIL_TOOL_ID=$(printf '%s\n' "$PROJECT_DETAIL_TOOL_RESP" | jq -r '.id')
 echo "Project-detail tool id: $PROJECT_DETAIL_TOOL_ID"
 
-# 22d. Create an agent that echoes the resolved tool_output content
+# 22d. Create an agent that echoes the resolved tool_output content. The
+# binding admits the block's tool; tool_choice none sends the model no tool, so
+# the echo turn cannot call project-detail (Ollama would otherwise be free to
+# write that call as text, a 502 TEXT_ENCODED_TOOL_CALL).
 echo "--- Creating tool-output agent ---"
 TOOL_OUTPUT_AGENT_RESP=$($NATURALI_ENGINE_CLI create-agent \
   --project_id "$PROJECT_PUBLIC_ID" \
@@ -3610,6 +3613,7 @@ TOOL_OUTPUT_AGENT_RESP=$($NATURALI_ENGINE_CLI create-agent \
   --name tool-output-agent \
   --instructions "Repeat the user's last message exactly. Do not add any extra words or punctuation." \
   --tool_bindings "[{\"tool_id\":\"$PROJECT_DETAIL_TOOL_ID\"}]" \
+  --tool_choice none \
   --max_steps 2)
 TOOL_OUTPUT_AGENT_ID=$(printf '%s\n' "$TOOL_OUTPUT_AGENT_RESP" | jq -r '.id')
 echo "Tool-output agent id: $TOOL_OUTPUT_AGENT_ID"
