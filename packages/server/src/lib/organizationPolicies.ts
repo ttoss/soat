@@ -1,5 +1,4 @@
 import type { OwnedPolicy, PolicyDocument, PolicyOwner } from './iam';
-import { validatePolicyActions } from './iam';
 import { validatePolicyDocument } from './policyDocumentValidation';
 import { findAllowResourcesOutsideReach } from './policyProjectIds';
 import { organizationSrn } from './srnNames';
@@ -43,19 +42,16 @@ export const validateOrganizationPolicyDocument = (args: {
 }): string[] => {
   const root = organizationSrn({ organizationId: args.organizationPublicId });
   const allowResourceForm = `${root}/..., srn:project/<project_id>/... for a project in the organization, or omit resource for the organization's reach`;
-  const structural = validatePolicyDocument(args.document, {
+  const validation = validatePolicyDocument(args.document, {
     allowResourceForm,
   });
-  if (!structural.valid) return structural.errors;
-  const document = args.document as PolicyDocument;
+  if (!validation.valid) return validation.errors;
+  const { document } = validation;
   const outside = findAllowResourcesOutsideReach({
     document,
     owner: { type: 'organization', id: args.organizationPublicId },
   });
-  return [
-    ...validatePolicyActions(document).errors,
-    ...outside.map((resource) => {
-      return `Allow resource '${resource}' is outside the policy's organization; name ${allowResourceForm}.`;
-    }),
-  ];
+  return outside.map((resource) => {
+    return `Allow resource '${resource}' is outside the policy's organization; name ${allowResourceForm}.`;
+  });
 };

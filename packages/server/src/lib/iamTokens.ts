@@ -1,17 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
+import { carriesDenial } from '@ttoss/iam';
 import createDebug from 'debug';
 
 import type { AuthUser } from '../Context';
 import { db } from '../db';
 import { DomainError } from '../errors';
-import {
-  type PolicyDocument,
-  validatePolicyActions,
-  validatePolicyDocument,
-} from './iam';
+import { type PolicyDocument, validatePolicyDocument } from './iam';
 import { isPlainObject } from './plainObject';
-import { carriesDenial } from './policyDenial';
 import { type PrincipalBound, serializeBound } from './principalBound';
 import { signToken } from './signedTokens';
 import { parseToolContextLayer } from './toolContextLayer';
@@ -187,10 +183,7 @@ const parsePolicy = (args: { policy: unknown }): PrincipalBound => {
   }
   const document = args.policy as PolicyDocument;
   // No project check on `Allow` resources: the token never leaves its project.
-  const structural = validatePolicyDocument(document);
-  const validation = structural.valid
-    ? validatePolicyActions(document)
-    : structural;
+  const validation = validatePolicyDocument(document);
   if (!validation.valid) {
     throw policyInvalid(
       'policy is not a valid policy document.',

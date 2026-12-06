@@ -4,7 +4,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import type { PolicyDocument } from './iam';
-import { validatePolicyActions, validatePolicyDocument } from './iam';
+import { validatePolicyDocument } from './iam';
 import { validateOrganizationPolicyDocument } from './organizationPolicies';
 import { emptyPage, paginatedList } from './pagination';
 import { findPolicyDependents } from './policyCarriers';
@@ -61,9 +61,7 @@ const validatePolicy = async (args: {
     });
     return { valid: errors.length === 0, errors };
   }
-  const structural = validatePolicyDocument(args.document);
-  if (!structural.valid) return structural;
-  return validatePolicyActions(args.document);
+  return validatePolicyDocument(args.document);
 };
 
 /** The project or organization a stored policy belongs to. */

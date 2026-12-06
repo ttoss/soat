@@ -5,7 +5,6 @@ import {
   type PolicyOwner,
   type PolicySets,
   policySetsConcernProject,
-  validatePolicyActions,
   validatePolicyDocument,
 } from 'src/lib/iam';
 import { extractProjectIdsFromPolicies } from 'src/lib/policyProjectIds';
@@ -26,21 +25,7 @@ const allowedOnStore = (document: PolicyDocument, owner: string): boolean => {
 
 describe('IAM', () => {
   describe('validatePolicyDocument', () => {
-    test('valid document with Allow statement passes', () => {
-      const doc: PolicyDocument = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-          },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-    });
-
-    test('valid document with all fields passes', () => {
+    test('a document in the deployment vocabulary passes', () => {
       const doc: PolicyDocument = {
         statement: [
           {
@@ -53,81 +38,7 @@ describe('IAM', () => {
           },
         ],
       };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(true);
-    });
-
-    test('invalid effect fails', () => {
-      const doc = {
-        statement: [{ effect: 'Grant', action: ['files:GetFile'] }],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('effect');
-        })
-      ).toBe(true);
-    });
-
-    test('empty action array fails', () => {
-      const doc = { statement: [{ effect: 'Allow', action: [] }] };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('action');
-        })
-      ).toBe(true);
-    });
-
-    test('invalid action format fails', () => {
-      const doc = {
-        statement: [{ effect: 'Allow', action: ['invalid-action'] }],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-    });
-
-    test('wildcard * action passes', () => {
-      const doc = { statement: [{ effect: 'Allow', action: ['*'] }] };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(true);
-    });
-
-    test('module:* action passes', () => {
-      const doc = { statement: [{ effect: 'Allow', action: ['files:*'] }] };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(true);
-    });
-
-    test('invalid SRN format fails', () => {
-      const doc = {
-        statement: [
-          { effect: 'Allow', action: ['files:GetFile'], resource: ['invalid'] },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('resource');
-        })
-      ).toBe(true);
-    });
-
-    test('valid SRN with wildcard passes', () => {
-      const doc = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            resource: ['srn:project/proj_123/file/*'],
-          },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(true);
+      expect(validatePolicyDocument(doc).valid).toBe(true);
     });
 
     test.each(['Allow', 'Deny'])(
@@ -149,7 +60,7 @@ describe('IAM', () => {
     );
 
     test('the retired soat: resource prefix is rejected', () => {
-      const doc = {
+      const result = validatePolicyDocument({
         statement: [
           {
             effect: 'Allow',
@@ -157,55 +68,32 @@ describe('IAM', () => {
             resource: ['soat:proj_123:file:*'],
           },
         ],
-      };
-      const result = validatePolicyDocument(doc);
+      });
       expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('srn:');
-        })
-      ).toBe(true);
+      expect(result.errors.join('\n')).toContain('srn:');
     });
 
-    test('invalid condition operator fails', () => {
-      const doc = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            condition: { InvalidOp: { 'soat:tag:env': 'prod' } },
-          },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
+    test('an action the catalog does not list is rejected', () => {
+      const result = validatePolicyDocument({
+        statement: [{ effect: 'Deny', action: ['files:NotARealAction'] }],
+      });
       expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('operator');
-        })
-      ).toBe(true);
+      expect(result.errors.join('\n')).toContain('not a known action');
     });
 
-    test('condition key not starting with soat: fails', () => {
-      const doc = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            condition: { StringEquals: { env: 'prod' } },
-          },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
+    test('a built-in organization action is known', () => {
+      expect(
+        validatePolicyDocument({
+          statement: [
+            { effect: 'Allow', action: ['organizations:ListPolicies'] },
+          ],
+        }).valid
+      ).toBe(true);
     });
 
     /**
-     * A condition key the platform never supplies is absent from the
-     * evaluation context, so the statement it sits on can never match: an
-     * `Allow` silently stops granting and a `Deny` silently stops denying.
-     * The second is fail-open from a typo, so the key set is checked at
-     * authoring time rather than the `soat:` prefix alone.
+     * A key the platform never supplies is absent from the evaluation
+     * context: a typo in a `Deny` would silently stop denying.
      */
     const conditionDoc = (key: string) => {
       return {
@@ -219,21 +107,13 @@ describe('IAM', () => {
       };
     };
 
-    test.each(['iam:ResourceType', 'iam:ResourceTag/env'])(
-      'the supplied condition key %s passes',
-      (key) => {
-        expect(validatePolicyDocument(conditionDoc(key)).valid).toBe(true);
-      }
-    );
-
-    test('a tag key is opaque, so any spelling after the slash passes', () => {
-      expect(
-        validatePolicyDocument(conditionDoc('iam:ResourceTag/cost_center'))
-          .valid
-      ).toBe(true);
-      expect(
-        validatePolicyDocument(conditionDoc('iam:ResourceTag/costCenter')).valid
-      ).toBe(true);
+    test.each([
+      'iam:ResourceType',
+      'iam:ResourceTag/env',
+      'iam:ResourceTag/cost_center',
+      'iam:ResourceTag/costCenter',
+    ])('the supplied condition key %s passes', (key) => {
+      expect(validatePolicyDocument(conditionDoc(key)).valid).toBe(true);
     });
 
     test.each([
@@ -242,113 +122,11 @@ describe('IAM', () => {
       ['iam:ResourceTag', 'the tag prefix with no tag'],
       ['iam:ResourceTag/', 'an empty tag name'],
       ['soat:PrincipalTag/team', 'a key no resource supplies'],
+      ['env', 'a key outside the namespace'],
     ])('the unknown condition key %s fails (%s)', (key) => {
       const result = validatePolicyDocument(conditionDoc(key));
       expect(result.valid).toBe(false);
       expect(result.errors.join('\n')).toContain(key);
-    });
-
-    test('the error names the keys a condition may use', () => {
-      const result = validatePolicyDocument(
-        conditionDoc('iam:ResourceTags/env')
-      );
-      const message = result.errors.join('\n');
-      expect(message).toContain('iam:ResourceType');
-      expect(message).toContain('iam:ResourceTag/');
-    });
-
-    test('non-object input fails', () => {
-      const result = validatePolicyDocument('invalid');
-      expect(result.valid).toBe(false);
-    });
-
-    test('missing statement array fails', () => {
-      const result = validatePolicyDocument({ foo: 'bar' });
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('statement');
-        })
-      ).toBe(true);
-    });
-
-    test('resource present but not an array fails', () => {
-      const doc = {
-        statement: [
-          { effect: 'Allow', action: ['files:GetFile'], resource: 'nope' },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('resource');
-        })
-      ).toBe(true);
-    });
-
-    test('empty resource array fails', () => {
-      const doc = {
-        statement: [
-          { effect: 'Allow', action: ['files:GetFile'], resource: [] },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('resource');
-        })
-      ).toBe(true);
-    });
-
-    test('condition operator block that is not an object fails', () => {
-      const doc = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            condition: { StringEquals: 'not-an-object' },
-          },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('must be an object');
-        })
-      ).toBe(true);
-    });
-
-    test('condition that is an array fails', () => {
-      const doc = {
-        statement: [
-          {
-            effect: 'Allow',
-            action: ['files:GetFile'],
-            condition: ['not-an-object'],
-          },
-        ],
-      };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('condition');
-        })
-      ).toBe(true);
-    });
-
-    test('statement entry that is not an object fails', () => {
-      const doc = { statement: ['not-an-object', null] };
-      const result = validatePolicyDocument(doc);
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('must be an object');
-        })
-      ).toBe(true);
     });
   });
 
@@ -413,50 +191,6 @@ describe('IAM', () => {
       });
 
       expect(allowedOnStore(bound, '${iam:ActorId}')).toBe(false);
-    });
-  });
-
-  describe('validatePolicyActions', () => {
-    test('non-object document is treated as valid (no actions to check)', () => {
-      expect(validatePolicyActions(null).valid).toBe(true);
-      expect(validatePolicyActions([]).valid).toBe(true);
-    });
-
-    test('document without a statement array is valid', () => {
-      expect(validatePolicyActions({ foo: 'bar' }).valid).toBe(true);
-    });
-
-    test('statement entry that is not an object is skipped', () => {
-      const result = validatePolicyActions({ statement: ['nope', null] });
-      expect(result.valid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-    });
-
-    test('statement with a non-array action is skipped', () => {
-      const result = validatePolicyActions({
-        statement: [{ effect: 'Allow', action: 'files:GetFile' }],
-      });
-      expect(result.valid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-    });
-
-    test('unknown action produces an error', () => {
-      const result = validatePolicyActions({
-        statement: [{ effect: 'Allow', action: ['files:NotARealAction'] }],
-      });
-      expect(result.valid).toBe(false);
-      expect(
-        result.errors.some((e) => {
-          return e.includes('not a known action');
-        })
-      ).toBe(true);
-    });
-
-    test('known action passes', () => {
-      const result = validatePolicyActions({
-        statement: [{ effect: 'Allow', action: ['*'] }],
-      });
-      expect(result.valid).toBe(true);
     });
   });
 

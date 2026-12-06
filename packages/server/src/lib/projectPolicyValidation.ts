@@ -1,5 +1,3 @@
-import type { PolicyDocument } from './iam';
-import { validatePolicyActions } from './iam';
 import { validatePolicyDocument } from './policyDocumentValidation';
 import {
   ANY_PROJECT,
@@ -22,19 +20,16 @@ export const validateProjectPolicyDocument = (args: {
       ? 'srn:project/<project_id>'
       : projectSrn({ projectId: args.projectPublicId });
   const allowResourceForm = `${root}/..., another project's shareable resource, or omit resource for every resource of the project`;
-  const structural = validatePolicyDocument(args.document, {
+  const validation = validatePolicyDocument(args.document, {
     allowResourceForm,
   });
-  if (!structural.valid) return structural.errors;
-  const document = args.document as PolicyDocument;
+  if (!validation.valid) return validation.errors;
+  const { document } = validation;
   const outside = findAllowResourcesOutsideReach({
     document,
     owner: { type: 'project', id: args.projectPublicId ?? ANY_PROJECT },
   });
-  return [
-    ...validatePolicyActions(document).errors,
-    ...outside.map((resource) => {
-      return `Allow resource '${resource}' is outside the policy's project; name ${allowResourceForm}.`;
-    }),
-  ];
+  return outside.map((resource) => {
+    return `Allow resource '${resource}' is outside the policy's project; name ${allowResourceForm}.`;
+  });
 };

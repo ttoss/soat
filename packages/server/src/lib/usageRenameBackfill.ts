@@ -9,7 +9,7 @@ const log = createDebug('soat:usage');
  * One-time rewrite of the stored policy documents that carry a usage action
  * under an older spelling.
  *
- * `isKnownAction` runs at authoring time only, so a stored document keeps
+ * The policy validator runs when a policy is written, so a stored document keeps
  * whatever string it was written with and a spelling the platform no longer
  * answers to silently changes what it does: an `Allow` grants nothing and a
  * `Deny` denies nothing (fail-open).
