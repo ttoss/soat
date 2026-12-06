@@ -69,6 +69,7 @@ describe('POST /api/v1/agents/:agent_id/generate — resolved message content', 
   const createAgent = async (args: {
     toolIds: string[];
     agentPolicy?: Record<string, unknown>;
+    toolChoice?: string;
   }): Promise<string> => {
     return create('/api/v1/agents', {
       project_id: projectId,
@@ -77,6 +78,7 @@ describe('POST /api/v1/agents/:agent_id/generate — resolved message content', 
       tool_bindings: args.toolIds.map((toolId) => {
         return { tool_id: toolId };
       }),
+      ...(args.toolChoice ? { tool_choice: args.toolChoice } : {}),
       ...(args.agentPolicy
         ? {
             policy_ids: [
@@ -441,6 +443,28 @@ describe('POST /api/v1/agents/:agent_id/generate — resolved message content', 
       expect(res.status).toBe(200);
       expect(await sentToModel()).toBe('true');
       expect(echoed).toEqual([{ adAccountId: 'act_1330065197707199' }]);
+    });
+
+    // The binding admits the block's tool; `tool_choice: "none"` keeps the
+    // model from calling that same tool on the turn the block feeds.
+    test('resolves for an agent under tool_choice none, which offers the model no tool', async () => {
+      const agentId = await createAgent({
+        toolIds: [toolIds.audio],
+        toolChoice: 'none',
+      });
+
+      const res = await generate({
+        agentId,
+        content: toolOutput({
+          tool: 'audio',
+          outputPath: 'data.transcription.text',
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(await sentToModel()).toBe('hello from audio');
+      const { requests } = await stubPromise;
+      expect(requests[requests.length - 1].tools ?? []).toEqual([]);
     });
 
     test('is refused for a tool the agent does not bind', async () => {
