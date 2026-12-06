@@ -55,6 +55,15 @@ docker pull "$image"
 # The previous release migrates a fresh database itself, as it does in production.
 "${compose[@]}" up -d --wait server worker
 
-"${current[@]}" run --rm --no-deps -T server node packages/server/dist/migrate.mjs run
+# This checkout migrates the database the previous release created, under the
+# credentials that release's compose file gave it.
+database_env() {
+  "${compose[@]}" exec -T database printenv "$1"
+}
+"${current[@]}" run --rm --no-deps -T \
+  -e DATABASE_NAME="$(database_env POSTGRES_DB)" \
+  -e DATABASE_USER="$(database_env POSTGRES_USER)" \
+  -e DATABASE_PASSWORD="$(database_env POSTGRES_PASSWORD)" \
+  server node packages/server/dist/migrate.mjs run
 
 "${compose[@]}" run --rm smoke-test
