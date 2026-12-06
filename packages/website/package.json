@@ -5,7 +5,7 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "dev": "pnpm generate-all && docusaurus start",
-    "build": "pnpm generate-all && docusaurus build && pnpm advertise-markdown-twins && pnpm check-agent-surfaces && pnpm check-seo-metadata",
+    "build": "pnpm generate-all && docusaurus build && pnpm advertise-markdown-twins && pnpm check-agent-surfaces && pnpm check-seo-metadata && pnpm check-directory-indexes",
     "swizzle": "docusaurus swizzle",
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",
@@ -30,7 +30,8 @@
     "advertise-markdown-twins": "tsx scripts/advertiseMarkdownTwins.ts",
     "check-agent-surfaces": "tsx scripts/checkAgentSurfaces.ts",
     "check-client-examples": "tsx scripts/checkClientExamples.ts",
-    "check-seo-metadata": "tsx scripts/checkSeoMetadata.ts"
+    "check-seo-metadata": "tsx scripts/checkSeoMetadata.ts",
+    "check-directory-indexes": "tsx scripts/checkDirectoryIndexes.ts"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

@@ -144,6 +144,13 @@ const config: Config = {
             to: '/docs/introduction',
           },
           {
+            // The docs tree has no page at its root; the bucket answers
+            // /docs and /docs/ with docs/index.html, which this writes
+            // (`checkDirectoryIndexes`).
+            from: '/docs',
+            to: '/docs/introduction',
+          },
+          {
             from: '/docs/getting-started/advanced-config',
             to: '/docs/self-hosting/configuration',
           },
