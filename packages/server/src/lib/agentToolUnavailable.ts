@@ -14,7 +14,7 @@
  */
 import createDebug from 'debug';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /** Called once per binding that contributed no tool to the turn. */
 export type UnavailableToolSink = (args: { toolName: string }) => void;

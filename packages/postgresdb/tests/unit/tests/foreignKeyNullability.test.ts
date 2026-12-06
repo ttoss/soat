@@ -162,7 +162,7 @@ test('the models declare the foreign-key nullability the database holds', () => 
 
 let client: Client;
 
-const DATABASE = `soat_fk_nullability_${process.pid}`;
+const DATABASE = `naturali_engine_fk_nullability_${process.pid}`;
 
 const runner = () => {
   return createMigrationRunner({

@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -18,7 +21,7 @@ import { projectScopeWhere } from './projectScope';
 import type { ResourceScope } from './resourceAccessor';
 import { bindingRoot, resourceSrn } from './srnNames';
 
-const log = createDebug('soat:policies');
+const log = createDebug('naturali-engine:policies');
 
 const MAX_DEPENDENT_SAMPLE = 5;
 

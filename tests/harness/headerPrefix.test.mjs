@@ -26,17 +26,17 @@ const tsFiles = (dir) => {
 };
 
 /**
- * Every header SOAT names goes through `soatHeader` (`lib/headerPrefix.ts`),
- * so `SOAT_HEADER_PREFIX` renames all of them; a literal is one it misses.
+ * Every header naturali engine names goes through `naturaliEngineHeader` (`lib/headerPrefix.ts`),
+ * so `NATURALI_ENGINE_HEADER_PREFIX` renames all of them; a literal is one it misses.
  */
 describe('header prefix chokepoint', () => {
   test('no header name is written as a literal outside headerPrefix.ts', () => {
-    // Lowercase only where a header is read: `x-soat-*` is also the specs'
+    // Lowercase only where a header is read: `x-naturali-engine-*` is also the specs'
     // extension namespace.
     const literal = (source) => {
       return (
-        /['"`]X-Soat-/.test(source) ||
-        /(headers\[|\.get\()\s*['"`]x-soat-/i.test(source)
+        /['"`]X-Naturali-Engine-/.test(source) ||
+        /(headers\[|\.get\()\s*['"`]x-naturali-engine-/i.test(source)
       );
     };
     const hits = SCANNED.flatMap((dir) => {

@@ -7,14 +7,14 @@ info:
     provider, then run completions against them. Also exposes a stateless
     completions endpoint compatible with the OpenAI Chat Completions API.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -477,12 +477,12 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the owning project
           example: proj_V1StGXR8Z5jdHi6B
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
           description: >-
@@ -516,7 +516,7 @@ components:
       additionalProperties: false
       properties:
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           description: >-
             Public ID of the AI provider to pin. Optional: omit it to inherit the
@@ -525,7 +525,7 @@ components:
             and cannot be combined with `model` — each route target names its own.
           example: aip_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: >
             Public ID of the project. Required when the user belongs to multiple
@@ -562,7 +562,7 @@ components:
           description: Text content of the message (mutually exclusive with documentId)
           example: What can you help me with?
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           description: >
             Public ID of a document whose content is used as the message body
@@ -575,7 +575,7 @@ components:
         - messages
       properties:
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           description: >
             Public ID of the AI provider to run the completion against.
@@ -583,7 +583,7 @@ components:
             required.
           example: aip_V1StGXR8Z5jdHi6B
         chat_id:
-          x-soat-ref: chats
+          x-naturali-engine-ref: chats
           type: string
           description: >
             Public ID of a stored chat supplying the provider, model and
@@ -619,7 +619,7 @@ components:
           default: false
           # A tool call is one request and one result: it cannot hold a stream
           # open, so the mode is hidden and the call returns the completion.
-          x-soat-tool-unsupported: true
+          x-naturali-engine-tool-unsupported: true
           description: >
             When `true` the response is an SSE stream of delta chunks.
             When `false` (default) a single JSON object is returned.
@@ -664,7 +664,7 @@ components:
           description: >-
             What the call reported, in OpenAI's field names rather than the
             `UsageTotals` every other surface uses: this endpoint exists so an
-            OpenAI SDK can target SOAT by base URL alone, and that SDK reads
+            OpenAI SDK can target naturali engine by base URL alone, and that SDK reads
             these names. A dimension the provider did not report is 0.
 
 

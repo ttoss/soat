@@ -119,9 +119,9 @@ export type ErrorCatalog = {
   }[];
 };
 
-const BUNDLE_DESCRIPTION = `Complete REST surface of a SOAT deployment, merged from the per-module OpenAPI
-specs that also generate the TypeScript SDK, the \`soat\` CLI and the MCP tool
-surface. SOAT is self-hosted: point the \`baseUrl\` server variable at your own
+const BUNDLE_DESCRIPTION = `Complete REST surface of a naturali engine deployment, merged from the per-module OpenAPI
+specs that also generate the TypeScript SDK, the \`naturali-engine\` CLI and the MCP tool
+surface. naturali engine is self-hosted: point the \`baseUrl\` server variable at your own
 deployment — this documentation site serves the description only, not the API.
 
 Authentication is a bearer token: a user JWT from \`POST /api/v1/users/login\`,
@@ -134,7 +134,7 @@ special-case (401, 403, 429, 500) — is JSON of the same shape:
 \`error.code\` is stable and safe to branch on, and \`error.hint\` says what to do
 about the failure; the full catalog of codes, their
 HTTP statuses and what they mean is in this document's \`x-error-codes\`
-extension and at https://soat.ttoss.dev/errors.json; each operation's
+extension and at https://naturali.ai/engine/errors.json; each operation's
 \`x-raises\` lists the codes it can answer.`;
 
 const ERROR_SHAPE_DESCRIPTION =
@@ -168,7 +168,7 @@ const errorResponseSchema = () => {
             type: 'string',
             format: 'uri',
             description:
-              'Reference-page anchor documenting this code, e.g. https://soat.ttoss.dev/docs/error-codes#resource_not_found.',
+              'Reference-page anchor documenting this code, e.g. https://naturali.ai/engine/docs/error-codes#resource_not_found.',
           },
           meta: {
             type: 'object',
@@ -334,27 +334,27 @@ export const buildOpenApiBundle = (args: {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'SOAT REST API',
+      title: 'naturali engine REST API',
       version: args.version,
       description: BUNDLE_DESCRIPTION,
       license: {
         name: 'Apache-2.0',
-        url: 'https://github.com/ttoss/soat/blob/main/LICENSE',
+        url: 'https://github.com/naturali-ai/engine/blob/main/LICENSE',
       },
       contact: {
-        name: 'SOAT on GitHub',
-        url: 'https://github.com/ttoss/soat',
+        name: 'naturali engine on GitHub',
+        url: 'https://github.com/naturali-ai/engine',
       },
     },
     servers: [
       {
         url: '{baseUrl}',
         description:
-          'Base URL of your SOAT deployment (e.g. https://soat.example.com or http://localhost:5047).',
+          'Base URL of your naturali engine deployment (e.g. https://naturaliEngine.example.com or http://localhost:5047).',
         variables: {
           baseUrl: {
             default: 'http://localhost:5047',
-            description: 'The base URL of your SOAT deployment.',
+            description: 'The base URL of your naturali engine deployment.',
           },
         },
       },
@@ -386,10 +386,10 @@ export const buildErrorCatalog = (args: {
 }): ErrorCatalog => {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    name: 'SOAT API error codes',
+    name: 'naturali engine API error codes',
     version: args.version,
     description:
-      'Every error code the SOAT REST API, MCP surface and SDK can return, with its HTTP status and what it means. Generated from the server source (packages/server/src/errors/codes.ts).',
+      'Every error code the naturali engine REST API, MCP surface and SDK can return, with its HTTP status and what it means. Generated from the server source (packages/server/src/errors/codes.ts).',
     shape: {
       description: ERROR_SHAPE_DESCRIPTION,
       example: {

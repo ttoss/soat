@@ -34,7 +34,7 @@ import type { UsageTotals } from './usageTotals';
 import type { VersionedWrite } from './writePrecondition';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -220,7 +220,7 @@ export type MappedOrchestrationRun = {
   idempotency_key: string | null;
   output: Record<string, unknown> | null;
   // Set only on a `loop` / `sub_orchestration` child. Qualified by its
-  // resource, like every other run id on the wire: SOAT has three unrelated
+  // resource, like every other run id on the wire: naturali engine has three unrelated
   // run concepts, so a bare `parent_run_id` invites pasting into the wrong flag.
   parent_orchestration_run_id: string | null;
   parent_node_id: string | null;

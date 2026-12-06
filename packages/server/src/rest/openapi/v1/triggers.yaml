@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Triggers API
+  title: naturali engine Triggers API
   version: 1.0.0
   description: API for managing triggers that activate orchestrations, agents, tools, and evals
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Triggers
@@ -638,7 +638,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: triggers:GetTriggerSecret
       x-iam-resource-type: trigger
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: trigger_id
           in: path
@@ -696,7 +696,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: triggers:RotateTriggerSecret
       x-iam-resource-type: trigger
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: trigger_id
           in: path
@@ -868,7 +868,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         name:
           type: string
@@ -981,7 +981,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
         name:
@@ -1018,7 +1018,7 @@ components:
             Caller context every firing forwards to the run it starts, so an
             agent whose tools authorize through `{{context:<key>}}` can be put
             on a schedule — a firing has no request to carry one. Each key is
-            forwarded as one `X-Soat-Context-<key>` header.
+            forwarded as one `X-Naturali-Engine-Context-<key>` header.
 
 
             **Write-only.** It is accepted here and never returned on a read,
@@ -1171,10 +1171,10 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         trigger_id:
-          x-soat-ref: triggers
+          x-naturali-engine-ref: triggers
           type: string
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         source:
           type: string

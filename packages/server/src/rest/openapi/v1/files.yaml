@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Files API
+  title: naturali engine Files API
   version: 1.0.0
   description: API for managing files (Files resource)
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Files
@@ -115,7 +115,7 @@ paths:
               type: object
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Public ID of the project. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
                   example: 'proj_V1StGXR8Z5jdHi6B'
@@ -216,7 +216,7 @@ paths:
                   format: binary
                   description: File content
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID to associate the file with. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
                   example: 'proj_V1StGXR8Z5jdHi6B'
@@ -540,7 +540,7 @@ paths:
         - VALIDATION_FAILED
       # Its body is the file's raw bytes, which a tool call's JSON arguments
       # cannot carry; tools upload through uploadFileWithToken.
-      x-soat-mcp-exclude: true
+      x-naturali-engine-mcp-exclude: true
       security: []
       parameters:
         - name: token
@@ -752,7 +752,7 @@ paths:
       # agents alike — an action that can only ever fail, and spend a tool slot
       # and its schema tokens doing so. `downloadFileBase64` is the callable
       # form and returns the same content.
-      x-soat-mcp-exclude: true
+      x-naturali-engine-mcp-exclude: true
       parameters:
         - name: file_id
           in: path
@@ -1139,7 +1139,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project
           example: 'proj_V1StGXR8Z5jdHi6B'
@@ -1172,7 +1172,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: >-
             Public ID of the project. Required for a credential that spans
@@ -1223,7 +1223,7 @@ components:
           description: >-
             URL to upload the file to. Built from the deployment's
             `FILES_UPLOAD_URL_TEMPLATE` when it sets one; otherwise this
-            server's own route, absolute when `SOAT_BASE_URL` is configured
+            server's own route, absolute when `NATURALI_ENGINE_BASE_URL` is configured
             and relative otherwise.
           example: 'https://api.example.com/api/v1/files/upload/upt_V1StGXR8Z5jdHi6B'
         max_bytes:
@@ -1269,7 +1269,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: >-
             Project the file belongs to. Present on `getFile` and on file
@@ -1325,7 +1325,7 @@ components:
             it settles. `null` otherwise.
           example: 'generation'
         consumed_by_generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
           readOnly: true

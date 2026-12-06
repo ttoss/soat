@@ -5,7 +5,7 @@ import type { GuardrailDocument } from './guardrailDocument';
 import { DEFAULT_ACTION_CLASS } from './guardrailDocument';
 import type { AttachedGuardrail, GuardrailScope } from './guardrailEvaluation';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 /**
  * A guardrail resolved for a call, carrying everything the dispatch path needs:

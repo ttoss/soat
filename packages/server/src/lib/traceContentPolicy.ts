@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { agentReferences } from './resourceReferences';
 
-const log = createDebug('soat:trace-content-policy');
+const log = createDebug('naturali-engine:trace-content-policy');
 
 /**
  * Whether trace/generation content is persisted at all.

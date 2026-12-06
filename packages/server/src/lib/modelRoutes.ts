@@ -22,7 +22,7 @@ import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { aiProviderReferences } from './resourceReferences';
 
-const log = createDebug('soat:model-routes');
+const log = createDebug('naturali-engine:model-routes');
 
 // The routing contract lives in dedicated modules; re-exported here so the
 // module has a single public surface (consumers, REST handlers, the formation

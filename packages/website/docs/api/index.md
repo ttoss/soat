@@ -1,5 +1,5 @@
 ---
-description: 'Overview of the SOAT REST API: versioned, authenticated HTTP endpoints that return JSON for every platform operation.'
+description: 'Overview of the naturali engine REST API: versioned, authenticated HTTP endpoints that return JSON for every platform operation.'
 sidebar_label: Overview
 sidebar_position: 1
 slug: /api
@@ -10,7 +10,7 @@ slug: /api
 ## Base URL
 
 ```
-https://your-soat-server.com
+https://your-naturali-engine-server.com
 ```
 
 For development, `http://localhost:3000`.
@@ -21,18 +21,18 @@ For development, `http://localhost:3000`.
 
 ```bash
 # 1. Bootstrap the first admin user
-curl -X POST https://your-soat-server.com/api/v1/users/bootstrap \
+curl -X POST https://your-naturali-engine-server.com/api/v1/users/bootstrap \
   -H "Content-Type: application/json" \
   -d '{"username": "admin", "password": "supersecret"}'
 
 # 2. Login to get a token
-curl -X POST https://your-soat-server.com/api/v1/users/login \
+curl -X POST https://your-naturali-engine-server.com/api/v1/users/login \
   -H "Content-Type: application/json" \
   -d '{"username": "admin", "password": "supersecret"}'
 # Response: {"token": "eyJhbGc..."}
 
 # 3. Use the token in requests
-curl https://your-soat-server.com/api/v1/users \
+curl https://your-naturali-engine-server.com/api/v1/users \
   -H "Authorization: Bearer eyJhbGc..."
 ```
 
@@ -42,14 +42,14 @@ JWT tokens expire after 7 days.
 
 ```bash
 # Create a project key (requires user authentication first)
-curl -X POST https://your-soat-server.com/api/v1/project-keys \
+curl -X POST https://your-naturali-engine-server.com/api/v1/project-keys \
   -H "Authorization: Bearer <user-token>" \
   -H "Content-Type: application/json" \
   -d '{"projectPublicId": "proj_xyz", "policyIds": [1]}'
 # Response: {"id": "sk_...", "secret": "sk_..."}
 
 # Use the key in requests (set the full "ID" string as bearer token)
-curl https://your-soat-server.com/api/v1/projects/proj_xyz/files \
+curl https://your-naturali-engine-server.com/api/v1/projects/proj_xyz/files \
   -H "Authorization: Bearer sk_..."
 ```
 
@@ -67,7 +67,7 @@ Errors return a 4xx or 5xx status with a structured body:
     "code": "RESOURCE_NOT_FOUND",
     "message": "Project 'proj_abc123' not found.",
     "hint": "Check the id, and check that the credential can see the project that owns the resource — a resource in another project is indistinguishable from one that does not exist. List the collection to confirm.",
-    "docs_url": "https://soat.ttoss.dev/docs/error-codes#resource_not_found"
+    "docs_url": "https://naturali.ai/engine/docs/error-codes#resource_not_found"
   }
 }
 ```
@@ -95,7 +95,7 @@ credential cannot see.
 | Unhandled server failure                  | `500`  | `code: "INTERNAL_ERROR"`, `message: "Internal Server Error"`            |
 
 Each also carries `hint` and `docs_url`, unless the deployment sets
-[`SOAT_OMIT_ERROR_HINTS` or `SOAT_OMIT_ERROR_DOCS_URL`](/docs/self-hosting/configuration#server):
+[`NATURALI_ENGINE_OMIT_ERROR_HINTS` or `NATURALI_ENGINE_OMIT_ERROR_DOCS_URL`](/docs/self-hosting/configuration#server):
 then no error carries that field, on any surface. A `hint` names routes under
 the deployment's prefix, and the deployment may replace a code's hint or leave
 keys out of its `meta`.
@@ -179,10 +179,10 @@ Common status codes:
 ```
 
 ```bash
-curl 'https://your-soat-server.com/api/v1/agents?project_id=proj_abc&limit=25' \
+curl 'https://your-naturali-engine-server.com/api/v1/agents?project_id=proj_abc&limit=25' \
   -H "Authorization: Bearer <token>"
 # then the next page
-curl 'https://your-soat-server.com/api/v1/agents?project_id=proj_abc&limit=25&cursor=eyJrIjpb…' \
+curl 'https://your-naturali-engine-server.com/api/v1/agents?project_id=proj_abc&limit=25&cursor=eyJrIjpb…' \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -203,9 +203,9 @@ Every list filter takes one shape:
 - **Time range** — `from` / `to`, ISO 8601, on the record's natural timestamp (`created_at` unless the module doc says otherwise). A range over another timestamp prefixes the field: `expires_from` / `expires_to` on [approvals](../modules/approvals.md) bound `expires_at`. Both ends are inclusive and either may be omitted; an unparseable or repeated bound is `400 VALIDATION_FAILED`.
 
 ```bash
-curl 'https://your-soat-server.com/api/v1/generations?status=failed&status=requires_action' \
+curl 'https://your-naturali-engine-server.com/api/v1/generations?status=failed&status=requires_action' \
   -H "Authorization: Bearer <token>"
-curl 'https://your-soat-server.com/api/v1/audit-log?project_id=proj_abc&from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z' \
+curl 'https://your-naturali-engine-server.com/api/v1/audit-log?project_id=proj_abc&from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z' \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -214,11 +214,11 @@ curl 'https://your-soat-server.com/api/v1/audit-log?project_id=proj_abc&from=202
 ```bash
 # Path parameter: file ID in the URL
 GET /api/v1/files/{id}
-curl https://your-soat-server.com/api/v1/files/file_abc123
+curl https://your-naturali-engine-server.com/api/v1/files/file_abc123
 
 # Query parameters: appended to the URL
 GET /api/v1/files?projectPublicId=proj_123&limit=10
-curl 'https://your-soat-server.com/api/v1/files?projectPublicId=proj_123&limit=10'
+curl 'https://your-naturali-engine-server.com/api/v1/files?projectPublicId=proj_123&limit=10'
 ```
 
 ### Request Body
@@ -226,7 +226,7 @@ curl 'https://your-soat-server.com/api/v1/files?projectPublicId=proj_123&limit=1
 `POST` and `PUT` bodies are JSON with `Content-Type: application/json`:
 
 ```bash
-curl -X POST https://your-soat-server.com/api/v1/files \
+curl -X POST https://your-naturali-engine-server.com/api/v1/files \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -238,7 +238,7 @@ curl -X POST https://your-soat-server.com/api/v1/files \
 File uploads use `multipart/form-data`:
 
 ```bash
-curl -X POST https://your-soat-server.com/api/v1/files/upload \
+curl -X POST https://your-naturali-engine-server.com/api/v1/files/upload \
   -H "Authorization: Bearer <token>" \
   -F "file=@report.pdf" \
   -F "projectPublicId=proj_123"
@@ -262,17 +262,17 @@ curl -X POST https://your-soat-server.com/api/v1/files/upload \
 
 ## TypeScript SDK
 
-[`@soat/sdk`](/docs/sdk) wraps the REST API with typing:
+[`@naturali/engine-sdk`](/docs/sdk) wraps the REST API with typing:
 
 ```ts
-import { createSoatClient } from '@soat/sdk';
+import { createNaturaliEngineClient } from '@naturali/engine-sdk';
 
-const soat = createSoatClient({
-  baseUrl: 'https://your-soat-server.com',
+const naturaliEngine = createNaturaliEngineClient({
+  baseUrl: 'https://your-naturali-engine-server.com',
   token: 'your-bearer-token',
 });
 
-const { data: page } = await soat.GET('/api/v1/files', {
+const { data: page } = await naturali-engine.GET('/api/v1/files', {
   params: { query: { projectPublicId: 'proj_123' } },
 });
 // List endpoints return the paginated envelope:
@@ -282,7 +282,7 @@ const files = page?.data;
 ## OpenAPI Specification
 
 ```
-GET https://your-soat-server.com/openapi.yaml
+GET https://your-naturali-engine-server.com/openapi.yaml
 ```
 
 OpenAPI 3.1; use it to generate clients in any language.

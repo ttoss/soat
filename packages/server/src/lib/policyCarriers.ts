@@ -42,7 +42,7 @@ const namingPolicy = (dependents: PolicyDependents): string => {
 };
 
 export type PolicyCarrier = {
-  /** The models whose rows name the policies, by `@soat/postgresdb` name. */
+  /** The models whose rows name the policies, by `@naturali/engine-postgresdb` name. */
   models: string[];
   attach: PolicyAttachCheck;
   dependents?: PolicyDependents;

@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Organizations API
+  title: naturali engine Organizations API
   version: 1.0.0
   description: >-
     Organizations: an authorization scope above the project. An organization's
     attached policies cap every check in it, on its projects and on its own
     resources, `srn:organization/<organization_id>/<type>/<id>`.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Organizations
@@ -36,7 +36,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: organizations:ListOrganizations
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
@@ -80,7 +80,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: organizations:CreateOrganization
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       requestBody:
         required: true
         content:
@@ -124,7 +124,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: organizations:GetOrganization
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: organization_id
           in: path
@@ -171,7 +171,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: organizations:UpdateOrganization
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: organization_id
           in: path
@@ -225,7 +225,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: organizations:DeleteOrganization
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: organization_id
           in: path
@@ -273,7 +273,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: organizations:CreateProject
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: organization_id
           in: path
@@ -335,7 +335,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: organizations:AddOrganizationProject
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: organization_id
           in: path
@@ -381,7 +381,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
       x-iam-action: organizations:RemoveOrganizationProject
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: organization_id
           in: path
@@ -455,7 +455,7 @@ components:
           example: user_V1StGXR8Z5jdHi6B
         policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: >-
             Policies the owner attached: global ones or policies of a project
             in the organization. With `control_policy_ids` they cap every check in the
@@ -465,7 +465,7 @@ components:
           example: ['pol_V1StGXR8Z5jdHi6B']
         control_policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: >-
             Global policies the unrestricted admin attached; only it writes
             them.
@@ -503,14 +503,14 @@ components:
           example: user_V1StGXR8Z5jdHi6B
         policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: The owner's policies capping the organization.
           items:
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
         control_policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: Global policies capping the organization that only the admin writes.
           items:
             type: string
@@ -525,14 +525,14 @@ components:
           example: Acme
         policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: Replaces the owner's policies.
           items:
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
         control_policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: Replaces the control policies; unrestricted admin only.
           items:
             type: string

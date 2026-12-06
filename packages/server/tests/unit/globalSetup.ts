@@ -28,7 +28,7 @@ const startPostgres = async (): Promise<TestDatabaseConnection> => {
   const { PostgreSqlContainer } = await import('@testcontainers/postgresql');
   const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
 
-  globalThis.soatTestPostgresContainer = container;
+  globalThis.naturaliEngineTestPostgresContainer = container;
 
   return {
     host: container.getHost(),
@@ -42,7 +42,7 @@ const startPostgres = async (): Promise<TestDatabaseConnection> => {
  * Build the schema once, into a database no test ever connects to.
  *
  * The models are imported dynamically, after `applyTestEnv`, because
- * `@soat/postgresdb` reads `EMBEDDING_DIMENSIONS` at module load to size its
+ * `@naturali/engine-postgresdb` reads `EMBEDDING_DIMENSIONS` at module load to size its
  * `vector` columns — a static import would be hoisted above the assignment.
  */
 const buildTemplateDatabase = async (args: {
@@ -56,7 +56,7 @@ const buildTemplateDatabase = async (args: {
     },
   });
 
-  const { models } = await import('@soat/postgresdb');
+  const { models } = await import('@naturali/engine-postgresdb');
   const { initialize } = await import('@ttoss/postgresdb');
 
   const db = await initialize({

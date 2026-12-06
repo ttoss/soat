@@ -23,7 +23,7 @@ import {
 import { evaluateProjectThresholds } from './usageThresholds';
 import { persistTokenEvent, type PricedComponent } from './usageTokenEvent';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 /**
  * The workload label every embedding event carries. Separate from the

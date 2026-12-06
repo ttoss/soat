@@ -1,5 +1,5 @@
 import { drainEvalQueueOnce } from 'src/lib/evaluationWorker';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollUntil } from '../../fixtures/poll';
@@ -452,11 +452,11 @@ describe('Evaluations — verdict', () => {
       body: { pass_threshold: 0.5 },
     });
 
-    const captured: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+    const captured: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type === 'eval_runs.completed') captured.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     let run: RunBody;
     try {
       run = await runSync({ evalId });
@@ -471,7 +471,7 @@ describe('Evaluations — verdict', () => {
         },
       });
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
 
     const event = captured.find((candidate) => {

@@ -23,7 +23,7 @@ import {
   type WorkflowTransition,
 } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 const guardRejection = (args: {
   transition: WorkflowTransition;

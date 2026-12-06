@@ -10,7 +10,7 @@ import { proposeCalls } from '../../fixtures/scriptedModel';
  * request, through a `builtin` action, and in a formation template.
  */
 
-const PREFIX_ENV = 'SOAT_RESERVED_TOOL_CONTEXT_PREFIX';
+const PREFIX_ENV = 'NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX';
 const RESERVED = { Plat_Tenant: 'forged' };
 
 const expectRefused = (res: {

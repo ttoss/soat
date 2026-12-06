@@ -21,7 +21,7 @@ import { rowSrn } from './srnNames';
 import { assertTenantHttpUrl } from './tenantUrl';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:webhooks');
+const log = createDebug('naturali-engine:webhooks');
 
 const generateSecret = generateSecretValue;
 

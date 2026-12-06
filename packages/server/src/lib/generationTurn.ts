@@ -25,7 +25,7 @@ import {
 } from './traceStepSegments';
 import { mergeSteps, readStoredGenerationSteps } from './traceStepStore';
 
-const log = createDebug('soat:generation-turn');
+const log = createDebug('naturali-engine:generation-turn');
 
 type GenerationRow = InstanceType<(typeof db)['Generation']> & {
   project?: InstanceType<(typeof db)['Project']>;

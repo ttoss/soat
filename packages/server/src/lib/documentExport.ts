@@ -6,7 +6,7 @@ import { buildDocumentQueryOptions } from './documents';
 import { EXPORT_ORDER, streamNdjson, whereAfterCursor } from './ndjsonExport';
 import type { ProjectScope } from './projectScope';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 /**
  * Streams a project's live documents as NDJSON, in the read shape the listing

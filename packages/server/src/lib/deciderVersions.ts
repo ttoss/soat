@@ -11,7 +11,7 @@ import {
 } from './resourceVersions';
 import type { Writer } from './writerRule';
 
-const log = createDebug('soat:deciders');
+const log = createDebug('naturali-engine:deciders');
 
 /**
  * A decider's question-set history. Versions are archived by the write path in

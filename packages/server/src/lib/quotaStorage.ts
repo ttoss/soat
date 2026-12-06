@@ -31,7 +31,7 @@ import { type QuotaBreach, quotaBreachError } from './quotaBreach';
 import { fireQuotaExceeded } from './quotaEvents';
 import { lastSnapshotStoredBytes } from './usageStorage';
 
-const log = createDebug('soat:quotas');
+const log = createDebug('naturali-engine:quotas');
 
 type QuotaInstance = InstanceType<(typeof db)['Quota']>;
 

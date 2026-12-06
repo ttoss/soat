@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 /**
  * The records the runtime writes about work it did, per table, in bytes. They

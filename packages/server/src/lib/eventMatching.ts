@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { DomainError } from '../errors';
-import { recordDroppedEvent, type SoatEvent } from './eventBus';
+import { type NaturaliEngineEvent, recordDroppedEvent } from './eventBus';
 import {
   eventReadAction,
   isCatalogNamespace,
@@ -170,7 +170,7 @@ export const validateEventFilter = (args: {
 };
 
 /** The names an event's resource is checked on: its name and current path. */
-const currentNames = (event: SoatEvent): string[] => {
+const currentNames = (event: NaturaliEngineEvent): string[] => {
   const alias = eventPathAlias({
     projectPublicId: event.projectPublicId,
     path: event.path,
@@ -182,7 +182,7 @@ const currentNames = (event: SoatEvent): string[] => {
  * The names `event_resources` patterns match: the current ones, and on a move
  * the path left, so a subscription on a folder sees a resource leave it.
  */
-const subscribedNames = (event: SoatEvent): string[] => {
+const subscribedNames = (event: NaturaliEngineEvent): string[] => {
   const previous = eventPathAlias({
     projectPublicId: event.projectPublicId,
     path: event.previousPath,
@@ -193,7 +193,7 @@ const subscribedNames = (event: SoatEvent): string[] => {
 /** Whether one event passes the filter, before the read guard. */
 export const matchesEventFilter = (args: {
   filter: EventFilter;
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
 }): boolean => {
   const { filter, event } = args;
   if (!matchesEvent({ patterns: filter.events ?? [], eventType: event.type })) {
@@ -226,7 +226,7 @@ export const matchesEventFilter = (args: {
  */
 export const mayReadEventResource = (args: {
   policyIds: readonly string[] | null;
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
 }): Promise<boolean> => {
   const { event } = args;
   const action = eventReadAction(event);
@@ -371,7 +371,7 @@ export const assertSubscriberReadsEvents = async (args: {
 export const subscriberReceivesEvent = async (args: {
   filter: EventFilter;
   policyIds: readonly string[] | null;
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
 }): Promise<boolean> => {
   if (!matchesEventFilter({ filter: args.filter, event: args.event })) {
     return false;

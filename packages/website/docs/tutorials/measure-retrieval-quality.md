@@ -20,7 +20,7 @@ The [Evaluations](/docs/modules/evaluations) module is not the tool for this: an
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - An embedding provider configured, `EMBEDDING_PROVIDER` and `EMBEDDING_MODEL` ([Knowledge — Configuration](/docs/modules/knowledge#configuration)); [Generating Embeddings](/docs/tutorials/embeddings) shows the Ollama setup.
 - `curl`, `jq`, and `node` available in your shell.
 
@@ -28,21 +28,21 @@ The [Evaluations](/docs/modules/evaluations) module is not the tool for this: an
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -58,9 +58,9 @@ Obtain an admin token ([Users](/docs/modules/users#examples)) and a project to h
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
-PROJECT_ID=$(soat create-project --name "Retrieval Quality" | jq -r '.id')
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
+PROJECT_ID=$(naturali-engine create-project --name "Retrieval Quality" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -68,18 +68,18 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
 
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Retrieval Quality' },
 });
 const PROJECT_ID = project.id;
@@ -89,10 +89,10 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Retrieval Quality"}' | jq -r '.id')
@@ -114,27 +114,27 @@ Keep the ids. The golden set names its expected answers by `document_id`, which 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DOC_ONCALL=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/on-call.txt" \
+DOC_ONCALL=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/on-call.txt" \
   --content "On-call rotation: engineers rotate weekly. The pager is held by the primary on-call; if they do not acknowledge within 15 minutes the secondary is paged. Production outages at night go to the pager, never to email or chat." | jq -r '.id')
-DOC_SEVERITY=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/incident-severity.txt" \
+DOC_SEVERITY=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/incident-severity.txt" \
   --content "Incident severity: SEV1 is a full outage or data loss affecting all customers. SEV2 is degraded service for a subset of customers. SEV3 is a cosmetic or single-user issue. Only SEV1 and SEV2 trigger an incident call." | jq -r '.id')
-DOC_ESCALATION=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/escalation.txt" \
+DOC_ESCALATION=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/escalation.txt" \
   --content "Escalation path: the incident commander escalates to the engineering manager after 30 minutes without a mitigation, and to the VP of Engineering for any SEV1 lasting more than two hours." | jq -r '.id')
-DOC_FREEZE=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/deploy-freeze.txt" \
+DOC_FREEZE=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/deploy-freeze.txt" \
   --content "Deploy freeze: no production releases from December 20 to January 3 and during the last two business days of each quarter. Hotfixes for SEV1 incidents are exempt with manager approval." | jq -r '.id')
-DOC_BACKUPS=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/database-backups.txt" \
+DOC_BACKUPS=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/database-backups.txt" \
   --content "Database backups: a full snapshot runs nightly at 02:00 UTC and is retained for 35 days. A restore drill into a scratch cluster runs on the first Tuesday of every month and its duration is recorded." | jq -r '.id')
-DOC_REVIEW=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/code-review.txt" \
+DOC_REVIEW=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/code-review.txt" \
   --content "Code review: every change needs two approvals and a green CI run before merge. Reviewers respond within one business day. Force pushes to shared branches are forbidden." | jq -r '.id')
-DOC_VPN=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/vpn-access.txt" \
+DOC_VPN=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/vpn-access.txt" \
   --content "VPN access: install the company VPN client, enrol a hardware security key for multi-factor authentication, and request the staging network group from IT. Access is reviewed quarterly." | jq -r '.id')
-DOC_EXPENSES=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/expenses.txt" \
+DOC_EXPENSES=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/expenses.txt" \
   --content "Expense policy: submit receipts within 30 days. Meals are reimbursed up to 60 USD per day while travelling. Flights over six hours may be booked in premium economy." | jq -r '.id')
-DOC_LAPTOPS=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/laptops.txt" \
+DOC_LAPTOPS=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/laptops.txt" \
   --content "Laptop refresh: hardware is replaced every three years. Request a replacement through the IT portal; disk encryption and the device management agent are mandatory on every machine." | jq -r '.id')
-DOC_TIMEOFF=$(soat create-document --project-id "$PROJECT_ID" --path "/handbook/time-off.txt" \
+DOC_TIMEOFF=$(naturali-engine create-document --project-id "$PROJECT_ID" --path "/handbook/time-off.txt" \
   --content "Time off: 25 days of paid leave per year, requested at least two weeks ahead. Unused days carry over up to five. Public holidays follow the office country." | jq -r '.id')
-soat get-document-status --document-id "$DOC_ONCALL" | jq '{status, chunk_count}'
+naturali-engine get-document-status --document-id "$DOC_ONCALL" | jq '{status, chunk_count}'
 ```
 
 Expected output (each page is one chunk):
@@ -162,13 +162,13 @@ const pages = {
 
 const docIds: Record<string, string> = {};
 for (const [key, [path, content]] of Object.entries(pages)) {
-  const { data: doc } = await adminSoat.documents.createDocument({
+  const { data: doc } = await adminNaturaliEngine.documents.createDocument({
     body: { project_id: PROJECT_ID, path, content },
   });
   docIds[key] = doc.id;
 }
 
-const { data: status } = await adminSoat.documents.getDocumentStatus({
+const { data: status } = await adminNaturaliEngine.documents.getDocumentStatus({
   path: { document_id: docIds.DOC_ONCALL },
 });
 console.log(status.status, status.chunk_count); // "ready" 1
@@ -179,7 +179,7 @@ console.log(status.status, status.chunk_count); // "ready" 1
 
 ```bash
 create_page() {
-  curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+  curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"$1\",\"content\":\"$2\"}" | jq -r '.id'
@@ -194,7 +194,7 @@ DOC_VPN=$(create_page "/handbook/vpn-access.txt" "VPN access: install the compan
 DOC_EXPENSES=$(create_page "/handbook/expenses.txt" "Expense policy: submit receipts within 30 days. Meals are reimbursed up to 60 USD per day while travelling. Flights over six hours may be booked in premium economy.")
 DOC_LAPTOPS=$(create_page "/handbook/laptops.txt" "Laptop refresh: hardware is replaced every three years. Request a replacement through the IT portal; disk encryption and the device management agent are mandatory on every machine.")
 DOC_TIMEOFF=$(create_page "/handbook/time-off.txt" "Time off: 25 days of paid leave per year, requested at least two weeks ahead. Unused days carry over up to five. Public holidays follow the office country.")
-curl -s "$SOAT_BASE_URL/api/v1/documents/$DOC_ONCALL/status" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$DOC_ONCALL/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, chunk_count}'
 ```
 
@@ -211,17 +211,17 @@ A [memory store](/docs/modules/memories) with five memories. Memory results shar
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-MEMORY_ID=$(soat create-memory-store --project-id "$PROJECT_ID" --name "Team Facts" \
+MEMORY_ID=$(naturali-engine create-memory-store --project-id "$PROJECT_ID" --name "Team Facts" \
   --description "Facts about teams, owners and dates" | jq -r '.id')
-ENTRY_PAYMENTS=$(soat create-memory --memory-store-id "$MEMORY_ID" \
+ENTRY_PAYMENTS=$(naturali-engine create-memory --memory-store-id "$MEMORY_ID" \
   --content "The payments service is owned by the Orion team; their on-call lead is Priya." | jq -r '.id')
-ENTRY_CREDS=$(soat create-memory --memory-store-id "$MEMORY_ID" \
+ENTRY_CREDS=$(naturali-engine create-memory --memory-store-id "$MEMORY_ID" \
   --content "Staging database credentials rotate on the first Monday of each month." | jq -r '.id')
-ENTRY_OFFSITE=$(soat create-memory --memory-store-id "$MEMORY_ID" \
+ENTRY_OFFSITE=$(naturali-engine create-memory --memory-store-id "$MEMORY_ID" \
   --content "The Q3 planning offsite is in Lisbon during the second week of October." | jq -r '.id')
-ENTRY_ACME=$(soat create-memory --memory-store-id "$MEMORY_ID" \
+ENTRY_ACME=$(naturali-engine create-memory --memory-store-id "$MEMORY_ID" \
   --content "Customer Acme requires a four-hour response SLA on SEV1 incidents." | jq -r '.id')
-ENTRY_SEARCH=$(soat create-memory --memory-store-id "$MEMORY_ID" \
+ENTRY_SEARCH=$(naturali-engine create-memory --memory-store-id "$MEMORY_ID" \
   --content "The search index is rebuilt every Sunday night by the Data Platform team." | jq -r '.id')
 echo "MEMORY_ID: $MEMORY_ID"
 ```
@@ -230,7 +230,7 @@ echo "MEMORY_ID: $MEMORY_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: memoryStore } = await adminSoat.memoryStores.createMemoryStore({
+const { data: memoryStore } = await adminNaturaliEngine.memoryStores.createMemoryStore({
   body: {
     project_id: PROJECT_ID,
     name: 'Team Facts',
@@ -249,7 +249,7 @@ const facts = {
 
 const entryIds: Record<string, string> = {};
 for (const [key, content] of Object.entries(facts)) {
-  const { data: entry } = await adminSoat.memories.createMemory({
+  const { data: entry } = await adminNaturaliEngine.memories.createMemory({
     body: { memory_store_id: MEMORY_ID, content },
   });
   entryIds[key] = entry.id;
@@ -260,12 +260,12 @@ for (const [key, content] of Object.entries(facts)) {
 <TabItem value="curl" label="curl">
 
 ```bash
-MEMORY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/memory-stores" \
+MEMORY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/memory-stores" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Team Facts\",\"description\":\"Facts about teams, owners and dates\"}" | jq -r '.id')
 create_fact() {
-  curl -s -X POST "$SOAT_BASE_URL/api/v1/memories" \
+  curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/memories" \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"memory_store_id\":\"$MEMORY_ID\",\"content\":\"$1\"}" | jq -r '.id'
@@ -366,7 +366,7 @@ One search per row at `limit: 10`, keeping only the ranked list of ids. Position
 
 ```bash
 RESULTS=$(echo "$GOLDEN" | jq -c '.[]' | while read -r item; do \
-  soat search-knowledge --project-id "$PROJECT_ID" --limit 10 \
+  naturali-engine search-knowledge --project-id "$PROJECT_ID" --limit 10 \
     --query "$(echo "$item" | jq -r '.query')" \
     | jq -c --argjson item "$item" '$item + {ranked: [.results[] | (.document_id // .memory_id)]}'; \
 done | jq -s '.')
@@ -387,7 +387,7 @@ an expected key is in the top 10
 ```ts
 const results = [];
 for (const item of golden) {
-  const { data } = await adminSoat.knowledge.searchKnowledge({
+  const { data } = await adminNaturaliEngine.knowledge.searchKnowledge({
     body: { project_id: PROJECT_ID, query: item.query, limit: 10 },
   });
   results.push({
@@ -403,7 +403,7 @@ console.log(results.every((r) => r.ranked.length > 0)); // true
 
 ```bash
 RESULTS=$(echo "$GOLDEN" | jq -c '.[]' | while read -r item; do \
-  curl -s -X POST "$SOAT_BASE_URL/api/v1/knowledge/search" \
+  curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/knowledge/search" \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
     -d "$(echo "$item" | jq -c --arg p "$PROJECT_ID" '{project_id: $p, query: .query, limit: 10}')" \
@@ -521,10 +521,10 @@ Fused scores are compressed, so a multiplier applied after fusion is far stronge
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge --project-id "$PROJECT_ID" --limit 3 --rrf-k 60 \
+naturali-engine search-knowledge --project-id "$PROJECT_ID" --limit 3 --rrf-k 60 \
   --query "who do I page when production is down at night" \
   | jq '[.results[] | .score]'
-soat search-knowledge --project-id "$PROJECT_ID" --limit 3 --rrf-k 5 \
+naturali-engine search-knowledge --project-id "$PROJECT_ID" --limit 3 --rrf-k 5 \
   --query "who do I page when production is down at night" \
   | jq '[.results[] | .score]'
 node << EOF
@@ -558,7 +558,7 @@ days of age for x0.87 at a 30-day half-life: 6.0
 
 ```ts
 for (const rrf_k of [60, 5]) {
-  const { data } = await adminSoat.knowledge.searchKnowledge({
+  const { data } = await adminNaturaliEngine.knowledge.searchKnowledge({
     body: {
       project_id: PROJECT_ID,
       query: 'who do I page when production is down at night',
@@ -583,7 +583,7 @@ for (const k of [60, 20, 5]) console.log('rrf_k', k, 'x0.87 costs', ranksLost(k,
 
 ```bash
 for K in 60 5; do
-  curl -s -X POST "$SOAT_BASE_URL/api/v1/knowledge/search" \
+  curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/knowledge/search" \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"project_id\":\"$PROJECT_ID\",\"query\":\"who do I page when production is down at night\",\"limit\":3,\"rrf_k\":$K}" \

@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import { BASE_URL } from '../src/data/site';
+
 /**
  * Docusaurus dates a doc's `<lastmod>` from the git history of its source
  * file, so a page generated at build time (the API, SDK, MCP, CLI and
@@ -51,7 +53,7 @@ const FIXED_SOURCES: Record<string, string[]> = {
   '/docs/cli/commands': [SPECS],
   '/docs/permissions': ['packages/server/src/permissions'],
   '/docs/error-codes': ['packages/server/src/errors/codes.ts'],
-  '/docs/webhook-events': ['packages/server/src/lib/soatEvents.ts'],
+  '/docs/webhook-events': ['packages/server/src/lib/naturaliEngineEvents.ts'],
   '/docs/compare': [SOLUTIONS],
 };
 
@@ -62,7 +64,10 @@ export const sourcesForPath = (args: { pathname: string }): string[] => {
   if (pathname.startsWith('/docs/formations-types')) return spec('formations');
   const compare = /^\/docs\/compare\/([^/]+)$/.exec(pathname);
   if (compare)
-    return [`${SOLUTIONS}/${compare[1]}.json`, `${SOLUTIONS}/soat.json`];
+    return [
+      `${SOLUTIONS}/${compare[1]}.json`,
+      `${SOLUTIONS}/naturali-engine.json`,
+    ];
   for (const family of SPEC_FAMILIES) {
     const match = family.exec(pathname);
     if (match) return spec(match[1]);
@@ -79,7 +84,12 @@ export const withLastmod = <T extends DatedItem>(args: {
 }): T[] => {
   return args.items.map((item) => {
     if (item.lastmod) return item;
-    const sources = sourcesForPath({ pathname: new URL(item.url).pathname });
+    const { pathname } = new URL(item.url);
+    const sources = sourcesForPath({
+      pathname: pathname.startsWith(BASE_URL)
+        ? pathname.slice(BASE_URL.length - 1)
+        : pathname,
+    });
     const lastmod = sources.length > 0 ? args.lastmodOf(sources) : undefined;
     return lastmod ? { ...item, lastmod } : item;
   });

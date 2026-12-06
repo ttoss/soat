@@ -1,5 +1,5 @@
 ---
-description: "Compare SOAT's four client surfaces — REST API, CLI, TypeScript SDK, and MCP — and pick the one that fits where your code runs."
+description: "Compare naturali engine's four client surfaces — REST API, CLI, TypeScript SDK, and MCP — and pick the one that fits where your code runs."
 title: Choosing a Client Surface
 ---
 
@@ -10,14 +10,14 @@ Four interchangeable client surfaces call the same business logic, enforce the s
 | Surface               | Best for                                             | Setup guide                          |
 | --------------------- | ---------------------------------------------------- | ------------------------------------ |
 | **REST API**          | Backend services in any language, custom integrations | [API Reference](/docs/api)           |
-| **SDK** (`@soat/sdk`) | TypeScript and JavaScript applications               | [SDK Introduction](/docs/sdk)        |
-| **CLI** (`soat`)      | Scripts, CI pipelines, local exploration             | [CLI Introduction](/docs/cli)        |
+| **SDK** (`@naturali/engine-sdk`) | TypeScript and JavaScript applications               | [SDK Introduction](/docs/sdk)        |
+| **CLI** (`naturali-engine`)      | Scripts, CI pipelines, local exploration             | [CLI Introduction](/docs/cli)        |
 | **MCP server**        | Claude Desktop, Cursor, and other MCP-aware runtimes | [Connecting an MCP Client](/docs/mcp/connecting) |
 
 ## Rules of thumb
 
 - **Building a product** — [SDK](/docs/sdk) in TypeScript (typed from the OpenAPI specs); [REST API](/docs/api) in any other language.
-- **Automating or exploring** — [CLI](/docs/cli); every API operation is a sub-command (`soat create-agent`, `soat list-documents`).
+- **Automating or exploring** — [CLI](/docs/cli); every API operation is a sub-command (`naturali-engine create-agent`, `naturali-engine list-documents`).
 - **Working from an AI assistant** — [MCP server](/docs/mcp) from any MCP-compatible client.
 
 ## What is identical across surfaces

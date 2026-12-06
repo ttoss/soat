@@ -1,19 +1,19 @@
 openapi: 3.0.3
 info:
-  title: SOAT Evaluations API
+  title: naturali engine Evaluations API
   version: 1.0.0
   description: >-
     API for datasets, evals, and eval runs — the repeatable test suites that
     verify agent behavior before a change rolls out (Evaluations resource)
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Evaluations
@@ -113,7 +113,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID (required if not using project key auth)
                   example: proj_V1StGXR8Z5jdHi6B
@@ -956,7 +956,7 @@ paths:
                   allOf:
                     - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID (required if not using project key auth)
                   example: proj_V1StGXR8Z5jdHi6B
@@ -965,7 +965,7 @@ paths:
                   description: Unique name within the project
                   example: billing-regression-suite
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   description: The agent under test
                   example: agent_V1StGXR8Z5jdHi6B
@@ -1149,7 +1149,7 @@ paths:
                   type: string
                   example: billing-regression-suite
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   example: agent_V1StGXR8Z5jdHi6B
                 dataset_id:
@@ -1534,7 +1534,7 @@ paths:
                     agent whose tools authorize through `tool_context` is scored
                     against the configuration it runs in production rather than
                     with an empty bag. Each key is forwarded as one
-                    `X-Soat-Context-<key>` header and resolves any
+                    `X-Naturali-Engine-Context-<key>` header and resolves any
                     `{{context:<key>}}` token in a bound tool's headers or
                     `preset_parameters`.
 
@@ -1920,7 +1920,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: evaluations:LabelEvalResult
       x-iam-resource-type: eval_run
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: eval_id
           in: path
@@ -2014,7 +2014,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: evaluations:LabelEvalResult
       x-iam-resource-type: eval_run
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: eval_id
           in: path
@@ -2465,7 +2465,7 @@ components:
         name:
           $ref: '#/components/schemas/ScorerName'
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: >-
             The tool that scores each item. It must belong to the eval's
@@ -2523,7 +2523,7 @@ components:
         name:
           $ref: '#/components/schemas/ScorerName'
         decider_id:
-          x-soat-ref: deciders
+          x-naturali-engine-ref: deciders
           type: string
           description: The decider that judges each item; it must belong to the eval's project.
           example: dcd_V1StGXR8Z5jdHi6B
@@ -2583,7 +2583,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         name:
           type: string
@@ -2642,7 +2642,7 @@ components:
             write gives it one.
           type: array
           items:
-            x-soat-ref: policies
+            x-naturali-engine-ref: policies
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
         id:
@@ -2651,12 +2651,12 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         name:
           type: string
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           example: agent_V1StGXR8Z5jdHi6B
         dataset_id:
@@ -3225,7 +3225,7 @@ components:
           type: string
           example: eval_V1StGXR8Z5jdHi6B
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: >-

@@ -1,18 +1,18 @@
 /**
  * The entity metadata this site puts in every page's `<head>`: the crawl
- * directives, and the JSON-LD that ties the name "SOAT" to one thing.
+ * directives, and the JSON-LD that ties the name "naturali engine" to one thing.
  *
  * Extracted from `docusaurus.config.ts` so the config stays readable — the
  * structured data is content, and it belongs beside the other content
  * declarations in `src/data`.
  *
- * "SOAT" collides with the mandatory vehicle-insurance scheme in Colombia, Peru
- * and Ecuador and with the SOAT1/SOAT2 enzymes, so the qualifying words are what
- * make the project resolvable at all — and they only consolidate onto one entity
- * if every property repeats them verbatim.
+ * The qualifying words are what tie the name to one entity, and they only
+ * consolidate onto it if every property repeats them verbatim.
  */
 
 import type { Config } from '@docusaurus/types';
+
+import { BASE_URL } from './site';
 
 export const HEAD_TAGS: Config['headTags'] = [
   {
@@ -22,7 +22,7 @@ export const HEAD_TAGS: Config['headTags'] = [
     attributes: {
       rel: 'icon',
       type: 'image/svg+xml',
-      href: '/img/brand/favicon.svg',
+      href: `${BASE_URL}img/brand/favicon.svg`,
     },
   },
   {
@@ -31,7 +31,7 @@ export const HEAD_TAGS: Config['headTags'] = [
     tagName: 'link',
     attributes: {
       rel: 'apple-touch-icon',
-      href: '/apple-touch-icon.png',
+      href: `${BASE_URL}apple-touch-icon.png`,
     },
   },
   {
@@ -39,7 +39,7 @@ export const HEAD_TAGS: Config['headTags'] = [
     tagName: 'link',
     attributes: {
       rel: 'manifest',
-      href: '/site.webmanifest',
+      href: `${BASE_URL}site.webmanifest`,
     },
   },
   {
@@ -77,7 +77,7 @@ export const HEAD_TAGS: Config['headTags'] = [
     },
   },
   {
-    // Ties a search for "SOAT" to this domain rather than the many unrelated
+    // Ties a search for "naturali engine" to this domain rather than the many unrelated
     // things spelled the same way: `alternateName` carries the qualified forms
     // people type, `sameAs` the profiles that corroborate the name.
     tagName: 'script',
@@ -85,18 +85,17 @@ export const HEAD_TAGS: Config['headTags'] = [
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      '@id': 'https://soat.ttoss.dev/#website',
-      name: 'SOAT',
+      '@id': 'https://naturali.ai/engine/#website',
+      name: 'naturali engine',
       alternateName: [
-        'SOAT by ttoss',
-        'ttoss SOAT',
-        'SOAT AI agent infrastructure',
+        'naturali engine by naturali',
+        'naturali engine AI agent infrastructure',
       ],
-      url: 'https://soat.ttoss.dev',
+      url: 'https://naturali.ai/engine',
       description:
-        'Documentation for SOAT — open-source infrastructure for production-ready AI agents.',
+        'Documentation for naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing.',
       inLanguage: 'en',
-      publisher: { '@id': 'https://ttoss.dev/#organization' },
+      publisher: { '@id': 'https://naturali.ai/#organization' },
     }),
   },
   {
@@ -105,30 +104,30 @@ export const HEAD_TAGS: Config['headTags'] = [
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      '@id': 'https://ttoss.dev/#organization',
-      name: 'Terezinha Tech Operations',
-      alternateName: 'ttoss',
-      url: 'https://ttoss.dev',
-      logo: 'https://soat.ttoss.dev/img/soat-logo.png',
+      '@id': 'https://naturali.ai/#organization',
+      name: 'Triangulos Tecnologia LTDA',
+      alternateName: 'naturali',
+      url: 'https://naturali.ai',
+      logo: 'https://naturali.ai/engine/img/brand/naturali-engine-icon-512.png',
       sameAs: [
-        'https://github.com/ttoss',
-        'https://github.com/ttoss/soat',
-        'https://www.npmjs.com/org/soat',
+        'https://github.com/naturali-ai',
+        'https://github.com/naturali-ai/engine',
+        'https://www.npmjs.com/org/naturali',
       ],
-      // A public URL rather than an address or phone number: SOAT is
+      // A public URL rather than an address or phone number: naturali engine is
       // self-hosted software developed in the open, with no support desk to
       // route a caller to.
       contactPoint: [
         {
           '@type': 'ContactPoint',
           contactType: 'technical support',
-          url: 'https://soat.ttoss.dev/contact',
+          url: 'https://naturali.ai/engine/contact',
           availableLanguage: ['English'],
         },
         {
           '@type': 'ContactPoint',
           contactType: 'security',
-          url: 'https://github.com/ttoss/soat/security/advisories/new',
+          url: 'https://github.com/naturali-ai/engine/security/advisories/new',
           availableLanguage: ['English'],
         },
       ],
@@ -140,19 +139,19 @@ export const HEAD_TAGS: Config['headTags'] = [
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'SOAT',
+      name: 'naturali engine',
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Linux, macOS, Windows',
       description:
-        'Open-source infrastructure for production-ready AI agents: IAM, storage, vector search, memory, orchestration, RAG, and a full MCP server.',
-      url: 'https://soat.ttoss.dev',
+        'The self-hosted backend for AI applications. Ship the product, not the plumbing. IAM, storage, vector search, memory, orchestration, RAG, and a full MCP server.',
+      url: 'https://naturali.ai/engine',
       sameAs: [
-        'https://github.com/ttoss/soat',
-        'https://www.npmjs.com/package/@soat/cli',
-        'https://hub.docker.com/r/ttoss/soat',
+        'https://github.com/naturali-ai/engine',
+        'https://www.npmjs.com/package/@naturali/engine-cli',
+        'https://hub.docker.com/r/naturali/engine',
       ],
-      isPartOf: { '@id': 'https://soat.ttoss.dev/#website' },
-      license: 'https://github.com/ttoss/soat/blob/main/LICENSE',
+      isPartOf: { '@id': 'https://naturali.ai/engine/#website' },
+      license: 'https://github.com/naturali-ai/engine/blob/main/LICENSE',
       offers: {
         '@type': 'Offer',
         price: '0',
@@ -160,8 +159,8 @@ export const HEAD_TAGS: Config['headTags'] = [
       },
       author: {
         '@type': 'Organization',
-        name: 'Terezinha Tech Operations (ttoss)',
-        url: 'https://ttoss.dev',
+        name: 'Triangulos Tecnologia LTDA',
+        url: 'https://naturali.ai',
       },
     }),
   },

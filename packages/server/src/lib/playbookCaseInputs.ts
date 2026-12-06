@@ -25,7 +25,7 @@ import type { PlaybookCaseSnapshot } from './playbookState';
 import type { RequestPrincipal } from './principals';
 import { stableDigest } from './stableDigest';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 const MAX_INPUTS_PER_WRITE = 100;
 

@@ -13,7 +13,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_decider_tool_backend_${process.pid}`;
+const DATABASE = `naturali_engine_migration_decider_tool_backend_${process.pid}`;
 const NAME = '2026-09-27-decider-tool-backend';
 
 const runnerFor = (args: { client: Sequelize }) => {

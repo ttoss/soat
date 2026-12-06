@@ -22,7 +22,7 @@ import {
 import { agentReferences } from './resourceReferences';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:quotas');
+const log = createDebug('naturali-engine:quotas');
 
 // Fixed-window math lives in `quotaWindows.ts`; re-exported here so the quota
 // module's public surface (consumed by the middleware, enforcement, and tests)

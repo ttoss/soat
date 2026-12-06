@@ -48,7 +48,7 @@ const REGISTERED = [
   'conversations.started',
 ];
 
-const CAUSATION_HEADER = 'x-soat-causation';
+const CAUSATION_HEADER = 'x-naturali-engine-causation';
 
 type Firing = {
   status: string;

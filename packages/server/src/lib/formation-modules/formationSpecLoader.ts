@@ -26,7 +26,7 @@ import {
   collectUnknownFields,
 } from '../openapiUnknownFields';
 
-const log = createDebug('soat:formations:specLoader');
+const log = createDebug('naturali-engine:formations:specLoader');
 
 // Re-exported so the formation modules keep importing these from here.
 export { isObjectRecord };

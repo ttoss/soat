@@ -1,4 +1,4 @@
-import { createClient } from '@soat/sdk';
+import { createClient } from '@naturali/engine-sdk';
 import * as React from 'react';
 
 import { apiBaseUrl } from '@/api/client';

@@ -20,7 +20,7 @@ import { findProjectDefaultModelRouteId } from './modelRouteDefaults';
 import { isPlainObject } from './plainObject';
 import { aiProviderReferences } from './resourceReferences';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 export type ScorerModelPin =
   | { ai_provider_id: string; model: string }

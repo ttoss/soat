@@ -1,5 +1,5 @@
 ---
-description: "How to connect an MCP client to SOAT's Streamable HTTP endpoint."
+description: "How to connect an MCP client to naturali engine's Streamable HTTP endpoint."
 sidebar_position: 2
 ---
 
@@ -7,7 +7,7 @@ sidebar_position: 2
 
 ## Prerequisites
 
-- A running SOAT server (default port `5047`)
+- A running naturali engine server (default port `5047`)
 - A valid Bearer token — either a JWT session token or an `sk_`-prefixed project key
 
 ## Claude (OAuth connector)
@@ -16,18 +16,18 @@ Remote MCP connectors (e.g. Claude's custom connectors) authenticate via OAuth;
 no provisioned token is needed. Add the server by URL:
 
 ```
-https://<your-soat-host>/mcp
+https://<your-naturali-engine-host>/mcp
 ```
 
 The endpoint challenges every request (including `initialize`) with `401` +
 `WWW-Authenticate`. The client discovers the authorization server via
 `/.well-known/oauth-protected-resource`, registers dynamically, and runs the
-authorize + PKCE flow against the SOAT consent screen; after you pick a project
+authorize + PKCE flow against the naturali engine consent screen; after you pick a project
 and grant permissions it receives a scoped access token and the tools appear.
 Full flow: [OAuth](/docs/modules/oauth).
 
 > Tools are listed only **after** OAuth completes. A connector that never
-> prompts for sign-in and reports "no tools available" is not talking to SOAT's
+> prompts for sign-in and reports "no tools available" is not talking to naturali engine's
 > endpoint.
 
 ## Claude Desktop
@@ -37,17 +37,17 @@ Add a server entry to `~/Library/Application Support/Claude/claude_desktop_confi
 ```json
 {
   "mcpServers": {
-    "soat": {
+    "naturali-engine": {
       "command": "npx",
       "args": [
         "-y",
         "mcp-remote",
         "http://localhost:5047/mcp",
         "--header",
-        "Authorization: Bearer ${SOAT_TOKEN}"
+        "Authorization: Bearer ${NATURALI_ENGINE_TOKEN}"
       ],
       "env": {
-        "SOAT_TOKEN": "<your-bearer-token>"
+        "NATURALI_ENGINE_TOKEN": "<your-bearer-token>"
       }
     }
   }
@@ -63,11 +63,11 @@ In `settings.json` or `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "soat": {
+    "naturali-engine": {
       "type": "http",
       "url": "http://localhost:5047/mcp",
       "headers": {
-        "Authorization": "Bearer ${input:soat_token}"
+        "Authorization": "Bearer ${input:naturali_engine_token}"
       }
     }
   }

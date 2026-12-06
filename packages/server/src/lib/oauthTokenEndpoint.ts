@@ -6,7 +6,7 @@ import type { ResolvedOauthClient } from './oauthClients';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 import { fetchWithEgressGuard } from './toolEgress';
 
-const log = createDebug('soat:oauth-connections');
+const log = createDebug('naturali-engine:oauth-connections');
 
 export type TokenSet = {
   accessToken: string;

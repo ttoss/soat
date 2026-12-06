@@ -27,7 +27,7 @@ import {
 import { loggableError } from './loggableError';
 import { type TraceStepTarget, writeTraceStep } from './traceStepStore';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 const DEFAULT_LEASE_TTL_MS = 2 * 60 * 1000;
 const DEFAULT_DEADLINE_MS = 30 * 60 * 1000;

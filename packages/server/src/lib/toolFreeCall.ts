@@ -1,7 +1,7 @@
 import type { LanguageModelMiddleware } from 'ai';
 import createDebug from 'debug';
 
-const log = createDebug('soat:model-input');
+const log = createDebug('naturali-engine:model-input');
 
 type CallParams = Parameters<
   NonNullable<LanguageModelMiddleware['transformParams']>
@@ -37,7 +37,7 @@ const resultParts = (part: ToolResultPart): UserPart[] => {
   ];
 };
 
-// An assistant message's own tool-result part is passed as is: soat binds no
+// An assistant message's own tool-result part is passed as is: naturali-engine binds no
 // provider-executed tool.
 const flattenAssistantPart = (part: AssistantPart): AssistantPart => {
   if (part.type !== 'tool-call') return part;

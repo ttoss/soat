@@ -27,20 +27,20 @@ Send the version in the request body:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat patch-agent --agent-id agent_01 --expected-version 3 --model claude-sonnet-5
+naturali-engine patch-agent --agent-id agent_01 --expected-version 3 --model claude-sonnet-5
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.agents.patchAgent({
+const { data, error } = await naturaliEngine.agents.patchAgent({
   path: { agent_id: 'agent_01' },
   body: { expected_version: 3, model: 'claude-sonnet-5' },
 });
@@ -51,8 +51,8 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X PATCH "$SOAT_URL/api/v1/agents/agent_01" \
-  -H "Authorization: Bearer $SOAT_API_KEY" \
+curl -X PATCH "$NATURALI_ENGINE_URL/api/v1/agents/agent_01" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"expected_version": 3, "model": "claude-sonnet-5"}'
 ```
@@ -65,8 +65,8 @@ Or as an HTTP entity tag, which is the same precondition:
 {/* single-client: the CLI cannot send an If-Match header */}
 
 ```bash
-curl -X PATCH "$SOAT_URL/api/v1/agents/agent_01" \
-  -H "Authorization: Bearer $SOAT_API_KEY" \
+curl -X PATCH "$NATURALI_ENGINE_URL/api/v1/agents/agent_01" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_API_KEY" \
   -H 'If-Match: 3' \
   -H 'Content-Type: application/json' \
   -d '{"model": "claude-sonnet-5"}'

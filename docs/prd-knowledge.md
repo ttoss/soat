@@ -64,7 +64,7 @@ All entity parameters are optional and compose with existing vector/memory/docum
 - `predicate` and `direction` filters applied on `MemoryEntityEdge` — only memories that assert the specified edge; only currently-valid (non-invalidated) edges are followed
 - **Single-hop only:** the surface follows edges one hop from the matched entities to memories. Multi-hop path queries ("how are Pedro and Company X related?") are explicitly out of scope for this phase
 - Response enrichment: memory-type results include an `entities` array showing linked entities and their edge predicates
-- OpenAPI spec updated → SDK/CLI regenerated → `search-knowledge` soat-tool gains entity parameters automatically
+- OpenAPI spec updated → SDK/CLI regenerated → `search-knowledge` naturali-engine-tool gains entity parameters automatically
 - Tests: entity-only search, actor-only search, hybrid + entity, relationship traversal, direction filtering, entity + store scope intersection
 
 **Example queries:**

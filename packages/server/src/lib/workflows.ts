@@ -28,7 +28,7 @@ export type {
   WorkflowTransition,
 } from './workflowsValidation';
 
-const log = createDebug('soat:workflows');
+const log = createDebug('naturali-engine:workflows');
 
 type WorkflowInstance = InstanceType<(typeof db)['Workflow']> & {
   project?: InstanceType<(typeof db)['Project']>;

@@ -1,5 +1,5 @@
 ---
-description: 'Reference for every SOAT server environment variable, with guidance for production deployments.'
+description: 'Reference for every naturali engine server environment variable, with guidance for production deployments.'
 sidebar_label: Configuration
 ---
 
@@ -13,9 +13,9 @@ sidebar_label: Configuration
 | ------------------- | --------------- | --------------------------------------------- |
 | `DATABASE_HOST`     | `localhost`     | PostgreSQL host                               |
 | `DATABASE_PORT`     | `5432`          | PostgreSQL port                               |
-| `DATABASE_NAME`     | `soat_dev`      | Database name                                 |
-| `DATABASE_USER`     | `soat_user`     | Database user                                 |
-| `DATABASE_PASSWORD` | `soat_password` | Database password                             |
+| `DATABASE_NAME`     | `naturali_engine_dev`      | Database name                                 |
+| `DATABASE_USER`     | `naturali_engine_user`     | Database user                                 |
+| `DATABASE_PASSWORD` | `naturali_engine_password` | Database password                             |
 | `DATABASE_POOL_MAX` | `10`            | Maximum pooled connections per server process |
 
 `DATABASE_POOL_MAX` is sized for two concurrent hybrid knowledge searches with headroom: one such search holds four connections at once — a vector and a lexical query over each store, two of them inside their own transaction. Raise it for a hotter deployment, keeping `DATABASE_POOL_MAX × <number of tasks>` below the database's `max_connections`.
@@ -37,7 +37,7 @@ Full list: [libpq environment variables](https://www.postgresql.org/docs/current
 
 :::tip[Managed PostgreSQL with forced SSL]
 
-**Amazon Aurora / RDS** may set `rds.force_ssl=1`. SOAT connects in plaintext by default, so the server exits at startup. Set `PGSSLMODE`:
+**Amazon Aurora / RDS** may set `rds.force_ssl=1`. naturali engine connects in plaintext by default, so the server exits at startup. Set `PGSSLMODE`:
 
 ```yaml
 services:
@@ -53,7 +53,7 @@ services:
 
 :::note[Aurora PostgreSQL 18.3]
 
-Aurora PostgreSQL 18.3 crashes on the ORM's multi-statement session-setup query (`SET client_min_messages ...; SET TIME ZONE ...`). SOAT suppresses the `SET TIME ZONE` half (the session timezone is UTC either way), so no extra configuration is needed.
+Aurora PostgreSQL 18.3 crashes on the ORM's multi-statement session-setup query (`SET client_min_messages ...; SET TIME ZONE ...`). naturali engine suppresses the `SET TIME ZONE` half (the session timezone is UTC either way), so no extra configuration is needed.
 
 :::
 
@@ -126,20 +126,20 @@ constraint owns the index.
 | Variable                     | Default                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PORT`                       | `5047`                 | HTTP port the server listens on                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `SOAT_ERROR_LOGS_ENABLED`    | `true`                 | Controls request error logs from the global error middleware                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `SOAT_OMIT_ERROR_HINTS`      | `false`                | `true` leaves `hint` out of every error: REST bodies, MCP and in-turn tool results, recorded failures, webhook payloads. For a deployment fronting the API under its own name                                                                                                                                                                                                                                                                                      |
-| `SOAT_OMIT_ERROR_DOCS_URL`   | `false`                | `true` leaves `docs_url` out of every error, on the same surfaces; `hint` stays unless `SOAT_OMIT_ERROR_HINTS` is also set                                                                                                                                                                                                                                                                                                                                         |
-| `SOAT_ROUTE_PREFIX`          | `/api/v1`              | The prefix routes named in a `hint` are rendered under, e.g. `/v1/projects/{project_id}` for a deployment serving the API under its own paths                                                                                                                                                                                                                                                                                                                      |
-| `SOAT_OPENAPI_DOCUMENT_PATH` | `/api/v1/openapi.json` | The path a `hint` names the OpenAPI document at, set apart from `SOAT_ROUTE_PREFIX`                                                                                                                                                                                                                                                                                                                                                                                |
-| `SOAT_ERROR_HINTS_CONFIG`    | —                      | Path to a JSON file `{ "hints": { "<CODE>": "<hint>" }, "omit_meta": { "<CODE>": ["<key>"] } }`. A `hints` entry replaces the runtime's hint for that code; a route in it is written `{{PATCH /agents/{agent_id}}}`, relative to the prefix, and the OpenAPI document `{{openapi_document}}`. An `omit_meta` entry leaves those keys out of that code's `meta` on every surface. A code the runtime does not define, an empty hint or an empty key list fails boot |
+| `NATURALI_ENGINE_ERROR_LOGS_ENABLED`    | `true`                 | Controls request error logs from the global error middleware                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `NATURALI_ENGINE_OMIT_ERROR_HINTS`      | `false`                | `true` leaves `hint` out of every error: REST bodies, MCP and in-turn tool results, recorded failures, webhook payloads. For a deployment fronting the API under its own name                                                                                                                                                                                                                                                                                      |
+| `NATURALI_ENGINE_OMIT_ERROR_DOCS_URL`   | `false`                | `true` leaves `docs_url` out of every error, on the same surfaces; `hint` stays unless `NATURALI_ENGINE_OMIT_ERROR_HINTS` is also set                                                                                                                                                                                                                                                                                                                                         |
+| `NATURALI_ENGINE_ROUTE_PREFIX`          | `/api/v1`              | The prefix routes named in a `hint` are rendered under, e.g. `/v1/projects/{project_id}` for a deployment serving the API under its own paths                                                                                                                                                                                                                                                                                                                      |
+| `NATURALI_ENGINE_OPENAPI_DOCUMENT_PATH` | `/api/v1/openapi.json` | The path a `hint` names the OpenAPI document at, set apart from `NATURALI_ENGINE_ROUTE_PREFIX`                                                                                                                                                                                                                                                                                                                                                                                |
+| `NATURALI_ENGINE_ERROR_HINTS_CONFIG`    | —                      | Path to a JSON file `{ "hints": { "<CODE>": "<hint>" }, "omit_meta": { "<CODE>": ["<key>"] } }`. A `hints` entry replaces the runtime's hint for that code; a route in it is written `{{PATCH /agents/{agent_id}}}`, relative to the prefix, and the OpenAPI document `{{openapi_document}}`. An `omit_meta` entry leaves those keys out of that code's `meta` on every surface. A code the runtime does not define, an empty hint or an empty key list fails boot |
 
 ### Header Prefix
 
 | Variable             | Default   | Description                                |
 | -------------------- | --------- | ------------------------------------------ |
-| `SOAT_HEADER_PREFIX` | `X-Soat-` | Prefix on every header SOAT sends or reads |
+| `NATURALI_ENGINE_HEADER_PREFIX` | `X-Naturali-Engine-` | Prefix on every header naturali engine sends or reads |
 
-Every header SOAT names is `<SOAT_HEADER_PREFIX><name>` (e.g. to hide the SOAT name from tool providers and webhook subscribers):
+Every header naturali engine names is `<NATURALI_ENGINE_HEADER_PREFIX><name>` (e.g. to hide the naturali engine name from tool providers and webhook subscribers):
 
 | Header                                                                                       | Sent to                                                     | With `X-Acme-`           |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------ |
@@ -158,14 +158,14 @@ Logging uses the [`debug`](https://www.npmjs.com/package/debug) package.
 
 | Variable | Default | Description                                                           |
 | -------- | ------- | --------------------------------------------------------------------- |
-| `DEBUG`  | _(off)_ | Enables debug namespaces (for example, `soat:*` or `soat:formations`) |
+| `DEBUG`  | _(off)_ | Enables debug namespaces (for example, `naturali-engine:*` or `naturali-engine:formations`) |
 
 ```bash
-# Enable all SOAT debug namespaces
-DEBUG=soat:* pnpm dev
+# Enable all naturali engine debug namespaces
+DEBUG=naturali-engine:* pnpm dev
 
 # Enable only formation-related logs
-DEBUG=soat:formations pnpm dev
+DEBUG=naturali-engine:formations pnpm dev
 ```
 
 In Docker Compose:
@@ -174,20 +174,20 @@ In Docker Compose:
 services:
   server:
     environment:
-      DEBUG: soat:*
+      DEBUG: naturali-engine:*
 ```
 
-`SOAT_ERROR_LOGS_ENABLED` is independent of `DEBUG`. Unset means enabled; disable with `false`, `0`, `off`, or `no` (case-insensitive).
+`NATURALI_ENGINE_ERROR_LOGS_ENABLED` is independent of `DEBUG`. Unset means enabled; disable with `false`, `0`, `off`, or `no` (case-insensitive).
 
 ```bash
 # Disable request error logs from the global middleware
-SOAT_ERROR_LOGS_ENABLED=false pnpm dev
+NATURALI_ENGINE_ERROR_LOGS_ENABLED=false pnpm dev
 
 # Also disables (same behavior, case-insensitive)
-SOAT_ERROR_LOGS_ENABLED=OFF pnpm dev
+NATURALI_ENGINE_ERROR_LOGS_ENABLED=OFF pnpm dev
 
 # Request error logs still remain enabled regardless of DEBUG filters
-SOAT_ERROR_LOGS_ENABLED=true DEBUG=soat:formations pnpm dev
+NATURALI_ENGINE_ERROR_LOGS_ENABLED=true DEBUG=naturali-engine:formations pnpm dev
 ```
 
 An error log line, and every `DEBUG` line that names an error, carries only what the server wrote:
@@ -204,14 +204,14 @@ A `message` or `meta` that quotes what another party wrote (a tool target's body
 
 | Variable              | Required | Description                                                                     |
 | --------------------- | -------- | ------------------------------------------------------------------------------- |
-| `SOAT_ADMIN_USERNAME` | No       | If set and no users exist at startup, an admin account is created automatically |
-| `SOAT_ADMIN_PASSWORD` | No       | Password for the auto-created admin. Must meet complexity requirements          |
+| `NATURALI_ENGINE_ADMIN_USERNAME` | No       | If set and no users exist at startup, an admin account is created automatically |
+| `NATURALI_ENGINE_ADMIN_PASSWORD` | No       | Password for the auto-created admin. Must meet complexity requirements          |
 
 ### Password Hashing
 
 | Variable             | Required | Description                                                                                                                  |
 | -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `SOAT_BCRYPT_ROUNDS` | No       | bcrypt cost for user passwords, an integer from 4 to 31. Defaults to `12`. Malformed, the server and the worker do not start |
+| `NATURALI_ENGINE_BCRYPT_ROUNDS` | No       | bcrypt cost for user passwords, an integer from 4 to 31. Defaults to `12`. Malformed, the server and the worker do not start |
 
 ### Secrets Encryption
 
@@ -274,7 +274,7 @@ address is checked (a public-looking hostname whose A record points at
 headers (`Authorization`, `Cookie`) are dropped when a redirect changes origin.
 
 :::note
-Deployment-wide, not per-project. When the destination is SOAT's own API, use a
+Deployment-wide, not per-project. When the destination is naturali engine's own API, use a
 [`builtin` tool](../modules/tools.md) rather than an `http` tool at your own
 base URL: it dispatches in-process under the caller's permissions.
 :::
@@ -337,16 +337,16 @@ Mount a persistent volume here in Docker.
 
 | Variable                            | Default   | Description                                                                                                                                                               |
 | ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SOAT_TOOL_CALL_TIMEOUT_MS`         | `300000`  | Maximum time in milliseconds to wait for a single external tool call (MCP, SOAT, or HTTP tools)                                                                           |
+| `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS`         | `300000`  | Maximum time in milliseconds to wait for a single external tool call (MCP, naturali engine, or HTTP tools)                                                                           |
 | `TOOL_ASSERTION_PRIVATE_KEY`        | —         | Ed25519 key (PEM) that signs a [tool assertion](../modules/tools.md#tool-assertions) on every `mcp` tool request                                                          |
-| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | —         | A `tool_context` key prefix only an [IAM token's layer](../modules/iam.md#pinning-a-tool_context-layer) carries; see [IAM configuration](../modules/iam.md#configuration) |
+| `NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX` | —         | A `tool_context` key prefix only an [IAM token's layer](../modules/iam.md#pinning-a-tool_context-layer) carries; see [IAM configuration](../modules/iam.md#configuration) |
 | `GENERATION_DEADLINE_MS`            | `1800000` | How long one running segment of a generation may run before it is cancelled and fails                                                                                     |
 | `GENERATION_MODEL_CALL_TIMEOUT_MS`  | `600000`  | How long one model call (one step) may take before it is aborted                                                                                                          |
 | `GENERATION_LEASE_TTL_MS`           | `120000`  | How long a running generation's lease lasts unrenewed; the running process renews it three times per period                                                               |
 | `GENERATION_SWEEP_INTERVAL_MS`      | `60000`   | How often the sweep fails generations whose lease lapsed                                                                                                                  |
 | `GENERATION_SWEEP_DISABLED`         | —         | `true` turns the sweep off in this process                                                                                                                                |
 
-A tool server that does not respond within `SOAT_TOOL_CALL_TIMEOUT_MS` (default 5 minutes) aborts the call and fails the generation. A nested agent generation is the exception: the call answers with the running generation ([nested agent calls](../modules/agents.md#a-nested-generation-that-outlives-the-call)).
+A tool server that does not respond within `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS` (default 5 minutes) aborts the call and fails the generation. A nested agent generation is the exception: the call answers with the running generation ([nested agent calls](../modules/agents.md#a-nested-generation-that-outlives-the-call)).
 
 A generation that runs past `GENERATION_DEADLINE_MS` is cancelled with the model call and every tool call it waits on, and fails with `GENERATION_DEADLINE_EXCEEDED`. A generation whose process stops renewing its lease (it crashed or was killed) is failed by the sweep with `GENERATION_INTERRUPTED` once `GENERATION_LEASE_TTL_MS` passes ([lifecycle](../modules/generations.md#lifecycle)).
 
@@ -400,17 +400,17 @@ PostgreSQL and Ollama run externally.
 ```yaml
 services:
   server:
-    image: ttoss/soat:latest
+    image: naturali/engine:latest
     ports:
       - '5047:5047'
     environment:
-      SOAT_ADMIN_USERNAME: admin
-      SOAT_ADMIN_PASSWORD: change-me
-      SOAT_ERROR_LOGS_ENABLED: 'true'
+      NATURALI_ENGINE_ADMIN_USERNAME: admin
+      NATURALI_ENGINE_ADMIN_PASSWORD: change-me
+      NATURALI_ENGINE_ERROR_LOGS_ENABLED: 'true'
       DATABASE_HOST: <postgres-host>
       DATABASE_PORT: '5432'
-      DATABASE_NAME: soat_prod
-      DATABASE_USER: soat_user
+      DATABASE_NAME: naturali_engine_prod
+      DATABASE_USER: naturali_engine_user
       DATABASE_PASSWORD: change-me
       SECRETS_ENCRYPTION_KEY: <64-char hex — run `openssl rand -hex 32`>
       FILES_STORAGE_DIR: /data/files
@@ -438,7 +438,7 @@ Docker on Linux does **not** resolve `host.docker.internal` automatically (Docke
 ```yaml
 services:
   server:
-    image: ttoss/soat:latest
+    image: naturali/engine:latest
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     environment:
@@ -484,7 +484,7 @@ Expected: a JSON list of Ollama models. Otherwise re-check both steps and `syste
 
 - [ ] **Generate a strong `SECRETS_ENCRYPTION_KEY`** — `openssl rand -hex 32`
 - [ ] **Use strong database credentials** — change the defaults
-- [ ] **Set `SOAT_ADMIN_USERNAME` / `SOAT_ADMIN_PASSWORD`** — or call `/bootstrap` immediately after first deploy
+- [ ] **Set `NATURALI_ENGINE_ADMIN_USERNAME` / `NATURALI_ENGINE_ADMIN_PASSWORD`** — or call `/bootstrap` immediately after first deploy
 - [ ] **Mount a persistent volume** on `FILES_STORAGE_DIR` to preserve uploaded files
 - [ ] **Back up the PostgreSQL volume** regularly — all data lives in Postgres and on the file storage
-- [ ] **Put SOAT behind a reverse proxy** (nginx, Caddy, etc.) with TLS termination — the server does not handle HTTPS directly
+- [ ] **Put naturali engine behind a reverse proxy** (nginx, Caddy, etc.) with TLS termination — the server does not handle HTTPS directly

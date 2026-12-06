@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_agent_policy_ids_${process.pid}`;
+const DATABASE = `naturali_engine_migration_agent_policy_ids_${process.pid}`;
 const NAME = '2026-11-10-agent-policy-ids';
 
 const BOUNDARY = '{"statement":[{"effect":"Deny","action":["*"]}]}';

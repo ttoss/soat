@@ -31,7 +31,7 @@ const renderSpecialCell = (args: {
   return null;
 };
 
-// Renders one table cell. Cross-reference ids (x-soat-ref) and the item's own
+// Renders one table cell. Cross-reference ids (x-naturali-engine-ref) and the item's own
 // id become links; status/error become badges; everything else is text.
 export const CellValue = ({
   colKey,

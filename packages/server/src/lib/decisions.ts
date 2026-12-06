@@ -26,7 +26,7 @@ import { rowSrn } from './srnNames';
 import { gateStart } from './startGate';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:decisions');
+const log = createDebug('naturali-engine:decisions');
 
 /**
  * Evaluating a decision and recording it, for a decider or for questions sent

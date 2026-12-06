@@ -1,11 +1,11 @@
 ---
-description: "Nothing, an orchestration or a workflow? Compare SOAT's cyclic state machine a task lives in with the acyclic pipeline that runs and ends."
+description: "Nothing, an orchestration or a workflow? Compare naturali engine's cyclic state machine a task lives in with the acyclic pipeline that runs and ends."
 title: Choosing an Automation Model
 ---
 
 # Choosing an Automation Model
 
-SOAT has two ways to automate work that spans more than one step, with different
+naturali engine has two ways to automate work that spans more than one step, with different
 topologies and lifetimes:
 
 - An **[orchestration](/docs/modules/orchestrations) is a pipeline that _ends_** — a

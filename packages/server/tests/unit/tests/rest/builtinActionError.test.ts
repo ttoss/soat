@@ -1,6 +1,6 @@
 import { DomainError } from 'src/errors';
-import { executeSoatTool } from 'src/lib/agentToolResolverExternalTools';
-import { soatTools } from 'src/lib/soatTools';
+import { executeNaturaliEngineTool } from 'src/lib/agentToolResolverExternalTools';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 
 import {
   type AdmissionService,
@@ -303,7 +303,7 @@ describe('an orchestration step on a failed native action', () => {
 
 describe('a native action answered with no error envelope', () => {
   test('is BUILTIN_ACTION_FAILED carrying the status and the action', async () => {
-    const listTools = soatTools.find((def) => {
+    const listTools = naturaliEngineTools.find((def) => {
       return def.name === 'list-tools';
     });
     expect(listTools).toBeDefined();
@@ -313,7 +313,7 @@ describe('a native action answered with no error envelope', () => {
       project: turn.projectId,
     });
 
-    const call = executeSoatTool({
+    const call = executeNaturaliEngineTool({
       toolName: 'unanswered',
       // A target outside `/api/` answers Koa's bare 404, with no envelope.
       def: {

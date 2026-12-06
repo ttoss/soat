@@ -49,7 +49,7 @@
     {
       "operationId": "listAgentVersionPromotionClaims",
       "action": "agents:GetAgentVersion",
-      "description": "List the claims a promotion recorded on an agent version"
+      "description": "List an agent version's promotion claims"
     },
     {
       "operationId": "restoreAgentVersion",

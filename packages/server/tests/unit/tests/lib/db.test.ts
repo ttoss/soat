@@ -73,16 +73,16 @@ describe('buildDatabaseConfig', () => {
   test('maps DATABASE_* env vars to the connection config', () => {
     process.env.DATABASE_HOST = 'db.example.com';
     process.env.DATABASE_PORT = '6543';
-    process.env.DATABASE_NAME = 'soat';
-    process.env.DATABASE_USER = 'soat_user';
+    process.env.DATABASE_NAME = 'naturali-engine';
+    process.env.DATABASE_USER = 'naturali_engine_user';
     process.env.DATABASE_PASSWORD = 'secret';
 
     const config = buildDatabaseConfig();
 
     expect(config.host).toBe('db.example.com');
     expect(config.port).toBe(6543);
-    expect(config.database).toBe('soat');
-    expect(config.username).toBe('soat_user');
+    expect(config.database).toBe('naturali-engine');
+    expect(config.username).toBe('naturali_engine_user');
     expect(config.password).toBe('secret');
   });
 });
@@ -128,7 +128,7 @@ describe('getSchemaSyncLockTimeoutMs', () => {
 });
 
 describe('syncSchemaWithAdvisoryLock', () => {
-  test('serializes concurrent boot syncs on SOAT’s advisory lock key', async () => {
+  test('serializes concurrent boot syncs on naturali engine’s advisory lock key', async () => {
     // Without the lock, two boots race their ALTER TABLE steps on one DB. Holds
     // the boot-sync lock on one connection, then asserts a sync does not proceed
     // until it is released.

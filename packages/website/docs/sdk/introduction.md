@@ -1,30 +1,30 @@
 ---
-description: "The @soat/sdk typed TypeScript client for the SOAT REST API, generated from the OpenAPI specs."
+description: "The @naturali/engine-sdk typed TypeScript client for the naturali engine REST API, generated from the OpenAPI specs."
 sidebar_position: 1
 slug: /sdk
 ---
 
-# SOAT SDK
+# naturali engine SDK
 
-`@soat/sdk` is a TypeScript client for the SOAT REST API, generated from the OpenAPI specs; every endpoint, parameter, and response body is typed.
+`@naturali/engine-sdk` is a TypeScript client for the naturali engine REST API, generated from the OpenAPI specs; every endpoint, parameter, and response body is typed.
 
 ## Installation
 
 ```bash
-npm install @soat/sdk
+npm install @naturali/engine-sdk
 # or
-pnpm add @soat/sdk
+pnpm add @naturali/engine-sdk
 ```
 
-## Setup — `SoatClient` (recommended)
+## Setup — `NaturaliEngineClient` (recommended)
 
-Create one `SoatClient` and reuse it:
+Create one `NaturaliEngineClient` and reuse it:
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 
-const soat = new SoatClient({
-  baseUrl: 'https://your-soat-server.com',
+const naturaliEngine = new NaturaliEngineClient({
+  baseUrl: 'https://your-naturali-engine-server.com',
   token: 'your-bearer-token',
 });
 ```
@@ -37,10 +37,10 @@ const soat = new SoatClient({
 
 ## Calling Methods
 
-Each resource is a property on `SoatClient` (`soat.actors`, `soat.users`, `soat.files`):
+Each resource is a property on `NaturaliEngineClient` (`naturali-engine.actors`, `naturali-engine.users`, `naturali-engine.files`):
 
 ```ts
-const { data, error } = await soat.actors.listActors();
+const { data, error } = await naturaliEngine.actors.listActors();
 ```
 
 | Field   | When to use                   | Example                             |
@@ -53,12 +53,12 @@ Body and query fields use the REST field names; path parameters use the URL temp
 
 ```ts
 // Path param
-const { data } = await soat.actors.getActor({
+const { data } = await naturaliEngine.actors.getActor({
   path: { actor_id: 'actor_...' },
 });
 
 // POST with body (fields use snake_case)
-const { data } = await soat.actors.createActor({
+const { data } = await naturaliEngine.actors.createActor({
   body: { name: 'Support Bot', external_id: '+15551234567' },
 });
 ```
@@ -68,7 +68,7 @@ const { data } = await soat.actors.createActor({
 Every call returns `{ data, error, response }`; when `error` is set, `data` is `undefined`:
 
 ```ts
-const { data, error } = await soat.users.listUsers();
+const { data, error } = await naturaliEngine.users.listUsers();
 
 if (error) {
   throw new Error(`API error: ${JSON.stringify(error)}`);
@@ -84,10 +84,10 @@ console.log(data); // fully typed
 
 ```ts
 // JWT token
-const soat = new SoatClient({ baseUrl, token: sessionToken });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl, token: sessionToken });
 
 // API key
-const soat = new SoatClient({ baseUrl, token: 'sk_...' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl, token: 'sk_...' });
 ```
 
 ## Low-level API — Static Service Classes
@@ -95,11 +95,11 @@ const soat = new SoatClient({ baseUrl, token: 'sk_...' });
 The generated static classes (`Actors`, `Users`, `Files`, etc.) take a `client` on every call, for per-request auth overrides or custom fetch implementations:
 
 ```ts
-import { Actors, createClient, createConfig } from '@soat/sdk';
+import { Actors, createClient, createConfig } from '@naturali/engine-sdk';
 
 const client = createClient(
   createConfig({
-    baseUrl: 'https://your-soat-server.com',
+    baseUrl: 'https://your-naturali-engine-server.com',
     headers: { Authorization: 'Bearer sk_...' },
   })
 );

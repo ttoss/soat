@@ -22,7 +22,7 @@ const BASELINE = ROWS.find((row) => {
   return row.slug === PINNED_SLUG;
 });
 
-/* SOAT is rated by the same rubric as every other row, so its own gaps are
+/* naturali engine is rated by the same rubric as every other row, so its own gaps are
    read off the dataset rather than written here. */
 const BASELINE_GAPS = (BASELINE?.ratings ?? [])
   .filter((cell) => {
@@ -52,15 +52,15 @@ const HomepageCompare = (): React.ReactNode => {
     <section className={clsx(shared.band, styles.section)}>
       <div className="container">
         <div className={shared.header}>
-          <p className={shared.eyebrow}>How SOAT compares</p>
+          <p className={shared.eyebrow}>How naturali engine compares</p>
           <Heading as="h2" className={shared.title}>
             {ROWS.length - 1} alternatives, one rubric, gaps included.
           </Heading>
           <p className={shared.lead}>
             Every solution is rated on the same {CLUSTERS.length} capability
             clusters from its public documentation, checked {VERIFIED_RANGE}.
-            SOAT is rated like the rest, and its own gaps are on the table:{' '}
-            {BASELINE_GAPS.join(', ')}.
+            naturali engine is rated like the rest, and its own gaps are on the
+            table: {BASELINE_GAPS.join(', ')}.
           </p>
         </div>
 

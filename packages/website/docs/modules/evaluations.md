@@ -1,5 +1,5 @@
 ---
-description: "Evaluations — datasets, scorers, and scored runs that turn 'did this change make the agent better?' into a pass/fail verdict in SOAT."
+description: "Evaluations — datasets, scorers, and scored runs that turn 'did this change make the agent better?' into a pass/fail verdict in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -291,7 +291,7 @@ Bind one like any other scorer; the eval's `policy_ids` (`$POLICY_ID`) must allo
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-eval --project-id "$PROJECT_ID" --name tone-suite \
+naturali-engine create-eval --project-id "$PROJECT_ID" --name tone-suite \
   --agent-id "$AGENT_ID" --dataset-id "$DATASET_ID" \
   --policy-ids '["'"$POLICY_ID"'"]' \
   --scorers '[{"type":"tool","name":"tone","tool_id":"'"$TOOL_ID"'","pass_threshold":0.5}]' \
@@ -302,7 +302,7 @@ soat create-eval --project-id "$PROJECT_ID" --name tone-suite \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.createEval({
+const { data, error } = await naturaliEngine.evaluations.createEval({
   body: {
     project_id: projectId,
     name: 'tone-suite',
@@ -394,7 +394,7 @@ levels) to read it as 0–1:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-eval --project-id "$PROJECT_ID" --name reply-suite \
+naturali-engine create-eval --project-id "$PROJECT_ID" --name reply-suite \
   --agent-id "$AGENT_ID" --dataset-id "$DATASET_ID" \
   --policy-ids '["'"$POLICY_ID"'"]' \
   --scorers '[{"type":"decider","name":"reply_review","decider_id":"'"$DECIDER_ID"'","score":{"var":"answers_by_name.resolves_issue.probability"},"pass_threshold":0.7}]' \
@@ -405,7 +405,7 @@ soat create-eval --project-id "$PROJECT_ID" --name reply-suite \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.createEval({
+const { data, error } = await naturaliEngine.evaluations.createEval({
   body: {
     project_id: projectId,
     name: 'reply-suite',
@@ -463,7 +463,7 @@ else.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-dataset-item-from-generation \
+naturali-engine create-dataset-item-from-generation \
   --dataset-id "$DATASET_ID" \
   --generation-id "$GENERATION_ID"
 ```
@@ -472,7 +472,7 @@ soat create-dataset-item-from-generation \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.createDatasetItemFromGeneration({
+const { data, error } = await naturaliEngine.evaluations.createDatasetItemFromGeneration({
   path: { dataset_id: datasetId },
   body: { generation_id: generationId },
 });
@@ -799,7 +799,7 @@ Nothing in the scoring path reads it, and no key is reserved: `status`, `agent_v
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-eval-run \
+naturali-engine start-eval-run \
   --eval-id "$EVAL_ID" \
   --metadata '{"commit_sha":"9f2c1ab","ci_job":"nightly-evals"}'
 ```
@@ -808,7 +808,7 @@ soat start-eval-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.startEvalRun({
+const { data, error } = await naturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evalId },
   body: { metadata: { commit_sha: '9f2c1ab', ci_job: 'nightly-evals' } },
 });
@@ -844,7 +844,7 @@ An agent whose tools authorize through [`tool_context`](../advanced/tool-context
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-eval-run \
+naturali-engine start-eval-run \
   --eval-id "$EVAL_ID" \
   --wait true \
   --tool-context '{"ocaToken":"eyJhbGciOiJIUzI1NiJ9.abc","tenant":"acme"}'
@@ -854,7 +854,7 @@ soat start-eval-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.startEvalRun({
+const { data, error } = await naturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evalId },
   body: {
     wait: true,
@@ -883,7 +883,7 @@ Unlike `metadata`:
 - **It is write-only.** No read of the run returns it.
 - **It does not outlive the work.** The bag is cleared once the run reaches a terminal state.
 
-The usual `tool_context` rules apply: each key is forwarded as one `X-Soat-Context-<key>` header and resolves any `{{context:}}` token in a bound tool's headers or [`preset_parameters`](../advanced/tool-context.md#pinning-a-parameter-to-the-runs-value), a tool's [`context_keys`](./tools.md#scoping-which-context-keys-reach-a-tool) narrows what reaches it, and a key that could not become a header name is rejected with `400 INVALID_TOOL_CONTEXT_KEY` before any run is created. An eval generation has no session, so the reserved identity keys (`session_id`, `actor_id`, `actor_external_id`) are dropped rather than forwarded.
+The usual `tool_context` rules apply: each key is forwarded as one `X-Naturali-Engine-Context-<key>` header and resolves any `{{context:}}` token in a bound tool's headers or [`preset_parameters`](../advanced/tool-context.md#pinning-a-parameter-to-the-runs-value), a tool's [`context_keys`](./tools.md#scoping-which-context-keys-reach-a-tool) narrows what reaches it, and a key that could not become a header name is rejected with `400 INVALID_TOOL_CONTEXT_KEY` before any run is created. An eval generation has no session, so the reserved identity keys (`session_id`, `actor_id`, `actor_external_id`) are dropped rather than forwarded.
 
 ### Canceling a run
 
@@ -917,7 +917,7 @@ eval whose agent needs one has to be started through the API.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-trigger \
+naturali-engine create-trigger \
   --project-id "$PROJECT_ID" \
   --name nightly-regression \
   --type schedule \
@@ -931,7 +931,7 @@ soat create-trigger \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.triggers.createTrigger({
+const { data, error } = await naturaliEngine.triggers.createTrigger({
   body: {
     project_id: projectId,
     name: 'nightly-regression',
@@ -1197,9 +1197,9 @@ Create a dataset and add a case:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-dataset --project-id "$PROJECT_ID" --name billing-regressions
+naturali-engine create-dataset --project-id "$PROJECT_ID" --name billing-regressions
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"When is my invoice issued?"}]' \
   --expected-output "On the first of each month." \
   --metadata '{"topic":"billing"}'
@@ -1209,12 +1209,12 @@ soat create-dataset-item --dataset-id "$DATASET_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const dataset = await soat.evaluations.createDataset({
+const dataset = await naturaliEngine.evaluations.createDataset({
   body: { project_id: projectId, name: 'billing-regressions' },
 });
 if (dataset.error) throw new Error(JSON.stringify(dataset.error));
 
-const item = await soat.evaluations.createDatasetItem({
+const item = await naturaliEngine.evaluations.createDatasetItem({
   path: { dataset_id: datasetId },
   body: {
     input: [{ role: 'user', content: 'When is my invoice issued?' }],
@@ -1254,7 +1254,7 @@ Bind an eval and gate it at an 80% pass rate. `$POLICY_ID` is a policy allowing
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-eval --project-id "$PROJECT_ID" --name billing-regression-suite \
+naturali-engine create-eval --project-id "$PROJECT_ID" --name billing-regression-suite \
   --agent-id "$AGENT_ID" --dataset-id "$DATASET_ID" \
   --policy-ids '["'"$POLICY_ID"'"]' \
   --scorers '[{"type":"contains","name":"names_schedule","value":"first of each month"}]' \
@@ -1265,7 +1265,7 @@ soat create-eval --project-id "$PROJECT_ID" --name billing-regression-suite \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.createEval({
+const { data, error } = await naturaliEngine.evaluations.createEval({
   body: {
     project_id: projectId,
     name: 'billing-regression-suite',
@@ -1306,21 +1306,21 @@ Run it synchronously and read the per-item results:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-eval-run --eval-id "$EVAL_ID" --wait true
-soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID"
+naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true
+naturali-engine list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const run = await soat.evaluations.startEvalRun({
+const run = await naturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evalId },
   body: { wait: true },
 });
 if (run.error) throw new Error(JSON.stringify(run.error));
 
-const results = await soat.evaluations.listEvalResults({
+const results = await naturaliEngine.evaluations.listEvalResults({
   path: { eval_id: evalId, eval_run_id: runId },
 });
 if (results.error) throw new Error(JSON.stringify(results.error));
@@ -1348,27 +1348,27 @@ Queue a larger run and poll for the verdict:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-eval-run --eval-id "$EVAL_ID" --wait false   # → status: queued
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID"
-soat cancel-eval-run --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID"
+naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait false   # → status: queued
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID"
+naturali-engine cancel-eval-run --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const run = await soat.evaluations.startEvalRun({
+const run = await naturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evalId },
   body: { wait: false }, // → status: queued
 });
 if (run.error) throw new Error(JSON.stringify(run.error));
 
-const polled = await soat.evaluations.getEvalRun({
+const polled = await naturaliEngine.evaluations.getEvalRun({
   path: { eval_id: evalId, eval_run_id: runId },
 });
 if (polled.error) throw new Error(JSON.stringify(polled.error));
 
-const cancelled = await soat.evaluations.cancelEvalRun({
+const cancelled = await naturaliEngine.evaluations.cancelEvalRun({
   path: { eval_id: evalId, eval_run_id: runId },
 });
 if (cancelled.error) throw new Error(JSON.stringify(cancelled.error));
@@ -1399,7 +1399,7 @@ Evaluate a specific archived version against a baseline — the shape a promotio
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-eval-run --eval-id "$EVAL_ID" --wait true \
+naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true \
   --agent-version 3 --baseline-run-id "$BASELINE_RUN_ID"
 ```
 
@@ -1407,7 +1407,7 @@ soat start-eval-run --eval-id "$EVAL_ID" --wait true \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.evaluations.startEvalRun({
+const { data, error } = await naturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evalId },
   body: { wait: true, agent_version: 3, baseline_run_id: baselineRunId },
 });

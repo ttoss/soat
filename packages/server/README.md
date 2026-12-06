@@ -1,14 +1,14 @@
-# @soat/server
+# @naturali/engine-server
 
-SOAT Server Package
+naturali engine Server Package
 
 ## Development
 
 1. Clone and Install
 
 ```bash
-git clone https://github.com/ttoss/soat.git
-cd soat/packages/server
+git clone https://github.com/naturali-ai/engine.git
+cd naturali-engine/packages/server
 pnpm install
 ```
 

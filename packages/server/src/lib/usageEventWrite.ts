@@ -1,4 +1,4 @@
-import { USAGE_EVENT_DURABLE_IDS } from '@soat/postgresdb';
+import { USAGE_EVENT_DURABLE_IDS } from '@naturali/engine-postgresdb';
 
 import { db } from '../db';
 import type { Transaction } from './dbTransaction';

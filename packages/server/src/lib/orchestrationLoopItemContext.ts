@@ -12,7 +12,7 @@ import { applyInputMapping, evaluateLogic } from './jsonLogicMapping';
 import type { OrchestrationNode } from './orchestrations';
 import { assertAssignableToolContextKeys } from './toolContext';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /** The state key each item is read under, in the child's input and mappings. */
 export const loopItemVariable = (node: OrchestrationNode): string => {

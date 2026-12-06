@@ -40,7 +40,7 @@ const TEMPLATE = `resources:
     depends_on: [Support]
     properties:
       name: session-events
-      url: https://example.com/hooks/soat
+      url: https://example.com/hooks/naturali-engine
       events: ['sessions.*']`;
 
 type GraphNode = {
@@ -72,19 +72,19 @@ const NODE_H = 52;
 const STEPS = [
   {
     title: 'Declare',
-    command: 'soat validate-formation',
+    command: 'naturali-engine validate-formation',
     detail:
       'One template, JSON or YAML: providers, memories, tools, agents, orchestrations and webhooks. Refs point at logical IDs, not at IDs that exist yet.',
   },
   {
     title: 'Resolve',
-    command: 'soat plan-formation',
+    command: 'naturali-engine plan-formation',
     detail:
-      'SOAT builds the dependency graph from refs and depends_on, rejects cycles, and provisions in topological rounds. Independent resources go in parallel.',
+      'naturali engine builds the dependency graph from refs and depends_on, rejects cycles, and provisions in topological rounds. Independent resources go in parallel.',
   },
   {
     title: 'Operate',
-    command: 'soat list-formation-events',
+    command: 'naturali-engine list-formation-events',
     detail:
       'Every create, update and delete lands in an immutable event log with the resources it touched and the outputs it produced. A failed deploy rolls back.',
   },
@@ -147,7 +147,7 @@ const DependencyGraph = () => {
       <svg viewBox="0 0 640 380" className={styles.graphSvg}>
         <defs>
           <marker
-            id="soat-arrow"
+            id="naturali-engine-arrow"
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
@@ -199,7 +199,7 @@ const DependencyGraph = () => {
               className={styles.edge}
               style={{ animationDelay: `${a.round * 0.55}s` }}
               d={d}
-              markerEnd="url(#soat-arrow)"
+              markerEnd="url(#naturali-engine-arrow)"
             />
           );
         })}
@@ -256,9 +256,9 @@ const HomepageFormations = (): React.ReactNode => {
           </Heading>
           <p className={shared.lead}>
             Formations are the declarative layer. Describe the stack once,
-            preview the plan, and SOAT creates or updates every dependent
-            resource in the right order, with the same permissions and the same
-            traceable operations as a hand-made call.{' '}
+            preview the plan, and naturali engine creates or updates every
+            dependent resource in the right order, with the same permissions and
+            the same traceable operations as a hand-made call.{' '}
             <Link to="/docs/modules/formations">Formations docs</Link>.
           </p>
         </div>

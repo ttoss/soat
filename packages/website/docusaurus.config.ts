@@ -7,6 +7,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 
 import { gitLastmod, withLastmod } from './scripts/sitemapLastmod';
 import { buildLlmsRootContent } from './src/data/agentInstructions';
+import { BASE_URL, SITE_ORIGIN } from './src/data/site';
 import { HEAD_TAGS } from './src/data/structuredData';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
@@ -42,14 +43,13 @@ const buildOpenApiConfig = () => {
 };
 
 const config: Config = {
-  title: 'SOAT',
+  title: 'naturali engine',
   // The canonical descriptor, minus the name the theme already renders beside
-  // it. "SOAT" collides with the mandatory vehicle-insurance scheme in
-  // Colombia, Peru and Ecuador and with the SOAT1/SOAT2 enzymes, so the
-  // qualifying words are what make the site resolvable — and they only
-  // consolidate onto one entity if every property repeats them verbatim
+  // it. The qualifying words tie the name to one entity, and they only
+  // consolidate onto it if every property repeats them verbatim
   // (the published packages, the GitHub description, the JSON-LD below).
-  tagline: 'Open-source infrastructure for production-ready AI agents',
+  tagline:
+    'The self-hosted backend for AI applications. Ship the product, not the plumbing.',
   favicon: 'img/favicon.ico',
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
@@ -58,15 +58,15 @@ const config: Config = {
   },
 
   // Set the production url of your site here
-  url: 'https://soat.ttoss.dev',
+  url: SITE_ORIGIN,
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: '/',
+  baseUrl: BASE_URL,
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
-  organizationName: 'ttoss', // Usually your GitHub org/user name.
-  projectName: 'soat', // Usually your repo name.
+  organizationName: 'naturali-ai', // Usually your GitHub org/user name.
+  projectName: 'engine', // Usually your repo name.
 
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
@@ -98,7 +98,7 @@ const config: Config = {
           docItemComponent: '@theme/ApiItem',
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
-          editUrl: 'https://github.com/ttoss/soat/edit/main/',
+          editUrl: 'https://github.com/naturali-ai/engine/edit/main/',
           // Per-page freshness signal (from git history) for search engines
           // and AI crawlers. Requires a full clone at build time — the deploy
           // job checks out with fetch-depth: 0.
@@ -195,9 +195,9 @@ const config: Config = {
     [
       'docusaurus-plugin-llms',
       {
-        title: 'SOAT',
+        title: 'naturali engine',
         description:
-          'Open-source infrastructure for production-ready AI agents — backend, identity, storage, memory, and orchestration.',
+          'The self-hosted backend for AI applications. Ship the product, not the plumbing.',
         generateLLMsTxt: true,
         // The link index answers "what is documented". An agent's first
         // question is "should I be here at all", so the when-to-use guidance
@@ -242,7 +242,7 @@ const config: Config = {
             includeUnmatchedLast: true,
             rootContent: buildLlmsRootContent(),
             description:
-              'Open-source infrastructure for production-ready AI agents — backend, identity, storage, memory, and orchestration.',
+              'The self-hosted backend for AI applications. Ship the product, not the plumbing.',
           },
         ],
       },
@@ -284,7 +284,7 @@ const config: Config = {
           position: 'left',
         },
         {
-          href: 'https://github.com/ttoss/soat',
+          href: 'https://github.com/naturali-ai/engine',
           label: 'GitHub',
           position: 'right',
         },
@@ -357,11 +357,11 @@ const config: Config = {
           items: [
             {
               label: 'GitHub Discussions',
-              href: 'https://github.com/ttoss/soat/discussions',
+              href: 'https://github.com/naturali-ai/engine/discussions',
             },
             {
               label: 'Issues',
-              href: 'https://github.com/ttoss/soat/issues',
+              href: 'https://github.com/naturali-ai/engine/issues',
             },
           ],
         },
@@ -370,20 +370,20 @@ const config: Config = {
           items: [
             {
               label: 'GitHub',
-              href: 'https://github.com/ttoss/soat',
+              href: 'https://github.com/naturali-ai/engine',
             },
             {
               label: 'Changelog',
-              href: 'https://github.com/ttoss/soat/blob/main/CHANGELOG.md',
+              href: 'https://github.com/naturali-ai/engine/blob/main/CHANGELOG.md',
             },
             {
               label: 'License (Apache 2.0)',
-              href: 'https://github.com/ttoss/soat/blob/main/LICENSE',
+              href: 'https://github.com/naturali-ai/engine/blob/main/LICENSE',
             },
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} SOAT, a Terezinha Tech Operations (ttoss) project.`,
+      copyright: `Copyright © ${new Date().getFullYear()} Triangulos Tecnologia LTDA, the company behind naturali.`,
     },
     // Diagrams follow the site color mode (the site defaults to dark).
     mermaid: {

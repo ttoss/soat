@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { DomainError, notFound } from '../errors';
 import { findTaskInstance, presentTask } from './tasks';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Every priority a task can hold, highest first; `null` is a task nobody

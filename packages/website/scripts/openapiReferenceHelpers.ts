@@ -39,7 +39,7 @@ export interface JsonSchema {
   allOf?: JsonSchema[];
   items?: JsonSchema;
   /** Body properties the server sets itself — excluded from the MCP tool surface. */
-  'x-soat-server-managed'?: boolean;
+  'x-naturali-engine-server-managed'?: boolean;
 }
 
 export interface ParameterSpec {
@@ -65,7 +65,7 @@ export interface OperationSpec {
   parameters?: ParameterSpec[];
   requestBody?: RequestBodySpec;
   /** When true the operation is excluded from the MCP tool surface. */
-  'x-soat-mcp-exclude'?: boolean;
+  'x-naturali-engine-mcp-exclude'?: boolean;
 }
 
 export interface OpenApiSpec {
@@ -285,7 +285,7 @@ export const hasRequestBody = (operation: OperationSpec): boolean => {
 
 /**
  * Top-level request-body properties. `excludeServerManaged` drops
- * `x-soat-server-managed` fields, matching what the MCP tool surface exposes.
+ * `x-naturali-engine-server-managed` fields, matching what the MCP tool surface exposes.
  */
 export const getBodyProps = (args: {
   operation: OperationSpec;
@@ -303,7 +303,8 @@ export const getBodyProps = (args: {
       if (!excludeServerManaged) return true;
       const resolved = resolveSchemaRef({ schema: raw, spec });
       return (
-        !raw['x-soat-server-managed'] && !resolved['x-soat-server-managed']
+        !raw['x-naturali-engine-server-managed'] &&
+        !resolved['x-naturali-engine-server-managed']
       );
     })
     .map(([name, raw]) => {

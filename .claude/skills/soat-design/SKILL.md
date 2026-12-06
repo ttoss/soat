@@ -1,6 +1,6 @@
 ---
 name: soat-design
-description: Use this skill to generate well-branded interfaces and assets for SOAT (open-source infrastructure for production-ready AI agents), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for prototyping.
+description: Use this skill to generate well-branded interfaces and assets for SOAT (The self-hosted backend for AI applications. Ship the product, not the plumbing.), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for prototyping.
 user-invocable: true
 ---
 

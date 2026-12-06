@@ -4,7 +4,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { readRoutingMetadata } from './modelRouteExecutor';
 
-const log = createDebug('soat:model-routes');
+const log = createDebug('naturali-engine:model-routes');
 
 /**
  * Stamps what the route actually did onto the generation's `routing` column:

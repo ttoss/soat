@@ -119,8 +119,8 @@ describe('generation sweep', () => {
   };
 
   beforeAll(async () => {
-    savedTimeout = process.env.SOAT_TOOL_CALL_TIMEOUT_MS;
-    process.env.SOAT_TOOL_CALL_TIMEOUT_MS = '300';
+    savedTimeout = process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS;
+    process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = '300';
     stub = await startChatCompletionsStub({});
 
     await testClient
@@ -178,9 +178,9 @@ describe('generation sweep', () => {
 
   afterAll(async () => {
     if (savedTimeout === undefined) {
-      delete process.env.SOAT_TOOL_CALL_TIMEOUT_MS;
+      delete process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS;
     } else {
-      process.env.SOAT_TOOL_CALL_TIMEOUT_MS = savedTimeout;
+      process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = savedTimeout;
     }
     for (const release of held) release(textCompletion('released'));
     await stub.close();

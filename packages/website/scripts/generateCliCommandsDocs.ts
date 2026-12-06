@@ -559,7 +559,7 @@ const renderUsage = (command: CommandEntry): string => {
     });
 
   const suffix = requiredFlags.length > 0 ? ` ${requiredFlags.join(' ')}` : '';
-  return `soat ${command.command}${suffix}`;
+  return `naturali-engine ${command.command}${suffix}`;
 };
 
 const renderCommandSection = (command: CommandEntry): string => {
@@ -567,7 +567,7 @@ const renderCommandSection = (command: CommandEntry): string => {
   const options = command.flags;
 
   const lines = [
-    `### \`soat ${command.command}\``,
+    `### \`naturali-engine ${command.command}\``,
     '',
     `${description}`,
     '',
@@ -613,7 +613,7 @@ const writeModuleDocs = (args: {
     '---',
     `title: ${moduleLabel} CLI Commands`,
     `sidebar_label: ${moduleLabel} Commands`,
-    `description: "The soat CLI commands for the ${moduleLabel} module, with usage and every option, generated from the OpenAPI spec."`,
+    `description: "The naturali-engine CLI commands for the ${moduleLabel} module, with usage and every option, generated from the OpenAPI spec."`,
     '---',
     '',
     `# ${moduleLabel} Commands`,
@@ -679,7 +679,7 @@ const main = async () => {
   const sections: string[] = [
     '---',
     'sidebar_position: 3',
-    'description: "Every soat CLI command, grouped by module, with usage and option details derived from the SOAT OpenAPI specs."',
+    'description: "Every naturali-engine CLI command, grouped by module, with usage and option details derived from the naturali engine OpenAPI specs."',
     '---',
     '',
     '# Commands Reference',
@@ -690,15 +690,15 @@ const main = async () => {
     '',
     '## Special Commands',
     '',
-    '### `soat configure`',
+    '### `naturali-engine configure`',
     '',
-    'Add or update a profile in `~/.soat/config.json`.',
+    'Add or update a profile in `~/.naturali-engine/config.json`.',
     '',
-    '### `soat list-commands`',
+    '### `naturali-engine list-commands`',
     '',
     'Print all available API commands.',
     '',
-    '### `soat listen`',
+    '### `naturali-engine listen`',
     '',
     'Start a local webhook listener for testing deliveries.',
     '',
@@ -706,13 +706,13 @@ const main = async () => {
     '',
     '```bash',
     '# Basic webhook listener',
-    'soat listen --port 8787 --path /webhook',
+    'naturali-engine listen --port 8787 --path /webhook',
     '',
     '# Filter only session generation lifecycle events',
-    'soat listen --port 8787 --path /webhook --filter generations.*',
+    'naturali-engine listen --port 8787 --path /webhook --filter generations.*',
     '',
     '# Verify webhook signatures and output JSON lines',
-    'soat listen --port 8787 --path /webhook --secret "<webhook-secret>" --json',
+    'naturali-engine listen --port 8787 --path /webhook --secret "<webhook-secret>" --json',
     '```',
     '',
     '## Modules',

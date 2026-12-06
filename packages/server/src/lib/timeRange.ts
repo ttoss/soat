@@ -1,7 +1,7 @@
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
-const log = createDebug('soat:timeRange');
+const log = createDebug('naturali-engine:timeRange');
 
 /**
  * The column predicate for a `from`/`to` list filter, or `undefined` when

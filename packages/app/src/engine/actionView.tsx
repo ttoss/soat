@@ -205,7 +205,7 @@ export const ActionView = ({
   };
 
   const token = state.status === 'authenticated' ? state.token : '';
-  // Load options for x-soat-ref fields (e.g. policy_ids → /api/v1/policies) so
+  // Load options for x-naturali-engine-ref fields (e.g. policy_ids → /api/v1/policies) so
   // they render as populated pickers, mirroring the create/edit form.
   const refOptions = useRefFieldOptions({ schema, token });
   const { submitting, error, result, handleSubmit } = useActionSubmit({

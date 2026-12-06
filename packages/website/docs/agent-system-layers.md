@@ -1,5 +1,5 @@
 ---
-description: "The layers of an agent system (harness, loop, graph, ratchet), which SOAT module owns each, and why the graph should be the last thing you build."
+description: "The layers of an agent system (harness, loop, graph, ratchet), which naturali engine module owns each, and why the graph should be the last thing you build."
 sidebar_position: 2
 sidebar_label: Layers of an Agent System
 title: The Layers of an Agent System
@@ -16,7 +16,7 @@ An agent system decomposes into four layers:
 
 Investment order, per [_You Probably Don't Need a Graph_](https://ttoss.dev/blog/2026/08/08/you-probably-dont-need-a-graph): **harness first, loop second, graph last, and last frequently means never.** The ratchet acts on the other three and belongs as soon as the loop produces evidence you trust.
 
-| Layer       | The question it answers            | SOAT modules                                                                                                                                                                                            |
+| Layer       | The question it answers            | naturali engine modules                                                                                                                                                                                            |
 | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Harness** | What can this agent reach, and what is it forbidden? | [Tools](/docs/modules/tools), [Knowledge](/docs/modules/knowledge), [Documents](/docs/modules/documents), [Memories](/docs/modules/memories), [Sessions](/docs/modules/sessions), [IAM](/docs/modules/iam), [Secrets](/docs/modules/secrets), [Formations](/docs/modules/formations) |
 | **Loop**    | What proves it did the job, and when does it stop? | [Agents](/docs/modules/agents) (`output_schema`, `max_steps`, `stop_conditions`), [Guardrails](/docs/modules/guardrails), [Approvals](/docs/modules/approvals), [Quotas](/docs/modules/quotas), [Usage](/docs/modules/usage), [Traces](/docs/modules/traces), [Exceptions](/docs/modules/exceptions) |
@@ -36,7 +36,7 @@ Most failures live here: wrong tool, stale state, lost context, unscoped permiss
 | `http`   | Any HTTP endpoint                                              |
 | `mcp`    | An external MCP server                                         |
 | `client` | Client-side execution — the run pauses and resumes with the result |
-| `builtin`   | SOAT platform actions, including invoking another agent        |
+| `builtin`   | naturali engine platform actions, including invoking another agent        |
 
 [Agents](/docs/modules/agents) narrow the surface with three dials: `active_tool_ids` restricts which bound tools are live, `tool_choice` forces or forbids a call, and `step_rules` changes both **per step**. Shrink these before adding structure.
 
@@ -68,7 +68,7 @@ Every loop needs a success predicate, a budget, and an escalation path.
 
 ### A success predicate — evidence, not assertion
 
-| Evidence                       | SOAT primitive                                                                                                                    |
+| Evidence                       | naturali engine primitive                                                                                                                    |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | The output validates           | `output_schema` on the [agent](/docs/modules/agents) — the result is checked against a schema                       |
 | The action is permitted at call time | [Guardrails](/docs/modules/guardrails) classify each tool call from its **actual arguments**, deterministically, with no LLM in the evaluation path |
@@ -98,7 +98,7 @@ See [Metering and Budgets](/docs/tutorials/metering-and-budgets) and [Cap Spend 
 
 Reach for a graph when you observe one of these:
 
-| Pain you actually observed                                     | What SOAT gives you                                                                                                                                                                     |
+| Pain you actually observed                                     | What naturali engine gives you                                                                                                                                                                     |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A mandatory human gate** that must be enforced, not requested | An `approval` node in an [orchestration](/docs/modules/orchestrations), or `requires_approval` on a [workflow](/docs/modules/workflows) transition, which parks the state change itself   |
 | **An audit requirement** — the path taken must be reconstructable | A [node execution](/docs/modules/orchestrations#node-executions) record per attempt, a linked [trace](/docs/modules/traces), and append-only transition history with `principal_type` on the workflow side                             |
@@ -142,7 +142,7 @@ A verdict supports a claim, and the claim is written before the evidence. Each v
 
 The ratchet acts on the other three layers and needs no graph. Order in practice: build the harness, close the loop, ratchet the loop as soon as it produces evidence you trust, add a graph only when a process pain demands one.
 
-| Pain you actually observed                                       | What SOAT gives you                                                                                                                                                            |
+| Pain you actually observed                                       | What naturali engine gives you                                                                                                                                                            |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **You changed an instruction, model, or tool** and cannot say whether it got better | An [evaluation](/docs/modules/evaluations) — a dataset of cases, scorers that produce a number, and a run compared against a named baseline                    |
 | **A regression is live** and nobody can name what changed        | Append-only [agent versions](/docs/modules/agents#versioning-and-staged-rollout), with the served version stamped on every generation as `agent_version`                         |
@@ -182,7 +182,7 @@ The pieces for a self-modifying loop exist: a [`builtin` tool](/docs/modules/too
 - **The promotion gate verifies evidence; it does not produce it.** `promote` fails closed (`409 PROMOTION_GATE_UNMET`) until the newest run of this agent pinned to the canary reads `supported`; running the eval is an explicit call outside the gate, only as trustworthy as its scorers and dataset.
 - **`policy_ids` gate every call, not what an external tool does with it.** A `builtin` action is checked per action; an `http`, `mcp` or `pipeline` tool as `tools:CallTool` on the tool ([Resource-scoped policies](/docs/modules/agents#resource-scoped-policies)). What the target then does is its own: it reaches the platform under the agent's `policy_ids` only when it calls back with the call's [`On-Behalf-Of` assertion](/docs/modules/tools#writing-on-behalf-of-a-tool-call). A [guardrail](/docs/modules/guardrails) at tool, agent, or project scope reaches every call.
 
-Deciding what the system should optimize is not a layer SOAT automates.
+Deciding what the system should optimize is not a layer naturali engine automates.
 
 ### Status
 
@@ -204,7 +204,7 @@ Pieces marked coming soon are designed but not built.
 
 Every agent system has all four layers. **Delegation** (maturity grades 0–4) is a separate axis: how much runs without a human in the step. Moving up the ladder never adds a layer; it changes which primitives carry each one.
 
-| Delegation grade | What runs without a human | SOAT primitives |
+| Delegation grade | What runs without a human | naturali engine primitives |
 | --- | --- | --- |
 | **0 — Deterministic tooling** | Everything — no model in the path | [`pipeline`](/docs/modules/tools#pipeline) and [`http`](/docs/modules/tools#http) tools, tool-only [orchestrations](/docs/modules/orchestrations), [workflow](/docs/modules/workflows) guards, [triggers](/docs/modules/triggers) — all JSON Logic, no LLM |
 | **1 — Assistant** | Nothing — the model reads and proposes, the application executes | [Agents](/docs/modules/agents) with [`client` tools](/docs/modules/tools#client) (the run pauses on `requires_action`), `knowledge_config`, [sessions](/docs/modules/sessions) |
@@ -218,7 +218,7 @@ Grades 0–2 are one mechanism: a guardrail's [action classes](/docs/modules/gua
 
 Attribute a failure to a layer before changing anything, in this order: harness defects impersonate the other three.
 
-| Symptom                                                  | Layer at fault | Where to look in SOAT                                                                                                     |
+| Symptom                                                  | Layer at fault | Where to look in naturali engine                                                                                                     |
 | -------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | The agent **cannot operate** — wrong tool, stale answers, forgets the user | Harness        | [Tools](/docs/modules/tools) and `active_tool_ids`; `knowledge_config` and [Knowledge](/docs/modules/knowledge); [Sessions](/docs/modules/sessions) and [Memories](/docs/modules/memories) |
 | It **almost works but is unreliable** — right sometimes, unverifiable, or runs away | Loop           | `output_schema`, `max_steps`, [Guardrails](/docs/modules/guardrails), [Quotas](/docs/modules/quotas) — read the [Trace](/docs/modules/traces) first |

@@ -12,7 +12,7 @@ sidebar_position: 13
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Orchestration Control Flow: Delay, Poll, and Loop
+# Orchestration Control Flow: Delay, Poll, Loop
 
 The **control-flow nodes** of the [Orchestrations](/docs/modules/orchestrations) module pace, wait, repeat and branch a run without calling an LLM. You will build a sub-orchestration, a [builtin tool](/docs/modules/tools) for the `poll` node, and a main orchestration wiring `delay → poll → loop → condition → transform`, then inspect the per-node executions.
 
@@ -20,8 +20,8 @@ Everything is deterministic; **no AI provider is required**. For `agent` nodes s
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Configuration](/docs/self-hosting/configuration) for production hardening.
 
@@ -29,21 +29,21 @@ Everything is deterministic; **no AI provider is required**. For `agent` nodes s
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -59,21 +59,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -83,7 +83,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -101,7 +101,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Node Tour" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Node Tour" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -109,7 +109,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Node Tour' },
 });
 const PROJECT_ID = project.id;
@@ -119,7 +119,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Node Tour"}' | jq -r '.id')
@@ -139,7 +139,7 @@ The `loop` node runs a child [orchestration](/docs/modules/orchestrations#loops-
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SUB_ORCH_ID=$(soat create-orchestration \
+SUB_ORCH_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "Process One Item" \
   --nodes '[{"id":"echo","type":"transform","expression":{"var":"input.item"},"state_mapping":{"state.processed":{"var":"output.result"}}}]' \
@@ -151,7 +151,7 @@ echo "SUB_ORCH_ID: $SUB_ORCH_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: subOrch } = await adminSoat.orchestrations.createOrchestration({
+const { data: subOrch } = await adminNaturaliEngine.orchestrations.createOrchestration({
   body: {
     project_id: PROJECT_ID,
     name: 'Process One Item',
@@ -173,7 +173,7 @@ const SUB_ORCH_ID = subOrch.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-SUB_ORCH_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+SUB_ORCH_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Process One Item\",\"nodes\":[{\"id\":\"echo\",\"type\":\"transform\",\"expression\":{\"var\":\"input.item\"},\"state_mapping\":{\"state.processed\":{\"var\":\"output.result\"}}}],\"edges\":[]}" \
@@ -194,7 +194,7 @@ A `poll` node calls a [Tool](/docs/modules/tools#examples) until a JSON Logic ex
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CHECK_TOOL_ID=$(soat create-tool \
+CHECK_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "read-project" \
   --type "builtin" \
@@ -208,7 +208,7 @@ echo "CHECK_TOOL_ID: $CHECK_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: checkTool } = await adminSoat.tools.createTool({
+const { data: checkTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'read-project',
@@ -225,10 +225,10 @@ const CHECK_TOOL_ID = checkTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-CHECK_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+CHECK_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"read-project\",\"type\":\"soat\",\"description\":\"Read this project so the poll node can check readiness\",\"actions\":[\"get-project\"],\"preset_parameters\":{\"projectId\":\"$PROJECT_ID\"}}" \
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"read-project\",\"type\":\"builtin\",\"description\":\"Read this project so the poll node can check readiness\",\"actions\":[\"get-project\"],\"preset_parameters\":{\"projectId\":\"$PROJECT_ID\"}}" \
   | jq -r '.id')
 echo "CHECK_TOOL_ID: $CHECK_TOOL_ID"
 ```
@@ -269,7 +269,7 @@ ORCH_EDGES='[
   {"from":"route","to":"summary-none","condition":"none"}
 ]'
 
-ORCHESTRATION_ID=$(soat create-orchestration \
+ORCHESTRATION_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "Control Flow Tour" \
   --description "delay, poll, loop, condition" \
@@ -283,7 +283,7 @@ echo "ORCHESTRATION_ID: $ORCHESTRATION_ID"
 
 ```ts
 const { data: orchestration } =
-  await adminSoat.orchestrations.createOrchestration({
+  await adminNaturaliEngine.orchestrations.createOrchestration({
     body: {
       project_id: PROJECT_ID,
       name: 'Control Flow Tour',
@@ -342,7 +342,7 @@ const ORCHESTRATION_ID = orchestration.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCHESTRATION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+ORCHESTRATION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Control Flow Tour\",\"description\":\"delay, poll, loop, condition\",\"nodes\":[{\"id\":\"pace\",\"type\":\"delay\",\"duration\":\"1s\"},{\"id\":\"wait-ready\",\"type\":\"poll\",\"tool_id\":\"$CHECK_TOOL_ID\",\"operation_id\":\"get-project\",\"exit_condition\":{\"==\":[{\"var\":\"response.id\"},\"$PROJECT_ID\"]},\"interval\":\"1s\",\"max_iterations\":5,\"state_mapping\":{\"state.project\":{\"var\":\"output.result\"}}},{\"id\":\"process-each\",\"type\":\"loop\",\"orchestration_id\":\"$SUB_ORCH_ID\",\"collection\":\"state.input.items\",\"item_variable\":\"item\",\"state_mapping\":{\"state.results\":{\"var\":\"output.results\"}}},{\"id\":\"route\",\"type\":\"condition\",\"expression\":{\"if\":[{\"var\":\"results\"},\"processed\",\"none\"]}},{\"id\":\"summary-processed\",\"type\":\"transform\",\"expression\":\"Items were processed.\",\"state_mapping\":{\"state.summary\":{\"var\":\"output.result\"}}},{\"id\":\"summary-none\",\"type\":\"transform\",\"expression\":\"No items to process.\",\"state_mapping\":{\"state.summary\":{\"var\":\"output.result\"}}}],\"edges\":[{\"from\":\"pace\",\"to\":\"wait-ready\"},{\"from\":\"wait-ready\",\"to\":\"process-each\"},{\"from\":\"process-each\",\"to\":\"route\"},{\"from\":\"route\",\"to\":\"summary-processed\",\"condition\":\"processed\"},{\"from\":\"route\",\"to\":\"summary-none\",\"condition\":\"none\"}]}" \
@@ -363,7 +363,7 @@ Start a [run](/docs/modules/orchestrations#examples) with a list of items; the `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUN=$(soat start-orchestration-run \
+RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"items":["alpha","beta","gamma"]}')
 
@@ -389,7 +389,7 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: run } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: run } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCHESTRATION_ID,
     input: { items: ['alpha', 'beta', 'gamma'] },
@@ -405,7 +405,7 @@ const RUN_ID = run.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-RUN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+RUN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{\"items\":[\"alpha\",\"beta\",\"gamma\"]}}")
@@ -428,10 +428,10 @@ echo "RUN_ID: $RUN_ID"
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-orchestration-run \
+naturali-engine get-orchestration-run \
   --orchestration-run-id "$RUN_ID" | jq '{status, state: {results: .state.results, summary: .state.summary}}'
 
-soat list-orchestration-run-node-executions \
+naturali-engine list-orchestration-run-node-executions \
   --orchestration-run-id "$RUN_ID" | jq '[.data[] | {node_id, node_type, status}]'
 ```
 
@@ -445,14 +445,14 @@ Look for:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: runState } = await adminSoat.orchestrations.getOrchestrationRun({
+const { data: runState } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
   path: { orchestration_run_id: RUN_ID },
 });
 console.log('results:', runState.state.results);
 console.log('summary:', runState.state.summary);
 
 const { data: executions } =
-  await adminSoat.orchestrations.listOrchestrationRunNodeExecutions({
+  await adminNaturaliEngine.orchestrations.listOrchestrationRunNodeExecutions({
     path: { orchestration_run_id: RUN_ID },
   });
 console.log(
@@ -469,11 +469,11 @@ console.log(
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{status, results: .state.results, summary: .state.summary}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {node_id, node_type, status}]'
 ```

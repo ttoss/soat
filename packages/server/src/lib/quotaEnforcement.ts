@@ -21,7 +21,7 @@ import {
   windowStartsAt,
 } from './quotas';
 
-const log = createDebug('soat:quotas');
+const log = createDebug('naturali-engine:quotas');
 
 export type { UnpricedRow };
 // The breach vocabulary and its response body live in `quotaBreach.ts`;

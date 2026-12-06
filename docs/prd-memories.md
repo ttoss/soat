@@ -318,7 +318,7 @@ injected and lets the agent edit it.
 - Injected **in full** for agents whose `knowledge_config` references the store — no vector
   retrieval — inside the fenced `user` knowledge block, below the agent's own instructions and
   never as `system`, under the same threat model as retrieved knowledge.
-- `update_profile` soat-tool (rewrite-in-place semantics) edits the current actor's block only,
+- `update_profile` naturali-engine-tool (rewrite-in-place semantics) edits the current actor's block only,
   bound via `knowledge_config` the same way `write_memory` is. Each rewrite appends an assertion.
 - Rule variant: a memory rule whose destination is a profile store consolidates the turn's facts
   **into** the actor's block (rewrite) rather than writing memories.

@@ -22,7 +22,7 @@ import {
   type WorkAuthority,
 } from './workAuthority';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * The two operator actions behind a workflow instance's pause. Separate from

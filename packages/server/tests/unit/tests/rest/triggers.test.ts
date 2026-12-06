@@ -363,7 +363,7 @@ describe('Triggers', () => {
     });
 
     test('accepts an author-authored name outside every platform namespace', async () => {
-      // An orchestration `emit_event` node emits names SOAT does not own;
+      // An orchestration `emit_event` node emits names naturali engine does not own;
       // subscribing to one is the point of the type, so it is not registry-checked.
       const res = await authenticatedTestClient(userToken)
         .post('/api/v1/triggers')
@@ -2599,7 +2599,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${hookTriggerId}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+        .set('X-Naturali-Engine-Signature', sign({ secret: hookSecret, body }))
         .send(body);
 
       expect(res.status).toBe(202);
@@ -2651,7 +2651,10 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${trigger.body.id}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: trigger.body.secret, body }))
+        .set(
+          'X-Naturali-Engine-Signature',
+          sign({ secret: trigger.body.secret, body })
+        )
         .send(body);
       expect(res.status).toBe(202);
 
@@ -2674,7 +2677,7 @@ describe('Triggers', () => {
         const res = await testClient
           .post(`/hooks/triggers/${hookTriggerId}`)
           .set('Content-Type', 'application/json')
-          .set('X-Soat-Signature', signature)
+          .set('X-Naturali-Engine-Signature', signature)
           .send(body);
 
         expect(res.status).toBe(202);
@@ -2690,7 +2693,7 @@ describe('Triggers', () => {
           .post(`/hooks/triggers/${hookTriggerId}`)
           .set('Content-Type', 'application/json')
           .set(
-            'X-Soat-Signature',
+            'X-Naturali-Engine-Signature',
             sign({
               secret: hookSecret,
               body,
@@ -2710,7 +2713,7 @@ describe('Triggers', () => {
           .post(`/hooks/triggers/${hookTriggerId}`)
           .set('Content-Type', 'application/json')
           .set(
-            'X-Soat-Signature',
+            'X-Naturali-Engine-Signature',
             sign({
               secret: hookSecret,
               body,
@@ -2735,7 +2738,7 @@ describe('Triggers', () => {
         const res = await testClient
           .post(`/hooks/triggers/${hookTriggerId}`)
           .set('Content-Type', 'application/json')
-          .set('X-Soat-Signature', forged)
+          .set('X-Naturali-Engine-Signature', forged)
           .send(body);
         expect(res.status).toBe(401);
       });
@@ -2764,7 +2767,10 @@ describe('Triggers', () => {
         const res = await testClient
           .post(`/hooks/triggers/${hookTriggerId}`)
           .set('Content-Type', 'application/json')
-          .set('X-Soat-Signature', header(Math.floor(Date.now() / 1000)))
+          .set(
+            'X-Naturali-Engine-Signature',
+            header(Math.floor(Date.now() / 1000))
+          )
           .send(body);
         expect(res.status).toBe(401);
       });
@@ -2776,7 +2782,7 @@ describe('Triggers', () => {
           return testClient
             .post(`/hooks/triggers/${hookTriggerId}`)
             .set('Content-Type', 'application/json')
-            .set('X-Soat-Signature', signature)
+            .set('X-Naturali-Engine-Signature', signature)
             .send(body);
         };
 
@@ -2805,7 +2811,7 @@ describe('Triggers', () => {
             .post(`/hooks/triggers/${hookTriggerId}`)
             .set('Content-Type', 'application/json')
             .set(
-              'X-Soat-Signature',
+              'X-Naturali-Engine-Signature',
               sign({ secret: hookSecret, body, timestamp })
             )
             .send(body);
@@ -2824,7 +2830,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${hookTriggerId}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', `sha256=${digest}`)
+        .set('X-Naturali-Engine-Signature', `sha256=${digest}`)
         .send(body);
       expect(res.status).toBe(401);
     });
@@ -2834,7 +2840,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${hookTriggerId}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+        .set('X-Naturali-Engine-Signature', sign({ secret: hookSecret, body }))
         .send(body);
 
       expect(res.status).toBe(202);
@@ -2845,9 +2851,9 @@ describe('Triggers', () => {
       });
     });
 
-    test('SOAT_HEADER_PREFIX names the signature header the hook reads', async () => {
-      const saved = process.env.SOAT_HEADER_PREFIX;
-      process.env.SOAT_HEADER_PREFIX = 'X-Acme-';
+    test('NATURALI_ENGINE_HEADER_PREFIX names the signature header the hook reads', async () => {
+      const saved = process.env.NATURALI_ENGINE_HEADER_PREFIX;
+      process.env.NATURALI_ENGINE_HEADER_PREFIX = 'X-Acme-';
       try {
         const body = JSON.stringify({ event: 'push' });
         const prefixed = await testClient
@@ -2858,14 +2864,18 @@ describe('Triggers', () => {
         const unprefixed = await testClient
           .post(`/hooks/triggers/${hookTriggerId}`)
           .set('Content-Type', 'application/json')
-          .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+          .set(
+            'X-Naturali-Engine-Signature',
+            sign({ secret: hookSecret, body })
+          )
           .send(body);
 
         expect(prefixed.status).toBe(202);
         expect(unprefixed.status).toBe(401);
       } finally {
-        if (saved === undefined) delete process.env.SOAT_HEADER_PREFIX;
-        else process.env.SOAT_HEADER_PREFIX = saved;
+        if (saved === undefined)
+          delete process.env.NATURALI_ENGINE_HEADER_PREFIX;
+        else process.env.NATURALI_ENGINE_HEADER_PREFIX = saved;
       }
     });
 
@@ -2883,7 +2893,10 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${hookTriggerId}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: 'wrong-secret', body }))
+        .set(
+          'X-Naturali-Engine-Signature',
+          sign({ secret: 'wrong-secret', body })
+        )
         .send(body);
       expect(res.status).toBe(401);
     });
@@ -2893,7 +2906,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post('/hooks/triggers/trg_missing')
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+        .set('X-Naturali-Engine-Signature', sign({ secret: hookSecret, body }))
         .send(body);
       expect(res.status).toBe(404);
     });
@@ -2913,7 +2926,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${manual.body.id}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+        .set('X-Naturali-Engine-Signature', sign({ secret: hookSecret, body }))
         .send(body);
       expect(res.status).toBe(404);
     });
@@ -2937,7 +2950,10 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${created.body.id}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: created.body.secret, body }))
+        .set(
+          'X-Naturali-Engine-Signature',
+          sign({ secret: created.body.secret, body })
+        )
         .send(body);
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('TRIGGER_NOT_ACTIVE');
@@ -2948,7 +2964,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${hookTriggerId}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+        .set('X-Naturali-Engine-Signature', sign({ secret: hookSecret, body }))
         .send(body);
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('HOOK_INVALID_JSON');
@@ -2959,7 +2975,7 @@ describe('Triggers', () => {
       const res = await testClient
         .post(`/hooks/triggers/${hookTriggerId}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: hookSecret, body }))
+        .set('X-Naturali-Engine-Signature', sign({ secret: hookSecret, body }))
         .send(body);
       expect(res.status).toBe(413);
     });

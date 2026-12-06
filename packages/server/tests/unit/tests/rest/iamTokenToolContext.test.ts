@@ -19,8 +19,8 @@ import { authenticatedTestClient, testClient } from '../../testClient';
  * reserved prefix belong to token layers alone.
  */
 
-const PREFIX_ENV = 'SOAT_RESERVED_TOOL_CONTEXT_PREFIX';
-const HEADER = 'x-soat-context-plat_tenant';
+const PREFIX_ENV = 'NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX';
+const HEADER = 'x-naturali-engine-context-plat_tenant';
 
 const BOUND = {
   statement: [
@@ -201,7 +201,7 @@ describe('IAM token tool_context layer', () => {
       expect(res.status).toBe(200);
       const [request] = turn.target.requestsAt(`/${httpTool.name}`);
       expect(request.headers[HEADER]).toBe('acct_1');
-      expect(request.headers['x-soat-context-note']).toBe('kept');
+      expect(request.headers['x-naturali-engine-context-note']).toBe('kept');
     });
 
     test('a generation tool call sends the layer beside the body bag', async () => {
@@ -282,7 +282,9 @@ describe('IAM token tool_context layer', () => {
       const calls = turn.target.requestsAt(mcpPath).filter((request) => {
         return request.body.method === 'tools/call';
       });
-      return calls.at(-1)!.headers['x-soat-tool-assertion'] as string;
+      return calls.at(-1)!.headers[
+        'x-naturali-engine-tool-assertion'
+      ] as string;
     };
 
     test("a callback's tool call sends the token's layer over a forged key", async () => {
@@ -290,7 +292,7 @@ describe('IAM token tool_context layer', () => {
 
       const res = await authenticatedTestClient(plainKey)
         .post(`/api/v1/tools/${httpTool.id}/call`)
-        .set('X-Soat-On-Behalf-Of', assertion)
+        .set('X-Naturali-Engine-On-Behalf-Of', assertion)
         .send({
           input: { amount: 6 },
           tool_context: { Plat_Tenant: 'forged' },
@@ -305,7 +307,7 @@ describe('IAM token tool_context layer', () => {
 
       const res = await authenticatedTestClient(plainKey)
         .post(`/api/v1/agents/${relayAgentId}/generate?wait=true`)
-        .set('X-Soat-On-Behalf-Of', assertion)
+        .set('X-Naturali-Engine-On-Behalf-Of', assertion)
         .send({
           messages: [
             proposeCalls([
@@ -334,8 +336,8 @@ describe('IAM token tool_context layer', () => {
       const res = await authenticatedTestClient(plainKey)
         .post(`/api/v1/tools/${httpTool.id}/call`)
         .set(
-          'X-Soat-On-Behalf-Of',
-          call.headers['x-soat-tool-assertion'] as string
+          'X-Naturali-Engine-On-Behalf-Of',
+          call.headers['x-naturali-engine-tool-assertion'] as string
         )
         .send({
           input: { amount: 8 },

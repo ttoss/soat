@@ -15,7 +15,7 @@ import { executeRenderPage } from './renderPage';
 import type { AiProvider, ChatMessage } from './types';
 
 const providerStorageKey = (projectId: string): string => {
-  return `soat-guide-provider:${projectId}`;
+  return `naturali-engine-guide-provider:${projectId}`;
 };
 
 type ProvisionState =

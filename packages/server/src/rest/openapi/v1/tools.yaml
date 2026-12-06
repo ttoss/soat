@@ -4,16 +4,16 @@ info:
   version: 1.0.0
   description: >
     Standalone tool definitions that can be attached to agents. Supports HTTP,
-    MCP, client, and SOAT platform tools.
+    MCP, client, and naturali engine platform tools.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -146,7 +146,7 @@ paths:
                       message:
                         type: string
               builtin:
-                summary: SOAT platform tool
+                summary: naturali engine platform tool
                 value:
                   name: builtin-files
                   type: builtin
@@ -523,7 +523,7 @@ paths:
         output); `action` is ignored and `input` is the pipeline input.
 
         For `builtin` and `mcp` tools the `action` field is required and identifies
-        which action (SOAT) or tool name (MCP) to invoke. For `http` tools
+        which action (naturali engine) or tool name (MCP) to invoke. For `http` tools
         `action` is ignored. When a `builtin` or `mcp` tool declares an `actions`
         allowlist, an action outside it is rejected with `400 VALIDATION_FAILED`
         ("not available on this tool") before any outbound request is made.
@@ -627,7 +627,7 @@ paths:
               $ref: '#/components/schemas/CallToolRequest'
             examples:
               builtin_list_documents:
-                summary: Call a SOAT list-documents action
+                summary: Call a naturali engine list-documents action
                 value:
                   action: list-documents
                   input:
@@ -865,7 +865,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the owning project
           example: proj_V1StGXR8Z5jdHi6B
@@ -1022,7 +1022,7 @@ components:
           items:
             type: string
           description: >-
-            Allowlist of actions to expose. For `builtin` tools: SOAT platform
+            Allowlist of actions to expose. For `builtin` tools: naturali engine platform
             action names (required). For `mcp` tools: an optional allowlist of
             MCP tool names — when set, only those tools are exposed to the model
             and callable via `/call`; when `null`, the entire MCP server surface
@@ -1047,7 +1047,7 @@ components:
             type: string
           description: >-
             Optional allowlist of `tool_context` keys that may be forwarded to
-            this tool as prefixed context headers (`X-Soat-Context-<key>` by
+            this tool as prefixed context headers (`X-Naturali-Engine-Context-<key>` by
             default). When `null`, every key in the caller's
             `tool_context` is forwarded. When set, only the listed keys are, so
             a per-user credential in `tool_context` can be confined to the tools
@@ -1123,7 +1123,7 @@ components:
             `pipeline` tools this runs *after* the pipeline's own `output`
             mapping, over that mapping's result.
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -1154,7 +1154,7 @@ components:
         - name
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project
         name:
@@ -1188,7 +1188,7 @@ components:
           items:
             type: string
           description: >-
-            Allowlist of actions. For `builtin` tools: SOAT platform action names
+            Allowlist of actions. For `builtin` tools: naturali engine platform action names
             (required). For `mcp` tools: an optional allowlist of MCP tool names
             to scope the server surface — omit or set `null` to expose every
             tool the MCP server offers. Ignored for other tool types.
@@ -1209,7 +1209,7 @@ components:
             type: string
           description: >-
             Optional allowlist of `tool_context` keys that may be forwarded to
-            this tool as prefixed context headers (`X-Soat-Context-<key>` by
+            this tool as prefixed context headers (`X-Naturali-Engine-Context-<key>` by
             default). When `null` or omitted, every key in the caller's
             `tool_context` is forwarded. When set, only the listed keys are, so
             a per-user credential in `tool_context` can be confined to the tools
@@ -1264,7 +1264,7 @@ components:
             Universal JSON Logic mapping applied to the tool's raw result. See
             the `output_mapping` field on the Tool schema for details.
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -1319,7 +1319,7 @@ components:
           items:
             type: string
           description: >-
-            Allowlist of actions. For `builtin` tools: SOAT platform action names.
+            Allowlist of actions. For `builtin` tools: naturali engine platform action names.
             For `mcp` tools: an optional allowlist of MCP tool names to scope
             the server surface (`null` exposes every tool). Ignored for other
             tool types.
@@ -1340,7 +1340,7 @@ components:
             type: string
           description: >-
             Optional allowlist of `tool_context` keys that may be forwarded to
-            this tool as prefixed context headers (`X-Soat-Context-<key>` by
+            this tool as prefixed context headers (`X-Naturali-Engine-Context-<key>` by
             default). When `null` or omitted, every key in the caller's
             `tool_context` is forwarded. When set, only the listed keys are, so
             a per-user credential in `tool_context` can be confined to the tools
@@ -1399,7 +1399,7 @@ components:
             Universal JSON Logic mapping applied to the tool's raw result. See
             the `output_mapping` field on the Tool schema for details.
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -1470,7 +1470,7 @@ components:
             type: string
           description: >
             Key/value context for this call, forwarded to the tool as
-            `X-Soat-Context-<key>` request headers and resolving any
+            `X-Naturali-Engine-Context-<key>` request headers and resolving any
             `{{context:<key>}}` token in the tool's `execute.headers`,
             `mcp.headers` or `preset_parameters`. Narrowed by the tool's
             `context_keys` allowlist when it sets one.
@@ -1588,7 +1588,7 @@ components:
         resolved per call from the caller's `tool_context`, so a per-user
         credential can be placed in the real header the target expects
         (`Authorization: Bearer {{context:ocaToken}}`) instead of only in an
-        `X-Soat-Context-<key>` header. Valid **only** inside `headers` — a
+        `X-Naturali-Engine-Context-<key>` header. Valid **only** inside `headers` — a
         context value is caller-supplied, so it may not steer the `url` — and
         a key missing from the `tool_context` at call time fails the tool call
         with `MISSING_TOOL_CONTEXT_KEY` rather than sending an empty
@@ -1695,7 +1695,7 @@ components:
             type: string
           description: '`gcp_service_account`: the OAuth scopes to mint the token for.'
         oauth_client_id:
-          x-soat-ref: oauth-clients
+          x-naturali-engine-ref: oauth-clients
           type: string
           nullable: true
           description: >-

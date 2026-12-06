@@ -6,7 +6,7 @@
 import {
   deriveToolDefinitions,
   type ToolDefinition as DerivedTool,
-} from '../../server/src/lib/soatToolsDerivation';
+} from '../../server/src/lib/naturaliEngineToolsDerivation';
 import {
   type BodyProp,
   getBodyProps,

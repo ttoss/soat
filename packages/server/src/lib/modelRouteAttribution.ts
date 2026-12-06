@@ -8,7 +8,7 @@ import {
   recordCompletionUsage,
 } from './usageRecording';
 
-const log = createDebug('soat:model-routes');
+const log = createDebug('naturali-engine:model-routes');
 
 /**
  * What usage metering needs to price a completion: which provider instance

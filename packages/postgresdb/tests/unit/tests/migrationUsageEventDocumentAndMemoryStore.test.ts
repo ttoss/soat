@@ -13,7 +13,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_usage_event_subject_${process.pid}`;
+const DATABASE = `naturali_engine_migration_usage_event_subject_${process.pid}`;
 const NAME = '2026-09-26-usage-event-document-and-memory-store';
 
 const runnerFor = (args: { client: Sequelize }) => {

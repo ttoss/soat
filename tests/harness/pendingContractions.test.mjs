@@ -257,7 +257,7 @@ describe('schema sync never drops a column', () => {
     assert.deepEqual(
       code,
       [],
-      'sync with SCHEMA_SYNC_OPTIONS (@soat/postgresdb): a column leaves only through a contract migration'
+      'sync with SCHEMA_SYNC_OPTIONS (@naturali/engine-postgresdb): a column leaves only through a contract migration'
     );
   });
 });

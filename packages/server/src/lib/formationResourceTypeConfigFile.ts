@@ -15,7 +15,7 @@ import {
 } from './formationResourceTypeConfig';
 import { isObjectRecord } from './openapiSchemaFields';
 
-const log = createDebug('soat:formations:resourceTypes');
+const log = createDebug('naturali-engine:formations:resourceTypes');
 
 /**
  * `disabled_resource_types`: built-ins a template on this deployment may not

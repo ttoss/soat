@@ -18,7 +18,7 @@ import { servedPrincipal } from './principals';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 registerResourceFieldMap({
   resourceType: 'eval_run',

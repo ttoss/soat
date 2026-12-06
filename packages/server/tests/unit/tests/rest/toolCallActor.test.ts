@@ -172,10 +172,14 @@ describe('POST /api/v1/tools/:tool_id/call with actor_id', () => {
 
     expect(res.status).toBe(200);
     const [request] = turn.target.requestsAt(`/${tool.name}`).slice(-1);
-    expect(request.headers['x-soat-context-actor_id']).toBe(actorId);
-    expect(request.headers['x-soat-context-actor_external_id']).toBe('ext-42');
-    expect(request.headers['x-soat-context-tenant']).toBe('acme');
-    expect(request.headers['x-soat-context-session_id']).toBeUndefined();
+    expect(request.headers['x-naturali-engine-context-actor_id']).toBe(actorId);
+    expect(request.headers['x-naturali-engine-context-actor_external_id']).toBe(
+      'ext-42'
+    );
+    expect(request.headers['x-naturali-engine-context-tenant']).toBe('acme');
+    expect(
+      request.headers['x-naturali-engine-context-session_id']
+    ).toBeUndefined();
   });
 
   test('an unknown actor is refused with ACTOR_NOT_FOUND', async () => {

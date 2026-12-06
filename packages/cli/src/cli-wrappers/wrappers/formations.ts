@@ -185,7 +185,7 @@ const describeDeployReason = (args: {
 }): string => {
   const reason = readString(args.error?.message);
   if (!reason) {
-    return `No reason was reported on the response; run \`soat list-formation-events --formation-id ${args.formationId ?? '<id>'}\` for the operation history.`;
+    return `No reason was reported on the response; run \`naturali-engine list-formation-events --formation-id ${args.formationId ?? '<id>'}\` for the operation history.`;
   }
 
   return `${readString(args.error?.code) ?? 'UNKNOWN'}: ${reason}`;

@@ -6,7 +6,7 @@ import { readinessOf } from './taskReadiness';
 import { type TaskInstance } from './tasks';
 import { type TaskListFilters, taskListWhere } from './tasksList';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /** How many tasks one graph answers before it is refused. */
 const DEFAULT_GRAPH_LIMIT = 500;

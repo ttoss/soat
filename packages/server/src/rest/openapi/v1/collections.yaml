@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Collections API
+  title: naturali engine Collections API
   version: 1.0.0
   description: >-
     Application data as collections of JSON items addressed by key, with no
     embedding and no backing file. Items are filtered by their `data` and
     `tags`, and written under optimistic concurrency.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Collections
@@ -99,7 +99,7 @@ paths:
                 - name
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: >-
                     Project the collection belongs to. Optional for a
@@ -817,7 +817,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         name:
@@ -841,7 +841,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         collection_id:
-          x-soat-ref: collections
+          x-naturali-engine-ref: collections
           type: string
           example: coll_V1StGXR8Z5jdHi6B
         key:

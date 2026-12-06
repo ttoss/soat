@@ -410,7 +410,7 @@ toolsRouter.get('/tools/:tool_id/actions', async (ctx: Context) => {
  * `undefined` is serialized as `null` rather than passed through: a `undefined`
  * Koa body sets no status, so the response would keep the framework default of
  * `404` and report a call that *succeeded* as a missing resource. A tool whose
- * action legitimately returns nothing — a SOAT action answering `204` — reaches
+ * action legitimately returns nothing — a naturali engine action answering `204` — reaches
  * here.
  */
 const setCallToolResponseBody = (ctx: Context, result: unknown): void => {
@@ -474,7 +474,7 @@ toolsRouter.post('/tools/:tool_id/call', async (ctx: Context) => {
     authority,
     caller: ctx.authUser,
     // No session here, so nothing downstream will overwrite a forged identity
-    // key: the sanitize keeps a caller off the `X-Soat-Context-*` headers a
+    // key: the sanitize keeps a caller off the `X-Naturali-Engine-Context-*` headers a
     // tool trusts, and only a validated `actor_id` is stamped back.
     toolContext: await pinCallerActorToolContext({
       toolContext: sanitizeCallerToolContext(

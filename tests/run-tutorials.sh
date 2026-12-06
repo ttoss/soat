@@ -3,7 +3,7 @@
 # IGNORE_FILE. Usage: bash /run-tutorials.sh
 #
 # Environment:
-#   SOAT_BASE_URL    Server base URL (required)
+#   NATURALI_ENGINE_BASE_URL    Server base URL (required)
 #   TUTORIAL_ID      Run only this tutorial, by filename without .md
 #   TUTORIAL_SHARD   Run only shard i of n of the sorted list, as i/n
 #   TUTORIALS_DIR    Directory of *.md tutorials (default: /tutorials)
@@ -13,7 +13,7 @@
 
 set -e
 
-SOAT_BASE_URL="${SOAT_BASE_URL:?SOAT_BASE_URL is required}"
+NATURALI_ENGINE_BASE_URL="${NATURALI_ENGINE_BASE_URL:?NATURALI_ENGINE_BASE_URL is required}"
 TUTORIALS_DIR="${TUTORIALS_DIR:-/tutorials}"
 IGNORE_FILE="${IGNORE_FILE:-/repo/tests/.tutorialsignore}"
 TUTORIALS_SH="${TUTORIALS_SH:-/tutorials-tests.sh}"
@@ -96,7 +96,7 @@ echo ""
 # ---------------------------------------------------------------------------
 echo "=== Bootstrapping admin user ==="
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-  -X POST "${SOAT_BASE_URL}/api/v1/users/bootstrap" \
+  -X POST "${NATURALI_ENGINE_BASE_URL}/api/v1/users/bootstrap" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}')
 if [ "$STATUS" = "201" ] || [ "$STATUS" = "409" ]; then
@@ -109,7 +109,7 @@ echo ""
 
 # ---------------------------------------------------------------------------
 # Run tutorials in parallel, each with an isolated HOME to avoid profile
-# file races (tutorials write ~/.soat/config.json during login/configure).
+# file races (tutorials write ~/.naturali-engine/config.json during login/configure).
 # ---------------------------------------------------------------------------
 LOG_DIR=$(mktemp -d)
 declare -A PIDS  # name → pid

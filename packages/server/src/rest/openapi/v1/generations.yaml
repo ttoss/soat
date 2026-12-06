@@ -9,14 +9,14 @@ info:
     failed — a structured error payload for post-mortem debugging. Generations
     for a trace can be listed via GET /api/v1/generations?trace_id=.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -628,7 +628,7 @@ paths:
           in: header
           required: false
           # A tool call reads pages and resumes with `after_seq`.
-          x-soat-tool-unsupported: true
+          x-naturali-engine-tool-unsupported: true
           description: >
             The `id` of the last frame received, which an `EventSource` sends
             when it reconnects. Read as `after_seq` when `after_seq` is not
@@ -652,7 +652,7 @@ paths:
           required: false
           # A tool call is one request and one result: it cannot hold a stream
           # open, so the mode is hidden and a tool reads pages.
-          x-soat-tool-unsupported: true
+          x-naturali-engine-tool-unsupported: true
           description: >
             When `true`, answer `text/event-stream` and follow the generation
             until it settles.
@@ -716,19 +716,19 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: Public ID of the agent that ran this generation
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           description: Public ID of the trace this generation belongs to
         initiator_generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
           description: >
@@ -736,7 +736,7 @@ components:
             invocation, an approval continuation, a client-tool re-handoff or
             a memory-rule handler turn. Null for top-level generations.
         chain_id:
-          x-soat-ref: chains
+          x-naturali-engine-ref: chains
           type: string
           nullable: true
           description: >
@@ -744,7 +744,7 @@ components:
             Set on every member of a chain — the continuations and the root they
             descend from — and null on a generation that is not part of one.
         conversation_id:
-          x-soat-ref: conversations
+          x-naturali-engine-ref: conversations
           type: string
           nullable: true
           description: >
@@ -753,7 +753,7 @@ components:
             orchestration node. This is the edge a memory assertion walks up
             to reach the conversation a fact was learned in.
         session_id:
-          x-soat-ref: sessions
+          x-naturali-engine-ref: sessions
           type: string
           nullable: true
           description: >
@@ -762,7 +762,7 @@ components:
             per-session cost reading follows; the session's own `usage` field
             reports the roll-up directly.
         origin_session_id:
-          x-soat-ref: sessions
+          x-naturali-engine-ref: sessions
           type: string
           nullable: true
           description: >
@@ -771,7 +771,7 @@ components:
             generation its tools start, however deep, while their own
             `session_id` stays null. Null for a chain no session began.
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: >
@@ -870,12 +870,12 @@ components:
             Logical action label supplied on the generate request. Recorded on
             the generation's usage event for per-action spend rollups.
         trigger_id:
-          x-soat-ref: triggers
+          x-naturali-engine-ref: triggers
           type: string
           nullable: true
           description: Trigger that initiated the generation, when applicable
         orchestration_run_id:
-          x-soat-ref: orchestration-runs
+          x-naturali-engine-ref: orchestration-runs
           type: string
           nullable: true
           description: >
@@ -1051,7 +1051,7 @@ components:
             agent resolves its model through a `model_route_id`.
           properties:
             route_id:
-              x-soat-ref: model-routes
+              x-naturali-engine-ref: model-routes
               type: string
               description: The route that resolved the model
             target_index:
@@ -1076,7 +1076,7 @@ components:
                   target_index:
                     type: integer
                   ai_provider_id:
-                    x-soat-ref: ai-providers
+                    x-naturali-engine-ref: ai-providers
                     type: string
                   model:
                     type: string
@@ -1177,7 +1177,7 @@ components:
             `attached_file`: a page of a PDF or text file the turn's messages
             attached, read as its extracted text.
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           nullable: true
           description: Null for an `attached_file` citation.
@@ -1193,7 +1193,7 @@ components:
           description: Public ID of the cited chunk. Null for an `attached_file` citation.
           example: 'dchunk_V1StGXR8Z5jdHi6B'
         file_id:
-          x-soat-ref: files
+          x-naturali-engine-ref: files
           type: string
           nullable: true
           description: The attached file. Null for a `retrieval` citation.
@@ -1284,7 +1284,7 @@ components:
             - document
           example: document
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           description: Public ID of the document the chunk belongs to
           example: 'doc_V1StGXR8Z5jdHi6B'
@@ -1329,7 +1329,7 @@ components:
             - memory
           example: memory
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           description: Public ID of the memory store the memory belongs to
           example: 'mstore_V1StGXR8Z5jdHi6B'
@@ -1383,7 +1383,7 @@ components:
           description: >
             The arguments the model supplied, as a value. This payload is
             tool-owned: its keys are passed through exactly as they were
-            recorded and are never inspected or rewritten by SOAT.
+            recorded and are never inspected or rewritten by naturali engine.
           example:
             cityName: Paris
 
@@ -1471,7 +1471,7 @@ components:
           description: How long the tool call ran, on `generations.tool_call_ended`.
           example: 412
         child_generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
           description: >
@@ -1499,7 +1499,7 @@ components:
             - status
           properties:
             generation_id:
-              x-soat-ref: generations
+              x-naturali-engine-ref: generations
               type: string
               example: gen_V1StGXR8Z5jdHi6B
             status:
@@ -1595,19 +1595,19 @@ components:
         so it dies with the content it projects.
       properties:
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           example: gen_V1StGXR8Z5jdHi6B
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
           example: trace_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
         agent_version:
           type: integer

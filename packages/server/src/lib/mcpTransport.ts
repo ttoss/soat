@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { resolveSenderAuthority } from './assertionSender';
 import { withOutboundToolHeaders } from './causationHeader';
-import { SOAT_TOOL_CALL_TIMEOUT_MS } from './externalToolCall';
+import { NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS } from './externalToolCall';
 import { resolveSecretRefsWithValues } from './secrets';
 import {
   isToolAssertionConfigured,
@@ -20,7 +20,7 @@ import {
 } from './toolTemplates';
 import type { ToolExecutionMeter } from './usageToolRecording';
 
-const log = createDebug('soat:mcpTransport');
+const log = createDebug('naturali-engine:mcpTransport');
 
 /**
  * The one way an `mcp` tool reaches its server: the resolved URL and headers,
@@ -182,9 +182,9 @@ export const postMcp = (args: {
       signal: args.signal
         ? AbortSignal.any([
             args.signal,
-            AbortSignal.timeout(SOAT_TOOL_CALL_TIMEOUT_MS),
+            AbortSignal.timeout(NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS),
           ])
-        : AbortSignal.timeout(SOAT_TOOL_CALL_TIMEOUT_MS),
+        : AbortSignal.timeout(NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS),
       body: args.body,
     },
     // The assertion's `aud` is this URL, so another origin could replay it here.

@@ -312,22 +312,22 @@ A task's `priority` is what a person says it is: `very_high`, `high`, `medium`, 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat set-task-priority --task-id "$TASK_ID" --priority high
+naturali-engine set-task-priority --task-id "$TASK_ID" --priority high
 
-soat list-tasks --workflow-id "$WORKFLOW_ID" --priority high --priority none
+naturali-engine list-tasks --workflow-id "$WORKFLOW_ID" --priority high --priority none
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: task, error } = await soat.tasks.setTaskPriority({
+const { data: task, error } = await naturaliEngine.tasks.setTaskPriority({
   path: { task_id: TASK_ID },
   body: { priority: 'high' },
 });
 if (error) throw new Error(JSON.stringify(error));
 
-const { data: page } = await soat.tasks.listTasks({
+const { data: page } = await naturaliEngine.tasks.listTasks({
   query: { workflow_id: WORKFLOW_ID, priority: ['high', 'none'] },
 });
 ```
@@ -336,11 +336,11 @@ const { data: page } = await soat.tasks.listTasks({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PUT "$SOAT_URL/api/v1/tasks/$TASK_ID/priority" \
+curl -s -X PUT "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/priority" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"priority":"high"}'
 
-curl -s "$SOAT_URL/api/v1/tasks?workflow_id=$WORKFLOW_ID&priority=high&priority=none" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/tasks?workflow_id=$WORKFLOW_ID&priority=high&priority=none" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -359,17 +359,17 @@ A task can wait until a date: a follow-up, a snooze, a check owed later. [`PUT /
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat set-task-hold --task-id "$TASK_ID" \
+naturali-engine set-task-hold --task-id "$TASK_ID" \
   --hold-until 2026-12-01T09:00:00Z --hold-reason "rerun on Dec 1st"
 
-soat set-task-hold --task-id "$TASK_ID" --hold-until null
+naturali-engine set-task-hold --task-id "$TASK_ID" --hold-until null
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: task, error } = await soat.tasks.setTaskHold({
+const { data: task, error } = await naturaliEngine.tasks.setTaskHold({
   path: { task_id: TASK_ID },
   body: { hold_until: '2026-12-01T09:00:00Z', hold_reason: 'rerun on Dec 1st' },
 });
@@ -380,7 +380,7 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PUT "$SOAT_URL/api/v1/tasks/$TASK_ID/hold" \
+curl -s -X PUT "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/hold" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"hold_until":"2026-12-01T09:00:00Z","hold_reason":"rerun on Dec 1st"}'
 ```
@@ -460,16 +460,16 @@ There is no claim or lease. A worker lists the state it works from with `blocked
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-NEXT_ID=$(soat list-tasks --workflow-id "$WORKFLOW_ID" --state todo --blocked false --order next --limit 1 | jq -r '.data[0].id')
+NEXT_ID=$(naturali-engine list-tasks --workflow-id "$WORKFLOW_ID" --state todo --blocked false --order next --limit 1 | jq -r '.data[0].id')
 
-soat transition-task --task-id "$NEXT_ID" --transition start --idempotency-key "$RUN_ID"
+naturali-engine transition-task --task-id "$NEXT_ID" --transition start --idempotency-key "$RUN_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: page } = await soat.tasks.listTasks({
+const { data: page } = await naturaliEngine.tasks.listTasks({
   query: {
     workflow_id: WORKFLOW_ID,
     state: 'todo',
@@ -480,7 +480,7 @@ const { data: page } = await soat.tasks.listTasks({
 });
 
 for (const candidate of page?.data ?? []) {
-  const { error } = await soat.tasks.transitionTask({
+  const { error } = await naturaliEngine.tasks.transitionTask({
     path: { task_id: candidate.id },
     body: { transition: 'start', idempotency_key: RUN_ID },
   });
@@ -495,10 +495,10 @@ for (const candidate of page?.data ?? []) {
 <TabItem value="curl" label="curl">
 
 ```bash
-NEXT_ID=$(curl -s "$SOAT_URL/api/v1/tasks?workflow_id=$WORKFLOW_ID&state=todo&blocked=false&order=next&limit=1" \
+NEXT_ID=$(curl -s "$NATURALI_ENGINE_URL/api/v1/tasks?workflow_id=$WORKFLOW_ID&state=todo&blocked=false&order=next&limit=1" \
   -H "Authorization: Bearer $TOKEN" | jq -r '.data[0].id')
 
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$NEXT_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$NEXT_ID/transitions" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"start","idempotency_key":"'"$RUN_ID"'"}'
 ```
@@ -517,14 +517,14 @@ curl -s -X POST "$SOAT_URL/api/v1/tasks/$NEXT_ID/transitions" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-task-graph --workflow-id "$WORKFLOW_ID" --upstream-of "$MILESTONE_ID" --status open
+naturali-engine get-task-graph --workflow-id "$WORKFLOW_ID" --upstream-of "$MILESTONE_ID" --status open
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: graph } = await soat.tasks.getTaskGraph({
+const { data: graph } = await naturaliEngine.tasks.getTaskGraph({
   query: {
     workflow_id: WORKFLOW_ID,
     upstream_of: MILESTONE_ID,
@@ -537,7 +537,7 @@ const { data: graph } = await soat.tasks.getTaskGraph({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/tasks/graph?workflow_id=$WORKFLOW_ID&upstream_of=$MILESTONE_ID&status=open" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/tasks/graph?workflow_id=$WORKFLOW_ID&upstream_of=$MILESTONE_ID&status=open" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -617,7 +617,7 @@ Unlike write-only `tool_context`, `metadata` is readable, and it survives every 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-task \
+naturali-engine create-task \
   --workflow-id "$WORKFLOW_ID" \
   --title 'Refund request #8123' \
   --metadata '{"tenant_account_id":"42","source":"zendesk"}'
@@ -627,7 +627,7 @@ soat create-task \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tasks.createTask({
+const { data, error } = await naturaliEngine.tasks.createTask({
   body: {
     workflow_id: WORKFLOW_ID,
     title: 'Refund request #8123',
@@ -660,7 +660,7 @@ curl -X POST https://api.example.com/api/v1/tasks \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-tasks \
+naturali-engine list-tasks \
   --workflow-id "$WORKFLOW_ID" \
   --metadata '{"source":"zendesk","external_id":"8123"}'
 ```
@@ -669,7 +669,7 @@ soat list-tasks \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tasks.listTasks({
+const { data, error } = await naturaliEngine.tasks.listTasks({
   query: {
     workflow_id: WORKFLOW_ID,
     metadata: JSON.stringify({ source: 'zendesk', external_id: '8123' }),
@@ -682,8 +682,8 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -G "$SOAT_BASE_URL/api/v1/tasks" \
-  -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -G "$NATURALI_ENGINE_BASE_URL/api/v1/tasks" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   --data-urlencode "workflow_id=$WORKFLOW_ID" \
   --data-urlencode 'metadata={"source":"zendesk","external_id":"8123"}'
 ```
@@ -815,7 +815,7 @@ Every event's `data` is the task as [`GET /api/v1/tasks/{task_id}`](/docs/api/ta
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-workflow \
+naturali-engine create-workflow \
   --project-id "$PROJECT_ID" \
   --name "Content Pipeline" \
   --states '[{"name":"draft","initial":true},{"name":"review","kind":"human"},{"name":"published","terminal":true}]' \
@@ -826,7 +826,7 @@ soat create-workflow \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: workflow } = await soat.workflows.createWorkflow({
+const { data: workflow } = await naturaliEngine.workflows.createWorkflow({
   body: {
     project_id: PROJECT_ID,
     name: 'Content Pipeline',
@@ -848,7 +848,7 @@ const { data: workflow } = await soat.workflows.createWorkflow({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/workflows" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/workflows" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{
     "project_id": "'"$PROJECT_ID"'",
@@ -867,20 +867,20 @@ curl -s -X POST "$SOAT_URL/api/v1/workflows" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TASK_ID=$(soat create-task \
+TASK_ID=$(naturali-engine create-task \
   --project-id "$PROJECT_ID" \
   --workflow-id "$WORKFLOW_ID" \
   --title "Blog post: launch recap" \
   --payload '{"topic":"launch recap"}' | jq -r '.id')
 
-soat transition-task --task-id "$TASK_ID" --transition to_review --note "ready for review"
+naturali-engine transition-task --task-id "$TASK_ID" --transition to_review --note "ready for review"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: task } = await soat.tasks.createTask({
+const { data: task } = await naturaliEngine.tasks.createTask({
   body: {
     project_id: PROJECT_ID,
     workflow_id: WORKFLOW_ID,
@@ -889,7 +889,7 @@ const { data: task } = await soat.tasks.createTask({
   },
 });
 
-const { data: moved } = await soat.tasks.transitionTask({
+const { data: moved } = await naturaliEngine.tasks.transitionTask({
   path: { task_id: task.id },
   body: { transition: 'to_review', note: 'ready for review' },
 });
@@ -899,11 +899,11 @@ const { data: moved } = await soat.tasks.transitionTask({
 <TabItem value="curl" label="curl">
 
 ```bash
-TASK_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tasks" \
+TASK_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","workflow_id":"'"$WORKFLOW_ID"'","title":"Blog post: launch recap","payload":{"topic":"launch recap"}}' | jq -r '.id')
 
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"to_review","note":"ready for review"}'
 ```
@@ -920,13 +920,13 @@ See [Approval-gated transitions](#approval-gated-transitions).
 
 ```bash
 # Parks instead of moving: the task now shows pending_transition.
-soat transition-task --task-id "$TASK_ID" --transition publish
+naturali-engine transition-task --task-id "$TASK_ID" --transition publish
 
-APPROVAL_ID=$(soat list-approvals --project-id "$PROJECT_ID" --status pending \
+APPROVAL_ID=$(naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
   | jq -r --arg t "$TASK_ID" '.[] | select(.task_id == $t) | .id' | head -n1)
 
 # Approving fires the gated transition as the `approval` principal.
-soat approve-approval --approval-id "$APPROVAL_ID"
+naturali-engine approve-approval --approval-id "$APPROVAL_ID"
 ```
 
 </TabItem>
@@ -934,33 +934,33 @@ soat approve-approval --approval-id "$APPROVAL_ID"
 
 ```ts
 // Parks instead of moving: parked.pending_transition === 'publish'.
-const { data: parked } = await soat.tasks.transitionTask({
+const { data: parked } = await naturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'publish' },
 });
 
-const { data: pending } = await soat.approvals.listApprovals({
+const { data: pending } = await naturaliEngine.approvals.listApprovals({
   query: { project_id: PROJECT_ID, status: ['pending'] },
 });
 const gate = pending.find((a) => a.task_id === TASK_ID)!;
 
 // Approving fires the gated transition as the `approval` principal.
-await soat.approvals.approveApproval({ path: { approval_id: gate.id } });
+await naturaliEngine.approvals.approveApproval({ path: { approval_id: gate.id } });
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"publish"}'
 
-APPROVAL_ID=$(curl -s "$SOAT_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
+APPROVAL_ID=$(curl -s "$NATURALI_ENGINE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
   -H "Authorization: Bearer $TOKEN" \
   | jq -r --arg t "$TASK_ID" '.[] | select(.task_id == $t) | .id' | head -n1)
 
-curl -s -X POST "$SOAT_URL/api/v1/approvals/$APPROVAL_ID/approve" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/approvals/$APPROVAL_ID/approve" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}'
 ```
 
@@ -975,23 +975,23 @@ See [Task dependencies](#task-dependencies).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat add-task-dependency --task-id "$TASK_ID" --depends-on-task-id "$BLOCKER_ID"
+naturali-engine add-task-dependency --task-id "$TASK_ID" --depends-on-task-id "$BLOCKER_ID"
 
 # readiness.blocked is true until the blocker closes.
-soat get-task --task-id "$TASK_ID"
+naturali-engine get-task --task-id "$TASK_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: dependency, error } = await soat.tasks.addTaskDependency({
+const { data: dependency, error } = await naturaliEngine.tasks.addTaskDependency({
   path: { task_id: TASK_ID },
   body: { depends_on_task_id: BLOCKER_ID },
 });
 if (error) throw new Error(JSON.stringify(error));
 
-const { data: task } = await soat.tasks.getTask({ path: { task_id: TASK_ID } });
+const { data: task } = await naturaliEngine.tasks.getTask({ path: { task_id: TASK_ID } });
 // task.readiness.blocked is true until the blocker closes.
 ```
 
@@ -999,11 +999,11 @@ const { data: task } = await soat.tasks.getTask({ path: { task_id: TASK_ID } });
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$TASK_ID/dependencies" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/dependencies" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d "{\"depends_on_task_id\":\"$BLOCKER_ID\"}"
 
-curl -s "$SOAT_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $TOKEN"
+curl -s "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $TOKEN"
 ```
 
 </TabItem>
@@ -1017,23 +1017,23 @@ See [Task links](#task-links).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat add-task-link --task-id "$SPLIT_ID" --to-task-id "$SOURCE_ID" --kind derived_from
+naturali-engine add-task-link --task-id "$SPLIT_ID" --to-task-id "$SOURCE_ID" --kind derived_from
 
 # Both ends read the link; neither task's readiness changes.
-soat list-task-links --task-id "$SOURCE_ID" --direction in
+naturali-engine list-task-links --task-id "$SOURCE_ID" --direction in
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: link, error } = await soat.tasks.addTaskLink({
+const { data: link, error } = await naturaliEngine.tasks.addTaskLink({
   path: { task_id: SPLIT_ID },
   body: { to_task_id: SOURCE_ID, kind: 'derived_from' },
 });
 if (error) throw new Error(JSON.stringify(error));
 
-const { data: links } = await soat.tasks.listTaskLinks({
+const { data: links } = await naturaliEngine.tasks.listTaskLinks({
   path: { task_id: SOURCE_ID },
   query: { direction: 'in' },
 });
@@ -1043,11 +1043,11 @@ const { data: links } = await soat.tasks.listTaskLinks({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$SPLIT_ID/links" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$SPLIT_ID/links" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d "{\"to_task_id\":\"$SOURCE_ID\",\"kind\":\"derived_from\"}"
 
-curl -s "$SOAT_URL/api/v1/tasks/$SOURCE_ID/links?direction=in" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/tasks/$SOURCE_ID/links?direction=in" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -1062,35 +1062,35 @@ See [Pausing a task](#pausing-a-task).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat pause-task --task-id "$TASK_ID" --reason "credit balance went negative"
+naturali-engine pause-task --task-id "$TASK_ID" --reason "credit balance went negative"
 
 # Lifts the pause and dispatches the current state's on_enter if it was suppressed.
-soat resume-task --task-id "$TASK_ID"
+naturali-engine resume-task --task-id "$TASK_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: paused, error } = await soat.tasks.pauseTask({
+const { data: paused, error } = await naturaliEngine.tasks.pauseTask({
   path: { task_id: TASK_ID },
   body: { reason: 'credit balance went negative' },
 });
 if (error) throw new Error(JSON.stringify(error));
 
 // paused.automation_status === 'paused' once a suppressed state is entered.
-await soat.tasks.resumeTask({ path: { task_id: TASK_ID } });
+await naturaliEngine.tasks.resumeTask({ path: { task_id: TASK_ID } });
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$TASK_ID/pause" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/pause" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"reason":"credit balance went negative"}'
 
-curl -s -X POST "$SOAT_URL/api/v1/tasks/$TASK_ID/resume" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/resume" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -1105,7 +1105,7 @@ See [Migrating every open task](#migrating-every-open-task).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-workflow-migration --workflow-id "$WORKFLOW_ID" \
+naturali-engine create-workflow-migration --workflow-id "$WORKFLOW_ID" \
   --to-version 3 --state-map '{"triage":"intake"}' --wait true
 ```
 
@@ -1113,7 +1113,7 @@ soat create-workflow-migration --workflow-id "$WORKFLOW_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: run, error } = await soat.workflows.createWorkflowMigration({
+const { data: run, error } = await naturaliEngine.workflows.createWorkflowMigration({
   path: { workflow_id: WORKFLOW_ID },
   body: { to_version: 3, state_map: { triage: 'intake' }, wait: true },
 });
@@ -1126,7 +1126,7 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/workflows/$WORKFLOW_ID/migrations" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/workflows/$WORKFLOW_ID/migrations" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"to_version":3,"state_map":{"triage":"intake"},"wait":true}'
 ```

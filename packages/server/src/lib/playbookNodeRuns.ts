@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import type { PlaybookCaseSnapshot, PlaybookRunRef } from './playbookState';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 /**
  * What a `waiting` node waits on, in that resource's own words: a task's

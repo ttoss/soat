@@ -24,7 +24,7 @@ import { type TaskAutomationStatus } from './tasksAutomationStatus';
 import { type TaskPriority } from './tasksPriority';
 import { pullOrder, type TaskListOrder } from './tasksPullOrder';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * The task list roots its query at the `Task` alias; only the ordering

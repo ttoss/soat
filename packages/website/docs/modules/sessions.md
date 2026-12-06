@@ -132,7 +132,7 @@ Delete these explicitly beforehand for a full cleanup.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat fork-session \
+naturali-engine fork-session \
   --session-id "$SESSION_ID" \
   --fork-at-position 7 \
   --agent-id agent_V1StGXR8Z5jdHi6B \
@@ -144,7 +144,7 @@ soat fork-session \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.sessions.forkSession({
+const { data, error } = await naturaliEngine.sessions.forkSession({
   path: { session_id: SESSION_ID },
   body: {
     fork_at_position: 7,
@@ -160,7 +160,7 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_URL/api/v1/sessions/$SESSION_ID/fork" \
+curl -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/fork" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
@@ -193,14 +193,14 @@ Lineage reads back on the session itself (`forked_from_session_id`, `forked_from
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-session-forks --session-id "$SESSION_ID"
+naturali-engine list-session-forks --session-id "$SESSION_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.sessions.listSessionForks({
+const { data, error } = await naturaliEngine.sessions.listSessionForks({
   path: { session_id: SESSION_ID },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -210,7 +210,7 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl "$SOAT_URL/api/v1/sessions/$SESSION_ID/forks" -H "Authorization: Bearer $TOKEN"
+curl "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/forks" -H "Authorization: Bearer $TOKEN"
 ```
 
 </TabItem>
@@ -287,9 +287,9 @@ When a generation is triggered through a session, the server injects these keys 
 
 | Injected key        | Forwarded header                   | Value                                                  |
 | ------------------- | ---------------------------------- | ------------------------------------------------------ |
-| `actor_id`          | `X-Soat-Context-actor_id`          | Public ID of the session's actor; omitted if not set   |
-| `actor_external_id` | `X-Soat-Context-actor_external_id` | External ID of the session's actor; omitted if not set |
-| `session_id`        | `X-Soat-Context-session_id`        | Public ID of the session; always present               |
+| `actor_id`          | `X-Naturali-Engine-Context-actor_id`          | Public ID of the session's actor; omitted if not set   |
+| `actor_external_id` | `X-Naturali-Engine-Context-actor_external_id` | External ID of the session's actor; omitted if not set |
+| `session_id`        | `X-Naturali-Engine-Context-session_id`        | Public ID of the session; always present               |
 
 These three keys are always taken from the session and actor: a caller-provided `actor_id`, `actor_external_id` or `session_id`, in the session's stored `tool_context` or a per-request one, is ignored. Any other key still wins in the usual way (a per-request value overrides the session's stored value).
 
@@ -385,31 +385,31 @@ and the parent is the resource whose history the call reaches, so
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-session --agent-id agent_01 --name "My Session"
-soat add-session-message --session-id sess_01 --message "Hello!"
-soat generate-session-response --wait true --session-id sess_01
+naturali-engine create-session --agent-id agent_01 --name "My Session"
+naturali-engine add-session-message --session-id sess_01 --message "Hello!"
+naturali-engine generate-session-response --wait true --session-id sess_01
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data: session } = await soat.sessions.createSession({
+const { data: session } = await naturaliEngine.sessions.createSession({
   body: { agent_id: 'agent_01', name: 'My Session' },
 });
 
-await soat.sessions.addSessionMessage({
+await naturaliEngine.sessions.addSessionMessage({
   path: { session_id: session.id },
   body: { message: 'Hello!' },
 });
 
-const { data: reply } = await soat.sessions.generateSessionResponse({
+const { data: reply } = await naturaliEngine.sessions.generateSessionResponse({
   path: { session_id: session.id },
   query: { wait: true },
 });
@@ -444,14 +444,14 @@ Filter by agent, actor, or status.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-sessions --agent-id agent_01 --status open
+naturali-engine list-sessions --agent-id agent_01 --status open
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: sessions } = await soat.sessions.listSessions({
+const { data: sessions } = await naturaliEngine.sessions.listSessions({
   query: { agent_id: 'agent_01', status: ['open'] },
 });
 ```

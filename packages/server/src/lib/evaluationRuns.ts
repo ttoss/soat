@@ -47,7 +47,7 @@ import { INTERNAL_FAILURE, toStoredError } from './storedError';
 import { acceptStoredToolContext } from './toolContextCarrier';
 import { storedAuthority, type WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /**
  * The most items a **synchronous** run will execute.

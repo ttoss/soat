@@ -17,7 +17,7 @@ import {
 import { getTrace, type Trace } from './traces';
 import { destroyStepFiles, findTraceStepFiles } from './traceStepStore';
 
-const log = createDebug('soat:content-purge');
+const log = createDebug('naturali-engine:content-purge');
 
 // Lean accessors: both purge paths mutate the row's own columns and re-read the
 // mapped resource through `getGeneration` / `getTrace` afterwards, so only the

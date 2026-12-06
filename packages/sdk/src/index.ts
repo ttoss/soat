@@ -30,8 +30,8 @@ export {
   BUILT_IN_SRN_TYPES,
   type BuiltInSrnType,
 } from './generated/srnTypes.js';
-export type { SoatClientOptions } from './soatClient.js';
-export { SoatClient } from './soatClient.js';
+export type { NaturaliEngineClientOptions } from './naturaliEngineClient.js';
+export { NaturaliEngineClient } from './naturaliEngineClient.js';
 export {
   buildSrn,
   createSrnBuilder,

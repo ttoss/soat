@@ -99,6 +99,7 @@ import { shareActionsContracted } from './2026-12-03-shareActionsContracted';
 import { shareActionsNullable } from './2026-12-03-shareActionsNullable';
 import { triggerActsForIssuedAtDropped } from './2026-12-03-triggerActsForIssuedAtDropped';
 import { triggerGrantHolder } from './2026-12-03-triggerGrantHolder';
+import { platformPriceRows } from './2026-12-06-platformPriceRows';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -219,4 +220,5 @@ export const MIGRATIONS: Migration[] = [
   shareActionsContracted,
   triggerGrantHolder,
   triggerActsForIssuedAtDropped,
+  platformPriceRows,
 ];

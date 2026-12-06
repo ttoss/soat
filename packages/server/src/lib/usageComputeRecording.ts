@@ -1,17 +1,20 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
+import { PLATFORM_PROVIDER } from './platformProvider';
 import { getEffectivePrice } from './priceBook';
 import { computeComponentCostUsd } from './priceCompute';
 import { insertUsageEvent, reportLostUsageEvent } from './usageEventWrite';
 import { evaluateProjectThresholds } from './usageThresholds';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 // A platform meter type, not an AI provider. One `compute_second` component per
 // event, quantified by the node's wall-clock seconds.
-const COMPUTE_PROVIDER = 'soat';
 const COMPUTE_MODEL = 'compute-second';
 const COMPUTE_COMPONENT = 'compute_second';
 
@@ -45,7 +48,7 @@ const persistComputeEvent = async (args: {
         triggerId: null,
         actionId: null,
         meterType: 'compute_execution',
-        provider: COMPUTE_PROVIDER,
+        provider: PLATFORM_PROVIDER,
         model: COMPUTE_MODEL,
         costUsd: args.costUsd,
         idempotencyKey: args.idempotencyKey,
@@ -77,7 +80,7 @@ const persistComputeEvent = async (args: {
  * Writes one `compute_execution` usage event for a finished orchestration node
  * execution: a single `compute_second` component whose quantity is the node's
  * wall-clock seconds (`completedAt - startedAt`), attributed to the run + node.
- * Priced at write time from a `soat`/`compute-second` price-book row when one is
+ * Priced at write time from a `naturali-engine`/`compute-second` price-book row when one is
  * effective (`cost_usd = null` otherwise). Idempotent on
  * `compute:{run}:node:{node}:attempt:{n}` — a redelivered execution is a no-op.
  * Never throws: metering is an observability side effect and must not fail the
@@ -98,7 +101,7 @@ export const recordComputeUsage = async (args: {
       (args.completedAt.getTime() - args.startedAt.getTime()) / 1000
     );
     const price = await getEffectivePrice({
-      provider: COMPUTE_PROVIDER,
+      provider: PLATFORM_PROVIDER,
       model: COMPUTE_MODEL,
       component: COMPUTE_COMPONENT,
       aiProviderId: null,

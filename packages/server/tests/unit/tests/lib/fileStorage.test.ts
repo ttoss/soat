@@ -42,7 +42,7 @@ const drain = async (stream: Readable): Promise<Buffer> => {
 /** A body whose source is gone by the time it is read. */
 const failingBody = () => {
   return fileBody({
-    path: path.join(os.tmpdir(), `soat-missing-${Date.now()}.bin`),
+    path: path.join(os.tmpdir(), `naturali-engine-missing-${Date.now()}.bin`),
     size: 7,
   });
 };
@@ -120,7 +120,9 @@ describe('fileStorage', () => {
     let dir: string;
 
     beforeEach(() => {
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'soat-storage-test-'));
+      dir = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'naturali-engine-storage-test-')
+      );
     });
 
     afterEach(() => {
@@ -211,7 +213,9 @@ describe('fileStorage', () => {
       await provider.write({
         objectPath: objectPath('proj_1/files/file_big.bin'),
         body: spooledBody({
-          dir: fs.mkdtempSync(path.join(os.tmpdir(), 'soat-s3-spool-')),
+          dir: fs.mkdtempSync(
+            path.join(os.tmpdir(), 'naturali-engine-s3-spool-')
+          ),
           content: 'abcde',
         }),
       });
@@ -268,7 +272,7 @@ describe('fileStorage', () => {
       const provider = createS3StorageProvider({
         client: fake.client,
         bucket: 'my-bucket',
-        keyPrefix: '/soat/',
+        keyPrefix: '/naturali-engine/',
       });
 
       const { storagePath } = await provider.write({
@@ -276,7 +280,7 @@ describe('fileStorage', () => {
         body: bufferBody({ buffer: Buffer.from('x') }),
       });
 
-      expect(storagePath).toBe('soat/proj_1/files/f.txt');
+      expect(storagePath).toBe('naturali-engine/proj_1/files/f.txt');
     });
 
     test('read streams the object body with size', async () => {
@@ -334,7 +338,7 @@ describe('fileStorage', () => {
 
     test('defaults to the local backend', () => {
       delete process.env.FILES_STORAGE_PROVIDER;
-      process.env.FILES_STORAGE_DIR = '/tmp/soat-files';
+      process.env.FILES_STORAGE_DIR = '/tmp/naturali-engine-files';
       expect(getActiveStorageProvider().storageType).toBe('local');
     });
 
@@ -368,7 +372,7 @@ describe('fileStorage', () => {
     });
 
     test('getStorageProvider routes by the record storage type', () => {
-      process.env.FILES_STORAGE_DIR = '/tmp/soat-files';
+      process.env.FILES_STORAGE_DIR = '/tmp/naturali-engine-files';
       process.env.FILES_S3_BUCKET = 'my-bucket';
       expect(getStorageProvider({ storageType: 'local' }).storageType).toBe(
         'local'
@@ -384,7 +388,7 @@ describe('fileStorage', () => {
 
     test('readFileBuffer reads bytes via the routed backend', async () => {
       const storageDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'soat-readbuf-')
+        path.join(os.tmpdir(), 'naturali-engine-readbuf-')
       );
       process.env.FILES_STORAGE_DIR = storageDir;
       const { storagePath } = await createLocalStorageProvider({
@@ -404,10 +408,10 @@ describe('fileStorage', () => {
     });
 
     test('readFileBuffer returns null when the object is absent', async () => {
-      process.env.FILES_STORAGE_DIR = '/tmp/soat-files';
+      process.env.FILES_STORAGE_DIR = '/tmp/naturali-engine-files';
       const buffer = await readFileBuffer({
         storageType: 'local',
-        storagePath: '/tmp/soat-files/does-not-exist.txt',
+        storagePath: '/tmp/naturali-engine-files/does-not-exist.txt',
       });
       expect(buffer).toBeNull();
     });
@@ -424,7 +428,7 @@ describe('fileStorage', () => {
 
     test('deleteStorageObjects removes every object from its recorded backend', async () => {
       const dir = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'soat-delete-objects-')
+        path.join(os.tmpdir(), 'naturali-engine-delete-objects-')
       );
       process.env.FILES_STORAGE_DIR = dir;
       const provider = createLocalStorageProvider({ storageDir: dir });
@@ -499,7 +503,9 @@ describe('fileStorage', () => {
     });
 
     test('empty storagePath is a no-op / null across providers', async () => {
-      const localDir = fs.mkdtempSync(path.join(os.tmpdir(), 'soat-empty-'));
+      const localDir = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'naturali-engine-empty-')
+      );
       const local = createLocalStorageProvider({ storageDir: localDir });
       expect(await local.read({ storagePath: '' })).toBeNull();
       await expect(local.delete({ storagePath: '' })).resolves.toBeUndefined();

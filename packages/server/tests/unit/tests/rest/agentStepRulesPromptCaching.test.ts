@@ -13,7 +13,7 @@ import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
  * therefore sends a different prefix and re-buys all of it.
  *
  * The assertion is on the bytes the provider receives, because that is the only
- * place the two features meet: each reads correct on every SOAT surface, and
+ * place the two features meet: each reads correct on every naturali engine surface, and
  * the interaction is visible on the bill alone.
  */
 describe('Step rules narrowing tools under prompt caching', () => {

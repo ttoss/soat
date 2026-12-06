@@ -8,7 +8,7 @@ import { AwsClient } from 'google-auth-library';
 import { DomainError } from '../errors';
 import type { VertexSettings } from './agentModel';
 
-const log = createDebug('soat:vertex-aws');
+const log = createDebug('naturali-engine:vertex-aws');
 
 /**
  * A Google credential configuration that federates an AWS identity — what

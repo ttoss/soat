@@ -5,7 +5,7 @@
 //   1. Forbidden TypeScript casts in SDK examples.
 //   2. camelCase path params in URL templates — the contract is snake_case.
 //   3. A stale-term denylist: renamed actions and wrong public-ID prefixes.
-//   4. A documented `soat <cmd> --flag` naming no real CLI parameter.
+//   4. A documented `naturali-engine <cmd> --flag` naming no real CLI parameter.
 //   5. A documented SDK or curl request-body field naming no real property.
 //   6. An endpoint mention not linked to its generated reference page, and any
 //      /docs/api/ link addressing a page no operation generates.
@@ -99,7 +99,7 @@ const CHECKS = [
     re: /documents:SearchDocuments|\bSearchDocuments\b/,
   },
   {
-    label: 'stale soat-tool action: search-documents',
+    label: 'stale naturali-engine-tool action: search-documents',
     re: /\bsearch-documents\b/,
   },
   // Vocabulary reclaim (workflows PRD D1a): the two senses of "workflow" must

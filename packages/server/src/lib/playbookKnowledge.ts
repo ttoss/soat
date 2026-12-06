@@ -11,7 +11,7 @@ import {
 import { isPlainObject } from './plainObject';
 import type { JsonValue, PlaybookKnowledge } from './playbookDefinition';
 
-const log = createDebug('soat:playbookKnowledge');
+const log = createDebug('naturali-engine:playbookKnowledge');
 
 /** A capability grant an agent holds; a generation's per-call config never names it. */
 const AGENT_ONLY_FIELD = 'write_memory_store_id';

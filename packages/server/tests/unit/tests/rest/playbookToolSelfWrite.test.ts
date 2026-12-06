@@ -12,7 +12,7 @@ import { authenticatedTestClient } from '../../testClient';
 
 /**
  * A dependent case's agent calls a tool whose server writes back with its
- * project's key, forwarding the call's assertion in `X-Soat-On-Behalf-Of`.
+ * project's key, forwarding the call's assertion in `X-Naturali-Engine-On-Behalf-Of`.
  * The key is the same one a direct caller holds, so the write is told apart
  * by the generation the assertion names.
  */
@@ -92,7 +92,8 @@ describe("Playbook writes from a dependent case's agent through a tool", () => {
     const request = authenticatedTestClient(
       args.credential ?? turn.adminToken
     ).post(`/api/v1/playbook-cases/${args.caseId}/inputs`);
-    if (args.onBehalfOf) request.set('X-Soat-On-Behalf-Of', args.onBehalfOf);
+    if (args.onBehalfOf)
+      request.set('X-Naturali-Engine-On-Behalf-Of', args.onBehalfOf);
     return request.send({
       inputs: [
         {
@@ -174,7 +175,9 @@ describe("Playbook writes from a dependent case's agent through a tool", () => {
         ...params.arguments,
         value: 'hacked',
         credential: projectKey,
-        onBehalfOf: request.headers['x-soat-tool-assertion'] as string,
+        onBehalfOf: request.headers[
+          'x-naturali-engine-tool-assertion'
+        ] as string,
       });
       const writeBack = { status: res.status, code: res.body.error?.code };
       writeBacks.push(writeBack);

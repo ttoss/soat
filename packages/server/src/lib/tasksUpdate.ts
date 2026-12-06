@@ -5,7 +5,7 @@ import { findTaskInstance, presentTask } from './tasks';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import { validatePayload } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * The payload a write leaves: shallow-merged over the stored one, so a caller

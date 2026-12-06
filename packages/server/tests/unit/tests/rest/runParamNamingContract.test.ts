@@ -8,7 +8,7 @@ import { load as parseYaml } from 'js-yaml';
  * to — `eval_run_id`, `orchestration_run_id` — never a
  * bare `run_id`.
  *
- * SOAT has three unrelated run concepts, and a parameter name is not a local
+ * naturali engine has three unrelated run concepts, and a parameter name is not a local
  * detail: it is the SDK argument, the CLI flag (`--eval_run_id`), and the MCP
  * tool argument, all generated verbatim from the spec's own property name
  * (`.claude/rules/case-convention.md`). A bare `--run_id` on one command and

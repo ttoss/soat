@@ -73,7 +73,7 @@ const parse = (config: unknown) => {
     config,
     builtInTypes: BUILT_INS,
     env: ENV,
-    source: '/etc/soat/formation-resource-types.json',
+    source: '/etc/naturali-engine/formation-resource-types.json',
   });
 };
 
@@ -196,7 +196,7 @@ describe('parseFormationResourceTypeConfig', () => {
     test('names the source file in every message', () => {
       rejects(
         { resource_types: 'nope' },
-        /\/etc\/soat\/formation-resource-types\.json/
+        /\/etc\/naturali-engine\/formation-resource-types\.json/
       );
     });
 
@@ -605,7 +605,9 @@ describe('loadFormationResourceTypeConfig', () => {
 
   beforeAll(() => {
     configPath = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'soat-formation-types-')),
+      fs.mkdtempSync(
+        path.join(os.tmpdir(), 'naturali-engine-formation-types-')
+      ),
       'resource-types.json'
     );
   });
@@ -895,7 +897,7 @@ describe('parseDisabledResourceTypes', () => {
       config,
       builtInTypes: BUILT_INS,
       registrations: parse({ resource_types: [VALID_ENTRY] }),
-      source: '/etc/soat/formation-resource-types.json',
+      source: '/etc/naturali-engine/formation-resource-types.json',
     });
   };
 

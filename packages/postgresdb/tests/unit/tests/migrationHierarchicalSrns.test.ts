@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_hierarchical_srns_${process.pid}`;
+const DATABASE = `naturali_engine_migration_hierarchical_srns_${process.pid}`;
 const NAME = '2026-12-02-hierarchical-srns';
 
 const runnerFor = (args: { client: Sequelize }) => {
@@ -81,7 +81,7 @@ describe(NAME, () => {
 
       CREATE TABLE price_books (id serial PRIMARY KEY, project_id int, provider text, model text, resource text);
       INSERT INTO price_books (project_id, provider, model, resource) VALUES
-        (1, 'soat', 'srn:proj_A:tool:tool_x', 'srn:proj_A:tool:tool_x'),
+        (1, 'naturali-engine', 'srn:proj_A:tool:tool_x', 'srn:proj_A:tool:tool_x'),
         (NULL, 'openai', 'gpt-x', NULL);
 
       CREATE TABLE shares (id serial PRIMARY KEY, project_id int, public_id text, resource_type text, resource_id text);

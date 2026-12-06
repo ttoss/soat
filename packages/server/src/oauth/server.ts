@@ -1,10 +1,10 @@
 /**
- * OAuth 2.1 Authorization Server for SOAT, built on `@ttoss/http-server-auth`
- * and `@ttoss/auth-core`. SOAT issues its own first-party tokens so MCP clients
+ * OAuth 2.1 Authorization Server for naturali engine, built on `@ttoss/http-server-auth`
+ * and `@ttoss/auth-core`. naturali engine issues its own first-party tokens so MCP clients
  * (Claude, Cursor, VS Code) can discover, register, and run the full
  * authorize/PKCE flow against this server.
  *
- * ttoss owns the protocol mechanics (discovery, DCR, PKCE, token grants); SOAT
+ * ttoss owns the protocol mechanics (discovery, DCR, PKCE, token grants); naturali engine
  * owns the hooks below — token minting and consent — while the consent UI
  * itself lives in the app (SPA) at /app/oauth/consent. /authorize redirects
  * there; the app records the decision via POST /api/v1/oauth/consent.
@@ -26,7 +26,7 @@ import { db } from '../db';
 import { ISSUER } from '../lib/serverIssuer';
 import { signToken } from '../lib/signedTokens';
 
-const log = createDebug('soat:oauth');
+const log = createDebug('naturali-engine:oauth');
 
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60; // 1h
 const CONSENT_SESSION_TTL_MS = 10 * 60 * 1000; // 10min

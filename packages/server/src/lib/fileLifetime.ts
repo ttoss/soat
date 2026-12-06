@@ -7,7 +7,7 @@ import type { Transaction } from './dbTransaction';
 import { readInputParts } from './inputModalities';
 import { fileIdOfReference } from './modelInputBoundary';
 
-const log = createDebug('soat:file-lifetime');
+const log = createDebug('naturali-engine:file-lifetime');
 
 export const FILE_DELETE_AFTER_VALUES = ['generation'] as const;
 

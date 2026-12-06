@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:transientRetry');
+const log = createDebug('naturali-engine:transientRetry');
 
 /** Attempts in total, not retries after the first. */
 const DEFAULT_ATTEMPTS = 3;

@@ -22,7 +22,7 @@ import { sourcesForPath } from './sitemapLastmod';
 const WEBSITE_DIR = path.resolve(__dirname, '..');
 
 /** The suffix the docs theme appends to every doc title. */
-const TITLE_SUFFIX = ' | SOAT';
+const TITLE_SUFFIX = ' | naturali engine';
 
 const baseline = solutions.find((solution) => {
   return solution.slug === PINNED_SLUG;
@@ -62,7 +62,7 @@ test('every compared solution gets its own description inside the bounds', () =>
 
 test('a comparison page opens with the answer: native coverage on both sides', () => {
   const page = renderComparePage({ solution: letta, baseline });
-  const body = page.slice(page.indexOf('# SOAT vs Letta'));
+  const body = page.slice(page.indexOf('# naturali engine vs Letta'));
   const firstParagraph = body.split('\n\n')[1];
 
   const nativeIn = (solution: Solution) => {
@@ -74,7 +74,7 @@ test('a comparison page opens with the answer: native coverage on both sides', (
   assert.match(
     firstParagraph,
     new RegExp(
-      `Letta covers ${nativeIn(letta)} natively and SOAT ${nativeIn(baseline)}`
+      `Letta covers ${nativeIn(letta)} natively and naturali engine ${nativeIn(baseline)}`
     )
   );
 });
@@ -125,7 +125,7 @@ test('the comparison index links every compared solution', () => {
 test('a comparison page is dated from the two dataset files it is built from', () => {
   assert.deepEqual(sourcesForPath({ pathname: '/docs/compare/letta' }), [
     'packages/website/src/data/solutions/letta.json',
-    'packages/website/src/data/solutions/soat.json',
+    'packages/website/src/data/solutions/naturali-engine.json',
   ]);
   assert.deepEqual(sourcesForPath({ pathname: '/docs/compare' }), [
     'packages/website/src/data/solutions',

@@ -33,7 +33,7 @@ The key travels in the `idempotency_key` body field or the `Idempotency-Key` hea
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-orchestration-run \
+naturali-engine start-orchestration-run \
   --orchestration-id "$ORCH_ID" \
   --idempotency-key "dispatch-2026-09-18-activation-42"
 ```
@@ -42,7 +42,7 @@ soat start-orchestration-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.startOrchestrationRun({
+const { data, error } = await naturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     idempotency_key: 'dispatch-2026-09-18-activation-42',

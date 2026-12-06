@@ -4,12 +4,12 @@ import type { db } from '../db';
 import { DomainError } from '../errors';
 import { assertBuiltinPresetsDeclared } from './builtinPresetValidation';
 import { validateHttpExecute } from './httpToolResponse';
+import { validateNaturaliEngineActions } from './naturaliEngineActionValidation';
 import {
   assertPipelineStepToolsValid,
   validatePipelineConfig,
 } from './pipelineTools';
 import { assertSecretRefsExist } from './secrets';
-import { validateSoatActions } from './soatActionValidation';
 import { assertValidToolContextAllowlist } from './toolContext';
 import type { InlineToolDefinition } from './toolsCall';
 import { assertNoLiteralCredentials } from './toolSecretRedaction';
@@ -21,7 +21,7 @@ import { assertValidToolTemplateTokens } from './toolTemplates';
  * agent's toolset and fail at call time with a misleading error — reject it at
  * write time instead.
  */
-const log = createDebug('soat:tools');
+const log = createDebug('naturali-engine:tools');
 
 const TOOL_TYPES = ['http', 'client', 'mcp', 'builtin', 'pipeline'] as const;
 
@@ -147,7 +147,7 @@ export const validateToolUpdate = async (params: {
     });
   }
   if (args.actions !== undefined && (args.type ?? tool.type) === 'builtin') {
-    validateSoatActions(args.actions);
+    validateNaturaliEngineActions(args.actions);
   }
   if (args.contextKeys !== undefined) {
     assertValidToolContextAllowlist(args.contextKeys);
@@ -189,7 +189,7 @@ export const validateToolDefinition = async (args: {
   }
 
   if ((definition.type ?? 'http') === 'builtin') {
-    validateSoatActions(definition.actions);
+    validateNaturaliEngineActions(definition.actions);
   }
 
   validateHttpExecute({

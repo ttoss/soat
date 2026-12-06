@@ -11,7 +11,7 @@ import { db } from '../db';
 import { announceApprovalExpired } from './approvals';
 import { createScheduler, createSweep } from './scheduler';
 
-const log = createDebug('soat:approvals');
+const log = createDebug('naturali-engine:approvals');
 
 /**
  * Finds pending approval items whose `expiresAt` is due, atomically claims each

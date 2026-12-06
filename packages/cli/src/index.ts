@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import input from '@inquirer/input';
 import password from '@inquirer/password';
-import * as sdk from '@soat/sdk';
+import * as sdk from '@naturali/engine-sdk';
 import { program } from 'commander';
 
 import pkg from '../package.json' with { type: 'json' };
@@ -68,21 +68,23 @@ const resolveServiceClass = (serviceClassName: string) => {
 };
 
 program
-  .name('soat')
-  .description('SOAT CLI')
+  .name('naturali-engine')
+  .description('naturali engine CLI')
   .version(pkg.version)
   .option('-p, --profile <name>', 'config profile to use');
 
 program.addHelpText(
   'after',
-  '\nTip: Run `soat <command> --help` to see command-specific flags and docs.'
+  '\nTip: Run `naturali-engine <command> --help` to see command-specific flags and docs.'
 );
 
 // ── configure ────────────────────────────────────────────────────────────────
 
 program
   .command('configure')
-  .description('Save credentials to a named profile (~/.soat/config.json)')
+  .description(
+    'Save credentials to a named profile (~/.naturali-engine/config.json)'
+  )
   .option('-p, --profile <name>', 'profile name', 'default')
   .action(async (opts) => {
     const baseUrl = await input({
@@ -173,8 +175,11 @@ program
 
       req.on('end', () => {
         const rawBody = Buffer.concat(chunks).toString('utf8');
-        const eventType = String(req.headers['x-soat-event'] ?? 'unknown');
-        const deliveryId = String(req.headers['x-soat-delivery'] ?? 'unknown');
+        const header = (name: string) => {
+          return String(req.headers[`x-naturali-engine-${name}`] ?? 'unknown');
+        };
+        const eventType = header('event');
+        const deliveryId = header('delivery');
 
         if (filter && !matchesFilter(eventType, filter)) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -231,7 +236,7 @@ program
 
     server.listen(port, () => {
       console.log(
-        `Listening for SOAT webhooks on http://localhost:${port}${path}`
+        `Listening for naturali engine webhooks on http://localhost:${port}${path}`
       );
       if (filter) {
         console.log(`Filter: ${filter}`);
@@ -266,7 +271,7 @@ program
     const route = routes[commandName];
     if (!route) {
       console.error(`Unknown command: ${commandName}`);
-      console.error(`Run "soat list-commands" to see all available commands.`);
+      console.error(`Run "naturali-engine list-commands" to list commands.`);
       process.exit(1);
     }
 
@@ -281,7 +286,7 @@ program
           return { ...f, in: 'wrapper' as const };
         }),
       ];
-      console.log(`\nUsage: soat ${commandName} [flags]\n`);
+      console.log(`\nUsage: naturali-engine ${commandName} [flags]\n`);
       console.log(`  ${route.description}\n`);
       console.log(`  Module docs: ${route.moduleDocsUrl}\n`);
       if (allFlags.length > 0) {
@@ -389,7 +394,7 @@ program
     if (missingPathParams.length > 0) {
       console.error(
         `Missing required path parameter(s): ${missingPathParams.join(', ')}.\n` +
-          `Provide with --${missingPathParams[0]} <value>, --id <value>, or a positional argument: soat ${commandName} <id>`
+          `Provide with --${missingPathParams[0]} <value>, --id <value>, or a positional argument: naturali-engine ${commandName} <id>`
       );
       process.exit(1);
     }

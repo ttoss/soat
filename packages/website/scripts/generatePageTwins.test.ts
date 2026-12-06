@@ -10,21 +10,24 @@ import {
 test('front matter is stripped so the twin starts at the first heading', () => {
   const source = [
     '---',
-    'title: About SOAT',
-    'description: What SOAT is.',
+    'title: About naturali engine',
+    'description: What naturali engine is.',
     '---',
     '',
-    '# About SOAT',
+    '# About naturali engine',
     '',
     'Body.',
     '',
   ].join('\n');
 
-  assert.equal(stripFrontMatter({ source }), '# About SOAT\n\nBody.\n');
+  assert.equal(
+    stripFrontMatter({ source }),
+    '# About naturali engine\n\nBody.\n'
+  );
 });
 
 test('a page with no front matter is passed through unchanged', () => {
-  const source = '# About SOAT\n\nBody.\n';
+  const source = '# About naturali engine\n\nBody.\n';
   assert.equal(stripFrontMatter({ source }), source);
 });
 

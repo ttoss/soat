@@ -79,7 +79,7 @@ export type ValidationResult = {
  * to be inside an apply; the apply pipeline always supplies them.
  *
  * `projectId` is **required**, and deliberately so. A handler for a
- * resource that lives in the system SOAT is fronted by — rather than in the
+ * resource that lives in the system naturali engine is fronted by — rather than in the
  * handler's own database — has no way to reach that resource without knowing
  * whose project it belongs to, and a project it is never told is not a failure
  * it can report: the call simply goes out without one. Requiring it here is what
@@ -199,7 +199,7 @@ export type FormationModuleAuthorization =
     }
   | {
       /**
-       * An operator-registered type has no SOAT action to check: its
+       * An operator-registered type has no naturali engine action to check: its
        * actions are not in the permission catalog, so no policy could grant
        * them and every apply would be denied. Such a type is gated on the
        * request's own `formations:*` action; its handler receives the
@@ -208,7 +208,7 @@ export type FormationModuleAuthorization =
       operatorRegistered: true;
     };
 
-/** The authorization a `defineFormationModule` module declares: SOAT actions. */
+/** The authorization a `defineFormationModule` module declares: naturali engine actions. */
 export type FormationActionAuthorization = Exclude<
   FormationModuleAuthorization,
   { operatorRegistered: true }

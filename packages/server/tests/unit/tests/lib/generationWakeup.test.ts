@@ -7,7 +7,7 @@ import {
 
 import { pollUntil } from '../../fixtures/poll';
 
-const CHANNEL = 'soat_generation_progress';
+const CHANNEL = 'naturali_engine_generation_progress';
 
 const notify = async (generationDbId: number) => {
   await db.sequelize.query('SELECT pg_notify(:channel, :payload)', {

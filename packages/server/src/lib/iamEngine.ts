@@ -1,5 +1,5 @@
 /**
- * SOAT's `@ttoss/iam` over its resource names: conditions, catalog, validator
+ * naturali engine's `@ttoss/iam` over its resource names: conditions, catalog, validator
  * and evaluator. The catalog, types and denial codes read the registries on use,
  * which change as a deployment registers modules.
  */

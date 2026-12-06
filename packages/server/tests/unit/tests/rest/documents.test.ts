@@ -180,7 +180,7 @@ describe('Documents', () => {
     });
 
     test('admin with OAuth project-scoped token can list documents by project_id', async () => {
-      // Simulate the OAuth token with a `prj` field — this is what the SOAT CLI issues
+      // Simulate the OAuth token with a `prj` field — this is what the naturali engine CLI issues
       // when an admin authenticates via OAuth with a project scope.
       const adminUser = await db.User.findOne({
         where: { username: 'docsadmin' },
@@ -1491,7 +1491,7 @@ describe('Documents', () => {
     });
   });
 
-  // A fronting layer that reacts to ingestion needs two things SOAT did not
+  // A fronting layer that reacts to ingestion needs two things naturali engine did not
   // expose: the source file's media type on the document itself, and a
   // terminal event when ingestion settles. Without them the
   // caller mirrors the document locally and edge-triggers on a polled status.
@@ -1522,12 +1522,12 @@ describe('Documents', () => {
      */
     const captureEvents = async (
       act: () => Promise<void>
-    ): Promise<eventBusModule.SoatEvent[]> => {
-      const events: eventBusModule.SoatEvent[] = [];
-      const listener = (event: eventBusModule.SoatEvent) => {
+    ): Promise<eventBusModule.NaturaliEngineEvent[]> => {
+      const events: eventBusModule.NaturaliEngineEvent[] = [];
+      const listener = (event: eventBusModule.NaturaliEngineEvent) => {
         events.push(event);
       };
-      eventBusModule.eventBus.on('soat:event', listener);
+      eventBusModule.eventBus.on('naturali-engine:event', listener);
       try {
         await act();
         return await pollUntil({
@@ -1539,7 +1539,7 @@ describe('Documents', () => {
           },
         });
       } finally {
-        eventBusModule.eventBus.off('soat:event', listener);
+        eventBusModule.eventBus.off('naturali-engine:event', listener);
       }
     };
 

@@ -1,5 +1,5 @@
-import type { SoatEvent } from 'src/lib/eventBus';
-import { asCustomEventName } from 'src/lib/soatEvents';
+import type { NaturaliEngineEvent } from 'src/lib/eventBus';
+import { asCustomEventName } from 'src/lib/naturaliEngineEvents';
 
 import { eventRecordFindings } from '../../eventRecordContract';
 
@@ -8,7 +8,9 @@ import { eventRecordFindings } from '../../eventRecordContract';
  * Tested directly because its whole job is to fail, and an observer that never
  * fails cannot be told apart from one that works.
  */
-const event = (overrides: Partial<SoatEvent>): SoatEvent => {
+const event = (
+  overrides: Partial<NaturaliEngineEvent>
+): NaturaliEngineEvent => {
   return {
     id: 'evt_1',
     type: 'files.created',
@@ -24,7 +26,7 @@ const event = (overrides: Partial<SoatEvent>): SoatEvent => {
 };
 
 describe('eventRecordFindings', () => {
-  test.each<[string, Partial<SoatEvent>, string]>([
+  test.each<[string, Partial<NaturaliEngineEvent>, string]>([
     [
       'a child named flat',
       {

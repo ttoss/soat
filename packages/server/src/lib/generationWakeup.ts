@@ -12,9 +12,9 @@ import { db } from '../db';
 import type { Transaction } from './dbTransaction';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:generation-wakeup');
+const log = createDebug('naturali-engine:generation-wakeup');
 
-const CHANNEL = 'soat_generation_progress';
+const CHANNEL = 'naturali_engine_generation_progress';
 
 /** Announces a new row of `generationDbId`, delivered when `transaction` commits. */
 export const notifyGenerationProgress = async (args: {

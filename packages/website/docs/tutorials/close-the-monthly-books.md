@@ -37,8 +37,8 @@ this tutorial composes those pieces.
 
 ## Prerequisites
 
-- SOAT running locally. Follow the [Quick Start](/docs/getting-started) guide to bring the stack up with Docker Compose.
-- New to SOAT? Read [Key Concepts](/docs/getting-started/concepts) for projects, agents, orchestrations, and tasks.
+- naturali engine running locally. Follow the [Quick Start](/docs/getting-started) guide to bring the stack up with Docker Compose.
+- New to naturali engine? Read [Key Concepts](/docs/getting-started/concepts) for projects, agents, orchestrations, and tasks.
 - CLI installed and configured, or SDK set up. See [CLI](/docs/cli) or [SDK](/docs/sdk).
 - [Ollama](https://ollama.com) reachable by the server, for the one agent node.
 - For production hardening (secrets, env vars), see [Configuration](/docs/self-hosting/configuration).
@@ -48,21 +48,21 @@ this tutorial composes those pieces.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -78,21 +78,21 @@ Admin is the built-in superuser role. See [Users](/docs/modules/users#examples) 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -102,7 +102,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -120,7 +120,7 @@ Every resource below lives inside one [project](/docs/modules/projects#examples)
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Monthly Close" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Monthly Close" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -128,7 +128,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Monthly Close' },
 });
 const PROJECT_ID = project.id;
@@ -138,7 +138,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Monthly Close"}' | jq -r '.id')
@@ -165,14 +165,14 @@ Amazon Bedrock instead, see
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 
-MEMO_AGENT_ID=$(soat create-agent \
+MEMO_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Variance Memo Agent" \
@@ -185,7 +185,7 @@ echo "MEMO_AGENT_ID: $MEMO_AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -195,7 +195,7 @@ const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
 });
 const AI_PROVIDER_ID = aiProvider.id;
 
-const { data: memoAgent } = await adminSoat.agents.createAgent({
+const { data: memoAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -212,13 +212,13 @@ const MEMO_AGENT_ID = memoAgent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Local Ollama","provider":"ollama","default_model":"qwen2.5:0.5b"}' \
   | jq -r '.id')
 
-MEMO_AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+MEMO_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","ai_provider_id":"'"$AI_PROVIDER_ID"'","name":"Variance Memo Agent","instructions":"You are an accounting assistant. You receive a period and an unreconciled variance. Reply with two plain sentences telling the controller what to investigate first. No markdown, no headings, no lists.","max_steps":1}' \
@@ -312,10 +312,10 @@ CLOSE_EDGES='[
   { "from": "gate_check", "to": "draft_memo", "condition": "exception" }
 ]'
 
-soat validate-orchestration --nodes "$CLOSE_NODES" --edges "$CLOSE_EDGES" \
+naturali-engine validate-orchestration --nodes "$CLOSE_NODES" --edges "$CLOSE_EDGES" \
   | jq '{valid, problems, warnings}'
 
-CLOSE_ORCH_ID=$(soat create-orchestration \
+CLOSE_ORCH_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "Month-End Reconciliation" \
   --description "Reconciles bank, AR and AP in parallel and routes on total variance" \
@@ -504,13 +504,13 @@ const closeEdges = [
 ];
 
 const { data: validation } =
-  await adminSoat.orchestrations.validateOrchestration({
+  await adminNaturaliEngine.orchestrations.validateOrchestration({
     body: { nodes: closeNodes, edges: closeEdges },
   });
 console.log('Valid:', validation.valid, validation.problems);
 
 const { data: closeOrch } =
-  await adminSoat.orchestrations.createOrchestration({
+  await adminNaturaliEngine.orchestrations.createOrchestration({
     body: {
       project_id: PROJECT_ID,
       name: 'Month-End Reconciliation',
@@ -528,13 +528,13 @@ const CLOSE_ORCH_ID = closeOrch.id;
 
 ```bash
 # The nodes/edges JSON is identical to the CLI tab; keep it in files to stay readable.
-curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations/validate" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations/validate" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"nodes":'"$CLOSE_NODES"',"edges":'"$CLOSE_EDGES"'}' \
   | jq '{valid, problems, warnings}'
 
-CLOSE_ORCH_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+CLOSE_ORCH_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Month-End Reconciliation","description":"Reconciles bank, AR and AP in parallel and routes on total variance","nodes":'"$CLOSE_NODES"',"edges":'"$CLOSE_EDGES"'}' \
@@ -563,7 +563,7 @@ supplies the exit code the runner needs.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CLEAN_RUN_ID=$(soat start-orchestration-run \
+CLEAN_RUN_ID=$(naturali-engine start-orchestration-run \
   --orchestration-id "$CLOSE_ORCH_ID" \
   --input '{
     "period": "2026-07",
@@ -574,12 +574,12 @@ CLEAN_RUN_ID=$(soat start-orchestration-run \
 echo "CLEAN_RUN_ID: $CLEAN_RUN_ID"
 
 # → retry 60
-soat get-orchestration-run --orchestration-run-id "$CLEAN_RUN_ID" | jq -e '.status == "completed"'
+naturali-engine get-orchestration-run --orchestration-run-id "$CLEAN_RUN_ID" | jq -e '.status == "completed"'
 
-soat get-orchestration-run --orchestration-run-id "$CLEAN_RUN_ID" \
+naturali-engine get-orchestration-run --orchestration-run-id "$CLEAN_RUN_ID" \
   | jq '{status, total_variance: .state.total_variance, close_note: .state.close_note}'
 
-soat list-orchestration-run-node-executions --orchestration-run-id "$CLEAN_RUN_ID" \
+naturali-engine list-orchestration-run-node-executions --orchestration-run-id "$CLEAN_RUN_ID" \
   | jq '[.data[] | {node_id, status}]'
 ```
 
@@ -599,7 +599,7 @@ Expected output once the run settles:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: queued } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: queued } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: CLOSE_ORCH_ID,
     input: {
@@ -620,7 +620,7 @@ console.log('Status on start:', queued.status); // "queued" — a worker drives 
 // reading `state`.
 const waitForRun = async (runId: string) => {
   for (let attempt = 0; attempt < 120; attempt += 1) {
-    const { data: run } = await adminSoat.orchestrations.getOrchestrationRun({
+    const { data: run } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
       path: { orchestration_run_id: runId },
     });
     if (['completed', 'failed', 'cancelled', 'expired'].includes(run.status)) {
@@ -638,7 +638,7 @@ console.log('Status:', cleanRun.status);
 console.log('Total variance:', cleanRun.state.total_variance);
 console.log('Note:', cleanRun.state.close_note);
 const { data: cleanExecutions } =
-  await adminSoat.orchestrations.listOrchestrationRunNodeExecutions({
+  await adminNaturaliEngine.orchestrations.listOrchestrationRunNodeExecutions({
     path: { orchestration_run_id: cleanRun.id },
   });
 console.log(cleanExecutions.data.map((n) => [n.node_id, n.status]));
@@ -648,21 +648,21 @@ console.log(cleanExecutions.data.map((n) => [n.node_id, n.status]));
 <TabItem value="curl" label="curl">
 
 ```bash
-CLEAN_RUN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+CLEAN_RUN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"orchestration_id":"'"$CLOSE_ORCH_ID"'","input":{"period":"2026-07","ledger":{"cash":128450.25,"ar":64200.00,"ap":31775.50},"statements":{"bank":128450.25,"ar_subledger":64200.00,"ap_subledger":31775.50},"tolerance":1}}')
 
 CLEAN_RUN_ID=$(printf '%s\n' "$CLEAN_RUN" | jq -r '.id')
 
-until curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$CLEAN_RUN_ID" \
+until curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$CLEAN_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -e '.status == "completed"' > /dev/null; do sleep 1; done
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$CLEAN_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$CLEAN_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{status, total_variance: .state.total_variance, close_note: .state.close_note}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$CLEAN_RUN_ID/node-executions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$CLEAN_RUN_ID/node-executions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {node_id, status}]'
 ```
@@ -684,7 +684,7 @@ skipped node.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-EXCEPTION_RUN_ID=$(soat start-orchestration-run \
+EXCEPTION_RUN_ID=$(naturali-engine start-orchestration-run \
   --orchestration-id "$CLOSE_ORCH_ID" \
   --input '{
     "period": "2026-08",
@@ -696,16 +696,16 @@ echo "EXCEPTION_RUN_ID: $EXCEPTION_RUN_ID"
 
 # This path calls the model, so it settles more slowly than the clean run.
 # → retry 120
-soat get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" | jq -e '.status == "completed"'
+naturali-engine get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" | jq -e '.status == "completed"'
 
-soat get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" \
+naturali-engine get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" \
   | jq '{status, bank_variance: .state.bank_variance, total_variance: .state.total_variance}'
 
 # The memo is free text from the model — its wording varies, its presence does not.
-soat get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" \
+naturali-engine get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" \
   | jq -r '.state.memo'
 
-EXCEPTION_VARIANCE=$(soat get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" | jq -r '.state.total_variance')
+EXCEPTION_VARIANCE=$(naturali-engine get-orchestration-run --orchestration-run-id "$EXCEPTION_RUN_ID" | jq -r '.state.total_variance')
 echo "EXCEPTION_VARIANCE: $EXCEPTION_VARIANCE"
 ```
 
@@ -724,7 +724,7 @@ Expected output once the run settles:
 
 ```ts
 const { data: exceptionQueued } =
-  await adminSoat.orchestrations.startOrchestrationRun({
+  await adminNaturaliEngine.orchestrations.startOrchestrationRun({
     body: {
       orchestration_id: CLOSE_ORCH_ID,
       input: {
@@ -751,21 +751,21 @@ console.log('Memo:', exceptionRun.state.memo);
 <TabItem value="curl" label="curl">
 
 ```bash
-EXCEPTION_RUN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+EXCEPTION_RUN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"orchestration_id":"'"$CLOSE_ORCH_ID"'","input":{"period":"2026-08","ledger":{"cash":128450.25,"ar":64200.00,"ap":31775.50},"statements":{"bank":127200.25,"ar_subledger":64200.00,"ap_subledger":31775.50},"tolerance":1}}')
 
 EXCEPTION_RUN_ID=$(printf '%s\n' "$EXCEPTION_RUN" | jq -r '.id')
 
-until curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$EXCEPTION_RUN_ID" \
+until curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$EXCEPTION_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -e '.status == "completed"' > /dev/null; do sleep 1; done
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$EXCEPTION_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$EXCEPTION_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{status, bank_variance: .state.bank_variance, total_variance: .state.total_variance}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$EXCEPTION_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$EXCEPTION_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.state.memo'
 ```
 
@@ -787,11 +787,11 @@ started.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CLOSE_POLICY_ID=$(soat create-policy \
+CLOSE_POLICY_ID=$(naturali-engine create-policy \
   --name "month-end-close" \
   --document '{"statement":[{"effect":"Allow","action":["*"],"resource":["srn:project/'"$PROJECT_ID"'"]}]}' | jq -r '.id')
 
-MANUAL_TRIGGER_ID=$(soat create-trigger \
+MANUAL_TRIGGER_ID=$(naturali-engine create-trigger \
   --project-id "$PROJECT_ID" \
   --name "run-close-now" \
   --type manual \
@@ -804,11 +804,11 @@ MANUAL_TRIGGER_ID=$(soat create-trigger \
     "tolerance": 1
   }' | jq -r '.id')
 
-FIRING=$(soat fire-trigger --trigger-id "$MANUAL_TRIGGER_ID" --input '{"period":"2026-09"}')
+FIRING=$(naturali-engine fire-trigger --trigger-id "$MANUAL_TRIGGER_ID" --input '{"period":"2026-09"}')
 printf '%s\n' "$FIRING" | jq '{status, result}'
 
 # 02:00 UTC on the 1st of every month. The scheduler fires this one; you do not.
-MONTHLY_TRIGGER_ID=$(soat create-trigger \
+MONTHLY_TRIGGER_ID=$(naturali-engine create-trigger \
   --project-id "$PROJECT_ID" \
   --name "month-end-close" \
   --type schedule \
@@ -822,7 +822,7 @@ MONTHLY_TRIGGER_ID=$(soat create-trigger \
     "tolerance": 1
   }' | jq -r '.id')
 
-soat get-trigger --trigger-id "$MONTHLY_TRIGGER_ID" | jq '{name, cron, next_fire_at}'
+naturali-engine get-trigger --trigger-id "$MONTHLY_TRIGGER_ID" | jq '{name, cron, next_fire_at}'
 ```
 
 The fire-time `input` is merged over the trigger's static `input`, so the period
@@ -843,7 +843,7 @@ const staticInput = {
   tolerance: 1,
 };
 
-const { data: closePolicy } = await adminSoat.policies.createPolicy({
+const { data: closePolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'month-end-close',
     document: {
@@ -854,7 +854,7 @@ const { data: closePolicy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: manualTrigger } = await adminSoat.triggers.createTrigger({
+const { data: manualTrigger } = await adminNaturaliEngine.triggers.createTrigger({
   body: {
     project_id: PROJECT_ID,
     name: 'run-close-now',
@@ -866,13 +866,13 @@ const { data: manualTrigger } = await adminSoat.triggers.createTrigger({
   },
 });
 
-const { data: firing } = await adminSoat.triggers.fireTrigger({
+const { data: firing } = await adminNaturaliEngine.triggers.fireTrigger({
   path: { trigger_id: manualTrigger.id },
   body: { input: { period: '2026-09' } },
 });
 console.log(firing.status, firing.result);
 
-const { data: monthlyTrigger } = await adminSoat.triggers.createTrigger({
+const { data: monthlyTrigger } = await adminNaturaliEngine.triggers.createTrigger({
   body: {
     project_id: PROJECT_ID,
     name: 'month-end-close',
@@ -891,29 +891,29 @@ console.log(monthlyTrigger.next_fire_at);
 <TabItem value="curl" label="curl">
 
 ```bash
-CLOSE_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+CLOSE_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"month-end-close","document":{"statement":[{"effect":"Allow","action":["*"],"resource":["srn:project/'"$PROJECT_ID"'"]}]}}' | jq -r '.id')
 
-MANUAL_TRIGGER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers" \
+MANUAL_TRIGGER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"run-close-now","type":"manual","target_type":"orchestration","target_id":"'"$CLOSE_ORCH_ID"'","policy_ids":["'"$CLOSE_POLICY_ID"'"],"input":{"ledger":{"cash":128450.25,"ar":64200.00,"ap":31775.50},"statements":{"bank":128450.25,"ar_subledger":64200.00,"ap_subledger":31775.50},"tolerance":1}}' \
   | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers/$MANUAL_TRIGGER_ID/fire" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers/$MANUAL_TRIGGER_ID/fire" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"input":{"period":"2026-09"}}' | jq '{status, result}'
 
-MONTHLY_TRIGGER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers" \
+MONTHLY_TRIGGER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"month-end-close","type":"schedule","target_type":"orchestration","target_id":"'"$CLOSE_ORCH_ID"'","cron":"0 2 1 * *","policy_ids":["'"$CLOSE_POLICY_ID"'"],"input":{"ledger":{"cash":128450.25,"ar":64200.00,"ap":31775.50},"statements":{"bank":128450.25,"ar_subledger":64200.00,"ap_subledger":31775.50},"tolerance":1}}' \
   | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/triggers/$MONTHLY_TRIGGER_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/triggers/$MONTHLY_TRIGGER_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{name, cron, next_fire_at}'
 ```
 
@@ -962,7 +962,7 @@ CLOSE_TRANSITIONS='[
     "requires_approval": true }
 ]'
 
-WORKFLOW_ID=$(soat create-workflow \
+WORKFLOW_ID=$(naturali-engine create-workflow \
   --project-id "$PROJECT_ID" \
   --name "Close Period" \
   --description "The life of one accounting period" \
@@ -975,7 +975,7 @@ echo "WORKFLOW_ID: $WORKFLOW_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: workflow } = await adminSoat.workflows.createWorkflow({
+const { data: workflow } = await adminNaturaliEngine.workflows.createWorkflow({
   body: {
     project_id: PROJECT_ID,
     name: 'Close Period',
@@ -1011,7 +1011,7 @@ const WORKFLOW_ID = workflow.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-WORKFLOW_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/workflows" \
+WORKFLOW_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/workflows" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Close Period","description":"The life of one accounting period","states":'"$CLOSE_STATES"',"transitions":'"$CLOSE_TRANSITIONS"'}' \
@@ -1034,20 +1034,20 @@ caller-owned `payload` and submit it for review.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TASK_ID=$(soat create-task \
+TASK_ID=$(naturali-engine create-task \
   --project-id "$PROJECT_ID" \
   --workflow-id "$WORKFLOW_ID" \
   --title "Close 2026-08" \
   --payload '{"period":"2026-08","reconciled":false}' | jq -r '.id')
 echo "TASK_ID: $TASK_ID"
 
-soat transition-task --task-id "$TASK_ID" --transition start_reconciliation | jq '{state}'
+naturali-engine transition-task --task-id "$TASK_ID" --transition start_reconciliation | jq '{state}'
 
 # Carry the total from the exception run into the card, then hand it to the controller.
-soat update-task --task-id "$TASK_ID" \
+naturali-engine update-task --task-id "$TASK_ID" \
   --payload '{"total_variance": '"$EXCEPTION_VARIANCE"', "reconciled": false}' | jq '{payload}'
 
-soat transition-task --task-id "$TASK_ID" --transition submit_for_review | jq '{state, status}'
+naturali-engine transition-task --task-id "$TASK_ID" --transition submit_for_review | jq '{state, status}'
 ```
 
 Expected output from the last command:
@@ -1063,7 +1063,7 @@ Expected output from the last command:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: task } = await adminSoat.tasks.createTask({
+const { data: task } = await adminNaturaliEngine.tasks.createTask({
   body: {
     project_id: PROJECT_ID,
     workflow_id: WORKFLOW_ID,
@@ -1073,12 +1073,12 @@ const { data: task } = await adminSoat.tasks.createTask({
 });
 const TASK_ID = task.id;
 
-await adminSoat.tasks.transitionTask({
+await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'start_reconciliation' },
 });
 
-await adminSoat.tasks.updateTask({
+await adminNaturaliEngine.tasks.updateTask({
   path: { task_id: TASK_ID },
   body: {
     payload: {
@@ -1088,7 +1088,7 @@ await adminSoat.tasks.updateTask({
   },
 });
 
-const { data: submitted } = await adminSoat.tasks.transitionTask({
+const { data: submitted } = await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'submit_for_review' },
 });
@@ -1099,23 +1099,23 @@ console.log(submitted.state); // controller_review
 <TabItem value="curl" label="curl">
 
 ```bash
-TASK_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks" \
+TASK_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","workflow_id":"'"$WORKFLOW_ID"'","title":"Close 2026-08","payload":{"period":"2026-08","reconciled":false}}' \
   | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"transition":"start_reconciliation"}' | jq '{state}'
 
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"payload":{"total_variance":'"$EXCEPTION_VARIANCE"',"reconciled":false}}' | jq '{payload}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"transition":"submit_for_review"}' | jq '{state, status}'
@@ -1143,13 +1143,13 @@ move must happen before the sign-off is requested.
 
 ```bash
 # Backward move — the thing a DAG cannot express.
-soat transition-task --task-id "$TASK_ID" --transition request_rework | jq '{state}'
+naturali-engine transition-task --task-id "$TASK_ID" --transition request_rework | jq '{state}'
 
 # The corrected pass ties out; record it and hand the card back to the controller.
-soat update-task --task-id "$TASK_ID" \
+naturali-engine update-task --task-id "$TASK_ID" \
   --payload '{"total_variance": 0, "reconciled": true}' | jq '{payload}'
 
-soat transition-task --task-id "$TASK_ID" --transition submit_for_review | jq '{state}'
+naturali-engine transition-task --task-id "$TASK_ID" --transition submit_for_review | jq '{state}'
 ```
 
 After `request_rework` the state is `reconciling`; after `submit_for_review` it is
@@ -1161,17 +1161,17 @@ against `{task, transition, principal}`.
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.tasks.transitionTask({
+await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'request_rework' },
 });
 
-await adminSoat.tasks.updateTask({
+await adminNaturaliEngine.tasks.updateTask({
   path: { task_id: TASK_ID },
   body: { payload: { total_variance: 0, reconciled: true } },
 });
 
-const { data: resubmitted } = await adminSoat.tasks.transitionTask({
+const { data: resubmitted } = await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'submit_for_review' },
 });
@@ -1182,17 +1182,17 @@ console.log(resubmitted.state); // controller_review
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"transition":"request_rework"}' | jq '{state}'
 
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"payload":{"total_variance":0,"reconciled":true}}' | jq '{payload}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"transition":"submit_for_review"}' | jq '{state}'
@@ -1220,16 +1220,16 @@ the same queue and audit trail an orchestration
 
 ```bash
 # Parks an approval instead of closing the period.
-soat transition-task --task-id "$TASK_ID" --transition close_period \
+naturali-engine transition-task --task-id "$TASK_ID" --transition close_period \
   | jq '{state, pending_transition}'
 
-CLOSE_APPROVAL_ID=$(soat list-approvals --project-id "$PROJECT_ID" --status pending \
+CLOSE_APPROVAL_ID=$(naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
   | jq -r '.data[0].id')
 echo "CLOSE_APPROVAL_ID: $CLOSE_APPROVAL_ID"
 
-soat approve-approval --approval-id "$CLOSE_APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+naturali-engine approve-approval --approval-id "$CLOSE_APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
 
-soat get-task --task-id "$TASK_ID" | jq '{state, status}'
+naturali-engine get-task --task-id "$TASK_ID" | jq '{state, status}'
 ```
 
 Expected output from the last command — entering a `terminal` state closes the
@@ -1242,29 +1242,29 @@ task:
 }
 ```
 
-To reject instead, `soat reject-approval --approval-id "$CLOSE_APPROVAL_ID" --reason "Bank confirmation missing."` clears the gate and leaves the period in `controller_review`.
+To reject instead, `naturali-engine reject-approval --approval-id "$CLOSE_APPROVAL_ID" --reason "Bank confirmation missing."` clears the gate and leaves the period in `controller_review`.
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: parked } = await adminSoat.tasks.transitionTask({
+const { data: parked } = await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'close_period' },
 });
 console.log('Parked on:', parked.pending_transition);
 
-const { data: pending } = await adminSoat.approvals.listApprovals({
+const { data: pending } = await adminNaturaliEngine.approvals.listApprovals({
   query: { project_id: PROJECT_ID, status: ['pending'] },
 });
 const CLOSE_APPROVAL_ID = pending.data[0].id;
 
-await adminSoat.approvals.approveApproval({
+await adminNaturaliEngine.approvals.approveApproval({
   path: { approval_id: CLOSE_APPROVAL_ID },
   body: {},
 });
 
-const { data: closed } = await adminSoat.tasks.getTask({
+const { data: closed } = await adminNaturaliEngine.tasks.getTask({
   path: { task_id: TASK_ID },
 });
 console.log(closed.state, closed.status); // closed closed
@@ -1274,20 +1274,20 @@ console.log(closed.state, closed.status); // closed closed
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"transition":"close_period"}' | jq '{state, pending_transition}'
 
-CLOSE_APPROVAL_ID=$(curl -s "$SOAT_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
+CLOSE_APPROVAL_ID=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/approvals/$CLOSE_APPROVAL_ID/approve" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$CLOSE_APPROVAL_ID/approve" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}' | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
 
-curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{state, status}'
 ```
 
@@ -1305,7 +1305,7 @@ attributed to the `approval` principal rather than to whoever typed the command.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-task-history --task-id "$TASK_ID" \
+naturali-engine get-task-history --task-id "$TASK_ID" \
   | jq '[.data[] | {transition, from_state, to_state, principal_type}]'
 ```
 
@@ -1318,7 +1318,7 @@ Project-wide activity: [Activity](/docs/modules/activity) and
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: page } = await adminSoat.tasks.getTaskHistory({
+const { data: page } = await adminNaturaliEngine.tasks.getTaskHistory({
   path: { task_id: TASK_ID },
 });
 console.log(
@@ -1335,7 +1335,7 @@ console.log(
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/history" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/history" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {transition, from_state, to_state, principal_type}]'
 ```

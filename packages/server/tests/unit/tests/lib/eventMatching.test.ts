@@ -1,4 +1,4 @@
-import type { SoatEvent } from 'src/lib/eventBus';
+import type { NaturaliEngineEvent } from 'src/lib/eventBus';
 import {
   type EventFilter,
   matchesEventFilter,
@@ -10,7 +10,7 @@ import {
  * dispatchers' wiring, and the read guard, are tested through the event flow
  * in `rest/triggerEventDispatch.test.ts` and `rest/webhookDelivery.test.ts`.
  */
-const event: SoatEvent = {
+const event: NaturaliEngineEvent = {
   id: '00000000-0000-4000-8000-000000000000',
   type: 'files.created',
   projectId: 1,
@@ -63,7 +63,10 @@ describe('matchesEventFilter', () => {
 });
 
 describe('matchesEventFilter on names and paths', () => {
-  const matches = (eventResources: string[], subject: Partial<SoatEvent>) => {
+  const matches = (
+    eventResources: string[],
+    subject: Partial<NaturaliEngineEvent>
+  ) => {
     return matchesEventFilter({
       filter: filter({ eventResources }),
       event: { ...event, ...subject },
@@ -72,7 +75,7 @@ describe('matchesEventFilter on names and paths', () => {
 
   const moved = { path: '/archive/q1.pdf', previousPath: '/reports/q1.pdf' };
 
-  test.each<[string, string, Partial<SoatEvent>, boolean]>([
+  test.each<[string, string, Partial<NaturaliEngineEvent>, boolean]>([
     ['the path alias', 'srn:project/prj_a/path/reports/*', {}, true],
     ['another folder', 'srn:project/prj_a/path/drafts/*', {}, false],
     ['a deeper path', 'srn:project/prj_a/path/reports/**/*', {}, true],
@@ -94,7 +97,7 @@ describe('matchesEventFilter on names and paths', () => {
     expect(matches([pattern], subject)).toBe(expected);
   });
 
-  const task: Partial<SoatEvent> = {
+  const task: Partial<NaturaliEngineEvent> = {
     type: 'tasks.created',
     resourceType: 'task',
     resourceId: 'task_1',

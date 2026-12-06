@@ -1,5 +1,5 @@
 ---
-description: "Use the SOAT Embeddings endpoint to convert text into vectors and compute cosine similarity."
+description: "Use the naturali engine Embeddings endpoint to convert text into vectors and compute cosine similarity."
 keywords:
   - text embeddings
   - vector embeddings
@@ -18,7 +18,7 @@ Convert text into vectors with the [Embeddings](/docs/modules/embeddings) endpoi
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) running locally with an embedding model pulled:
   ```bash
   ollama pull qwen3-embedding:0.6b
@@ -30,21 +30,21 @@ Convert text into vectors with the [Embeddings](/docs/modules/embeddings) endpoi
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { Embeddings, createClient, createConfig } from '@soat/sdk';
+import { Embeddings, createClient, createConfig } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -60,21 +60,21 @@ Obtain an admin token ([Users](/docs/modules/users#examples)) and create the [pr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 
-PROJECT_ID=$(soat create-project --name "Embeddings Project" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Embeddings Project" | jq -r '.id')
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient, Embeddings, createClient, createConfig } from '@soat/sdk';
+import { NaturaliEngineClient, Embeddings, createClient, createConfig } from '@naturali/engine-sdk';
 
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
@@ -87,7 +87,7 @@ const client = createClient(
   })
 );
 
-const authed = new SoatClient({
+const authed = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: TOKEN,
 });
@@ -101,11 +101,11 @@ const PROJECT_ID = project!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Embeddings Project"}' | jq -r '.id')
@@ -124,9 +124,9 @@ PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-embeddings \
+naturali-engine create-embeddings \
   --project-id "$PROJECT_ID" \
-  --input "SOAT is an open-source platform for building AI-powered applications." \
+  --input "naturali engine is an open-source platform for building AI-powered applications." \
   | jq '{dimensions: (.embedding | length), first_values: .embedding[:3]}'
 ```
 
@@ -147,7 +147,7 @@ const { data } = await Embeddings.createEmbeddings({
   client,
   body: {
     project_id: PROJECT_ID,
-    input: 'SOAT is an open-source platform for building AI-powered applications.',
+    input: 'naturali engine is an open-source platform for building AI-powered applications.',
   },
 });
 
@@ -159,10 +159,10 @@ console.log(data.embedding.slice(0, 3)); // first three values
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/embeddings" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"project_id":"'"$PROJECT_ID"'","input":"SOAT is an open-source platform for building AI-powered applications."}' \
+  -d '{"project_id":"'"$PROJECT_ID"'","input":"naturali engine is an open-source platform for building AI-powered applications."}' \
   | jq '{dimensions: (.embedding | length), first_values: .embedding[:3]}'
 ```
 
@@ -179,7 +179,7 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-embeddings \
+naturali-engine create-embeddings \
   --project-id "$PROJECT_ID" \
   --inputs '["Wooden cutting board", "Cast iron skillet", "Silicone spatula set", "Stainless steel mixing bowls"]' \
   | jq '{count: (.embeddings | length), dims: (.embeddings[0] | length)}'
@@ -219,7 +219,7 @@ console.log(data.embeddings[0].length); // 1024
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/embeddings" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","inputs":["Wooden cutting board","Cast iron skillet","Silicone spatula set","Stainless steel mixing bowls"]}' \
@@ -239,7 +239,7 @@ Cosine similarity ranges from `-1` (opposite) to `1` (identical), independent of
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-VECS=$(soat create-embeddings \
+VECS=$(naturali-engine create-embeddings \
   --project-id "$PROJECT_ID" \
   --inputs '["I love cooking pasta", "My favourite dish is spaghetti"]' \
   | jq '.embeddings')
@@ -286,7 +286,7 @@ console.log('similarity:', cosineSimilarity(vecA, vecB).toFixed(4));
 <TabItem value="curl" label="curl">
 
 ```bash
-VECS=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
+VECS=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/embeddings" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","inputs":["I love cooking pasta","My favourite dish is spaghetti"]}' \
@@ -314,7 +314,7 @@ Embed the query and the collection in one batch call ([Embeddings key concepts](
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ALL=$(soat create-embeddings \
+ALL=$(naturali-engine create-embeddings \
   --project-id "$PROJECT_ID" \
   --inputs '["something to cook with on the stove","Wooden cutting board","Cast iron skillet","Silicone spatula set","Stainless steel mixing bowls"]' \
   | jq '.embeddings')
@@ -388,7 +388,7 @@ ranked.forEach((r) => console.log(r.score.toFixed(4), r.name));
 <TabItem value="curl" label="curl">
 
 ```bash
-ALL=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
+ALL=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/embeddings" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","inputs":["something to cook with on the stove","Wooden cutting board","Cast iron skillet","Silicone spatula set","Stainless steel mixing bowls"]}' \

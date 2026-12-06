@@ -1,4 +1,4 @@
-import { API_KEY_RAW_PREFIX } from '@soat/postgresdb';
+import { API_KEY_RAW_PREFIX } from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
@@ -11,7 +11,7 @@ import { generateSecretValue } from './secrets';
 import { bindingRoot, resourceSrn } from './srnNames';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:apiKeys');
+const log = createDebug('naturali-engine:apiKeys');
 
 type ApiKeyWithAssociations = InstanceType<(typeof db)['ApiKey']> & {
   user: InstanceType<(typeof db)['User']> | null;

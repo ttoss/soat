@@ -13,7 +13,7 @@ import { fileIdOfReference } from './modelInputBoundary';
 import { readPdfPages } from './pdf';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:citations');
+const log = createDebug('naturali-engine:citations');
 
 const PAGED_TYPE = 'application/pdf';
 const CITABLE_TYPES = new Set([PAGED_TYPE, 'text/plain', 'text/markdown']);

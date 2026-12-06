@@ -4,7 +4,7 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * SOAT Badge — compact status/label pill. Tonal by default (soft tinted
+ * naturali engine Badge — compact status/label pill. Tonal by default (soft tinted
  * background); the `glow` tone emits a cyan halo for the dark-mode HUD feel.
  */
 const badgeVariants = cva(

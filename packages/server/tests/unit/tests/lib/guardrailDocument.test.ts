@@ -297,7 +297,7 @@ describe('validateGuardrailDocument', () => {
       expectValidationError(
         {
           class: 'B',
-          guard: { '<': [{ var: 'soat.projects.cost_usd.24h' }, 1] },
+          guard: { '<': [{ var: 'naturaliEngine.projects.cost_usd.24h' }, 1] },
         },
         /outside the args\.\* \/ context\.\* \/ runtime\.\* namespaces/
       );

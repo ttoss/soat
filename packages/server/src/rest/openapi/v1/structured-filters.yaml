@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Structured Filters
+  title: naturali engine Structured Filters
   version: 1.0.0
   description: >-
     Shared components for the structured question a caller asks of a JSON
@@ -8,8 +8,8 @@ info:
     paths: the grammar is defined once rather than once per surface that reads
     it.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

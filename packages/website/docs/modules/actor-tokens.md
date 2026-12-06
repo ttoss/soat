@@ -57,7 +57,7 @@ Every route takes a project credential and is authorized on the actor (`srn:proj
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-actor-token \
+naturali-engine create-actor-token \
   --actor-id actor_ABC \
   --audience https://api.example.com
 ```
@@ -66,13 +66,13 @@ soat create-actor-token \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.actorTokens.createActorToken({
+const { data, error } = await naturaliEngine.actorTokens.createActorToken({
   body: { actor_id: 'actor_ABC', audience: 'https://api.example.com' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -97,14 +97,14 @@ curl -X POST https://api.example.com/api/v1/actor-tokens \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat refresh-actor-token --refresh-token asrt_...
+naturali-engine refresh-actor-token --refresh-token asrt_...
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.actorTokens.refreshActorToken({
+const { data, error } = await naturaliEngine.actorTokens.refreshActorToken({
   body: { refresh_token: 'asrt_...' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -129,14 +129,14 @@ curl -X POST https://api.example.com/api/v1/actor-tokens/refresh \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-actor-tokens --actor-id actor_ABC
+naturali-engine list-actor-tokens --actor-id actor_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.actorTokens.listActorTokens({
+const { data, error } = await naturaliEngine.actorTokens.listActorTokens({
   query: { actor_id: 'actor_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));

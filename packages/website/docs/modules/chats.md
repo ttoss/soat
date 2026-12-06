@@ -1,5 +1,5 @@
 ---
-description: "LLM completions with optional persistent configuration, supporting both stateless and per-chat modes in SOAT."
+description: "LLM completions with optional persistent configuration, supporting both stateless and per-chat modes in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -118,7 +118,7 @@ A message may carry `document_id` instead of `content`; the server uses the docu
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-chat \
+naturali-engine create-chat \
   --project-id proj_ABC \
   --ai-provider-id aip_abc123 \
   --name "Support Assistant" \
@@ -129,10 +129,10 @@ soat create-chat \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.chats.createChat({
+const { data, error } = await naturaliEngine.chats.createChat({
   body: {
     project_id: 'proj_ABC',
     ai_provider_id: 'aip_abc123',
@@ -169,7 +169,7 @@ Pass `chat_id` and `messages`; provider, `instructions`, and model come from the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-chat-completion \
+naturali-engine create-chat-completion \
   --chat_id chat_01 \
   --messages '[{"role":"user","content":"What can you help me with?"}]'
 ```
@@ -178,7 +178,7 @@ soat create-chat-completion \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.chats.createChatCompletion({
+const { data, error } = await naturaliEngine.chats.createChatCompletion({
   body: {
     chat_id: 'chat_01',
     messages: [{ role: 'user', content: 'What can you help me with?' }],
@@ -209,7 +209,7 @@ curl -X POST https://api.example.com/api/v1/chat/completions \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-chat-completion \
+naturali-engine create-chat-completion \
   --ai-provider-id aip_abc123 \
   --instructions "You are a helpful assistant." \
   --messages '[{"role":"user","content":"Hello!"}]'
@@ -219,7 +219,7 @@ soat create-chat-completion \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.chats.createChatCompletion({
+const { data, error } = await naturaliEngine.chats.createChatCompletion({
   body: {
     ai_provider_id: 'aip_abc123',
     instructions: 'You are a helpful assistant.',

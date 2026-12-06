@@ -93,7 +93,7 @@ const SolutionCardBody = (props: {
         )}
         {props.isPinned ? null : (
           <Link className={styles.cardLink} to={comparePath(solution.slug)}>
-            vs SOAT
+            vs naturali engine
           </Link>
         )}
         <Link className={styles.cardLink} to={solution.website}>
@@ -374,19 +374,19 @@ export default function Benchmark(): React.ReactNode {
 
   return (
     <Layout
-      title="AI Agent Platforms, Frameworks and Infrastructure Compared"
-      description="A clustered directory of AI agent platforms, frameworks, and infrastructure — filter the landscape, then compare capability coverage side by side with SOAT."
+      title="AI Agent Platforms and Frameworks Compared"
+      description="A clustered directory of AI agent platforms, frameworks and infrastructure: filter the landscape, then compare capabilities side by side with naturali engine."
     >
       <main className="container">
         <header className={styles.header}>
           <p className={styles.eyebrow}>Agent platform landscape</p>
-          <Heading as="h1">How SOAT compares.</Heading>
+          <Heading as="h1">How naturali engine compares.</Heading>
           <p className={styles.lead}>
             Solutions are clustered by archetype — managed platforms, agent
             frameworks, and infrastructure layers — and rated across{' '}
             {CLUSTERS.length} capability clusters. Filter the directory, pick up
             to {MAX_COMPARED} solutions, and compare them side by side with
-            SOAT.
+            naturali engine.
           </p>
         </header>
 
@@ -436,9 +436,9 @@ export default function Benchmark(): React.ReactNode {
           </p>
           <p>
             Spotted an outdated claim, or want a solution added? Open a pull
-            request against{' '}
-            <Link to="https://github.com/ttoss/soat">ttoss/soat</Link> — each
-            solution is one JSON file under{' '}
+            request against the{' '}
+            <Link to="https://github.com/naturali-ai/engine">repository</Link> —
+            each solution is one JSON file under{' '}
             <code>packages/website/src/data/solutions/</code>, validated in CI.
           </p>
         </section>

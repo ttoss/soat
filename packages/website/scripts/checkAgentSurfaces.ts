@@ -14,6 +14,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as url from 'node:url';
 
+import { BASE_URL } from '../src/data/site';
+
 /** Machine-readable files that must exist in the build output. */
 export const REQUIRED_SURFACES = [
   'openapi.json',
@@ -51,7 +53,7 @@ export const MIN_HOMEPAGE_TEXT = 4000;
  * question it has first — so the when-to-use preamble is part of the file's
  * contract, not a nicety.
  */
-export const LLMS_WHEN_TO_USE_HEADING = '## When to use SOAT';
+export const LLMS_WHEN_TO_USE_HEADING = '## When to use naturali engine';
 
 /**
  * The pages an agent-readiness audit looks for before it will treat a project
@@ -67,7 +69,7 @@ export const MIN_TRUST_PAGE_TEXT = 500;
  * Endpoints the published description must declare, because they are the ones a
  * client is expected to find without being told where to look.
  *
- * `soat.ttoss.dev` hosts no API, so an agent-readiness audit that cannot probe a
+ * `naturali.ai/engine` hosts no API, so an agent-readiness audit that cannot probe a
  * live host falls back to reading `/openapi.json`: an endpoint that exists in
  * every deployment and in no spec reads to such an audit as "OAuth mentioned
  * but no standard endpoints found". The OAuth metadata endpoints are declared
@@ -228,8 +230,10 @@ const notFoundProblems = (raw: string | null): string[] => {
 
   // The recovery body is only reachable as a *file* if the page says where it
   // is; an agent that got HTML has no other way to ask for the Markdown.
-  if (!raw.includes('type="text/markdown" href="/404.md"')) {
-    problems.push('the 404 page does not advertise /404.md as its alternate');
+  if (!raw.includes(`type="text/markdown" href="${BASE_URL}404.md"`)) {
+    problems.push(
+      `the 404 page does not advertise ${BASE_URL}404.md as its alternate`
+    );
   }
 
   return problems;
@@ -262,7 +266,11 @@ const llmsProblems = (raw: string | null): string[] => {
 const agentInstructionProblems = (raw: string | null): string[] => {
   if (!raw) return [];
 
-  return ['## When to use SOAT', '## When not to use SOAT', '## Getting access']
+  return [
+    '## When to use naturali engine',
+    '## When not to use naturali engine',
+    '## Getting access',
+  ]
     .filter((heading) => {
       return !raw.includes(heading);
     })
@@ -273,7 +281,9 @@ const agentInstructionProblems = (raw: string | null): string[] => {
 
 const alternateProblems = (raw: string | null): string[] => {
   if (!raw) return [];
-  return raw.includes('type="text/markdown" href="/docs/introduction.md"')
+  return raw.includes(
+    `type="text/markdown" href="${BASE_URL}docs/introduction.md"`
+  )
     ? []
     : [
         'documentation pages do not advertise their Markdown twin (run advertise-markdown-twins)',

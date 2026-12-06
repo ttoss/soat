@@ -5,7 +5,7 @@ import type { Transaction } from './dbTransaction';
 import { idempotencyKeyReused } from './idempotencyClaim';
 import { stableDigest } from './stableDigest';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /** The key a transition request carries and the digest of what it asked for. */
 export type TransitionIdempotency = { key: string; digest: string };

@@ -14,7 +14,7 @@ import { authenticatedTestClient } from '../../testClient';
 type Layer = 'layer' | 'turn' | 'args';
 type Bags = Partial<Record<Layer, Record<string, string>>>;
 
-const CONTEXT_HEADER = 'x-soat-context-';
+const CONTEXT_HEADER = 'x-naturali-engine-context-';
 
 const BOUND = {
   statement: [{ effect: 'Allow', action: ['agents:*', 'tools:*'] }],

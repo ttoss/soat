@@ -102,7 +102,7 @@ registerFormationModule({ module: decidersFormationModule });
 registerFormationModule({ module: playbooksFormationModule });
 
 /**
- * The types that ship with SOAT, frozen after the registrations above.
+ * The types that ship with naturali engine, frozen after the registrations above.
  *
  * Distinct from `supportedResourceTypes()`, which also counts the types a
  * deployment operator registered. The two are only equal on a deployment with

@@ -178,8 +178,8 @@ const SURFACES: Surface[] = [
     bestFor: 'Scripts, CI pipelines, local exploration',
     href: '/docs/cli',
     language: 'bash',
-    title: 'soat create-agent',
-    code: `soat create-agent \\
+    title: 'naturali-engine create-agent',
+    code: `naturali-engine create-agent \\
   --project-id proj_01HXYZ \\
   --ai-provider-id aip_01HXYZ \\
   --name support-bot \\
@@ -192,15 +192,15 @@ const SURFACES: Surface[] = [
     bestFor: 'TypeScript and JavaScript applications',
     href: '/docs/sdk',
     language: 'ts',
-    title: 'soat.agents.createAgent',
-    code: `import { SoatClient } from '@soat/sdk';
+    title: 'naturaliEngine.agents.createAgent',
+    code: `import { NaturaliEngineClient } from '@naturali/engine-sdk';
 
-const soat = new SoatClient({
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: 'sk_...',
 });
 
-const { data: agent } = await soat.agents.createAgent({
+const { data: agent } = await naturaliEngine.agents.createAgent({
   body: {
     project_id: 'proj_01HXYZ',
     ai_provider_id: 'aip_01HXYZ',

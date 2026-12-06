@@ -2,7 +2,7 @@
  * Resolving an `mcp` tool binding into AI-SDK tools, and calling one.
  *
  * Separate from `agentToolResolverExternalTools.ts`, which holds the `builtin`
- * (SOAT) resolution: the two share nothing but the shape of the error callback,
+ * (naturali engine) resolution: the two share nothing but the shape of the error callback,
  * and together they exceed the module ceiling. The protocol reading itself
  * lives in `mcpProtocol.ts` and `mcpToolListing.ts`.
  */

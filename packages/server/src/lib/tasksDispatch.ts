@@ -246,7 +246,7 @@ export const runDispatch = async (args: {
   // The identity the dispatch runs as, for every kind; see `dispatchOnEnter`.
   authority: WorkAuthority | null;
   /**
-   * The task's caller context, forwarded as `X-Soat-Context-*` headers on the
+   * The task's caller context, forwarded as `X-Naturali-Engine-Context-*` headers on the
    * tool calls this dispatch makes. For an orchestration dispatch it is
    * handed to the run, which carries it to every agent node — and to every child
    * run a `loop` or `sub_orchestration` node starts.

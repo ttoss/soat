@@ -1,7 +1,7 @@
 import {
   DOCUMENT_RELATION_TYPES,
   type DocumentRelationType,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
@@ -9,7 +9,7 @@ import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import { paginatedList } from './pagination';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 type RelationRow = {
   publicId: string;

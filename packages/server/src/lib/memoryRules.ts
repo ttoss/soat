@@ -1,4 +1,4 @@
-import type { MemoryRuleEvent } from '@soat/postgresdb';
+import type { MemoryRuleEvent } from '@naturali/engine-postgresdb';
 import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
@@ -16,7 +16,7 @@ import { rowSrn } from './srnNames';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import { assertWriterHolds, startsOfRow, type Writer } from './writerRule';
 
-const log = createDebug('soat:memoryRules');
+const log = createDebug('naturali-engine:memoryRules');
 
 // A list spanning stores names each rule's store and decides its bag from its
 // `memoryStore` join; a rule carries no bag of its own.

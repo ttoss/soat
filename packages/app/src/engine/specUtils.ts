@@ -239,7 +239,7 @@ export const getIdParamName = (getPath: string, listPath: string): string => {
   return extra ? extra.slice(1, -1) : 'id';
 };
 
-// ─── Cross-resource references (x-soat-ref) ─────────────────────────────────
+// ─── Cross-resource references (x-naturali-engine-ref) ─────────────────────────────────
 
 // The trailing non-parameter segment of a path identifies the resource it
 // addresses: /api/v1/projects/{project_id} → "projects".
@@ -300,7 +300,7 @@ const unwrapPaginatedItems = (
 };
 
 // Handles both a bare `array` response and a paginated wrapper — without the
-// latter, refs on paginated lists never get their `x-soat-ref` and never link.
+// latter, refs on paginated lists never get their `x-naturali-engine-ref` and never link.
 // Working from the outer schema avoids mistaking a record's own array field
 // for the list.
 export const getListItemSchema = (
@@ -317,7 +317,7 @@ export const getListItemSchema = (
   return resolved;
 };
 
-// Maps each property carrying an `x-soat-ref` annotation to the resource it
+// Maps each property carrying an `x-naturali-engine-ref` annotation to the resource it
 // references, e.g. { project_id: 'projects', ai_provider_id: 'ai-providers' }.
 export const extractRefFields = (
   schema: OpenApiSchema | undefined,
@@ -327,7 +327,7 @@ export const extractRefFields = (
   const properties = resolved?.properties ?? {};
   const refs: Record<string, string> = {};
   for (const [name, fieldSchema] of Object.entries(properties)) {
-    const ref = fieldSchema['x-soat-ref'];
+    const ref = fieldSchema['x-naturali-engine-ref'];
     if (typeof ref === 'string' && ref) refs[name] = ref;
   }
   return refs;

@@ -5,7 +5,7 @@
  * document is `{{openapi_document}}`, at a path set apart from the prefix.
  */
 
-export const ROUTE_PREFIX_ENV = 'SOAT_ROUTE_PREFIX';
+export const ROUTE_PREFIX_ENV = 'NATURALI_ENGINE_ROUTE_PREFIX';
 
 const DEFAULT_ROUTE_PREFIX = '/api/v1';
 
@@ -15,7 +15,7 @@ export const routePrefix = (): string => {
   return value ? value.replace(/\/+$/, '') : DEFAULT_ROUTE_PREFIX;
 };
 
-export const OPENAPI_DOCUMENT_ENV = 'SOAT_OPENAPI_DOCUMENT_PATH';
+export const OPENAPI_DOCUMENT_ENV = 'NATURALI_ENGINE_OPENAPI_DOCUMENT_PATH';
 
 export const DEFAULT_OPENAPI_DOCUMENT = '/api/v1/openapi.json';
 

@@ -1,6 +1,6 @@
 /**
  * Generates packages/website/docs/compare/: one page per benchmark solution
- * read against SOAT, and an index, from src/data/solutions.
+ * read against naturali engine, and an index, from src/data/solutions.
  *
  * Run with: pnpm tsx scripts/generateComparePages.ts
  */

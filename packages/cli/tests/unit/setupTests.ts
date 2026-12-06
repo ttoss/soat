@@ -1,3 +1,3 @@
 process.env.NODE_ENV = 'test';
-process.env.SOAT_BASE_URL = 'https://api.example.test';
-process.env.SOAT_TOKEN = 'test-token';
+process.env.NATURALI_ENGINE_BASE_URL = 'https://api.example.test';
+process.env.NATURALI_ENGINE_TOKEN = 'test-token';

@@ -19,7 +19,7 @@ import { assertAllowedUnder } from './turnAuthority';
 import { requireWorkAuthority, type WorkAuthority } from './workAuthority';
 import type { WorkflowTransition } from './workflowsTypes';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 /** A workflow target's `input`: which tasks a firing moves, and how. */
 export type WorkflowTargetConfig = {

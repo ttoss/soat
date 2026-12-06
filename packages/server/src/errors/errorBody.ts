@@ -12,21 +12,21 @@ const envFlag = (name: string): boolean => {
 };
 
 /**
- * `SOAT_OMIT_ERROR_HINTS` and `SOAT_OMIT_ERROR_DOCS_URL`: a deployment fronting
+ * `NATURALI_ENGINE_OMIT_ERROR_HINTS` and `NATURALI_ENGINE_OMIT_ERROR_DOCS_URL`: a deployment fronting
  * this API under its own name drops what it cannot show, each independently.
  * Read per call, like `docsBaseUrl()`.
  */
 export const errorHintsOmitted = (): boolean => {
-  return envFlag('SOAT_OMIT_ERROR_HINTS');
+  return envFlag('NATURALI_ENGINE_OMIT_ERROR_HINTS');
 };
 
 export const errorDocsUrlOmitted = (): boolean => {
-  return envFlag('SOAT_OMIT_ERROR_DOCS_URL');
+  return envFlag('NATURALI_ENGINE_OMIT_ERROR_DOCS_URL');
 };
 
 /**
  * `meta` without the keys the deployment omits for `code`
- * (`SOAT_ERROR_HINTS_CONFIG`'s `omit_meta`): the one filter every surface that
+ * (`NATURALI_ENGINE_ERROR_HINTS_CONFIG`'s `omit_meta`): the one filter every surface that
  * carries an error's `meta` (a response body, a stored error) goes through.
  */
 export const servedErrorMeta = (args: {

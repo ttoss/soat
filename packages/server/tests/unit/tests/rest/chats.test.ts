@@ -657,7 +657,7 @@ describe('Chats', () => {
       expect(response.status).toBe(502);
       expect(response.body.error.code).toBe('AI_PROVIDER_ERROR');
       // The provider's own status is what tells a caller "this model is not
-      // available here" apart from "SOAT is broken".
+      // available here" apart from "naturali engine is broken".
       expect(response.body.error.message).toContain('404');
     });
 

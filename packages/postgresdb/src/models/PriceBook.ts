@@ -15,7 +15,7 @@ import { Project } from './Project';
  * Versioned unit price for a single billable **component** of a SKU. Cost is
  * uniform across meter types — `costUsd = quantity × unitPrice` — so a price
  * row prices one `(provider, model, component)` at a time: e.g. `openai` /
- * `gpt-4o` / `output_tokens`, or `soat` / `compute-second` / `compute_second`.
+ * `gpt-4o` / `output_tokens`, or `naturali-engine` / `compute-second` / `compute_second`.
  *
  * Three scopes live in one table, resolved most-specific first: a
  * **per-provider override** (`aiProviderId` set) for one AI provider instance;
@@ -106,7 +106,7 @@ export class PriceBook extends Model {
   @Column({ type: DataType.STRING, allowNull: false })
   declare meterType: string;
 
-  // SKU vendor slug (`openai`, or `soat` for platform SKUs).
+  // SKU vendor slug (`openai`, or `naturali-engine` for platform SKUs).
   @Column({ type: DataType.STRING, allowNull: false })
   declare provider: string;
 

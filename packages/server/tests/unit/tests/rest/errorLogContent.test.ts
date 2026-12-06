@@ -20,7 +20,8 @@ describe('error logs carry no external content', () => {
   let provider: ChatCompletionStub;
   let lines: string[];
   let previousNamespaces: string;
-  const previousErrorLogsEnabled = process.env.SOAT_ERROR_LOGS_ENABLED;
+  const previousErrorLogsEnabled =
+    process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
   beforeAll(async () => {
     turn = await startAgentToolTurn({ prefix: 'errorlogcontent' });
@@ -38,7 +39,7 @@ describe('error logs carry no external content', () => {
 
   beforeEach(() => {
     turn.target.reset();
-    delete process.env.SOAT_ERROR_LOGS_ENABLED;
+    delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
     lines = [];
     const capture = (...parts: unknown[]) => {
       lines.push(
@@ -53,7 +54,7 @@ describe('error logs carry no external content', () => {
       jest.spyOn(console, method).mockImplementation(capture);
     }
     previousNamespaces = createDebug.disable();
-    createDebug.enable('soat:*');
+    createDebug.enable('naturali-engine:*');
     jest.spyOn(createDebug, 'log').mockImplementation(capture);
   });
 
@@ -62,9 +63,9 @@ describe('error logs carry no external content', () => {
     createDebug.disable();
     createDebug.enable(previousNamespaces);
     if (previousErrorLogsEnabled === undefined) {
-      delete process.env.SOAT_ERROR_LOGS_ENABLED;
+      delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
     } else {
-      process.env.SOAT_ERROR_LOGS_ENABLED = previousErrorLogsEnabled;
+      process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED = previousErrorLogsEnabled;
     }
   });
 

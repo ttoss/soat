@@ -50,10 +50,10 @@ test('solutions dataset is non-empty and contains the pinned baseline', () => {
   assert.ok(fs.existsSync(SOLUTIONS_DIR), `missing directory ${SOLUTIONS_DIR}`);
   const files = listSolutionFiles();
   assert.ok(files.length > 0, 'solutions directory has no JSON files');
-  // The /benchmark page pins SOAT as the comparison baseline.
+  // The /benchmark page pins naturali engine as the comparison baseline.
   assert.ok(
-    files.includes('soat.json'),
-    'missing the pinned baseline soat.json'
+    files.includes('naturali-engine.json'),
+    'missing the pinned baseline naturali-engine.json'
   );
 });
 

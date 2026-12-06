@@ -22,7 +22,7 @@ type AuthContextValue = {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
-const TOKEN_KEY = 'soat_token';
+const TOKEN_KEY = 'naturali_engine_token';
 
 type Action =
   | { type: 'SET_AUTHENTICATED'; user: User; token: string }

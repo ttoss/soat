@@ -4,7 +4,7 @@ import createDebug from 'debug';
 import { emitActivityEntry } from './activity';
 import { resolvedActionName } from './agentToolApproval';
 
-const log = createDebug('soat:activity');
+const log = createDebug('naturali-engine:activity');
 
 /**
  * The identity an agent-generation-time tool call is attributed to on the
@@ -30,7 +30,7 @@ export type ToolActivity = {
   activity: ActivityCallContext;
 };
 
-const TOOL_ACTIVITY: unique symbol = Symbol('soat.toolActivity');
+const TOOL_ACTIVITY: unique symbol = Symbol('naturali-engine.toolActivity');
 
 type MarkedTool = Tool & { [TOOL_ACTIVITY]?: ToolActivity };
 

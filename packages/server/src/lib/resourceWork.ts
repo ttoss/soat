@@ -15,7 +15,7 @@ import {
 } from './workAuthority';
 import type { CarriedAction } from './writerRule';
 
-const log = createDebug('soat:resourceWork');
+const log = createDebug('naturali-engine:resourceWork');
 
 type ResourceWork = {
   carrier: ActingResourceCarrier;

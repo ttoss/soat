@@ -1,5 +1,5 @@
 ---
-description: "SOAT as a first-party OAuth 2.1 Authorization Server for its MCP endpoint."
+description: "naturali engine as a first-party OAuth 2.1 Authorization Server for its MCP endpoint."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -7,9 +7,9 @@ import TabItem from '@theme/TabItem';
 
 # OAuth
 
-SOAT is a first-party **OAuth 2.1 Authorization Server** for its MCP endpoint. MCP clients (Claude, Cursor, VS Code) discover the server, register dynamically, run authorize + PKCE against a SOAT-hosted **consent screen**, and receive an access token scoped to one project and a chosen permission set.
+naturali engine is a first-party **OAuth 2.1 Authorization Server** for its MCP endpoint. MCP clients (Claude, Cursor, VS Code) discover the server, register dynamically, run authorize + PKCE against a naturali engine-hosted **consent screen**, and receive an access token scoped to one project and a chosen permission set.
 
-Protocol mechanics (discovery, Dynamic Client Registration, PKCE, token grants) come from [`@ttoss/http-server-auth`](https://ttoss.dev) and [`@ttoss/auth-core`](https://ttoss.dev). SOAT owns token minting, consent, refresh validation, and the consent screen.
+Protocol mechanics (discovery, Dynamic Client Registration, PKCE, token grants) come from [`@ttoss/http-server-auth`](https://ttoss.dev) and [`@ttoss/auth-core`](https://ttoss.dev). naturali engine owns token minting, consent, refresh validation, and the consent screen.
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -27,7 +27,7 @@ A client is pointed at the deployment's base URL and discovers everything else; 
 
 All five are served unauthenticated where the protocol requires it.
 
-They are declared in the published OpenAPI description ([`/openapi.json`](https://soat.ttoss.dev/openapi.json)) but, because their paths are fixed by the RFCs and sit outside `/api/v1`, **not** wrapped by the generated SDK, CLI, or MCP surface: `/authorize` is a browser redirect and `/token` takes a form-encoded body. Errors use the RFC 6749 shape (`{ error, error_description }`), not SOAT's `{ code, message, hint, docs_url }`, because an OAuth client branches on `error`.
+They are declared in the published OpenAPI description ([`/openapi.json`](https://naturali.ai/engine/openapi.json)) but, because their paths are fixed by the RFCs and sit outside `/api/v1`, **not** wrapped by the generated SDK, CLI, or MCP surface: `/authorize` is a browser redirect and `/token` takes a form-encoded body. Errors use the RFC 6749 shape (`{ error, error_description }`), not naturali engine's `{ code, message, hint, docs_url }`, because an OAuth client branches on `error`.
 
 ```bash
 curl -s http://localhost:5047/.well-known/oauth-authorization-server | jq
@@ -51,7 +51,7 @@ curl -s http://localhost:5047/.well-known/oauth-authorization-server | jq
 }
 ```
 
-`issuer`, and every advertised endpoint, comes from `SOAT_BASE_URL`; unset, it advertises `localhost`, unreachable remotely. See [Configuration](#configuration).
+`issuer`, and every advertised endpoint, comes from `NATURALI_ENGINE_BASE_URL`; unset, it advertises `localhost`, unreachable remotely. See [Configuration](#configuration).
 
 `code_challenge_methods_supported` is `["S256"]` only; `plain` is not offered.
 
@@ -145,7 +145,7 @@ Registered clients, authorization codes, and consent grants live in single-use, 
 
 The access token is an HS256 JWT (`@ttoss/auth-core` `signJwt`) carrying:
 
-- `sub` — the SOAT user's public id
+- `sub` — the naturali engine user's public id
 - `scope` — space-separated granted scopes, plus `mcp:access` and a
   `prj:<project_id>` marker
 - `prj` — the granted project's public id
@@ -156,7 +156,7 @@ A token carrying `scope` without `prj` is rejected (`401`). A refresh-token gran
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SOAT_BASE_URL` | `http://localhost:<PORT>` | OAuth issuer / resource identifier advertised in discovery metadata |
+| `NATURALI_ENGINE_BASE_URL` | `http://localhost:<PORT>` | OAuth issuer / resource identifier advertised in discovery metadata |
 | `JWT_SECRET` | `dev-secret` | HS256 signing secret for issued access tokens |
 
 ## Examples

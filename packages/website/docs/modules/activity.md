@@ -1,5 +1,5 @@
 ---
-description: "Cursor-paginated feed of every autonomously executed action, for 'what did agents do today' auditability in SOAT."
+description: "Cursor-paginated feed of every autonomously executed action, for 'what did agents do today' auditability in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -55,7 +55,7 @@ Field-level contrast with the audit log:
 |---|---|---|
 | Classifier | `kind` — one of four fixed values; never a permission string | `action` — **is** the [permission-action string](./iam.md#actions) that authorized the request |
 | Subject | `orchestration_run_id`, `agent_id`, `ref_id` — no principal is recorded at all | `principal_type` / `principal_id` ([user](./users.md) / [API key](./api-keys.md)) |
-| Target | `ref_id` plus free-form `detail` | [`resource_srn`](./iam.md#soat-resource-names-srns) + `resource_public_id` |
+| Target | `ref_id` plus free-form `detail` | [`resource_srn`](./iam.md#naturali-engine-resource-names-srns) + `resource_public_id` |
 | Outcome | `severity` — records only what **happened** | `status` (HTTP), so **denied attempts are recorded too**, as `403` |
 | Request forensics | none | `request_id`, `ip`, `user_agent` |
 | Written by | four [producers](#producers) — two event subscriptions, two direct hooks | middleware, once per mutating `/api/v1` request that authorizes |
@@ -137,7 +137,7 @@ One producer per kind:
 
   The last two are not transport failures, but the turn still ran without the tools the agent is configured to have, which is the outcome worth monitoring.
 
-  The binding is dropped rather than failing the turn — one flaky server must not take an agent down — so the generation **completes, with no error and no warning of its own**, having answered with fewer tools than it was configured to have. This entry is the operator's signal, and it is the only one that carries the `reason`: the turn itself is told only that the named tools are unavailable (see [A binding that cannot be resolved](./agents.md#a-binding-that-cannot-be-resolved)), so an upstream status code never becomes text the model can repeat to an end user. SOAT never routes or filters tools per turn, so a turn missing its tools is always this, never a decision the platform made.
+  The binding is dropped rather than failing the turn — one flaky server must not take an agent down — so the generation **completes, with no error and no warning of its own**, having answered with fewer tools than it was configured to have. This entry is the operator's signal, and it is the only one that carries the `reason`: the turn itself is told only that the named tools are unavailable (see [A binding that cannot be resolved](./agents.md#a-binding-that-cannot-be-resolved)), so an upstream status code never becomes text the model can repeat to an end user. naturali engine never routes or filters tools per turn, so a turn missing its tools is always this, never a decision the platform made.
 - **`usage_quantity_invalid`** — from [tool metering](./usage.md#resource-prices), in the project a call is metered in, when a resource price row's `quantity` reads no finite number `>= 0`; the component is recorded with quantity `0` and no cost. `ref_id` is the tool; `detail` carries `resource`, `component` and `price_id`.
 
 Every producer is fire-and-forget: a recording failure is logged and never disturbs the action, as in the [audit log](./audit-log.md).
@@ -148,23 +148,23 @@ Every producer is fire-and-forget: a recording failure is logged and never distu
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-activity --project-id proj_01 --kind exception_created
+naturali-engine list-activity --project-id proj_01 --kind exception_created
 
 # Everything one generation did, warnings included
-soat list-activity --project-id proj_01 --generation-id gen_01
+naturali-engine list-activity --project-id proj_01 --generation-id gen_01
 
 # Follow with the returned cursor to page forward
-soat list-activity --project-id proj_01 --cursor <next_cursor>
+naturali-engine list-activity --project-id proj_01 --cursor <next_cursor>
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.activity.listActivity({
+const { data, error } = await naturaliEngine.activity.listActivity({
   query: { project_id: 'proj_01', generation_id: 'gen_01' },
 });
 if (error) throw new Error(JSON.stringify(error));

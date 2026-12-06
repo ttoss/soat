@@ -1,4 +1,4 @@
-import type { AiProviderSlug } from '@soat/postgresdb';
+import type { AiProviderSlug } from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
@@ -6,7 +6,7 @@ import { readCappedText } from './cappedBody';
 import { egressGuardedFetch } from './egressFetch';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 
-const log = createDebug('soat:provider-models:http');
+const log = createDebug('naturali-engine:provider-models:http');
 
 /** The pinned API version Anthropic requires on every request. */
 export const ANTHROPIC_VERSION = '2023-06-01';

@@ -107,7 +107,7 @@ Owner-or-unrestricted-admin applies on top: the project check decides _which_ ke
 
 ### Narrowing a key to a capability set
 
-A key's `policy_ids` is its capability set. The vocabulary is the IAM action strings in the [Permissions Reference](../permissions.md) (`secrets:ListSecrets`, `files:GetFile`, …); a policy naming an unknown action is refused at creation. A service fronting SOAT narrows a credential by minting one key per capability set: [create a policy](./policies.md) allowing those actions, then [create a key](#create-an-api-key) with it in `policy_ids`.
+A key's `policy_ids` is its capability set. The vocabulary is the IAM action strings in the [Permissions Reference](../permissions.md) (`secrets:ListSecrets`, `files:GetFile`, …); a policy naming an unknown action is refused at creation. A service fronting naturali engine narrows a credential by minting one key per capability set: [create a policy](./policies.md) allowing those actions, then [create a key](#create-an-api-key) with it in `policy_ids`.
 
 A request with that key for an action outside the set is `403 FORBIDDEN`, whatever its owner may do.
 
@@ -144,7 +144,7 @@ A key created with `organization_id` in place of `project_id` acts on its [group
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-api-key \
+naturali-engine create-api-key \
   --name "CI/CD Pipeline" \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --policy-ids pol_V1StGXR8Z5jdHi6B
@@ -155,13 +155,13 @@ soat create-api-key \
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.apiKeys.createApiKey({
+const { data, error } = await naturaliEngine.apiKeys.createApiKey({
   body: {
     name: 'CI/CD Pipeline',
     project_id: 'proj_V1StGXR8Z5jdHi6B',
@@ -199,20 +199,20 @@ List and get responses carry only `key_prefix`, never the raw secret.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-api-keys
+naturali-engine list-api-keys
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.apiKeys.listApiKeys();
+const { data, error } = await naturaliEngine.apiKeys.listApiKeys();
 if (error) throw new Error(JSON.stringify(error));
 ```
 

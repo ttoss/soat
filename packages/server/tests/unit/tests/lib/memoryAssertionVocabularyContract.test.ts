@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import {
   MEMORY_ASSERTION_MECHANISMS,
   MEMORY_ASSERTION_OUTCOMES,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { load } from 'js-yaml';
 
 // Pins the assertion vocabularies to every enum the specs publish for them: the

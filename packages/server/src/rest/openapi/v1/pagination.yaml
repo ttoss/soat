@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Pagination
+  title: naturali engine Pagination
   version: 1.0.0
   description: >-
     Shared components for list pagination. This file declares no paths: it
@@ -8,8 +8,8 @@ info:
     rather than once per list. Every list `200` is
     `allOf: [Page, { properties: { data: { items: <Item> } } }]`.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   parameters:

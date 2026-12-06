@@ -1,8 +1,8 @@
 import createDebug from 'debug';
 
-import type { SoatEvent } from './eventBus';
+import type { NaturaliEngineEvent } from './eventBus';
 
-const log = createDebug('soat:eventEnvelope');
+const log = createDebug('naturali-engine:eventEnvelope');
 
 /**
  * One bus event as a consumer outside the bus receives it: the body of a
@@ -27,7 +27,7 @@ export type EventEnvelope = {
 };
 
 export const buildEventEnvelope = (args: {
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
 }): EventEnvelope => {
   const { event } = args;
   log('buildEventEnvelope: id=%s type=%s', event.id, event.type);

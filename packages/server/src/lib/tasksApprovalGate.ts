@@ -24,7 +24,7 @@ import { assertTransitionAllowed } from './tasksTransitionCheck';
 import type { TransitionIdempotency } from './tasksTransitionIdempotency';
 import type { WorkflowState, WorkflowTransition } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 // Long enough for a human queue, but bounded so a gate can never park a task
 // forever. The workflow schema has no per-transition override.

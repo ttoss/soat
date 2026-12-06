@@ -6,7 +6,7 @@ import type { EmbeddingBilling } from './embedding';
 import { getEmbedding } from './embedding';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:knowledge');
+const log = createDebug('naturali-engine:knowledge');
 
 /**
  * Embeds a search query, or reports that the provider could not be reached.

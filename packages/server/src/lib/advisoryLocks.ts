@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import type { SequelizeInstance, Transaction } from './dbTransaction';
 
-const log = createDebug('soat:advisory-locks');
+const log = createDebug('naturali-engine:advisory-locks');
 
 /**
  * The first key of a two-key `pg_advisory_xact_lock`, one per kind of row a

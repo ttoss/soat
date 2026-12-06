@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
-  title: SOAT SRN
+  title: naturali engine SRN
   version: 1.0.0
   description: >-
     Shared components for the name every resource response carries. This file
     declares no paths: it exists so the `srn` field is defined once rather
     than once per module.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

@@ -17,7 +17,7 @@ import { scorerOutcomeKey } from './evaluationScorerValidation';
 import { isPlainObject } from './plainObject';
 import type { StoredError } from './storedError';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 export type ProbeResult = {
   criterion: string;

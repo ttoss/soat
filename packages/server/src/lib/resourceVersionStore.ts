@@ -15,7 +15,7 @@ import type {
 } from './resourceVersions';
 import { assertWritePrecondition, versionConflict } from './writePrecondition';
 
-const log = createDebug('soat:versions');
+const log = createDebug('naturali-engine:versions');
 
 /**
  * The resource-versioning engine's write side: the archive row, the version

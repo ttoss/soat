@@ -4,7 +4,7 @@ import { sweepExpiredTraceContent } from './contentRetention';
 import { loggableError } from './loggableError';
 import { createScheduler } from './scheduler';
 
-const log = createDebug('soat:content-retention');
+const log = createDebug('naturali-engine:content-retention');
 
 const DAILY_MS = 24 * 60 * 60 * 1000;
 

@@ -39,7 +39,7 @@ Ask the engine what the calling credential may do with [`POST /api/v1/iam/check`
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat check-iam-permission \
+naturali-engine check-iam-permission \
   --action agents:CreateAgentGeneration \
   --resource srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B
 ```
@@ -48,13 +48,13 @@ soat check-iam-permission \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.iam.checkIamPermission({
+const { data, error } = await naturaliEngine.iam.checkIamPermission({
   body: {
     action: 'agents:CreateAgentGeneration',
     resource: 'srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B',
@@ -125,7 +125,7 @@ An agent's `run_as` states what its `policy_ids` are.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent \
+naturali-engine create-agent \
   --name support-agent \
   --run-as agent \
   --policy-ids '["pol_V1StGXR8Z5jdHi6B"]'
@@ -135,13 +135,13 @@ soat create-agent \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.agents.createAgent({
+const { data, error } = await naturaliEngine.agents.createAgent({
   body: {
     name: 'support-agent',
     run_as: 'agent',
@@ -199,7 +199,7 @@ An API key scoped to a project issues a short-lived token that acts as the key h
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-iam-token \
+naturali-engine create-iam-token \
   --policy '{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}' \
   --principal '{"type":"service","id":"billing-sync"}' \
   --ttl-seconds 300
@@ -209,13 +209,13 @@ soat create-iam-token \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.iam.createIamToken({
+const { data, error } = await naturaliEngine.iam.createIamToken({
   body: {
     policy: {
       statement: [
@@ -260,9 +260,9 @@ Full reference: [IAM Tokens](../modules/iam.md#iam-tokens).
 
 ## What a tool server receives
 
-An `mcp` tool call, and a call of an action the deployment [adds to `builtin`](../modules/iam.md#the-builtin-catalog), carries a signed assertion in `X-Soat-Tool-Assertion`. It names the tool, project, agent, generation and durable work that made the call, the principal its chain of work acts for (`acts_for`) when the `mcp` tool sets [`mcp.forward_principal`](../modules/tools.md#tool-assertions), and carries the call's authority encrypted in `ath`: the receiver can read the identity claims and cannot read or alter the authority.
+An `mcp` tool call, and a call of an action the deployment [adds to `builtin`](../modules/iam.md#the-builtin-catalog), carries a signed assertion in `X-Naturali-Engine-Tool-Assertion`. It names the tool, project, agent, generation and durable work that made the call, the principal its chain of work acts for (`acts_for`) when the `mcp` tool sets [`mcp.forward_principal`](../modules/tools.md#tool-assertions), and carries the call's authority encrypted in `ath`: the receiver can read the identity claims and cannot read or alter the authority.
 
-A tool server that writes back sends the assertion unchanged in `X-Soat-On-Behalf-Of`, with its project's API key or an IAM token that key issued. The request is then held to the key ∩ the authority the call was sent with ∩ the calling agent's `policy_ids` (and the generation's execution identity), and so is any work it starts. The assertion never widens: the principal stays the key.
+A tool server that writes back sends the assertion unchanged in `X-Naturali-Engine-On-Behalf-Of`, with its project's API key or an IAM token that key issued. The request is then held to the key ∩ the authority the call was sent with ∩ the calling agent's `policy_ids` (and the generation's execution identity), and so is any work it starts. The assertion never widens: the principal stays the key.
 
 An assertion that does not verify, names another project or carries no readable `ath` is `400 ON_BEHALF_OF_INVALID`; nothing is written. Details: [Tool Assertions](../modules/tools.md#tool-assertions), [Writing on behalf of a tool call](../modules/tools.md#writing-on-behalf-of-a-tool-call).
 

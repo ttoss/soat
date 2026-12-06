@@ -3,7 +3,11 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import { outliveCaller } from './callerSignal';
-import { onEvent, retryOrRecordDrop, type SoatEvent } from './eventBus';
+import {
+  type NaturaliEngineEvent,
+  onEvent,
+  retryOrRecordDrop,
+} from './eventBus';
 import { loggableError } from './loggableError';
 import type { OnBehalfOf } from './onBehalfOf';
 import { paginatedList } from './pagination';
@@ -29,7 +33,7 @@ import {
 import { assertProjectAcceptsWork } from './projectPause';
 import { storedAuthority } from './workAuthority';
 
-const log = createDebug('soat:playbookExecutions');
+const log = createDebug('naturali-engine:playbookExecutions');
 
 type ExecutionRow = InstanceType<(typeof db)['PlaybookExecution']>;
 
@@ -275,7 +279,9 @@ const EXECUTOR_OF_EVENT: Record<string, string> = {
   'orchestration_runs.failed': 'orchestration',
 };
 
-const settleRunExecutions = async (event: SoatEvent): Promise<void> => {
+const settleRunExecutions = async (
+  event: NaturaliEngineEvent
+): Promise<void> => {
   const pending = await db.PlaybookExecution.findAll({
     where: {
       executorType: EXECUTOR_OF_EVENT[event.type],

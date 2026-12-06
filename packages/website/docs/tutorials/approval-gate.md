@@ -12,7 +12,7 @@ sidebar_position: 18
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Approval Gates: Human-in-the-Loop with the `approval` Node
+# Approval Gates with the `approval` Node
 
 An [`approval` node](/docs/modules/orchestrations#approval-nodes) pauses a run and files an item in the [Approvals](/docs/modules/approvals) queue; a person approves, rejects, or lets it expire, and the run resumes down the matching edge.
 
@@ -20,28 +20,28 @@ You define an [orchestration](/docs/modules/orchestrations) with `approved` / `r
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -57,21 +57,21 @@ See [Users](/docs/modules/users#examples) for authentication.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -81,7 +81,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -99,7 +99,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Approvals Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Approvals Demo" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -107,7 +107,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Approvals Demo' },
 });
 const PROJECT_ID = project.id;
@@ -117,7 +117,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Approvals Demo"}' | jq -r '.id')
@@ -137,7 +137,7 @@ The `approval` node names the [Tool](/docs/modules/tools#examples) under review 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-REFUND_TOOL_ID=$(soat create-tool \
+REFUND_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "issue-refund" \
   --type "builtin" \
@@ -151,7 +151,7 @@ echo "REFUND_TOOL_ID: $REFUND_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: refundTool } = await adminSoat.tools.createTool({
+const { data: refundTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'issue-refund',
@@ -168,10 +168,10 @@ const REFUND_TOOL_ID = refundTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-REFUND_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+REFUND_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"issue-refund\",\"type\":\"soat\",\"description\":\"Stand-in for the sensitive action the approval gates\",\"actions\":[\"get-project\"],\"preset_parameters\":{\"projectId\":\"$PROJECT_ID\"}}" \
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"issue-refund\",\"type\":\"builtin\",\"description\":\"Stand-in for the sensitive action the approval gates\",\"actions\":[\"get-project\"],\"preset_parameters\":{\"projectId\":\"$PROJECT_ID\"}}" \
   | jq -r '.id')
 echo "REFUND_TOOL_ID: $REFUND_TOOL_ID"
 ```
@@ -202,7 +202,7 @@ ORCH_EDGES='[
   {"from":"gate","to":"stale","condition":"expired"}
 ]'
 
-ORCHESTRATION_ID=$(soat create-orchestration \
+ORCHESTRATION_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "Refund Approval Gate" \
   --description "Human approves or rejects a refund" \
@@ -216,7 +216,7 @@ echo "ORCHESTRATION_ID: $ORCHESTRATION_ID"
 
 ```ts
 const { data: orchestration } =
-  await adminSoat.orchestrations.createOrchestration({
+  await adminNaturaliEngine.orchestrations.createOrchestration({
     body: {
       project_id: PROJECT_ID,
       name: 'Refund Approval Gate',
@@ -264,7 +264,7 @@ const ORCHESTRATION_ID = orchestration.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCHESTRATION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+ORCHESTRATION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Refund Approval Gate\",\"description\":\"Human approves or rejects a refund\",\"nodes\":[{\"id\":\"gate\",\"type\":\"approval\",\"tool_id\":\"$REFUND_TOOL_ID\",\"arguments\":{\"amount\":{\"var\":\"input.amount\"}},\"reasoning\":\"Refund exceeds the auto-approve threshold.\",\"expires_in\":3600,\"instructions\":\"Approve or reject this refund.\"},{\"id\":\"issue\",\"type\":\"transform\",\"expression\":\"Refund issued.\",\"state_mapping\":{\"state.outcome\":{\"var\":\"output.result\"}}},{\"id\":\"declined\",\"type\":\"transform\",\"expression\":\"Refund declined.\",\"state_mapping\":{\"state.outcome\":{\"var\":\"output.result\"}}},{\"id\":\"stale\",\"type\":\"transform\",\"expression\":\"Approval expired.\",\"state_mapping\":{\"state.outcome\":{\"var\":\"output.result\"}}}],\"edges\":[{\"from\":\"gate\",\"to\":\"issue\",\"condition\":\"approved\"},{\"from\":\"gate\",\"to\":\"declined\",\"condition\":\"rejected\"},{\"from\":\"gate\",\"to\":\"stale\",\"condition\":\"expired\"}]}" \
@@ -285,7 +285,7 @@ The [run](/docs/modules/orchestrations#examples) pauses as `awaiting_input`; `re
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUN=$(soat start-orchestration-run \
+RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"amount":500}')
 
@@ -314,7 +314,7 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: run } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: run } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: { orchestration_id: ORCHESTRATION_ID, input: { amount: 500 } },
 });
 
@@ -328,7 +328,7 @@ const APPROVAL_ID = run.required_action.approval_id;
 <TabItem value="curl" label="curl">
 
 ```bash
-RUN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+RUN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{\"amount\":500}}")
@@ -353,7 +353,7 @@ The [Approvals](/docs/modules/approvals#data-model) queue holds the frozen propo
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-approvals --project-id "$PROJECT_ID" --status pending \
+naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
   | jq '.data[] | {id, status, origin, orchestration_run_id, node_id, proposed_action}'
 ```
 
@@ -363,7 +363,7 @@ Expect `origin: "node"`, `orchestration_run_id` = your run, `proposed_action.arg
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: pending } = await adminSoat.approvals.listApprovals({
+const { data: pending } = await adminNaturaliEngine.approvals.listApprovals({
   query: { project_id: PROJECT_ID, status: ['pending'] },
 });
 console.log(pending);
@@ -373,7 +373,7 @@ console.log(pending);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data[] | {id, status, origin, orchestration_run_id, node_id, proposed_action}'
 ```
@@ -391,9 +391,9 @@ Approving resolves the [item](/docs/modules/approvals#approve-reject-edit-then-a
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat approve-approval --approval-id "$APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+naturali-engine approve-approval --approval-id "$APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
 
-soat get-orchestration-run \
+naturali-engine get-orchestration-run \
   --orchestration-run-id "$RUN_ID" | jq '{status, outcome: .state.outcome}'
 ```
 
@@ -410,12 +410,12 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.approvals.approveApproval({
+await adminNaturaliEngine.approvals.approveApproval({
   path: { approval_id: APPROVAL_ID },
   body: {},
 });
 
-const { data: resumed } = await adminSoat.orchestrations.getOrchestrationRun({
+const { data: resumed } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
   path: { orchestration_run_id: RUN_ID },
 });
 console.log('Status:', resumed.status);
@@ -426,12 +426,12 @@ console.log('Outcome:', resumed.state.outcome);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/approvals/$APPROVAL_ID/approve" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL_ID/approve" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}' | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{status, outcome: .state.outcome}'
 ```
@@ -449,16 +449,16 @@ A reason is required; the run resumes down the `rejected` edge to `declined`. Re
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUN2=$(soat start-orchestration-run \
+RUN2=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"amount":999}')
 RUN2_ID=$(printf '%s\n' "$RUN2" | jq -r '.id')
 APPROVAL2_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.approval_id')
 
-soat reject-approval --approval-id "$APPROVAL2_ID" --reason "Exceeds monthly budget." \
+naturali-engine reject-approval --approval-id "$APPROVAL2_ID" --reason "Exceeds monthly budget." \
   | jq '{status, resolution_reason}'
 
-soat get-orchestration-run \
+naturali-engine get-orchestration-run \
   --orchestration-run-id "$RUN2_ID" | jq '{status, outcome: .state.outcome}'
 ```
 
@@ -475,16 +475,16 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: run2 } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: run2 } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: { orchestration_id: ORCHESTRATION_ID, input: { amount: 999 } },
 });
 
-await adminSoat.approvals.rejectApproval({
+await adminNaturaliEngine.approvals.rejectApproval({
   path: { approval_id: run2.required_action.approval_id },
   body: { reason: 'Exceeds monthly budget.' },
 });
 
-const { data: rejected } = await adminSoat.orchestrations.getOrchestrationRun({
+const { data: rejected } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
   path: { orchestration_run_id: run2.id },
 });
 console.log('Status:', rejected.status);
@@ -495,19 +495,19 @@ console.log('Outcome:', rejected.state.outcome);
 <TabItem value="curl" label="curl">
 
 ```bash
-RUN2=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+RUN2=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{\"amount\":999}}")
 RUN2_ID=$(printf '%s\n' "$RUN2" | jq -r '.id')
 APPROVAL2_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.approval_id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/approvals/$APPROVAL2_ID/reject" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL2_ID/reject" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"reason":"Exceeds monthly budget."}' | jq '{status, resolution_reason}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN2_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN2_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{status, outcome: .state.outcome}'
 ```

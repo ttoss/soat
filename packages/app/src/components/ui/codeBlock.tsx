@@ -3,7 +3,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * SOAT CodeBlock — terminal/CLI-styled code surface with an uppercase title
+ * naturali engine CodeBlock — terminal/CLI-styled code surface with an uppercase title
  * bar and a copy button. Pass code as a plain string child.
  */
 export interface CodeBlockProps {

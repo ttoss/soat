@@ -9,7 +9,7 @@ import {
   toStoredError,
 } from './storedError';
 
-const log = createDebug('soat:sse');
+const log = createDebug('naturali-engine:sse');
 
 /** Comment frames keep idle proxies from closing a quiet stream. */
 export const SSE_HEARTBEAT_MS = 15_000;

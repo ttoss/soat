@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import type { TokenActor } from './actorIssuer';
 
-const log = createDebug('soat:actorTokenSubject');
+const log = createDebug('naturali-engine:actorTokenSubject');
 
 /** The actor a token names, read in the project it must belong to. */
 export const findTokenActor = async (args: {

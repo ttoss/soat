@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_hierarchical_srns_parent_reach_${process.pid}`;
+const DATABASE = `naturali_engine_migration_hierarchical_srns_parent_reach_${process.pid}`;
 const SPLIT = '2026-12-01-evaluation-action-split';
 const NAME = '2026-12-02-hierarchical-srns';
 

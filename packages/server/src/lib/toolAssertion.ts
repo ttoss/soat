@@ -5,7 +5,7 @@ import {
   sealAssertionAuthority,
 } from './assertionAuthority';
 import { deploymentJwks, deploymentSigningKey } from './deploymentSigningKey';
-import { soatHeader } from './headerPrefix';
+import { naturaliEngineHeader } from './headerPrefix';
 import { ISSUER } from './serverIssuer';
 import { RESERVED_TOOL_CONTEXT_KEYS } from './toolContext';
 
@@ -26,9 +26,9 @@ export const isToolAssertionConfigured = (): boolean => {
 /** The public half, for `GET /.well-known/tool-assertion-jwks.json`. */
 export const toolAssertionJwks = deploymentJwks;
 
-/** `<SOAT_HEADER_PREFIX>Tool-Assertion`. */
+/** `<NATURALI_ENGINE_HEADER_PREFIX>Tool-Assertion`. */
 export const toolAssertionHeaderName = (): string => {
-  return soatHeader('Tool-Assertion');
+  return naturaliEngineHeader('Tool-Assertion');
 };
 
 /**

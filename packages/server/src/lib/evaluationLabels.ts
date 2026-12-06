@@ -16,7 +16,7 @@ import {
 import { readScorerModels } from './evaluationScorerModels';
 import { principalColumns, type RequestPrincipal } from './principals';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /**
  * Records a person's verdict on one result, replacing any earlier one. The

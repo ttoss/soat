@@ -141,7 +141,7 @@ jobs:
       - name: Build and test
         run: |
           pnpm turbo run build typecheck lint
-          pnpm turbo run test --filter='!@soat/server'
+          pnpm turbo run test --filter='!@naturali/engine-server'
 
   server-tests:
     name: Server Tests (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -171,7 +171,7 @@ jobs:
       # The tests import the server from `src`, so only its workspace
       # dependencies need building — not the server bundle itself.
       - name: Build workspace dependencies
-        run: pnpm turbo run build --filter='@soat/server^...'
+        run: pnpm turbo run build --filter='@naturali/engine-server^...'
 
       # Every worker otherwise transforms (and instruments) the whole of `src`
       # before its first file runs.
@@ -189,7 +189,7 @@ jobs:
       # `server-coverage`.
       - name: Run tests
         run: >
-          pnpm --filter @soat/server exec jest --projects tests/unit
+          pnpm --filter @naturali/engine-server exec jest --projects tests/unit
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           --cacheDirectory=${{ runner.temp }}/jest-cache
           --coverageReporters=json
@@ -235,10 +235,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build workspace dependencies
-        run: pnpm turbo run build --filter='@soat/server^...'
+        run: pnpm turbo run build --filter='@naturali/engine-server^...'
 
       - name: Check test files leave no heap behind
-        run: pnpm --filter @soat/server run test:heap
+        run: pnpm --filter @naturali/engine-server run test:heap
 
   server-coverage:
     name: Server Coverage
@@ -303,14 +303,14 @@ jobs:
       # Same as `server-tests`: the eval imports the server from `src`, so only
       # its workspace dependencies need building.
       - name: Build workspace dependencies
-        run: pnpm turbo run build --filter='@soat/server^...'
+        run: pnpm turbo run build --filter='@naturali/engine-server^...'
 
       # Its own job rather than a step inside the `server-tests` matrix: those
       # shards run with `--shard=N/4`, and the eval scores one whole corpus in
       # one run by definition. It gates on `baseline.json` and exits non-zero on
       # any recall@10 drop.
       - name: Run the retrieval eval
-        run: pnpm --filter @soat/server eval:knowledge
+        run: pnpm --filter @naturali/engine-server eval:knowledge
 
   smoke-test:
     name: Smoke Tests

@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT AI Providers API
+  title: naturali engine AI Providers API
   version: 1.0.0
   description: API for managing LLM provider configurations (AI Providers resource)
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: AI Providers
@@ -121,7 +121,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID (required if not using project key auth)
                   example: proj_V1StGXR8Z5jdHi6B
@@ -152,7 +152,7 @@ paths:
                   description: Default model to use
                   example: gpt-4
                 secret_id:
-                  x-soat-ref: secrets
+                  x-naturali-engine-ref: secrets
                   type: string
                   description: Secret ID containing API credentials. Required for `bedrock` and `vertex`.
                   example: sec_V1StGXR8Z5jdHi6B
@@ -337,7 +337,7 @@ paths:
                 default_model:
                   type: string
                 secret_id:
-                  x-soat-ref: secrets
+                  x-naturali-engine-ref: secrets
                   type: string
                   nullable: true
                 base_url:
@@ -706,7 +706,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: ai-providers:ManageAiProviderPrices
       x-iam-resource-type: ai_provider
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: ai_provider_id
           in: path
@@ -795,7 +795,7 @@ components:
         default_model:
           type: string
         secret_id:
-          x-soat-ref: secrets
+          x-naturali-engine-ref: secrets
           type: string
           nullable: true
           description: Secret ID containing API credentials, or null when the record links none.
@@ -825,7 +825,7 @@ components:
           type: boolean
           description: "When `true`, a generation on this provider whose model no price-book row covers is refused with `MODEL_NOT_PRICED` (409) before the provider is called, as the project's `require_priced_model` does for every provider of the project."
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         created_at:
           type: string
@@ -927,7 +927,7 @@ components:
           additionalProperties: false
           properties:
             ai_provider_id:
-              x-soat-ref: ai-providers
+              x-naturali-engine-ref: ai-providers
               type: string
               description: The provider whose endpoint and credential serve the alias
               example: aip_V1StGXR8Z5jdHi6B
@@ -949,7 +949,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           description: The AI provider instance this override prices
           example: aip_V1StGXR8Z5jdHi6B

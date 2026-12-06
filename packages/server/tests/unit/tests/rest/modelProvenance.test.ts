@@ -10,8 +10,8 @@ import { authenticatedTestClient } from '../../testClient';
  * rollup both name the AI provider that served the string.
  *
  * Two providers serve the *same* model name here on purpose — the collision a
- * gateway in front of SOAT hits when a tenant registers their own credential
- * for a vendor SOAT also resells. Without `ai_provider_id` the two are one
+ * gateway in front of naturali engine hits when a tenant registers their own credential
+ * for a vendor naturali engine also resells. Without `ai_provider_id` the two are one
  * indistinguishable bucket, and the string cannot be translated back safely.
  */
 describe('Model provenance', () => {

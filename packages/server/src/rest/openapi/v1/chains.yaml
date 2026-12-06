@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Chains API
+  title: naturali engine Chains API
   version: 1.0.0
   description: >-
     API for continuation chains — the population of generations that descend
@@ -15,14 +15,14 @@ info:
     directly, so a chain record can never let a runaway through — see the
     Chains module documentation.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Chains
@@ -191,10 +191,10 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: >-

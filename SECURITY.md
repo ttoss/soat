@@ -5,13 +5,13 @@
 **Do not open a public issue for a security vulnerability.**
 
 Report it privately through GitHub's
-[private vulnerability reporting](https://github.com/ttoss/soat/security/advisories/new)
+[private vulnerability reporting](https://github.com/naturali-ai/engine/security/advisories/new)
 — the "Report a vulnerability" button on the repository's Security tab. The
 report stays confidential until a fix ships.
 
 Include as much of this as you can:
 
-- the affected version or commit, and how SOAT was deployed (Docker image,
+- the affected version or commit, and how naturali engine was deployed (Docker image,
   source, behind a proxy)
 - what an attacker gains — data read, privilege gained, availability lost
 - reproduction steps or a proof of concept
@@ -25,7 +25,7 @@ Include as much of this as you can:
 | Initial assessment and severity                       | 10 business days |
 | Fix or mitigation for a confirmed high-severity issue | 30 days          |
 
-SOAT is maintained by a small team. These are targets we aim for, not
+naturali engine is maintained by a small team. These are targets we aim for, not
 contractual commitments. If you have not heard back within the acknowledgement
 window, please ping the advisory thread.
 
@@ -42,9 +42,9 @@ support branches — run a recent version.
 
 ## Scope
 
-In scope: the SOAT server, SDK, CLI, web app, and the published Docker image.
+In scope: the naturali engine server, SDK, CLI, web app, and the published Docker image.
 
-Areas that matter most, given what SOAT holds:
+Areas that matter most, given what naturali engine holds:
 
 - authentication, and the IAM policy engine — privilege escalation or policy
   bypass

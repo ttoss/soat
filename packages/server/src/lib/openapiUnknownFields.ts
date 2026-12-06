@@ -34,7 +34,7 @@ import {
  * Resolver for a schema document that declares no components to point at — an
  * operator's registered resource-type schema. An inline level is returned as
  * written; a `$ref` names nothing resolvable, so the level is skipped rather
- * than judged against a same-named schema of SOAT's own.
+ * than judged against a same-named schema of naturali engine's own.
  */
 export const resolveInlineSchema: SchemaRefResolver = (schema) => {
   if (!isObjectRecord(schema)) return null;

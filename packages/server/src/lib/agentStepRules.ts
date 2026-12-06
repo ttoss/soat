@@ -22,7 +22,7 @@ import {
   readPromptCachingConfig,
 } from './promptCaching';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /** One persisted rule, in the wire spelling every caller sends and stores. */
 export type StepRule = {

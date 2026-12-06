@@ -2,7 +2,7 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 
 import { DomainError } from '../errors';
-import type { SoatEvent } from './eventBus';
+import type { NaturaliEngineEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
 import {
   currentCausationChain,
@@ -19,7 +19,7 @@ import { retryTransient } from './transientRetry';
 import { reserveEventFiring } from './triggerEventFirings';
 import { recordRefusedFiring } from './triggerFirings';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 type TriggerRow = InstanceType<(typeof db)['Trigger']>;
 
@@ -79,7 +79,7 @@ const refusalTitle = (args: {
 const fileLoopException = async (args: {
   trigger: TriggerRow;
   refusal: Refusal;
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
 }): Promise<void> => {
   await fileException({
     projectId: args.trigger.projectId as number,
@@ -137,7 +137,7 @@ const admitFiring = async (args: {
  */
 const dispatchTrigger = async (args: {
   trigger: TriggerRow;
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
   chain: readonly string[];
 }): Promise<void> => {
   const { trigger, event, chain } = args;
@@ -236,7 +236,7 @@ const dispatchTrigger = async (args: {
  * each. Failures are per-trigger: one trigger whose creator was deleted must not
  * stop the others bound to the same event.
  */
-const handleEvent = async (event: SoatEvent): Promise<void> => {
+const handleEvent = async (event: NaturaliEngineEvent): Promise<void> => {
   let triggers;
   try {
     triggers = await retryTransient({

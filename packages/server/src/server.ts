@@ -28,12 +28,12 @@ import { createFirstAdminUser } from './lib/users';
 import { startWebhookScheduler } from './lib/webhookDispatcher';
 import { prepareSchemaOrExit } from './schema';
 
-const log = createDebug('soat:server');
+const log = createDebug('naturali-engine:server');
 
 /**
- * SOAT = 5047
+ * naturali engine = 5047
  */
-const SOAT_PORT = process.env.PORT || 5047;
+const NATURALI_ENGINE_PORT = process.env.PORT || 5047;
 
 const startServer = async () => {
   loadBootConfigOrExit();
@@ -107,8 +107,8 @@ const startServer = async () => {
     process.exit(1);
   }
 
-  const adminUsername = process.env.SOAT_ADMIN_USERNAME;
-  const adminPassword = process.env.SOAT_ADMIN_PASSWORD;
+  const adminUsername = process.env.NATURALI_ENGINE_ADMIN_USERNAME;
+  const adminPassword = process.env.NATURALI_ENGINE_ADMIN_PASSWORD;
 
   if (adminUsername && adminPassword) {
     try {
@@ -128,10 +128,10 @@ const startServer = async () => {
     }
   }
 
-  const server = app.listen(SOAT_PORT, () => {
+  const server = app.listen(NATURALI_ENGINE_PORT, () => {
     // eslint-disable-next-line no-console
     console.log(
-      `startServer: server ${pkg.version} running on http://localhost:${SOAT_PORT}`
+      `startServer: server ${pkg.version} running on http://localhost:${NATURALI_ENGINE_PORT}`
     );
   });
 

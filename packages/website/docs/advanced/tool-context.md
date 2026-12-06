@@ -1,5 +1,5 @@
 ---
-description: "How session and actor context reaches a tool endpoint as X-Soat-Context-* headers: the key-to-header rule, auto-populated keys and precedence."
+description: "How session and actor context reaches a tool endpoint as X-Naturali-Engine-Context-* headers: the key-to-header rule, auto-populated keys and precedence."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -56,7 +56,7 @@ Every stored bag is write-only — a session's, an orchestration or eval run's, 
 
 ## Placing a value in a real header
 
-`tool_context` by itself only produces headers under the deployment's [context prefix](#configuring-the-header-prefix) (`X-Soat-Context-` by default); the caller cannot choose the prefix, since context headers are spread **last** in the header build and an arbitrary key could overwrite the tool's configured credential or the server-pinned identity headers.
+`tool_context` by itself only produces headers under the deployment's [context prefix](#configuring-the-header-prefix) (`X-Naturali-Engine-Context-` by default); the caller cannot choose the prefix, since context headers are spread **last** in the header build and an arbitrary key could overwrite the tool's configured credential or the server-pinned identity headers.
 
 When a target needs the value in a header of its own (almost always `Authorization`), the **tool definition** says so with a `{{context:<key>}}` token in its `headers`:
 
@@ -119,7 +119,7 @@ A preset is a **pin**: it wins over whatever the model (or a direct caller) supp
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat call-tool \
+naturali-engine call-tool \
   --tool-id tool_01 \
   --input '{"order_id":"ord_42"}' \
   --tool-context '{"ocaToken":"tok_abc123","tenant":"acme"}'
@@ -129,10 +129,10 @@ soat call-tool \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.tools.callTool({
+const { data, error } = await naturaliEngine.tools.callTool({
   path: { tool_id: 'tool_01' },
   body: {
     input: { order_id: 'ord_42' },
@@ -146,8 +146,8 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_URL/api/v1/tools/tool_01/call" \
-  -H "Authorization: Bearer $SOAT_API_KEY" \
+curl -X POST "$NATURALI_ENGINE_URL/api/v1/tools/tool_01/call" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"input":{"order_id":"ord_42"},"tool_context":{"ocaToken":"tok_abc123","tenant":"acme"}}'
 ```
@@ -155,24 +155,24 @@ curl -X POST "$SOAT_URL/api/v1/tools/tool_01/call" \
 </TabItem>
 </Tabs>
 
-The bag behaves as elsewhere: it resolves `{{context:...}}` in `execute.headers`, `mcp.headers` and `preset_parameters`, it is forwarded as `X-Soat-Context-*` headers, and the tool's [`context_keys`](../modules/tools.md#scoping-which-context-keys-reach-a-tool) narrows it.
+The bag behaves as elsewhere: it resolves `{{context:...}}` in `execute.headers`, `mcp.headers` and `preset_parameters`, it is forwarded as `X-Naturali-Engine-Context-*` headers, and the tool's [`context_keys`](../modules/tools.md#scoping-which-context-keys-reach-a-tool) narrows it.
 
-There is no session here, so the [auto-populated keys](#auto-populated-keys-sessions) are dropped from this bag rather than forwarded, in any casing; a tool endpoint can still read `X-Soat-Context-session_id` as a value SOAT derived. The body's `actor_id` runs the call for an actor of the calling project: SOAT stamps `actor_id` and `actor_external_id` from that actor, as a session would, and an unknown actor is `400 ACTOR_NOT_FOUND`.
+There is no session here, so the [auto-populated keys](#auto-populated-keys-sessions) are dropped from this bag rather than forwarded, in any casing; a tool endpoint can still read `X-Naturali-Engine-Context-session_id` as a value naturali engine derived. The body's `actor_id` runs the call for an actor of the calling project: naturali engine stamps `actor_id` and `actor_external_id` from that actor, as a session would, and an unknown actor is `400 ACTOR_NOT_FOUND`.
 
 ## Key → header name
 
-The header name is the context prefix (`X-Soat-Context-` unless your deployment [configures another one](#configuring-the-header-prefix)) followed by your key, **verbatim**. No character is re-cased and no separator is collapsed:
+The header name is the context prefix (`X-Naturali-Engine-Context-` unless your deployment [configures another one](#configuring-the-header-prefix)) followed by your key, **verbatim**. No character is re-cased and no separator is collapsed:
 
 | `tool_context` key | Forwarded header |
 | --- | --- |
-| `userId` | `X-Soat-Context-userId` |
-| `tenantId` | `X-Soat-Context-tenantId` |
-| `tenantExternalId` | `X-Soat-Context-tenantExternalId` |
-| `tenant_external_id` | `X-Soat-Context-tenant_external_id` |
-| `tenant-external-id` | `X-Soat-Context-tenant-external-id` |
-| `tenant.external.id` | `X-Soat-Context-tenant.external.id` |
-| `TenantId` | `X-Soat-Context-TenantId` |
-| `env` | `X-Soat-Context-env` |
+| `userId` | `X-Naturali-Engine-Context-userId` |
+| `tenantId` | `X-Naturali-Engine-Context-tenantId` |
+| `tenantExternalId` | `X-Naturali-Engine-Context-tenantExternalId` |
+| `tenant_external_id` | `X-Naturali-Engine-Context-tenant_external_id` |
+| `tenant-external-id` | `X-Naturali-Engine-Context-tenant-external-id` |
+| `tenant.external.id` | `X-Naturali-Engine-Context-tenant.external.id` |
+| `TenantId` | `X-Naturali-Engine-Context-TenantId` |
+| `env` | `X-Naturali-Engine-Context-env` |
 
 `tenant_external_id` and `tenantExternalId` are two different keys and produce two different headers.
 
@@ -180,14 +180,14 @@ The header name is the context prefix (`X-Soat-Context-` unless your deployment 
 
 ### Read the header case-insensitively
 
-HTTP field names are case-insensitive ([RFC 9110 §5.1](https://www.rfc-editor.org/rfc/rfc9110#section-5.1)), and HTTP/2 and HTTP/3 transmit them lowercased ([RFC 9113 §8.2.1](https://www.rfc-editor.org/rfc/rfc9113#section-8.2.1)), so your endpoint usually sees `x-soat-context-userid`:
+HTTP field names are case-insensitive ([RFC 9110 §5.1](https://www.rfc-editor.org/rfc/rfc9110#section-5.1)), and HTTP/2 and HTTP/3 transmit them lowercased ([RFC 9113 §8.2.1](https://www.rfc-editor.org/rfc/rfc9113#section-8.2.1)), so your endpoint usually sees `x-naturali-engine-context-userid`:
 
 ```js
 // Node / Express / Koa — incoming header names are lowercased for you
-const userId = req.headers['x-soat-context-userid'];
+const userId = req.headers['x-naturali-engine-context-userid'];
 ```
 
-Do not match `X-Soat-Context-userId` as an exact string, and make any gateway, WAF, or log-routing rule that references these headers case-insensitive.
+Do not match `X-Naturali-Engine-Context-userId` as an exact string, and make any gateway, WAF, or log-routing rule that references these headers case-insensitive.
 
 ## Auto-populated keys (sessions)
 
@@ -195,9 +195,9 @@ When a generation runs through a [session](../modules/sessions.md), the server i
 
 | Injected key | Forwarded header | Value |
 | --- | --- | --- |
-| `session_id` | `X-Soat-Context-session_id` | Public ID of the session; always present |
-| `actor_id` | `X-Soat-Context-actor_id` | Public ID of the session's actor; omitted if not set |
-| `actor_external_id` | `X-Soat-Context-actor_external_id` | `external_id` of the session's actor; omitted if not set |
+| `session_id` | `X-Naturali-Engine-Context-session_id` | Public ID of the session; always present |
+| `actor_id` | `X-Naturali-Engine-Context-actor_id` | Public ID of the session's actor; omitted if not set |
+| `actor_external_id` | `X-Naturali-Engine-Context-actor_external_id` | `external_id` of the session's actor; omitted if not set |
 
 ### Precedence
 
@@ -209,11 +209,11 @@ session tool_context  <  per-request tool_context
 
 The three auto-populated keys (`session_id`, `actor_id`, `actor_external_id`) are always taken from the session and its actor; a caller-supplied value for one of them, stored or per-request, is ignored. A tool endpoint can rely on these three headers reflecting the real session/actor.
 
-Where no generation runs — an orchestration `tool` or `poll` node, a trigger whose target is a tool, a task dispatch, [`POST /api/v1/tools/{tool_id}/call`](/docs/api/tools/call-tool) — the three keys are dropped from the caller's bag instead, in any casing, and no value replaces them. So a `X-Soat-Context-session_id` header is always server-derived: it is present only when a session is behind the call.
+Where no generation runs — an orchestration `tool` or `poll` node, a trigger whose target is a tool, a task dispatch, [`POST /api/v1/tools/{tool_id}/call`](/docs/api/tools/call-tool) — the three keys are dropped from the caller's bag instead, in any casing, and no value replaces them. So a `X-Naturali-Engine-Context-session_id` header is always server-derived: it is present only when a session is behind the call.
 
 ### Calls through a share
 
-A call to another project's tool through a [share](../modules/shares.md#using-a-shared-tool) carries `calling_project_id`, the public ID of the project making the call, as `X-Soat-Context-calling_project_id`. It is reserved the same way: a caller-supplied value is dropped in any casing, and a call in the tool's own project carries none, so the header is present only when a share is behind the call.
+A call to another project's tool through a [share](../modules/shares.md#using-a-shared-tool) carries `calling_project_id`, the public ID of the project making the call, as `X-Naturali-Engine-Context-calling_project_id`. It is reserved the same way: a caller-supplied value is dropped in any casing, and a call in the tool's own project carries none, so the header is present only when a share is behind the call.
 
 ## Validation
 
@@ -226,14 +226,14 @@ A key becomes an HTTP header name, so it must be a valid one. A `tool_context` v
 
 A tool's `context_keys` entries are held to rule 1 as well, rejected with the same code at `create-tool` / `update-tool`.
 
-SOAT enforces no length or total-header-bytes limit; the receiving server's own header limits apply.
+naturali engine enforces no length or total-header-bytes limit; the receiving server's own header limits apply.
 
 ## Configuring the header prefix
 
-[`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix) replaces `X-Soat-` on every header the deployment names, so context headers become `<prefix>Context-<key>` (white-labeling).
+[`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix) replaces `X-Naturali-Engine-` on every header the deployment names, so context headers become `<prefix>Context-<key>` (white-labeling).
 
 ```bash
-SOAT_HEADER_PREFIX=X-Acme-
+NATURALI_ENGINE_HEADER_PREFIX=X-Acme-
 ```
 
 | `tool_context` key | Forwarded header |
@@ -249,7 +249,7 @@ Changing the prefix on a running deployment breaks every tool endpoint already r
 
 ## Security
 
-**Verify the caller.** Any client that can reach your tool endpoint can set an `X-Soat-Context-*` header by hand. The headers are trustworthy only if the endpoint also authenticates the request as coming from SOAT (a shared secret in `execute.headers`, mTLS, or network-level restriction).
+**Verify the caller.** Any client that can reach your tool endpoint can set an `X-Naturali-Engine-Context-*` header by hand. The headers are trustworthy only if the endpoint also authenticates the request as coming from naturali engine (a shared secret in `execute.headers`, mTLS, or network-level restriction).
 
 **Mind what egresses.** Unless a tool sets [`context_keys`](../modules/tools.md#scoping-which-context-keys-reach-a-tool), every value is transmitted to every `http`, `mcp` and `builtin` tool the agent calls, including endpoints you do not control. Set `context_keys` on the tools that need a given key, particularly a credential. The auto-populated `actor_external_id` is included: if an [Actor](../modules/actors.md)'s `external_id` holds a phone number or email address, that PII reaches every third-party tool endpoint in the agent's tool set; prefer an opaque internal identifier and correlate on your own side.
 
@@ -259,7 +259,7 @@ Changing the prefix on a running deployment breaks every tool endpoint already r
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-session \
+naturali-engine create-session \
   --agent-id agent_01 \
   --actor-id actor_01 \
   --tool-context '{"tenantId":"acme","plan":"pro"}'
@@ -269,10 +269,10 @@ soat create-session \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.sessions.createSession({
+const { data, error } = await naturaliEngine.sessions.createSession({
   body: {
     agent_id: 'agent_01',
     actor_id: 'actor_01',
@@ -286,8 +286,8 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_URL/api/v1/sessions" \
-  -H "Authorization: Bearer $SOAT_API_KEY" \
+curl -X POST "$NATURALI_ENGINE_URL/api/v1/sessions" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"agent_id":"agent_01","actor_id":"actor_01","tool_context":{"tenantId":"acme","plan":"pro"}}'
 ```
@@ -298,9 +298,9 @@ curl -X POST "$SOAT_URL/api/v1/sessions" \
 Every `http` tool call in that session then receives:
 
 ```http
-X-Soat-Context-session_id: sess_01
-X-Soat-Context-actor_id: actor_01
-X-Soat-Context-actor_external_id: +5511999999999
-X-Soat-Context-tenantId: acme
-X-Soat-Context-plan: pro
+X-Naturali-Engine-Context-session_id: sess_01
+X-Naturali-Engine-Context-actor_id: actor_01
+X-Naturali-Engine-Context-actor_external_id: +5511999999999
+X-Naturali-Engine-Context-tenantId: acme
+X-Naturali-Engine-Context-plan: pro
 ```

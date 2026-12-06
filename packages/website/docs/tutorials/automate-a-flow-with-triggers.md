@@ -1,5 +1,5 @@
 ---
-description: "Automate a SOAT flow by binding a manual, webhook, or schedule starter to an executable target with Triggers."
+description: "Automate a naturali engine flow by binding a manual, webhook, or schedule starter to an executable target with Triggers."
 keywords:
   - cron triggers
   - webhook triggers
@@ -21,28 +21,28 @@ to a target (orchestration, agent, tool). Each firing is an auditable
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -58,11 +58,11 @@ See [IAM — Authentication](/docs/modules/iam#authentication).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat login-user --username admin --password Admin1234!
+naturali-engine login-user --username admin --password Admin1234!
 ```
 
 ```bash
-soat configure
+naturali-engine configure
 # Token: <paste token here>
 ```
 
@@ -70,15 +70,15 @@ soat configure
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session, error } = await soat.users.loginUser({
+const { data: session, error } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 if (error) throw new Error(JSON.stringify(error));
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session.token,
 });
@@ -88,7 +88,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
@@ -108,7 +108,7 @@ Every resource lives inside a [Project](/docs/modules/projects).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Triggers Tutorial" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Triggers Tutorial" | jq -r '.id')
 echo "Project: $PROJECT_ID"
 ```
 
@@ -116,7 +116,7 @@ echo "Project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Triggers Tutorial' },
 });
 const projectId = project.id;
@@ -126,7 +126,7 @@ const projectId = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Triggers Tutorial"}' | jq -r '.id')
@@ -148,7 +148,7 @@ without an AI provider.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ORCH_ID=$(soat create-orchestration \
+ORCH_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "daily-cycle" \
   --nodes '[{"id":"seed","type":"transform","expression":{"var":"input.cycle"},"state_mapping":{"state.cycle":{"var":"output.result"}}}]' \
@@ -160,7 +160,7 @@ echo "Orchestration: $ORCH_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: orchestration } = await adminSoat.orchestrations.createOrchestration({
+const { data: orchestration } = await adminNaturaliEngine.orchestrations.createOrchestration({
   body: {
     project_id: projectId,
     name: 'daily-cycle',
@@ -182,7 +182,7 @@ const orchestrationId = orchestration.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCH_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+ORCH_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"daily-cycle","nodes":[{"id":"seed","type":"transform","expression":{"var":"input.cycle"},"state_mapping":{"state.cycle":{"var":"output.result"}}}],"edges":[]}' | jq -r '.id')
@@ -207,11 +207,11 @@ policy below lets a firing start the orchestration and nothing else.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "run-daily-cycle" \
   --document '{"statement":[{"effect":"Allow","action":["orchestrations:StartRun"]}]}' | jq -r '.id')
 
-TRIGGER_ID=$(soat create-trigger \
+TRIGGER_ID=$(naturali-engine create-trigger \
   --project-id "$PROJECT_ID" \
   --name "run-daily-cycle" \
   --type manual \
@@ -226,7 +226,7 @@ echo "Trigger: $TRIGGER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'run-daily-cycle',
     document: {
@@ -236,7 +236,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
 });
 const policyId = policy.id;
 
-const { data: trigger } = await adminSoat.triggers.createTrigger({
+const { data: trigger } = await adminNaturaliEngine.triggers.createTrigger({
   body: {
     project_id: projectId,
     name: 'run-daily-cycle',
@@ -254,12 +254,12 @@ const triggerId = trigger.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"run-daily-cycle","document":{"statement":[{"effect":"Allow","action":["orchestrations:StartRun"]}]}}' | jq -r '.id')
 
-TRIGGER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers" \
+TRIGGER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"run-daily-cycle","type":"manual","target_type":"orchestration","target_id":"'"$ORCH_ID"'","policy_ids":["'"$POLICY_ID"'"],"input":{"cycle":"daily"}}' | jq -r '.id')
@@ -282,32 +282,32 @@ the static `input`.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-FIRING_ID=$(soat fire-trigger --trigger-id "$TRIGGER_ID" \
+FIRING_ID=$(naturali-engine fire-trigger --trigger-id "$TRIGGER_ID" \
   --input '{"cycle":"2025-01-01"}' | jq -r '.id')
 echo "Firing: $FIRING_ID"
 
 # Inspect the terminal firing record (status is completed/failed).
-soat get-trigger-firing --firing-id "$FIRING_ID"
+naturali-engine get-trigger-firing --firing-id "$FIRING_ID"
 
 # List all firings for this trigger.
-soat list-trigger-firings --trigger-id "$TRIGGER_ID"
+naturali-engine list-trigger-firings --trigger-id "$TRIGGER_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: firing } = await adminSoat.triggers.fireTrigger({
+const { data: firing } = await adminNaturaliEngine.triggers.fireTrigger({
   path: { trigger_id: triggerId },
   body: { input: { cycle: '2025-01-01' } },
 });
 console.log(firing.status); // "completed"
 
-const { data: detail } = await adminSoat.triggers.getTriggerFiring({
+const { data: detail } = await adminNaturaliEngine.triggers.getTriggerFiring({
   path: { firing_id: firing.id },
 });
 
-const { data: firings } = await adminSoat.triggers.listTriggerFirings({
+const { data: firings } = await adminNaturaliEngine.triggers.listTriggerFirings({
   query: { trigger_id: triggerId },
 });
 ```
@@ -316,15 +316,15 @@ const { data: firings } = await adminSoat.triggers.listTriggerFirings({
 <TabItem value="curl" label="curl">
 
 ```bash
-FIRING_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers/$TRIGGER_ID/fire" \
+FIRING_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers/$TRIGGER_ID/fire" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"input":{"cycle":"2025-01-01"}}' | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/trigger-firings/$FIRING_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/trigger-firings/$FIRING_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 
-curl -s "$SOAT_BASE_URL/api/v1/trigger-firings?trigger_id=$TRIGGER_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/trigger-firings?trigger_id=$TRIGGER_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
@@ -343,7 +343,7 @@ poller fires due triggers exactly once, coalescing missed occurrences. See
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SCHEDULE_ID=$(soat create-trigger \
+SCHEDULE_ID=$(naturali-engine create-trigger \
   --project-id "$PROJECT_ID" \
   --name "daily-cycle-8am" \
   --type schedule \
@@ -354,14 +354,14 @@ SCHEDULE_ID=$(soat create-trigger \
   --input '{"cycle":"scheduled"}' | jq -r '.id')
 
 # next_fire_at is server-computed in UTC.
-soat get-trigger --trigger-id "$SCHEDULE_ID"
+naturali-engine get-trigger --trigger-id "$SCHEDULE_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: schedule } = await adminSoat.triggers.createTrigger({
+const { data: schedule } = await adminNaturaliEngine.triggers.createTrigger({
   body: {
     project_id: projectId,
     name: 'daily-cycle-8am',
@@ -380,7 +380,7 @@ console.log(schedule.next_fire_at); // server-computed UTC timestamp
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"daily-cycle-8am","type":"schedule","target_type":"orchestration","target_id":"'"$ORCH_ID"'","cron":"0 8 * * *","policy_ids":["'"$POLICY_ID"'"],"input":{"cycle":"scheduled"}}'
@@ -404,7 +404,7 @@ the outbound counterpart is [Webhooks](/docs/modules/webhooks).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-WEBHOOK_TRIGGER_ID=$(soat create-trigger \
+WEBHOOK_TRIGGER_ID=$(naturali-engine create-trigger \
   --project-id "$PROJECT_ID" \
   --name "cycle-on-webhook" \
   --type webhook \
@@ -413,17 +413,17 @@ WEBHOOK_TRIGGER_ID=$(soat create-trigger \
   --policy-ids '["'"$POLICY_ID"'"]' | jq -r '.id')
 
 # Retrieve the current signing secret (webhook triggers only).
-soat get-trigger-secret --trigger-id "$WEBHOOK_TRIGGER_ID"
+naturali-engine get-trigger-secret --trigger-id "$WEBHOOK_TRIGGER_ID"
 
 # Rotate it when it may have leaked.
-soat rotate-trigger-secret --trigger-id "$WEBHOOK_TRIGGER_ID"
+naturali-engine rotate-trigger-secret --trigger-id "$WEBHOOK_TRIGGER_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: webhookTrigger } = await adminSoat.triggers.createTrigger({
+const { data: webhookTrigger } = await adminNaturaliEngine.triggers.createTrigger({
   body: {
     project_id: projectId,
     name: 'cycle-on-webhook',
@@ -434,11 +434,11 @@ const { data: webhookTrigger } = await adminSoat.triggers.createTrigger({
   },
 });
 
-const { data: secret } = await adminSoat.triggers.getTriggerSecret({
+const { data: secret } = await adminNaturaliEngine.triggers.getTriggerSecret({
   path: { trigger_id: webhookTrigger.id },
 });
 
-const { data: rotated } = await adminSoat.triggers.rotateTriggerSecret({
+const { data: rotated } = await adminNaturaliEngine.triggers.rotateTriggerSecret({
   path: { trigger_id: webhookTrigger.id },
 });
 ```
@@ -447,12 +447,12 @@ const { data: rotated } = await adminSoat.triggers.rotateTriggerSecret({
 <TabItem value="curl" label="curl">
 
 ```bash
-WEBHOOK_TRIGGER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers" \
+WEBHOOK_TRIGGER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"cycle-on-webhook","type":"webhook","target_type":"orchestration","target_id":"'"$ORCH_ID"'","policy_ids":["'"$POLICY_ID"'"]}' | jq -r '.id')
 
-SECRET=$(curl -s "$SOAT_BASE_URL/api/v1/triggers/$WEBHOOK_TRIGGER_ID/secret" \
+SECRET=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/triggers/$WEBHOOK_TRIGGER_ID/secret" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.secret')
 
 # An external system fires the trigger by POSTing to the public inbound endpoint,
@@ -461,9 +461,9 @@ BODY='{"cycle":"from-webhook"}'
 T=$(date +%s)
 SIG=$(printf '%s' "$T.$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
 
-curl -s -X POST "$SOAT_BASE_URL/hooks/triggers/$WEBHOOK_TRIGGER_ID" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/hooks/triggers/$WEBHOOK_TRIGGER_ID" \
   -H "Content-Type: application/json" \
-  -H "X-Soat-Signature: t=$T,v1=$SIG" \
+  -H "X-Naturali-Engine-Signature: t=$T,v1=$SIG" \
   -d "$BODY"
 # → 202 Accepted { "firing_id": "...", "trigger_id": "...", "status": "running" }
 ```
@@ -472,7 +472,7 @@ curl -s -X POST "$SOAT_BASE_URL/hooks/triggers/$WEBHOOK_TRIGGER_ID" \
 </Tabs>
 
 `POST /hooks/triggers/{trigger_id}` is made by the external system with no bearer
-token; it is authenticated by the `X-Soat-Signature` HMAC header over the timestamp and
+token; it is authenticated by the `X-Naturali-Engine-Signature` HMAC header over the timestamp and
 the raw body, and a replay of the same signed delivery is refused.
 
 ---

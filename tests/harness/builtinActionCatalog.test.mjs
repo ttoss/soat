@@ -31,7 +31,7 @@ describe('builtin action catalog chokepoint', () => {
   test('the native action list is read only where the catalog is built', () => {
     const readers = sourceFiles(srcDir)
       .filter((file) => {
-        return /(?<![/.])\bsoatTools\b(?!['"])/.test(code(file));
+        return /(?<![/.])\bnaturaliEngineTools\b(?!['"])/.test(code(file));
       })
       .map((file) => {
         return path.relative(srcDir, file);
@@ -43,8 +43,8 @@ describe('builtin action catalog chokepoint', () => {
         // The catalog itself.
         'lib/builtinActionCatalog.ts',
         // The exclusion is a property of a native action, read with its list.
-        'lib/soatAgentActions.ts',
-        'lib/soatTools.ts',
+        'lib/naturaliEngineAgentActions.ts',
+        'lib/naturaliEngineTools.ts',
       ].sort()
     );
   });

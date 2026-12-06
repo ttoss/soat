@@ -5,7 +5,7 @@ import { mediaTypeModality } from './inputModalities';
 import { readMediaDuration } from './mediaDuration';
 import { countPdfPages } from './pdf';
 
-const log = createDebug('soat:input-limits');
+const log = createDebug('naturali-engine:input-limits');
 
 /** The modalities a byte limit is declared for: every file part is one of them. */
 const BYTE_LIMITED_MODALITIES = ['image', 'file', 'audio', 'video'] as const;

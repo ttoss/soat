@@ -1,5 +1,5 @@
 /**
- * SOAT's resource names, bound to `@ttoss/iam`'s grammar:
+ * naturali engine's resource names, bound to `@ttoss/iam`'s grammar:
  *
  * ```
  * srn   = "srn:" step *("/" step)

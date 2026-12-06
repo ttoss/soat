@@ -1,5 +1,5 @@
 ---
-description: 'Multi-tenant namespaces in SOAT; every document, file, actor, and conversation belongs to a project.'
+description: 'Multi-tenant namespaces in naturali engine; every document, file, actor, and conversation belongs to a project.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -94,14 +94,14 @@ A project-bound credential (an API key with a `project_id`, or an IAM token mint
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id proj_… --agent_policy_ids '["pol_…"]'
+naturali-engine update-project --project-id proj_… --agent_policy_ids '["pol_…"]'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_…' },
   body: { agent_policy_ids: ['pol_…'] },
 });
@@ -136,14 +136,14 @@ curl -X PATCH https://api.example.com/api/v1/projects/proj_… \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id proj_… --default_model_route_id route_…
+naturali-engine update-project --project-id proj_… --default_model_route_id route_…
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_…' },
   body: { default_model_route_id: 'route_…' },
 });
@@ -179,14 +179,14 @@ provider alone, and a candidate is checked when either flag holds it:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id proj_ABC --require_priced_model true
+naturali-engine update-project --project-id proj_ABC --require_priced_model true
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_ABC' },
   body: { require_priced_model: true },
 });
@@ -240,19 +240,19 @@ has already happened, where this refuses spend before it starts.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat pause-project --project-id proj_ABC --reason "spend anomaly"
-soat resume-project --project-id proj_ABC
+naturali-engine pause-project --project-id proj_ABC --reason "spend anomaly"
+naturali-engine resume-project --project-id proj_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await soat.projects.pauseProject({
+await naturaliEngine.projects.pauseProject({
   path: { project_id: 'proj_ABC' },
   body: { reason: 'spend anomaly' },
 });
-await soat.projects.resumeProject({ path: { project_id: 'proj_ABC' } });
+await naturaliEngine.projects.resumeProject({ path: { project_id: 'proj_ABC' } });
 ```
 
 </TabItem>
@@ -308,14 +308,14 @@ Both transitions emit a [webhook event](./webhooks.md): `projects.paused` and `p
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id proj_V1StGXR8Z5jdHi6B --content-bound-tag-keys screened
+naturali-engine update-project --project-id proj_V1StGXR8Z5jdHi6B --content-bound-tag-keys screened
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_V1StGXR8Z5jdHi6B' },
   body: { content_bound_tag_keys: ['screened'] },
 });
@@ -353,7 +353,7 @@ A deleted formation and a usage event with no `cost_usd` (or a zero one) are not
 
 ### Publishing deployment events
 
-A deployment fronting SOAT publishes the events it [registers](./iam.md#registered-events) into a project with [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event): `event`, `resource_id` and `data`. The answer is the event [envelope](./webhooks.md#event-payload) its [event triggers](./triggers.md#event-triggers) and webhooks receive. Only the operator publishes, from an admin credential bound to the project or to none: a member's triggers trust these events, so a member never forges one (`403 FORBIDDEN`). An unregistered or platform event is `400 EVENT_NOT_REGISTERED`.
+A deployment fronting naturali engine publishes the events it [registers](./iam.md#registered-events) into a project with [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event): `event`, `resource_id` and `data`. The answer is the event [envelope](./webhooks.md#event-payload) its [event triggers](./triggers.md#event-triggers) and webhooks receive. Only the operator publishes, from an admin credential bound to the project or to none: a member's triggers trust these events, so a member never forges one (`403 FORBIDDEN`). An unregistered or platform event is `400 EVENT_NOT_REGISTERED`.
 
 ### Common Errors
 
@@ -378,7 +378,7 @@ A deployment fronting SOAT publishes the events it [registers](./iam.md#register
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-project --name "My Project"
+naturali-engine create-project --name "My Project"
 ```
 
 </TabItem>
@@ -386,13 +386,13 @@ soat create-project --name "My Project"
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.projects.createProject({
+const { data, error } = await naturaliEngine.projects.createProject({
   body: { name: 'My Project' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -417,7 +417,7 @@ curl -X POST https://api.example.com/api/v1/projects \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-project --project-id proj_ABC
+naturali-engine get-project --project-id proj_ABC
 ```
 
 </TabItem>
@@ -425,7 +425,7 @@ soat get-project --project-id proj_ABC
 
 ```ts
 // SDK
-const { data, error } = await soat.projects.getProject({
+const { data, error } = await naturaliEngine.projects.getProject({
   path: { project_id: 'proj_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -448,10 +448,10 @@ curl https://api.example.com/api/v1/projects/proj_ABC \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat delete-project --project-id proj_ABC
+naturali-engine delete-project --project-id proj_ABC
 
 # Force-delete a project along with all of its dependent resources
-soat delete-project --project-id proj_ABC --force true
+naturali-engine delete-project --project-id proj_ABC --force true
 ```
 
 </TabItem>
@@ -459,7 +459,7 @@ soat delete-project --project-id proj_ABC --force true
 
 ```ts
 // SDK
-const { error } = await soat.projects.deleteProject({
+const { error } = await naturaliEngine.projects.deleteProject({
   path: { project_id: 'proj_ABC' },
   query: { force: true },
 });

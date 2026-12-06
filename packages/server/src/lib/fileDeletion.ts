@@ -7,7 +7,7 @@ import { removeFile } from './fileRemoval';
 import { loggableError } from './loggableError';
 import { createScheduler } from './scheduler';
 
-const log = createDebug('soat:file-deletion');
+const log = createDebug('naturali-engine:file-deletion');
 
 type FileRow = InstanceType<(typeof db)['File']>;
 

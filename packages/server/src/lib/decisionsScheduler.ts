@@ -5,7 +5,7 @@ import { db } from '../db';
 import { announceDecision, interruptDecision } from './decisions';
 import { createScheduler, createSweep } from './scheduler';
 
-const log = createDebug('soat:decisions');
+const log = createDebug('naturali-engine:decisions');
 
 type DecisionInstance = InstanceType<(typeof db)['Decision']>;
 

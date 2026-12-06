@@ -120,11 +120,7 @@ describe('pr.yml wiring', () => {
   });
 
   test('the cheap jobs always run', () => {
-    for (const job of [
-      'docs-lint',
-      'build-and-test',
-      'release-lockfile',
-    ]) {
+    for (const job of ['docs-lint', 'build-and-test', 'release-lockfile']) {
       assert.doesNotMatch(jobBlock(job), /outputs\.tested/, job);
     }
   });

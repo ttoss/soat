@@ -51,6 +51,9 @@ describe('test:heap', () => {
 
   test('pr.yml runs it', () => {
     const workflow = readFileSync(`${ROOT}.github/workflows/pr.yml`, 'utf-8');
-    assert.match(workflow, /run: pnpm --filter @soat\/server run test:heap\n/);
+    assert.match(
+      workflow,
+      /run: pnpm --filter @naturali\/engine-server run test:heap\n/
+    );
   });
 });

@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
 import type { AssertionSender } from './assertionSender';
 import { resolveEndUserAttribution } from './generationAttribution';
+import { PLATFORM_PROVIDER } from './platformProvider';
 import { sumComponentCostUsd } from './priceCompute';
 import { isTimeoutError } from './timeoutError';
 import { insertUsageEvent, reportLostUsageEvent } from './usageEventWrite';
@@ -17,12 +21,11 @@ import {
 } from './usageResourcePricing';
 import { workAuthorityMissing } from './workAuthority';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 // A platform meter: one unpriced `tool_call` component per event, plus one per
 // resource row the tool's owner prices it with. With none priced the event's
 // `cost_usd` stays null ("captured, not yet priced").
-const TOOL_PROVIDER = 'soat';
 const TOOL_MODEL = 'tool-call';
 const TOOL_COMPONENT = 'tool_call';
 
@@ -229,7 +232,7 @@ const writeToolExecutionEvent = async (args: {
         outcome: args.outcome,
         guardrailIds: guardrailIds.length > 0 ? [...guardrailIds] : null,
         meterType: TOOL_EXECUTION_METER_TYPE,
-        provider: TOOL_PROVIDER,
+        provider: PLATFORM_PROVIDER,
         model: TOOL_MODEL,
         costUsd: sumComponentCostUsd(
           args.components.map((component) => {

@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { mapGenerationRequiredAction } from './agentGenerationHelpers';
 import type { GenerateConversationMessageResult } from './conversationGeneration';
 
-const log = createDebug('soat:generated-turn');
+const log = createDebug('naturali-engine:generated-turn');
 
 /**
  * The wire answer of a generated conversation turn, whichever route ran it:

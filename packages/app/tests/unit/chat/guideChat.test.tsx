@@ -30,7 +30,10 @@ const provisioningHandlers = () => {
       return HttpResponse.json([]);
     }),
     http.post('*/api/v1/agents', () => {
-      return HttpResponse.json({ id: 'agt_guide', name: 'soat-app-guide' });
+      return HttpResponse.json({
+        id: 'agt_guide',
+        name: 'naturali-engine-app-guide',
+      });
     }),
   ];
 };

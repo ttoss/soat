@@ -12,8 +12,11 @@ import {
   type McpToolRegistration,
   parseMcpServerEntry,
 } from './mcpToolRegistrations';
+import {
+  naturaliEngineTools,
+  type ToolDefinition,
+} from './naturaliEngineTools';
 import { isObjectRecord } from './openapiSchemaFields';
-import { soatTools, type ToolDefinition } from './soatTools';
 import { isToolAssertionConfigured } from './toolAssertion';
 
 export type BuiltinActionCatalog = {
@@ -32,7 +35,7 @@ export type BuiltinAction =
     };
 
 const NATIVE = new Map(
-  soatTools.map((def) => {
+  naturaliEngineTools.map((def) => {
     return [def.name, def];
   })
 );

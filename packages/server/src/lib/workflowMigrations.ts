@@ -20,7 +20,7 @@ import {
   migrateTask,
 } from './tasksMigrate';
 
-const log = createDebug('soat:workflowMigrations');
+const log = createDebug('naturali-engine:workflowMigrations');
 
 /**
  * Moving every open task of a workflow onto one of its versions.

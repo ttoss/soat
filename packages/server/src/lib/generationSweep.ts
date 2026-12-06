@@ -12,7 +12,7 @@ import { createScheduler } from './scheduler';
 import { toStoredErrorKeepingMessage } from './storedError';
 import { recordTraceError } from './traceWrite';
 
-const log = createDebug('soat:generation-sweep');
+const log = createDebug('naturali-engine:generation-sweep');
 
 const BATCH_LIMIT = 50;
 const DEFAULT_INTERVAL_MS = 60 * 1000;

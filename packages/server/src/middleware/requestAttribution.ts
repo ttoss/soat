@@ -9,7 +9,7 @@ import {
 } from '../lib/quotaEnforcement';
 import { incrementRequestCount } from '../lib/usageRequests';
 
-const log = createDebug('soat:quotas');
+const log = createDebug('naturali-engine:quotas');
 
 type Next = () => Promise<void>;
 

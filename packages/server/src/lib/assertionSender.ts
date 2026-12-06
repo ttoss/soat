@@ -9,7 +9,7 @@ import type { PolicyDocumentSets, PolicySets } from './iam';
 import { authUserUnder, turnAuthority } from './turnAuthority';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:assertionSender');
+const log = createDebug('naturali-engine:assertionSender');
 
 /** A set with no document: it allows nothing. */
 const NOTHING: PolicyDocumentSets = [[]];

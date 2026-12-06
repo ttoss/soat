@@ -274,7 +274,7 @@ const assertStepRunsServerSide = (args: {
  * Verifies every step is valid: a `tool_id` step must reference a tool that
  * exists in scope; either kind must be one a server-side caller can run
  * (`serverSideToolProblem`); an inline `tool` step must pass the same
- * business-rule validation as a persisted tool (name, secret refs, soat actions — see
+ * business-rule validation as a persisted tool (name, secret refs, naturali-engine actions — see
  * `tools.ts#validateToolDefinition`) and cannot itself be of type `pipeline`.
  * `projectId` is the owning pipeline tool's own project: inline steps are
  * validated in it and `tool_id` steps must name a tool in it. Throws

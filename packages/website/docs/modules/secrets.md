@@ -1,5 +1,5 @@
 ---
-description: "Encrypted storage for sensitive values such as API keys and credentials in SOAT."
+description: "Encrypted storage for sensitive values such as API keys and credentials in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -93,17 +93,17 @@ openssl rand -hex 32
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-secret --project-id proj_ABC --name "OpenAI Key" --value "sk-abc123..."
+naturali-engine create-secret --project-id proj_ABC --name "OpenAI Key" --value "sk-abc123..."
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.secrets.createSecret({
+const { data, error } = await naturaliEngine.secrets.createSecret({
   body: { project_id: 'proj_ABC', name: 'OpenAI Key', value: 'sk-abc123...' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -128,14 +128,14 @@ curl -X POST https://api.example.com/api/v1/secrets \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-secret --secret-id sec_01 --value sk-abc123...
+naturali-engine update-secret --secret-id sec_01 --value sk-abc123...
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.secrets.updateSecret({
+const { data, error } = await naturaliEngine.secrets.updateSecret({
   path: { secret_id: 'sec_01' },
   body: { value: 'sk-abc123...' },
 });

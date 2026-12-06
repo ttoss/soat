@@ -11,7 +11,7 @@ import { resolveSecretRefsInString, SECRET_ID_PATTERN } from './secrets';
 import { assertSecretUseAllowed } from './secretUse';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:oauth-clients');
+const log = createDebug('naturali-engine:oauth-clients');
 
 export type OauthClientRow = InstanceType<
   (typeof db)['OauthProviderClient']

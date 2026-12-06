@@ -9,7 +9,7 @@ import { mapProject } from './projects';
 import { resourceSrn } from './srnNames';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:organizations');
+const log = createDebug('naturali-engine:organizations');
 
 type OrganizationRow = InstanceType<(typeof db)['Organization']>;
 

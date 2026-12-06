@@ -17,28 +17,28 @@ A branching orchestration with [condition nodes](/docs/modules/orchestrations#no
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Orchestrations module](/docs/modules/orchestrations); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Orchestrations module](/docs/modules/orchestrations); [Configuration](/docs/self-hosting/configuration).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -54,21 +54,21 @@ See [Users](/docs/modules/users#examples) for authentication.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login!.token,
 });
@@ -78,7 +78,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -96,7 +96,7 @@ All orchestrations belong to a [project](/docs/modules/projects).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "triage-demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "triage-demo" | jq -r '.id')
 echo "Project: $PROJECT_ID"
 ```
 
@@ -104,7 +104,7 @@ echo "Project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'triage-demo' },
 });
 const PROJECT_ID = project!.id;
@@ -114,7 +114,7 @@ const PROJECT_ID = project!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"triage-demo"}' | jq -r '.id')
@@ -141,7 +141,7 @@ Edges carry `condition: "<label>"`; a node whose only incoming edge is not trave
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ORCH_ID=$(soat create-orchestration \
+ORCH_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "content-triage" \
   --nodes '[
@@ -174,7 +174,7 @@ echo "Orchestration: $ORCH_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: orch } = await adminSoat.orchestrations.createOrchestration({
+const { data: orch } = await adminNaturaliEngine.orchestrations.createOrchestration({
   body: {
     project_id: PROJECT_ID,
     name: 'content-triage',
@@ -210,7 +210,7 @@ const ORCH_ID = orch!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCH_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+ORCH_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -241,7 +241,7 @@ ORCH_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ALERT_RUN=$(soat start-orchestration-run \
+ALERT_RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCH_ID" \
   --input '{"urgent": true, "topic": "Server is down"}' \
   --wait true)
@@ -250,7 +250,7 @@ ALERT_RUN_ID=$(echo "$ALERT_RUN" | jq -r '.id')
 
 echo "$ALERT_RUN" | jq '{status, result: .output}'
 
-soat list-orchestration-run-node-executions \
+naturali-engine list-orchestration-run-node-executions \
   --orchestration-run-id "$ALERT_RUN_ID" | jq '.data | map({node_id, status})'
 ```
 
@@ -272,7 +272,7 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: alertRun } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: alertRun } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     input: { urgent: true, topic: 'Server is down' },
@@ -281,7 +281,7 @@ const { data: alertRun } = await adminSoat.orchestrations.startOrchestrationRun(
 });
 
 const { data: alertExecutions } =
-  await adminSoat.orchestrations.listOrchestrationRunNodeExecutions({
+  await adminNaturaliEngine.orchestrations.listOrchestrationRunNodeExecutions({
     path: { orchestration_run_id: alertRun!.id },
   });
 
@@ -293,13 +293,13 @@ console.log(alertExecutions!.data.map(e => ({ id: e.node_id, status: e.status })
 <TabItem value="curl" label="curl">
 
 ```bash
-ALERT_RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+ALERT_RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"orchestration_id":"'"$ORCH_ID"'","input":{"urgent":true,"topic":"Server is down"},"wait":true}' \
   | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$ALERT_RUN_ID/node-executions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$ALERT_RUN_ID/node-executions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data | map({node_id, status})'
 ```
@@ -319,14 +319,14 @@ curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$ALERT_RUN_ID/node-executions"
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-QUEUE_RUN=$(soat start-orchestration-run \
+QUEUE_RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCH_ID" \
   --input '{"urgent": false, "topic": "Update documentation"}' \
   --wait true)
 
 QUEUE_RUN_ID=$(echo "$QUEUE_RUN" | jq -r '.id')
 
-soat list-orchestration-run-node-executions \
+naturali-engine list-orchestration-run-node-executions \
   --orchestration-run-id "$QUEUE_RUN_ID" | jq '.data | map({node_id, status})'
 ```
 
@@ -344,7 +344,7 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: queueRun } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: queueRun } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     input: { urgent: false, topic: 'Update documentation' },
@@ -353,7 +353,7 @@ const { data: queueRun } = await adminSoat.orchestrations.startOrchestrationRun(
 });
 
 const { data: queueExecutions } =
-  await adminSoat.orchestrations.listOrchestrationRunNodeExecutions({
+  await adminNaturaliEngine.orchestrations.listOrchestrationRunNodeExecutions({
     path: { orchestration_run_id: queueRun!.id },
   });
 
@@ -364,13 +364,13 @@ console.log(queueExecutions!.data.map(e => ({ id: e.node_id, status: e.status })
 <TabItem value="curl" label="curl">
 
 ```bash
-QUEUE_RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+QUEUE_RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"orchestration_id":"'"$ORCH_ID"'","input":{"urgent":false,"topic":"Update documentation"},"wait":true}' \
   | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$QUEUE_RUN_ID/node-executions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$QUEUE_RUN_ID/node-executions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data | map({node_id, status})'
 ```

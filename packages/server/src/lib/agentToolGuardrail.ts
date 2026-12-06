@@ -22,11 +22,11 @@ import {
   buildContextSnapshot,
   buildGuardrailRuntimeContext,
   type GuardrailCallIdentity,
+  type NaturaliEngineRunContext,
   proposedCall,
   referencedRuntimePaths,
   resolveEffectiveContext,
   runtimeForGuardrail,
-  type SoatRunContext,
 } from './guardrailContext';
 import {
   type ComposedGuardrailDecision,
@@ -46,7 +46,7 @@ import { toolCallRunsAs } from './toolCallRunsAs';
 import { gatePresetsOf, mergePresetParameters } from './toolPresetParameters';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 const toIso = (value: unknown): string => {
   return value instanceof Date ? value.toISOString() : String(value);
@@ -72,7 +72,7 @@ export type ResolverGuardrailContext = {
   authority: WorkAuthority | null;
   callerContext: Record<string, unknown>;
   orchestrationRunId?: string | null;
-  run?: SoatRunContext | null;
+  run?: NaturaliEngineRunContext | null;
   baseGuardrails: CollectedGuardrail[];
   /**
    * The turn's tally, which `runtime.generations.*` reads; `null` outside a
@@ -98,7 +98,7 @@ export const buildResolverGuardrailContext = async (args: {
   authority: WorkAuthority | null;
   guardrailContext?: Record<string, unknown> | null;
   orchestrationRunId?: string | null;
-  run?: SoatRunContext | null;
+  run?: NaturaliEngineRunContext | null;
   provenance: GenerationProvenance;
 }): Promise<ResolverGuardrailContext> => {
   const baseGuardrails = await collectApplicableGuardrails({
@@ -589,7 +589,9 @@ export type ClientToolGate = (call: {
 }) => Promise<GuardrailGateOutcome>;
 
 /** Symbol key under which a resolved client tool carries its guardrail gate. */
-export const CLIENT_TOOL_GATE: unique symbol = Symbol('soat.clientToolGate');
+export const CLIENT_TOOL_GATE: unique symbol = Symbol(
+  'naturali-engine.clientToolGate'
+);
 
 export type GatedClientTool = Tool & { [CLIENT_TOOL_GATE]?: ClientToolGate };
 

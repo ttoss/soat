@@ -25,8 +25,8 @@ import { CORPUS_TAGS, seedGoldenCorpus } from './seedCorpus';
  * scores recall@5, recall@10 and MRR globally and per query kind, writes the
  * report, and fails when recall@10 or MRR falls below the committed baseline.
  *
- *   pnpm --filter @soat/server eval:knowledge
- *   pnpm --filter @soat/server eval:knowledge --update-baseline
+ *   pnpm --filter @naturali/engine-server eval:knowledge
+ *   pnpm --filter @naturali/engine-server eval:knowledge --update-baseline
  */
 
 const resolveKey = (args: {
@@ -127,7 +127,7 @@ describe('knowledge retrieval golden set', () => {
 
     if (baseline === null) {
       throw new Error(
-        `no baseline at ${BASELINE_PATH}. Run \`pnpm --filter @soat/server eval:knowledge --update-baseline\` and commit it.`
+        `no baseline at ${BASELINE_PATH}. Run \`pnpm --filter @naturali/engine-server eval:knowledge --update-baseline\` and commit it.`
       );
     }
 

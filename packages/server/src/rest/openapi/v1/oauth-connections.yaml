@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT OAuth Connections API
+  title: naturali engine OAuth Connections API
   version: 1.0.0
   description: >-
     One actor's grant at a provider through an OAuth client. The server runs
     the authorization code flow (PKCE, single-use `state`), keeps the tokens
     encrypted and refreshes them; no route returns a token.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Oauth Connections
@@ -114,12 +114,12 @@ paths:
               required: [oauth_client_id, actor_id]
               properties:
                 oauth_client_id:
-                  x-soat-ref: oauth-clients
+                  x-naturali-engine-ref: oauth-clients
                   type: string
                   description: The OAuth client to connect through.
                   example: oauc_V1StGXR8Z5jdHi6B
                 actor_id:
-                  x-soat-ref: actors
+                  x-naturali-engine-ref: actors
                   type: string
                   description: The actor the grant is for.
                   example: actor_V1StGXR8Z5jdHi6B
@@ -178,7 +178,7 @@ paths:
         - TOOL_EGRESS_BLOCKED
         - VALIDATION_FAILED
       security: []
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: state
           in: query
@@ -333,15 +333,15 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         oauth_client_id:
-          x-soat-ref: oauth-clients
+          x-naturali-engine-ref: oauth-clients
           type: string
           example: oauc_V1StGXR8Z5jdHi6B
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           example: actor_V1StGXR8Z5jdHi6B
         status:

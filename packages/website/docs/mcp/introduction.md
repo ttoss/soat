@@ -1,12 +1,12 @@
 ---
-description: "SOAT exposes every resource as Model Context Protocol (MCP) tools that Claude, Copilot, and any MCP client can call directly."
+description: "naturali engine exposes every resource as Model Context Protocol (MCP) tools that Claude, Copilot, and any MCP client can call directly."
 sidebar_position: 1
 slug: /mcp
 ---
 
 # MCP Server
 
-SOAT exposes every resource as [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) tools for Claude Desktop, GitHub Copilot, and any MCP-compatible client.
+naturali engine exposes every resource as [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) tools for Claude Desktop, GitHub Copilot, and any MCP-compatible client.
 
 ## Endpoint
 

@@ -1,6 +1,6 @@
-# SOAT Website
+# naturali engine Website
 
-Docusaurus site serving https://soat.ttoss.dev.
+Docusaurus site serving https://naturali.ai/engine.
 
 ## Local Development
 
@@ -21,12 +21,12 @@ Builds the production site. The build fails on broken internal links or anchors 
 The navbar has three documentation tabs, each backed by a sidebar defined in `sidebars.ts`. A tab answers "what mode is the reader in?" — learning, doing, or looking something up:
 
 - **Docs** (`docsSidebar`) — learning-oriented content:
-  - **Introduction** — what SOAT is and the "one backend, four surfaces" model.
+  - **Introduction** — what naturali engine is and the "one backend, four surfaces" model.
   - **The Layers of an Agent System** (`docs/agent-system-layers.md`) — the harness/loop/graph/ratchet framing `introduction.md` is built on. Top-level, not nested, because it is orientation rather than a step.
   - **Getting Started** — quick start and key concepts, and nothing else. Keep it to what a reader needs before their first call; a page only reachable from module deep-dives belongs under **Advanced**.
   - **Client Surfaces** — choosing a surface (`docs/client-surfaces.md`, the category landing page), then setup and usage guides for the SDK, CLI, and MCP server.
   - **Platform** — one page per module (`docs/modules/*.md`), grouped into: Identity & Access, Storage & Retrieval, Agents & Conversations, Orchestration & Automation, Declarative Deployment, and Operations. The grouping mirrors `introduction.md`; `docs/modules/index.md` is the category landing page.
-  - **Advanced** — cross-cutting platform behavior that is not tied to a single module (`docs/advanced/*.md`): choosing an automation model, engines & algorithms, building on SOAT, expressions & templating, synchronous & asynchronous execution, concurrent writes, the project as a single source of truth, the memory & knowledge engine, and tool context.
+  - **Advanced** — cross-cutting platform behavior that is not tied to a single module (`docs/advanced/*.md`): choosing an automation model, engines & algorithms, building on naturali engine, expressions & templating, synchronous & asynchronous execution, concurrent writes, the project as a single source of truth, the memory & knowledge engine, and tool context.
   - **Self-Hosting & Production** — environment variables and production configuration (`docs/self-hosting/configuration.md`).
 - **Tutorials** (`tutorialSidebar`) — end-to-end walkthroughs (`docs/tutorials/*.md`), grouped by theme: Basics, Agents, Knowledge & RAG, Orchestration & Multi-Agent, Automation & Deployment. Tutorial files are also executed by CI (`tests/run-tutorials.sh`), so keep their CLI code blocks runnable.
 - **Reference** (`referenceSidebar`) — generated and lookup-oriented material: REST API (OpenAPI-generated), SDK Services, CLI Commands, MCP Tools, Formation Types, Permissions Reference, Webhook Events, Error Codes, and OpenAPI Specs.
@@ -70,11 +70,11 @@ The function runs on the `cloudfront-js-2.0` runtime — ES 5.1, no network or f
 The criteria live on the edge, not in the build. After a Production deploy:
 
 ```bash
-curl -sI -H 'Accept: text/markdown' https://soat.ttoss.dev/docs/introduction   # text/markdown
-curl -sI -H 'Accept: application/json' https://soat.ttoss.dev/docs/introduction # 406
-curl -sI -H 'Accept: text/markdown' https://soat.ttoss.dev/                     # /agents.md
-curl -sI -H 'Accept: text/markdown' https://soat.ttoss.dev/docs/introduction   # vary: Accept
-curl -sI -H 'Origin: https://example.com' https://soat.ttoss.dev/openapi.json   # access-control-allow-origin: *
+curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/docs/introduction   # text/markdown
+curl -sI -H 'Accept: application/json' https://naturali.ai/engine/docs/introduction # 406
+curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/                     # /agents.md
+curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/docs/introduction   # vary: Accept
+curl -sI -H 'Origin: https://example.com' https://naturali.ai/engine/openapi.json   # access-control-allow-origin: *
 ```
 
 Edge configuration takes a few minutes to propagate.

@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_eval_run_cancel_action_${process.pid}`;
+const DATABASE = `naturali_engine_migration_eval_run_cancel_action_${process.pid}`;
 const NAME = '2026-11-18-eval-run-cancel-action';
 
 const runnerFor = (args: { client: Sequelize }) => {

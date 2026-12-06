@@ -53,7 +53,10 @@ describe('provisionGuide', () => {
       }),
       http.post('*/api/v1/agents', async ({ request }) => {
         agentBody = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({ id: 'agt_guide', name: 'soat-app-guide' });
+        return HttpResponse.json({
+          id: 'agt_guide',
+          name: 'naturali-engine-app-guide',
+        });
       })
     );
 
@@ -66,7 +69,7 @@ describe('provisionGuide', () => {
     expect(result).toEqual({ ok: true, agentId: 'agt_guide' });
     expect(toolBody).toMatchObject({ name: 'render_page', type: 'client' });
     expect(agentBody).toMatchObject({
-      name: 'soat-app-guide',
+      name: 'naturali-engine-app-guide',
       ai_provider_id: 'aip_1',
       tool_bindings: [{ tool_id: 'tool_1' }],
     });
@@ -89,7 +92,7 @@ describe('provisionGuide', () => {
         return HttpResponse.json([
           {
             id: 'agt_x',
-            name: 'soat-app-guide',
+            name: 'naturali-engine-app-guide',
             ai_provider_id: 'aip_1',
             tool_bindings: [{ tool_id: 'tool_x' }],
           },
@@ -124,7 +127,7 @@ describe('provisionGuide', () => {
         return HttpResponse.json([
           {
             id: 'agt_x',
-            name: 'soat-app-guide',
+            name: 'naturali-engine-app-guide',
             ai_provider_id: 'aip_OLD',
             tool_bindings: [{ tool_id: 'tool_x' }],
           },

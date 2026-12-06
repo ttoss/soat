@@ -66,14 +66,14 @@ ordered projection of the same steps into a stable schema:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-generation-transcript --generation_id gen_abc
+naturali-engine get-generation-transcript --generation_id gen_abc
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.generations.getGenerationTranscript({
+const { data, error } = await naturaliEngine.generations.getGenerationTranscript({
   path: { generation_id: 'gen_abc' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -130,14 +130,14 @@ Idempotent: re-purging leaves the original `content_redacted_at` untouched. The 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project_id proj_abc --trace_content_retention_days 90
+naturali-engine update-project --project_id proj_abc --trace_content_retention_days 90
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_abc' },
   body: { trace_content_retention_days: 90 },
 });
@@ -173,8 +173,8 @@ Zero-retention never writes content. Set `trace_content_mode` to `none` on a [pr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project_id proj_abc --trace_content_mode none   # whole project
-soat patch-agent --agent_id agent_xyz --trace_content_mode none          # one agent
+naturali-engine update-project --project_id proj_abc --trace_content_mode none   # whole project
+naturali-engine patch-agent --agent_id agent_xyz --trace_content_mode none          # one agent
 ```
 
 </TabItem>
@@ -182,14 +182,14 @@ soat patch-agent --agent_id agent_xyz --trace_content_mode none          # one a
 
 ```ts
 // whole project
-const project = await soat.projects.updateProject({
+const project = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_abc' },
   body: { trace_content_mode: 'none' },
 });
 if (project.error) throw new Error(JSON.stringify(project.error));
 
 // one agent
-const { data, error } = await soat.agents.patchAgent({
+const { data, error } = await naturaliEngine.agents.patchAgent({
   path: { agent_id: 'agent_xyz' },
   body: { trace_content_mode: 'none' },
 });
@@ -341,17 +341,17 @@ Or walk it a level at a time: [`GET /api/v1/traces?parent_trace_id=`](/docs/api/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-traces --project-id proj_abc123
+naturali-engine list-traces --project-id proj_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.traces.listTraces({
+const { data, error } = await naturaliEngine.traces.listTraces({
   query: { project_id: 'proj_abc123' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -374,14 +374,14 @@ curl "https://api.example.com/api/v1/traces?project_id=proj_abc123" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-traces --parent-trace-id trace_abc123
+naturali-engine list-traces --parent-trace-id trace_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.traces.listTraces({
+const { data, error } = await naturaliEngine.traces.listTraces({
   query: { parent_trace_id: 'trace_abc123' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -406,14 +406,14 @@ Includes nested sub-agent traces under `children`.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-trace-tree --trace-id trace_abc123
+naturali-engine get-trace-tree --trace-id trace_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.traces.getTraceTree({
+const { data, error } = await naturaliEngine.traces.getTraceTree({
   path: { trace_id: 'trace_abc123' },
 });
 if (error) throw new Error(JSON.stringify(error));

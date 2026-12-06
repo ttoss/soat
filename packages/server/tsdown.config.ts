@@ -8,7 +8,7 @@ import { tsdownConfig } from '@ttoss/config';
  * the bundled server can resolve them at runtime via import.meta.url.
  *
  * In the ESM bundle, `__dirname` resolves to `dist/esm/`, so the code
- * in soatTools.ts looks for YAML files at `dist/rest/openapi/v1/`.
+ * in naturaliEngineTools.ts looks for YAML files at `dist/rest/openapi/v1/`.
  */
 const copyOpenApiFiles = () => {
   const srcDir = path.resolve('src/rest/openapi/v1');

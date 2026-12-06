@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_eval_run_definition_${process.pid}`;
+const DATABASE = `naturali_engine_migration_eval_run_definition_${process.pid}`;
 const NAME = '2026-11-15-eval-run-definition';
 
 const runnerFor = (args: { client: Sequelize }) => {

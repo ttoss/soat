@@ -19,7 +19,7 @@ import { serverSideToolProblem } from './toolsCallDispatch';
 import type { VersionedWrite } from './writePrecondition';
 import { assertWriterHolds, startOf, type Writer } from './writerRule';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 const CONTEXT_MODES = ['merge', 'replace'];
 

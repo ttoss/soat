@@ -5,7 +5,7 @@ import { resolveCompletionModel } from './completionModel';
 import { meterCompletion, routedMaxRetries } from './modelRoutes';
 import { checkGenerationQuota, quotaBreachError } from './quotaEnforcement';
 
-const log = createDebug('soat:memory-extraction');
+const log = createDebug('naturali-engine:memory-extraction');
 
 /**
  * Runs the fact-extraction completion as a plain text completion — no tools,

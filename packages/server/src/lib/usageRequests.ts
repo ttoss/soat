@@ -1,17 +1,20 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
+import { PLATFORM_PROVIDER } from './platformProvider';
 import { getEffectivePrice } from './priceBook';
 import { computeComponentCostUsd } from './priceCompute';
 import { insertUsageEvent, reportLostUsageEvent } from './usageEventWrite';
 import { evaluateProjectThresholds } from './usageThresholds';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
-// API-request events are billed against the platform `soat`/`request` SKU: one
+// API-request events are billed against the platform `naturali-engine`/`request` SKU: one
 // `request` component whose quantity is the count served in the flush window.
-const REQUEST_PROVIDER = 'soat';
 const REQUEST_MODEL = 'request';
 const REQUEST_COMPONENT = 'request';
 
@@ -19,14 +22,14 @@ const REQUEST_COMPONENT = 'request';
  * Resolves the stable per-process identity folded into the idempotency key so
  * two server instances flushing the same (project, api_key, window) each write
  * their own row instead of colliding into one (which would silently drop an
- * instance's count). Prefers an explicit `SOAT_INSTANCE_ID`, falls back to the
+ * instance's count). Prefers an explicit `NATURALI_ENGINE_INSTANCE_ID`, falls back to the
  * container `HOSTNAME`, then a constant — correct for a single instance too.
  * Takes `env` so the fallback chain is unit-testable.
  */
 export const resolveInstanceId = (
   env: NodeJS.ProcessEnv = process.env
 ): string => {
-  return env.SOAT_INSTANCE_ID ?? env.HOSTNAME ?? 'default';
+  return env.NATURALI_ENGINE_INSTANCE_ID ?? env.HOSTNAME ?? 'default';
 };
 
 const INSTANCE_ID = resolveInstanceId();
@@ -97,7 +100,7 @@ const persistRequestEvent = async (args: {
         triggerId: null,
         actionId: null,
         meterType: 'api_request',
-        provider: REQUEST_PROVIDER,
+        provider: PLATFORM_PROVIDER,
         model: REQUEST_MODEL,
         costUsd: args.costUsd,
         idempotencyKey: args.idempotencyKey,
@@ -131,7 +134,7 @@ const writeCounter = async (
   at: Date
 ): Promise<boolean> => {
   const price = await getEffectivePrice({
-    provider: REQUEST_PROVIDER,
+    provider: PLATFORM_PROVIDER,
     model: REQUEST_MODEL,
     component: REQUEST_COMPONENT,
     aiProviderId: null,
@@ -164,7 +167,7 @@ const writeCounter = async (
  * one per (project, api_key) counter for the window that just closed. Swaps the
  * counter map out synchronously (before any await) so increments arriving
  * mid-flush land in the next window rather than being lost. Priced at write time
- * from a `soat`/`request` row (`cost_usd = null` otherwise). Returns the number
+ * from a `naturali-engine`/`request` row (`cost_usd = null` otherwise). Returns the number
  * of events written. Never throws — a counter whose write fails is reported and
  * folded back into the live window, so the next flush writes its count; one
  * whose project no longer exists is dropped.

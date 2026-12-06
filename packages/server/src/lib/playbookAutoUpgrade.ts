@@ -8,7 +8,7 @@ import { moveCaseToVersion } from './playbookCaseUpgrades';
 import type { RequestPrincipal } from './principals';
 import { INTERNAL_FAILURE, toStoredError } from './storedError';
 
-const log = createDebug('soat:playbookAutoUpgrade');
+const log = createDebug('naturali-engine:playbookAutoUpgrade');
 
 /**
  * When a write moved a playbook whose `auto_upgrade` is on past

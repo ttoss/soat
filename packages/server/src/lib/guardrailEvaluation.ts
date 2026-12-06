@@ -6,7 +6,7 @@ import { evaluateLogic } from './jsonLogicMapping';
 import { operandRootVarPath, walkLogicOperators } from './jsonLogicVars';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 /**
  * The enacted outcome of evaluating a guardrail against one tool call. Ordered

@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
-  title: SOAT Metadata
+  title: naturali engine Metadata
   version: 1.0.0
   description: >-
     Shared components for the `metadata` bag a resource carries. This file
     declares no paths: it exists so the shape of a caller-owned bag is defined
     once rather than once per module.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

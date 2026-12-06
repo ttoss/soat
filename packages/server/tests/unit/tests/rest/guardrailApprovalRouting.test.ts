@@ -514,14 +514,14 @@ describe('Guardrail-routed tool approvals', () => {
       }
     );
 
-    test("a gated soat action is filed under the action's own name", async () => {
+    test("a gated builtin action is filed under the action's own name", async () => {
       const fixture = await createFixture();
       const guardrailIds = (
         await authenticatedTestClient(adminToken).get(
           `/api/v1/tools/${fixture.refundToolId}`
         )
       ).body.guardrail_ids as string[];
-      const soatRes = await authenticatedTestClient(adminToken)
+      const naturaliEngineRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
         .send({
           project_id: fixture.projectId,
@@ -530,10 +530,10 @@ describe('Guardrail-routed tool approvals', () => {
           actions: ['list-tools'],
           guardrail_ids: guardrailIds,
         });
-      expect(soatRes.status).toBe(201);
+      expect(naturaliEngineRes.status).toBe(201);
       const agentId = await createAgent({
         fixture,
-        gatedToolId: soatRes.body.id,
+        gatedToolId: naturaliEngineRes.body.id,
       });
       forcedToolName = 'platform_list-tools';
       nextArguments = () => {
@@ -544,7 +544,7 @@ describe('Guardrail-routed tool approvals', () => {
 
       const [item] = await approvalsOf({ fixture, status: 'pending' });
       expect(item.proposed_action).toMatchObject({
-        tool_id: soatRes.body.id,
+        tool_id: naturaliEngineRes.body.id,
         action: 'list-tools',
       });
     });

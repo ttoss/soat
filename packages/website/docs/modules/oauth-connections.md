@@ -1,5 +1,5 @@
 ---
-description: 'Per-actor OAuth 2.0 grants: SOAT runs the authorization, keeps the tokens encrypted, refreshes them, and http tools call the provider as the actor.'
+description: 'Per-actor OAuth 2.0 grants: naturali engine runs the authorization, keeps the tokens encrypted, refreshes them, and http tools call the provider as the actor.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -7,7 +7,7 @@ import TabItem from '@theme/TabItem';
 
 # OAuth Connections
 
-One [actor's](./actors.md) grant at a provider through an [OAuth client](./oauth-clients.md). SOAT runs the authorization code flow, keeps the tokens encrypted, refreshes them, and an `http` tool with [`auth.type: oauth_connection`](./tools.md#computed-credentials-executeauth) calls the provider as the actor the turn runs for.
+One [actor's](./actors.md) grant at a provider through an [OAuth client](./oauth-clients.md). naturali engine runs the authorization code flow, keeps the tokens encrypted, refreshes them, and an `http` tool with [`auth.type: oauth_connection`](./tools.md#computed-credentials-executeauth) calls the provider as the actor the turn runs for.
 
 ## Overview
 
@@ -81,7 +81,7 @@ An access token within 60 seconds of `expires_at` is refreshed before it is sent
 | Environment Variable     | Required | Description                                                                                                          |
 | ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------- |
 | `SECRETS_ENCRYPTION_KEY` | Yes      | Encrypts the stored tokens and PKCE verifiers, as it does [secrets](./secrets.md#configuration).                     |
-| `SOAT_BASE_URL`          | No       | Builds the default callback `{SOAT_BASE_URL}/api/v1/oauth-connections/callback` for a client with no `redirect_uri`. |
+| `NATURALI_ENGINE_BASE_URL`          | No       | Builds the default callback `{NATURALI_ENGINE_BASE_URL}/api/v1/oauth-connections/callback` for a client with no `redirect_uri`. |
 
 ## Examples
 
@@ -91,7 +91,7 @@ An access token within 60 seconds of `expires_at` is refreshed before it is sent
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-oauth-connection --oauth-client-id oauc_01 --actor-id actor_01 \
+naturali-engine create-oauth-connection --oauth-client-id oauc_01 --actor-id actor_01 \
   --return-url https://app.example.com/settings/connections
 ```
 
@@ -99,7 +99,7 @@ soat create-oauth-connection --oauth-client-id oauc_01 --actor-id actor_01 \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.oauthConnections.createOauthConnection({
+const { data, error } = await naturaliEngine.oauthConnections.createOauthConnection({
   body: {
     oauth_client_id: 'oauc_01',
     actor_id: 'actor_01',
@@ -129,7 +129,7 @@ curl -X POST https://api.example.com/api/v1/oauth-connections \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-tool --project-id proj_ABC --name get-my-x-profile --type http \
+naturali-engine create-tool --project-id proj_ABC --name get-my-x-profile --type http \
   --execute '{"url": "https://api.x.com/2/users/me", "method": "GET", "auth": {"type": "oauth_connection", "oauth_client_id": "oauc_01"}}'
 ```
 
@@ -137,7 +137,7 @@ soat create-tool --project-id proj_ABC --name get-my-x-profile --type http \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tools.createTool({
+const { data, error } = await naturaliEngine.tools.createTool({
   body: {
     project_id: 'proj_ABC',
     name: 'get-my-x-profile',
@@ -171,14 +171,14 @@ curl -X POST https://api.example.com/api/v1/tools \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat call-tool --tool-id tool_01 --actor-id actor_01
+naturali-engine call-tool --tool-id tool_01 --actor-id actor_01
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tools.callTool({
+const { data, error } = await naturaliEngine.tools.callTool({
   path: { tool_id: 'tool_01' },
   body: { actor_id: 'actor_01' },
 });

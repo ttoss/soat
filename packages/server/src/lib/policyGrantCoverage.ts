@@ -22,7 +22,7 @@ import { srnPatternCovers, srnPatternError, srnPatternsOverlap } from './srn';
 import { policyOwnerRoot } from './srnEvaluation';
 import { projectSrn } from './srnNames';
 
-const log = createDebug('soat:policyGrantCoverage');
+const log = createDebug('naturali-engine:policyGrantCoverage');
 
 /** Each organization's member projects, read when the policy is written. */
 export type GroupMembers = ReadonlyMap<string, readonly string[]>;

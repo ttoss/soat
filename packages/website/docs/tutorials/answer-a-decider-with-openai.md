@@ -1,5 +1,5 @@
 ---
-description: "Point a decider at OpenAI's Decisions API through an http tool: versioned questions in SOAT, calibrated probabilities from OpenAI, no adapter."
+description: "Point a decider at OpenAI's Decisions API through an http tool: versioned questions in naturali engine, calibrated probabilities from OpenAI, no adapter."
 keywords:
   - deciders
   - OpenAI Decisions API
@@ -20,14 +20,14 @@ The decider's questions, input and answers are the shapes of OpenAI's Decisions 
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
 - [Route Work with a Decider](/docs/tutorials/route-work-with-a-decider) for deciders and tool backends.
 - An [OpenAI API key](https://platform.openai.com/api-keys). Not needed against the mock endpoint the tutorial tests run with.
 - `api.openai.com` in [`TOOL_EGRESS_ALLOWED_HOSTS`](/docs/self-hosting/configuration) when your server restricts tool egress.
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047   # CLI, SDK, and curl — do NOT append /api/v1
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047   # CLI, SDK, and curl — do NOT append /api/v1
 
 # The default is the real endpoint; overridable so the tutorial also runs against a mock.
 export OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
@@ -44,23 +44,23 @@ See [Users](/docs/modules/users#examples) for authentication.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login!.token,
 });
@@ -70,7 +70,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -86,7 +86,7 @@ ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "openai-triage" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "openai-triage" | jq -r '.id')
 echo "Project: $PROJECT_ID"
 ```
 
@@ -94,7 +94,7 @@ echo "Project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'openai-triage' },
 });
 const PROJECT_ID = project!.id;
@@ -104,7 +104,7 @@ const PROJECT_ID = project!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"openai-triage"}' | jq -r '.id')
@@ -123,10 +123,10 @@ The key goes in a [secret](/docs/modules/secrets), and the `http` tool names it 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SECRET_ID=$(soat create-secret --project-id "$PROJECT_ID" \
+SECRET_ID=$(naturali-engine create-secret --project-id "$PROJECT_ID" \
   --name openai-api-key --value "$OPENAI_API_KEY" | jq -r '.id')
 
-OPENAI_TOOL_ID=$(soat create-tool \
+OPENAI_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name openai-decisions \
   --type http \
@@ -145,7 +145,7 @@ echo "OpenAI tool: $OPENAI_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: secret } = await adminSoat.secrets.createSecret({
+const { data: secret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'openai-api-key',
@@ -153,7 +153,7 @@ const { data: secret } = await adminSoat.secrets.createSecret({
   },
 });
 
-const { data: openaiTool } = await adminSoat.tools.createTool({
+const { data: openaiTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'openai-decisions',
@@ -179,13 +179,13 @@ const OPENAI_TOOL_ID = openaiTool!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-SECRET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+SECRET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"openai-api-key","value":"'"$OPENAI_API_KEY"'"}' \
   | jq -r '.id')
 
-OPENAI_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+OPENAI_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -216,11 +216,11 @@ One question of each type the Decisions API answers. The decider stores them as 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "ticket-triage-backend" \
   --document '{"statement":[{"effect":"Allow","action":["tools:CallTool"]}]}' | jq -r '.id')
 
-DECIDER_ID=$(soat create-decider \
+DECIDER_ID=$(naturali-engine create-decider \
   --project-id "$PROJECT_ID" \
   --name ticket-triage \
   --policy-ids '["'"$POLICY_ID"'"]' \
@@ -287,7 +287,7 @@ const QUESTIONS = [
   },
 ];
 
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'ticket-triage-backend',
     document: {
@@ -296,7 +296,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: decider } = await adminSoat.deciders.createDecider({
+const { data: decider } = await adminNaturaliEngine.deciders.createDecider({
   body: {
     project_id: PROJECT_ID,
     name: 'ticket-triage',
@@ -312,12 +312,12 @@ const DECIDER_ID = decider!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"ticket-triage-backend","document":{"statement":[{"effect":"Allow","action":["tools:CallTool"]}]}}' | jq -r '.id')
 
-DECIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/deciders" \
+DECIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/deciders" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -354,7 +354,7 @@ Request a decision with [`POST /api/v1/deciders/{decider_id}/decisions`](/docs/a
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DECISION=$(soat create-decision \
+DECISION=$(naturali-engine create-decision \
   --decider-id "$DECIDER_ID" \
   --input "I was charged twice for order 1042. Please refund the duplicate." \
   --metadata '{"ticket_id": "ZD-1042"}' \
@@ -401,7 +401,7 @@ Expected output against the mock (OpenAI's own figures vary):
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: decision } = await adminSoat.deciders.createDecision({
+const { data: decision } = await adminNaturaliEngine.deciders.createDecision({
   path: { decider_id: DECIDER_ID },
   body: {
     input: 'I was charged twice for order 1042. Please refund the duplicate.',
@@ -416,7 +416,7 @@ console.log(decision!.status, decision!.answers);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/deciders/$DECIDER_ID/decisions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/deciders/$DECIDER_ID/decisions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -470,7 +470,7 @@ console.log({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/decisions?project_id=$PROJECT_ID&decider_id=$DECIDER_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions?project_id=$PROJECT_ID&decider_id=$DECIDER_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data[0].answers_by_name | {
       refund: (.refund_request.probability >= 0.8),
@@ -492,7 +492,7 @@ For a one-off question, [`POST /api/v1/decisions`](/docs/api/deciders/create-inl
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-INLINE=$(soat create-inline-decision \
+INLINE=$(naturali-engine create-inline-decision \
   --project-id "$PROJECT_ID" \
   --tool-id "$OPENAI_TOOL_ID" \
   --questions '[{"type": "predicate", "name": "abusive", "instructions": "Is the message abusive toward the agent?"}]' \
@@ -516,7 +516,7 @@ Expected output against the mock:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: inline } = await adminSoat.deciders.createInlineDecision({
+const { data: inline } = await adminNaturaliEngine.deciders.createInlineDecision({
   body: {
     project_id: PROJECT_ID,
     tool_id: OPENAI_TOOL_ID,
@@ -538,7 +538,7 @@ console.log(inline!.answers);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/decisions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -559,7 +559,7 @@ An `input` may also be a list of `user` messages with `input_text` and base64 `i
 
 ## What the tool path costs
 
-- A decision answered this way is metered as a `tool_execution` event with `source: decider`, not as a generation: OpenAI's token cost does not appear on SOAT's generation receipts.
+- A decision answered this way is metered as a `tool_execution` event with `source: decider`, not as a generation: OpenAI's token cost does not appear on naturali engine's generation receipts.
 - An error from OpenAI, such as a `401` for a bad key or a `429`, settles the decision `failed` with the tool's code. Failure is terminal: request a new decision.
 - An answer outside the questions settles it `failed` with `DECISION_ANSWER_INVALID` ([The tool backend](/docs/modules/deciders#the-tool-backend)).
 

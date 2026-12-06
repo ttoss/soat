@@ -24,7 +24,7 @@ import type { RequiredAction } from './orchestrationNodeTypes';
 import { isRunPausedForDrive } from './orchestrationRunPause';
 import type { MappedOrchestrationRun } from './orchestrations';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 type RunRow = InstanceType<typeof db.OrchestrationRun>;
 

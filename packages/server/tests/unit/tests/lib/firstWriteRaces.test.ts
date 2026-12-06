@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import type { Transaction } from 'src/lib/dbTransaction';
 import { findOrCreateChain } from 'src/lib/generationChains';

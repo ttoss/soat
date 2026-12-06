@@ -6,10 +6,10 @@ import {
   generatePublicId,
   PUBLIC_ID_PREFIXES,
   USAGE_EVENT_DURABLE_IDS,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import { createGeneration } from 'src/lib/agentGeneration';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import { startOrchestrationRun } from 'src/lib/orchestrationEngine';
 import {
   evaluateProjectThresholds,
@@ -1189,7 +1189,7 @@ describe('Usage', () => {
           prices: [
             {
               meter_type: 'compute_execution',
-              provider: 'soat',
+              provider: 'naturali-engine',
               model: 'compute-second',
               component: 'compute_second',
               unit: 'compute_second',
@@ -2311,17 +2311,17 @@ describe('Usage', () => {
     // Runs `action` with a live listener collecting `usage_thresholds.crossed`
     // events, then tears it down so it never leaks into later tests.
     const withCapture = async (
-      action: (captured: SoatEvent[]) => Promise<void>
-    ): Promise<SoatEvent[]> => {
-      const captured: SoatEvent[] = [];
-      const handler = (event: SoatEvent) => {
+      action: (captured: NaturaliEngineEvent[]) => Promise<void>
+    ): Promise<NaturaliEngineEvent[]> => {
+      const captured: NaturaliEngineEvent[] = [];
+      const handler = (event: NaturaliEngineEvent) => {
         if (event.type === 'usage_thresholds.crossed') captured.push(event);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         await action(captured);
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
       return captured;
     };
@@ -2339,7 +2339,7 @@ describe('Usage', () => {
     const generateUntilCrossed = (args: {
       content: string;
       resourceId: string;
-    }): Promise<SoatEvent[]> => {
+    }): Promise<NaturaliEngineEvent[]> => {
       return withCapture(async (captured) => {
         await generate(args.content);
         // Metering, and the threshold evaluation it drives, runs after the
@@ -3520,7 +3520,7 @@ describe('Usage', () => {
       // Seed a past-dated global compute-second SKU so later runs are priced.
       await db.PriceBook.create({
         meterType: 'compute_execution',
-        provider: 'soat',
+        provider: 'naturali-engine',
         model: 'compute-second',
         component: 'compute_second',
         unit: 'compute_second',
@@ -3547,7 +3547,7 @@ describe('Usage', () => {
       const event = compute[0];
       expect(event.id).toMatch(/^ue_/);
       expect(event.meter_type).toBe('compute_execution');
-      expect(event.provider).toBe('soat');
+      expect(event.provider).toBe('naturali-engine');
       expect(event.model).toBe('compute-second');
       expect(event.node_id).toBe('xf');
       expect(event.orchestration_run_id).toBe(pricedTransformRunId);

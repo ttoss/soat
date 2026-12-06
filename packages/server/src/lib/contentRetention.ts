@@ -4,7 +4,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { purgeTraceContent, type RedactionPrincipal } from './contentPurge';
 
-const log = createDebug('soat:content-retention');
+const log = createDebug('naturali-engine:content-retention');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

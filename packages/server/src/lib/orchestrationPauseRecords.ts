@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * The `node_executions` lifecycle of a paused node — a `human`,

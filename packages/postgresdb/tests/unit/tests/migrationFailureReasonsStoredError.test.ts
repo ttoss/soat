@@ -13,7 +13,7 @@ import {
 jest.setTimeout(180_000);
 
 const NAME = '2026-10-17-failure-reasons-stored-error';
-const DATABASE = `soat_migration_failure_reasons_${process.pid}`;
+const DATABASE = `naturali_engine_migration_failure_reasons_${process.pid}`;
 
 const runnerFor = (client: Sequelize) => {
   return createMigrationRunner({

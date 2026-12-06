@@ -62,13 +62,13 @@ Pick a half-life from a run against your own corpus, start long, and prefer scop
 
 ## Retrieval baseline
 
-SOAT's own ranking changes are gated on a versioned golden set, not on judgement. This is a contributor harness: it needs a repository checkout and a test database, and it is not a way to measure a deployment. For that, follow the [tutorial](/docs/tutorials/measure-retrieval-quality).
+naturali engine's own ranking changes are gated on a versioned golden set, not on judgement. This is a contributor harness: it needs a repository checkout and a test database, and it is not a way to measure a deployment. For that, follow the [tutorial](/docs/tutorials/measure-retrieval-quality).
 
 `packages/server/tests/eval/knowledge/golden.json` seeds a corpus (frozen snapshots of module-doc prose, synthetic documents carrying identifiers that occur exactly once, curated memory entries) and scores 55 labeled queries through `searchKnowledge` at `limit: 10`.
 
 ```bash
-pnpm --filter @soat/server eval:knowledge                    # score and gate
-pnpm --filter @soat/server eval:knowledge --update-baseline  # rewrite the baseline
+pnpm --filter @naturali/engine-server eval:knowledge                    # score and gate
+pnpm --filter @naturali/engine-server eval:knowledge --update-baseline  # rewrite the baseline
 ```
 
 Golden set v4:

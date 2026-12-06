@@ -1,6 +1,6 @@
 /**
  * MCP servers that defer their tools behind `search` / `describe` / `call`
- * (the `@ttoss/http-server-mcp` `defer` mode, which SOAT's own `/mcp` and
+ * (the `@ttoss/http-server-mcp` `defer` mode, which naturali engine's own `/mcp` and
  * others use). Their `tools/list` names the three proxies, not the tools a
  * binding's `actions` / `denied_actions` mean, so every list is applied to the
  * name inside a `call` — otherwise an allowlist matches nothing and a denylist

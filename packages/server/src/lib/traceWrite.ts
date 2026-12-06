@@ -8,7 +8,7 @@ import { replaceTraceSteps, stampZeroRetentionTrace } from './traceStepStore';
 
 export { serializeSteps } from './traceStepStore';
 
-const log = createDebug('soat:traces');
+const log = createDebug('naturali-engine:traces');
 
 /**
  * Records a structured error payload on a trace so failed generations are

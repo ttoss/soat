@@ -17,7 +17,7 @@ import { type Transaction } from './dbTransaction';
 import { INCLUDING_EXPIRED_FILES } from './expiredFiles';
 import { deleteStorageObjects } from './fileStorage';
 
-const log = createDebug('soat:projects');
+const log = createDebug('naturali-engine:projects');
 
 type RowFilter = Record<string | symbol, unknown>;
 

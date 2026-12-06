@@ -1,7 +1,14 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import { flushAuditQueue } from 'src/lib/auditQueue';
-import { droppedEventCount, eventBus, type SoatEvent } from 'src/lib/eventBus';
+import {
+  droppedEventCount,
+  eventBus,
+  type NaturaliEngineEvent,
+} from 'src/lib/eventBus';
 import { isObjectRecord } from 'src/lib/openapiSchemaFields';
 import { getMergedOpenApiSpec } from 'src/lib/openapiSpec';
 import { withDurablePublicIds } from 'src/lib/usageEventWrite';
@@ -1842,16 +1849,16 @@ describe('Quotas', () => {
     // polling.
     const withCapture = async (
       action: () => Promise<void>
-    ): Promise<SoatEvent[]> => {
-      const captured: SoatEvent[] = [];
-      const handler = (event: SoatEvent) => {
+    ): Promise<NaturaliEngineEvent[]> => {
+      const captured: NaturaliEngineEvent[] = [];
+      const handler = (event: NaturaliEngineEvent) => {
         if (event.type === 'quotas.exceeded') captured.push(event);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         await action();
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
       return captured;
     };

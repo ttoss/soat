@@ -1,11 +1,11 @@
 import crypto from 'node:crypto';
 
-import { soatHeader } from './headerPrefix';
+import { naturaliEngineHeader } from './headerPrefix';
 
 /**
- * The one timestamped-HMAC scheme SOAT signs outbound requests with:
+ * The one timestamped-HMAC scheme naturali engine signs outbound requests with:
  *
- * `X-Soat-Signature: t=<unix seconds>,v1=<hex hmac-sha256 of "<t>.<body>">`
+ * `X-Naturali-Engine-Signature: t=<unix seconds>,v1=<hex hmac-sha256 of "<t>.<body>">`
  *
  * Binding the timestamp into the signed value lets a receiver reject a replayed
  * body by age, since an attacker cannot present an old body under a fresh
@@ -16,9 +16,9 @@ import { soatHeader } from './headerPrefix';
  * protocol signs identically rather than growing a second scheme.
  */
 
-/** `<SOAT_HEADER_PREFIX>Signature`. */
+/** `<NATURALI_ENGINE_HEADER_PREFIX>Signature`. */
 export const signatureHeader = (): string => {
-  return soatHeader('Signature');
+  return naturaliEngineHeader('Signature');
 };
 
 export const hmacHex = (args: { secret: string; value: string }): string => {

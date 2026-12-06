@@ -14,7 +14,7 @@ import {
 } from './agentVersionClaims';
 import { type ActiveRelease, isEvalIdList } from './releaseAssignment';
 
-const log = createDebug('soat:agents');
+const log = createDebug('naturali-engine:agents');
 
 /**
  * The eval gate on a staged rollout (the agents module doc — Versioning and

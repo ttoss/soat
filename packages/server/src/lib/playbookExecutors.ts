@@ -18,7 +18,7 @@ import { createTask } from './tasks';
 import { NON_SUCCESS_TERMINAL_STATUSES, runDispatch } from './tasksDispatch';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:playbookExecutions');
+const log = createDebug('naturali-engine:playbookExecutions');
 
 /**
  * What starting an executor came to: an output to settle the node with now,

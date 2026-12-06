@@ -1,5 +1,5 @@
 ---
-description: 'Overview of SOAT platform modules exposed through the REST API, MCP server, CLI, and SDK.'
+description: 'Overview of naturali engine platform modules exposed through the REST API, MCP server, CLI, and SDK.'
 title: Platform
 sidebar_label: Platform Overview
 slug: /modules
@@ -7,7 +7,7 @@ slug: /modules
 
 # Platform
 
-SOAT's functionality is organized into **modules**: named resources exposed through the [REST API](/docs/api), [MCP server](/docs/mcp), [CLI](/docs/cli), and [SDK](/docs/sdk). Each page covers the resource, its data model, key concepts, and examples on every client surface.
+naturali engine's functionality is organized into **modules**: named resources exposed through the [REST API](/docs/api), [MCP server](/docs/mcp), [CLI](/docs/cli), and [SDK](/docs/sdk). Each page covers the resource, its data model, key concepts, and examples on every client surface.
 
 ## Identity & Access
 
@@ -40,7 +40,7 @@ The generation engine and its building blocks.
 
 - [AI Providers](./ai-providers.md) — LLM provider connections and models
 - [Agents](./agents.md) — configurable agents with tools and multi-step reasoning
-- [Tools](./tools.md) — HTTP, MCP, client-side, and SOAT-platform tools
+- [Tools](./tools.md) — HTTP, MCP, client-side, and builtin platform tools
 - [OAuth Clients](./oauth-clients.md) — your own OAuth apps at third-party providers
 - [OAuth Connections](./oauth-connections.md) — per-actor grants that http tools call providers with
 - [Sessions](./sessions.md) — the 1↔1 user/agent interface
@@ -80,7 +80,7 @@ Observability and runtime configuration.
 - [Traces](./traces.md) — per-generation trace records: tool calls, latency, token usage
 - [Usage](./usage.md) — usage metering and pricing
 - [Secrets](./secrets.md) — encrypted secrets for provider keys and tool credentials
-- [Docs](./docs.md) — MCP-only tools that give agents access to SOAT documentation
+- [Docs](./docs.md) — MCP-only tools that give agents access to naturali engine documentation
 
 ---
 

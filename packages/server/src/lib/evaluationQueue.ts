@@ -10,13 +10,16 @@
  * At-least-once delivery needs no extra bookkeeping: writing a result is
  * idempotent on the unique `(eval_run_id, dataset_item_id)` index.
  */
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 const EVAL_RUN_TASK_TABLE = 'eval_run_tasks';
 

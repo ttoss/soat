@@ -49,10 +49,10 @@ describe('test template database', () => {
   });
 
   test('an unpublished template is an error, not a shared default', () => {
-    delete process.env.SOAT_TEST_DB_TEMPLATE;
+    delete process.env.NATURALI_ENGINE_TEST_DB_TEMPLATE;
 
     assert.throws(() => {
       return readTemplateDatabase();
-    }, /SOAT_TEST_DB_TEMPLATE is unset/);
+    }, /NATURALI_ENGINE_TEST_DB_TEMPLATE is unset/);
   });
 });

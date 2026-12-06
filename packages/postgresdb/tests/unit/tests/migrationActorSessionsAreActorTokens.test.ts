@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_actor_tokens_${process.pid}`;
+const DATABASE = `naturali_engine_migration_actor_tokens_${process.pid}`;
 const NAME = '2026-11-29-actor-sessions-are-actor-tokens';
 
 /** The two tables as the previous release's models sync them. */

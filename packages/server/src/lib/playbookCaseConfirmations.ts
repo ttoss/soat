@@ -18,7 +18,7 @@ import { assertNotOwnWork } from './playbookSelfWrite';
 import type { PlaybookNodeView } from './playbookState';
 import type { RequestPrincipal } from './principals';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 type Confirmation =
   | { decision: 'approve'; expectedRevisions: Record<string, unknown> }

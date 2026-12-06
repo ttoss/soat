@@ -17,7 +17,7 @@ import { authenticatedTestClient, workRequest } from '../../testClient';
  * held to the key ∩ the authority the assertion carried.
  */
 
-const HEADER = 'X-Soat-On-Behalf-Of';
+const HEADER = 'X-Naturali-Engine-On-Behalf-Of';
 
 describe('work a capped callback starts', () => {
   let turn: AgentToolTurn;
@@ -38,7 +38,7 @@ describe('work a capped callback starts', () => {
         return request.body.method === 'tools/call';
       })
       .map((request) => {
-        return request.headers['x-soat-tool-assertion'] as string;
+        return request.headers['x-naturali-engine-tool-assertion'] as string;
       });
   };
 

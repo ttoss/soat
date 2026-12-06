@@ -6,8 +6,8 @@ import {
   findActionResourceTypes,
   findOrganizationActionResourceTypes,
 } from 'src/lib/iamRegistrations';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 import { listAllActions } from 'src/lib/permissionCatalog';
-import { soatTools } from 'src/lib/soatTools';
 import {
   BUILT_IN_SRN_TYPES,
   findSrnType,
@@ -235,7 +235,7 @@ describe('x-iam-resource-type', () => {
 
   // An item operation resolves its SRN from the id it names, and a module
   // checked on the whole project declares none;
-  // `soatToolResourceKinds.test.ts` checks those through a real turn.
+  // `naturaliEngineToolResourceKinds.test.ts` checks those through a real turn.
   test('every collection operation of a multi-type module declares a type its route checks', () => {
     const wrong = operations.filter(
       ({ module, action, resourceType, item, operationId }) => {
@@ -264,7 +264,7 @@ describe('the writer rule on a native builtin action', () => {
   };
 
   test('holds each action on its x-iam-resource-type', () => {
-    const wrong = soatTools.flatMap((def) => {
+    const wrong = naturaliEngineTools.flatMap((def) => {
       if (!def.iamResourceType) return [];
       const [{ resourceType }] = carried(def.name);
       return resourceType === def.iamResourceType
@@ -276,7 +276,7 @@ describe('the writer rule on a native builtin action', () => {
   });
 
   test("holds a whole-project module's action on the whole project", () => {
-    const def = soatTools.find((tool) => {
+    const def = naturaliEngineTools.find((tool) => {
       return tool.name === 'get-project';
     });
 

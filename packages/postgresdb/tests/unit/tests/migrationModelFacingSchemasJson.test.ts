@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_model_facing_schemas_json_${process.pid}`;
+const DATABASE = `naturali_engine_migration_model_facing_schemas_json_${process.pid}`;
 const NAME = '2026-11-01-model-facing-schemas-json';
 
 const runnerFor = (args: { client: Sequelize }) => {

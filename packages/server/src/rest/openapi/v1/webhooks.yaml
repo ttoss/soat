@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Webhooks API
+  title: naturali engine Webhooks API
   version: 1.0.0
   description: API for managing webhooks for project events
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Webhooks
@@ -497,7 +497,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: webhooks:GetWebhookSecret
       x-iam-resource-type: webhook
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: webhook_id
           in: path
@@ -550,7 +550,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: webhooks:RotateWebhookSecret
       x-iam-resource-type: webhook
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: webhook_id
           in: path
@@ -610,7 +610,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         policy_ids:
           description: >-
@@ -666,7 +666,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
         name:
@@ -738,7 +738,7 @@ components:
       description: |
         The body of a webhook delivery, and the input of an `event` trigger
         firing. Every delivery and redelivery of one event carries the same
-        `id`, also sent as the `X-Soat-Event-Id` header, so a subscriber
+        `id`, also sent as the `X-Naturali-Engine-Event-Id` header, so a subscriber
         dedupes on it.
       properties:
         id:
@@ -749,7 +749,7 @@ components:
           type: string
           description: Event type, e.g. `files.created`
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project the event belongs to
         resource_type:
@@ -783,7 +783,7 @@ components:
         id:
           type: string
         webhook_id:
-          x-soat-ref: webhooks
+          x-naturali-engine-ref: webhooks
           type: string
           description: Public ID of the webhook this delivery belongs to
         event_type:

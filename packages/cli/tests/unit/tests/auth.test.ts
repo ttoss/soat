@@ -32,26 +32,26 @@ describe('CLI auth flows', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env = { ...originalEnv };
-    delete process.env['SOAT_BASE_URL'];
-    delete process.env['SOAT_TOKEN'];
-    delete process.env['SOAT_PROFILE'];
+    delete process.env['NATURALI_ENGINE_BASE_URL'];
+    delete process.env['NATURALI_ENGINE_TOKEN'];
+    delete process.env['NATURALI_ENGINE_PROFILE'];
   });
 
   afterEach(() => {
     process.env = originalEnv;
   });
 
-  describe('env var auth (SOAT_BASE_URL + SOAT_TOKEN)', () => {
+  describe('env var auth (NATURALI_ENGINE_BASE_URL + NATURALI_ENGINE_TOKEN)', () => {
     test('uses both env vars directly when both are set', async () => {
-      process.env['SOAT_BASE_URL'] = 'https://env.example.com';
-      process.env['SOAT_TOKEN'] = 'env-token';
+      process.env['NATURALI_ENGINE_BASE_URL'] = 'https://env.example.com';
+      process.env['NATURALI_ENGINE_TOKEN'] = 'env-token';
 
       const { mock, requests } = makeFetchMock();
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient();
       // Make an actual SDK call to observe which credentials are used
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -63,8 +63,8 @@ describe('CLI auth flows', () => {
     });
 
     test('does not consult the config file when both env vars are set', () => {
-      process.env['SOAT_BASE_URL'] = 'https://env.example.com';
-      process.env['SOAT_TOKEN'] = 'env-token';
+      process.env['NATURALI_ENGINE_BASE_URL'] = 'https://env.example.com';
+      process.env['NATURALI_ENGINE_TOKEN'] = 'env-token';
 
       resolveClient();
 
@@ -80,7 +80,7 @@ describe('CLI auth flows', () => {
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient();
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -90,15 +90,15 @@ describe('CLI auth flows', () => {
       expect(requests[0]?.authorization).toBe('Bearer profile-token');
     });
 
-    test('selects a profile by SOAT_PROFILE env var', async () => {
-      process.env['SOAT_PROFILE'] = 'staging';
+    test('selects a profile by NATURALI_ENGINE_PROFILE env var', async () => {
+      process.env['NATURALI_ENGINE_PROFILE'] = 'staging';
       mockReadFileSync.mockReturnValue(PROFILE_STORE);
 
       const { mock, requests } = makeFetchMock();
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient();
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -115,7 +115,7 @@ describe('CLI auth flows', () => {
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient('staging');
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -125,15 +125,15 @@ describe('CLI auth flows', () => {
       expect(requests[0]?.authorization).toBe('Bearer staging-token');
     });
 
-    test('profileName argument takes precedence over SOAT_PROFILE env var', async () => {
-      process.env['SOAT_PROFILE'] = 'staging';
+    test('profileName argument takes precedence over NATURALI_ENGINE_PROFILE env var', async () => {
+      process.env['NATURALI_ENGINE_PROFILE'] = 'staging';
       mockReadFileSync.mockReturnValue(PROFILE_STORE);
 
       const { mock, requests } = makeFetchMock();
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient('default');
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -143,16 +143,16 @@ describe('CLI auth flows', () => {
       expect(requests[0]?.authorization).toBe('Bearer profile-token');
     });
 
-    test('SOAT_BASE_URL overrides the profile base URL while keeping the profile token', async () => {
-      process.env['SOAT_BASE_URL'] = 'https://override.example.com';
-      // SOAT_TOKEN is NOT set — falls through to profile lookup
+    test('NATURALI_ENGINE_BASE_URL overrides the profile base URL while keeping the profile token', async () => {
+      process.env['NATURALI_ENGINE_BASE_URL'] = 'https://override.example.com';
+      // NATURALI_ENGINE_TOKEN is NOT set — falls through to profile lookup
       mockReadFileSync.mockReturnValue(PROFILE_STORE);
 
       const { mock, requests } = makeFetchMock();
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient();
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -164,8 +164,8 @@ describe('CLI auth flows', () => {
   });
 
   describe('unauthenticated fallback', () => {
-    test('creates unauthenticated client when SOAT_BASE_URL is set but no profile exists', async () => {
-      process.env['SOAT_BASE_URL'] = 'https://env.example.com';
+    test('creates unauthenticated client when NATURALI_ENGINE_BASE_URL is set but no profile exists', async () => {
+      process.env['NATURALI_ENGINE_BASE_URL'] = 'https://env.example.com';
       mockReadFileSync.mockImplementation(() => {
         throw new Error('ENOENT');
       });
@@ -174,7 +174,7 @@ describe('CLI auth flows', () => {
       globalThis.fetch = mock as unknown as typeof fetch;
 
       const client = resolveClient();
-      const sdkSdk = await import('@soat/sdk');
+      const sdkSdk = await import('@naturali/engine-sdk');
       await sdkSdk.Users.bootstrapUser({
         client,
         body: { username: 'u', password: 'p' },
@@ -186,7 +186,7 @@ describe('CLI auth flows', () => {
   });
 
   describe('failure cases', () => {
-    test('prints error and exits with code 1 when no profile and no SOAT_BASE_URL', () => {
+    test('prints error and exits with code 1 when no profile and no NATURALI_ENGINE_BASE_URL', () => {
       mockReadFileSync.mockImplementation(() => {
         throw new Error('ENOENT');
       });
@@ -206,7 +206,7 @@ describe('CLI auth flows', () => {
     });
 
     test('prints the missing profile name in the error message', () => {
-      process.env['SOAT_PROFILE'] = 'missing-profile';
+      process.env['NATURALI_ENGINE_PROFILE'] = 'missing-profile';
       mockReadFileSync.mockImplementation(() => {
         throw new Error('ENOENT');
       });

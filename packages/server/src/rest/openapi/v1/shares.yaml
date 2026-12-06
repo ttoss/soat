@@ -1,19 +1,19 @@
 openapi: 3.0.3
 info:
-  title: SOAT Shares API
+  title: naturali engine Shares API
   version: 1.0.0
   description: >-
     API for granting actions on one resource to another project (Shares
     resource)
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Shares
@@ -51,7 +51,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: shares:CreateShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       requestBody:
         required: true
         content:
@@ -64,7 +64,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: >-
                     The publishing project (required if not using project key
@@ -298,7 +298,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: shares:UpdateShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
       requestBody:
@@ -376,7 +376,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: shares:DeleteShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
       responses:
@@ -434,7 +434,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: shares:AcceptShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
       requestBody:
@@ -446,7 +446,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: >-
                     The accepting project (required if not using project key
@@ -516,7 +516,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: shares:SuspendShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
       responses:
@@ -574,7 +574,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: shares:SuspendShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
       responses:
@@ -638,7 +638,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: shares:RevokeShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
         - name: force
@@ -659,7 +659,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: >-
                     The project the caller revokes for. Omit, or name the
@@ -719,7 +719,7 @@ paths:
     get:
       tags:
         - Shares
-      summary: List a grantee's references to a shared resource
+      summary: List a grantee's references to a share
       description: >-
         The grantee project's own resources a run reaches the resource the
         share grants from: those naming it (agents binding a shared tool,
@@ -882,7 +882,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: shares:RevokeShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
         - $ref: '#/components/parameters/acceptance_id'
@@ -941,7 +941,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: shares:DeleteShare
       x-iam-resource-type: share
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/share_id'
         - $ref: '#/components/parameters/acceptance_id'
@@ -1060,7 +1060,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: The publishing project
         resource:
@@ -1122,7 +1122,7 @@ components:
           type: string
           example: shr_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: The accepting project
         status:

@@ -32,7 +32,7 @@ import { rowSrn } from './srnNames';
 import { rethrowAsConflict } from './uniqueViolation';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 export type EvalRow = InstanceType<(typeof db)['Eval']> & {
   project?: InstanceType<(typeof db)['Project']>;

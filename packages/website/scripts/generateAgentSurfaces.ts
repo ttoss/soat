@@ -6,7 +6,7 @@
  *   static/api/openapi.yaml  the same document at the conventional /api path
  *   static/errors.json       the error-code catalog agents parse errors with
  *   static/404.md            the Markdown recovery map also served with the 404
- *   static/agents.md         when to use SOAT, how to call it, how to get access
+ *   static/agents.md         when to use naturali engine, how to call it, how to get access
  *
  * Run with: pnpm tsx scripts/generateAgentSurfaces.ts
  */

@@ -41,7 +41,7 @@ import { principalOfAuthority } from './principals';
 import { type StoredError, toStoredErrorKeepingMessage } from './storedError';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /**
  * Usage attribution for an eval run's item generations, so verification spend is

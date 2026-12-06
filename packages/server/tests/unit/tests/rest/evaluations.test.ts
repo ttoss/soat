@@ -9,7 +9,7 @@ import {
   kickEvalWorker,
   reapAbandonedEvalRuns,
 } from 'src/lib/evaluationWorker';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import {
   createProjectPolicy,
@@ -2271,13 +2271,13 @@ describe('Evaluations', () => {
        * Stops the window as soon as this holds. Omit to watch the whole window
        * for no event at all.
        */
-      until?: (events: SoatEvent[]) => boolean;
-    }): Promise<SoatEvent[]> => {
-      const captured: SoatEvent[] = [];
-      const handler = (event: SoatEvent) => {
+      until?: (events: NaturaliEngineEvent[]) => boolean;
+    }): Promise<NaturaliEngineEvent[]> => {
+      const captured: NaturaliEngineEvent[] = [];
+      const handler = (event: NaturaliEngineEvent) => {
         if (event.type.startsWith('eval_runs.')) captured.push(event);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         await args.action();
         const read = () => {
@@ -2296,7 +2296,7 @@ describe('Evaluations', () => {
       } finally {
         // Never leak a listener onto the shared bus: it would fire for every
         // later test in the run and break under randomized file order.
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
       return captured;
     };
@@ -3251,7 +3251,7 @@ describe('Evaluations', () => {
 
     let httpToolId: string;
     let clientToolId: string;
-    let soatToolId: string;
+    let naturaliEngineToolId: string;
     let datasetId: string;
 
     const httpScorerTool = async (name: string): Promise<string> => {
@@ -3312,7 +3312,7 @@ describe('Evaluations', () => {
       expect(clientToolRes.status).toBe(201);
       clientToolId = clientToolRes.body.id;
 
-      const soatToolRes = await asUser()
+      const naturaliEngineToolRes = await asUser()
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
@@ -3320,8 +3320,8 @@ describe('Evaluations', () => {
           type: 'builtin',
           actions: ['search-knowledge'],
         });
-      expect(soatToolRes.status).toBe(201);
-      soatToolId = soatToolRes.body.id;
+      expect(naturaliEngineToolRes.status).toBe(201);
+      naturaliEngineToolId = naturaliEngineToolRes.body.id;
 
       const dataset = await createDataset('tool-scorer-suite');
       datasetId = dataset.id;
@@ -3437,10 +3437,12 @@ describe('Evaluations', () => {
           .send({
             policy_ids: [userPolicyId],
             project_id: projectId,
-            name: 'tool-scorer-soat-no-action',
+            name: 'tool-scorer-naturali-engine-no-action',
             agent_id: agentId,
             dataset_id: datasetId,
-            scorers: [{ type: 'tool', name: 'tone', tool_id: soatToolId }],
+            scorers: [
+              { type: 'tool', name: 'tone', tool_id: naturaliEngineToolId },
+            ],
           });
         expect(res.status).toBe(400);
         expect(res.body.error.message).toMatch(/action is required/);
@@ -3452,14 +3454,14 @@ describe('Evaluations', () => {
           .send({
             policy_ids: [userPolicyId],
             project_id: projectId,
-            name: 'tool-scorer-soat-preset-action',
+            name: 'tool-scorer-naturali-engine-preset-action',
             agent_id: agentId,
             dataset_id: datasetId,
             scorers: [
               {
                 type: 'tool',
                 name: 'tone',
-                tool_id: soatToolId,
+                tool_id: naturaliEngineToolId,
                 preset_parameters: { action: 'search-knowledge' },
               },
             ],

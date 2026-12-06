@@ -10,8 +10,8 @@ import styles from './styles.module.css';
 const CALLERS = [
   { label: 'Backend', via: 'REST /api/v1' },
   { label: 'Claude, Cursor, VS Code', via: 'MCP /mcp' },
-  { label: 'CI and scripts', via: 'soat CLI' },
-  { label: 'TypeScript app', via: '@soat/sdk' },
+  { label: 'CI and scripts', via: 'naturali-engine CLI' },
+  { label: 'TypeScript app', via: '@naturali/engine-sdk' },
   { label: 'Browser', via: 'web app /app' },
 ];
 
@@ -53,8 +53,9 @@ const HomepageDefinition = (): React.ReactNode => {
               Every caller reaches the same logic through the same permissions.
             </Heading>
             <p className={shared.lead}>
-              SOAT is open-source infrastructure for production-ready AI agents.
-              You bring the product; SOAT handles the layer underneath it.
+              naturali engine is open-source infrastructure for production-ready
+              AI agents. You bring the product; naturali engine handles the
+              layer underneath it.
             </p>
             <p className={clsx(shared.lead, styles.leadSecond)}>
               The REST API and the MCP endpoint are one Node.js process calling
@@ -77,7 +78,7 @@ const HomepageDefinition = (): React.ReactNode => {
 
           <div
             className={styles.diagram}
-            aria-label="How a call flows through SOAT"
+            aria-label="How a call flows through naturali engine"
           >
             <div className={styles.callers}>
               <p className={styles.laneTitle}>Callers</p>
@@ -95,7 +96,9 @@ const HomepageDefinition = (): React.ReactNode => {
 
             <div className={styles.server}>
               <div className={styles.serverHead}>
-                <span className={styles.serverName}>SOAT server</span>
+                <span className={styles.serverName}>
+                  naturali engine server
+                </span>
                 <span className={clsx(shared.mono, styles.serverMeta)}>
                   one Node.js process · :5047
                 </span>

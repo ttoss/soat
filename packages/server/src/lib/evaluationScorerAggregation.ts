@@ -18,7 +18,7 @@ import type { RunGrouping } from './evaluationGrouping';
 import type { ScorerOutcome } from './evaluationScorers';
 import { type PassRateInterval, wilsonInterval } from './evaluationStatistics';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /** Per-scorer rollup plus the run-level pass rate, in the wire shape. */
 export type AggregateScores = {

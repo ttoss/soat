@@ -21,7 +21,7 @@ import {
   configStringOrObject,
 } from './resourceVersions';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * Resolves which agent config a generation runs against (`modules/agents.md` —

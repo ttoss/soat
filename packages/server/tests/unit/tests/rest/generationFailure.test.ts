@@ -1,6 +1,6 @@
 import { db } from 'src/db';
 import * as agentNonStreamGenerationModule from 'src/lib/agentNonStreamGeneration';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import * as generationsModule from 'src/lib/generations';
 import * as generationSettleModule from 'src/lib/generationSettle';
 
@@ -161,11 +161,11 @@ describe('POST /api/v1/agents/:agent_id/generate — failures', () => {
     test('announces generations.failed with the turn and its error', async () => {
       const agentId = await createAgent('Failure Event Agent');
       stub.reply(providerFailure(400));
-      const captured: SoatEvent[] = [];
-      const handler = (event: SoatEvent) => {
+      const captured: NaturaliEngineEvent[] = [];
+      const handler = (event: NaturaliEngineEvent) => {
         if (event.type === 'generations.failed') captured.push(event);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
 
       try {
         const res = await generate(agentId);
@@ -193,7 +193,7 @@ describe('POST /api/v1/agents/:agent_id/generate — failures', () => {
           error: { code: 'AI_PROVIDER_ERROR' },
         });
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
     });
 

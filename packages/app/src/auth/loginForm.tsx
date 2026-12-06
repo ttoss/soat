@@ -34,12 +34,18 @@ export const LoginForm = () => {
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-4">
       <div className="relative z-10 flex w-full max-w-sm flex-col gap-8">
         <div className="flex items-center justify-center">
-          <BrandImage variant="wordmark" alt="SOAT" className="h-8 w-auto" />
+          <BrandImage
+            variant="wordmark"
+            alt="naturali engine"
+            className="h-8 w-auto"
+          />
         </div>
 
         <Card className="w-full">
           <CardHeader>
-            <CardTitle className="text-2xl">{'Sign in to SOAT'}</CardTitle>
+            <CardTitle className="text-2xl">
+              {'Sign in to naturali engine'}
+            </CardTitle>
             <CardDescription>
               {'Enter your username and password to continue'}
             </CardDescription>

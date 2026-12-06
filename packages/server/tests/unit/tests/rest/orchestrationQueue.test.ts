@@ -1334,7 +1334,9 @@ describe('Orchestration queue (Postgres driver) + idempotency', () => {
     let heartbeatDir: string;
 
     beforeEach(async () => {
-      heartbeatDir = await fs.mkdtemp(path.join(os.tmpdir(), 'soat-drain-hb-'));
+      heartbeatDir = await fs.mkdtemp(
+        path.join(os.tmpdir(), 'naturali-engine-drain-hb-')
+      );
       process.env.ORCHESTRATION_WORKER_HEARTBEAT_FILE = path.join(
         heartbeatDir,
         'worker.heartbeat'

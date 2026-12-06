@@ -10,7 +10,7 @@ import { nodesByKey } from './playbookGraph';
 import { fieldExists } from './playbookValidation';
 import type { ValidationProblem } from './validationProblems';
 
-const log = createDebug('soat:playbooks');
+const log = createDebug('naturali-engine:playbooks');
 
 type PlaybookDefinitionRow = {
   id?: unknown;

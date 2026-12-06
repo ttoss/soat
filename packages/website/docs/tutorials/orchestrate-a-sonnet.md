@@ -25,8 +25,8 @@ You will:
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Configuration](/docs/self-hosting/configuration) for production hardening.
 - [Ollama](https://ollama.com) running locally with a chat model. For xAI, OpenAI, Anthropic, or Amazon Bedrock, see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
@@ -35,21 +35,21 @@ You will:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -65,21 +65,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -89,7 +89,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -107,7 +107,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Orchestrated Sonnet" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Orchestrated Sonnet" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -115,7 +115,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Orchestrated Sonnet' },
 });
 const PROJECT_ID = project.id;
@@ -125,7 +125,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Orchestrated Sonnet"}' | jq -r '.id')
@@ -145,7 +145,7 @@ Create a local [AI provider](/docs/modules/ai-providers#examples) backed by Olla
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
@@ -157,7 +157,7 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -172,7 +172,7 @@ const AI_PROVIDER_ID = aiProvider.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" \
@@ -193,13 +193,13 @@ The poem is persisted in a [document](/docs/modules/documents#examples); a fixed
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POEM_DOC_ID=$(soat create-document \
+POEM_DOC_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --content "(empty - orchestration will write the poem)" \
   --path "/poems/orchestrated-sonnet.txt" | jq -r '.id')
 echo "POEM_DOC_ID: $POEM_DOC_ID"
 
-WRITE_POEM_TOOL_ID=$(soat create-tool \
+WRITE_POEM_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "persist-poem" \
   --type "builtin" \
@@ -213,7 +213,7 @@ echo "WRITE_POEM_TOOL_ID: $WRITE_POEM_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: poemDoc } = await adminSoat.documents.createDocument({
+const { data: poemDoc } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     content: '(empty - orchestration will write the poem)',
@@ -222,7 +222,7 @@ const { data: poemDoc } = await adminSoat.documents.createDocument({
 });
 const POEM_DOC_ID = poemDoc.id;
 
-const { data: writePoemTool } = await adminSoat.tools.createTool({
+const { data: writePoemTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'persist-poem',
@@ -239,17 +239,17 @@ const WRITE_POEM_TOOL_ID = writePoemTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-POEM_DOC_ID=$(curl -s -X POST "$SOAT_URL/api/v1/documents" \
+POEM_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"content\":\"(empty - orchestration will write the poem)\",\"path\":\"/poems/orchestrated-sonnet.txt\"}" \
   | jq -r '.id')
 echo "POEM_DOC_ID: $POEM_DOC_ID"
 
-WRITE_POEM_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+WRITE_POEM_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"persist-poem\",\"type\":\"soat\",\"description\":\"Write the completed poem to the shared document\",\"actions\":[\"update-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" \
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"persist-poem\",\"type\":\"builtin\",\"description\":\"Write the completed poem to the shared document\",\"actions\":[\"update-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" \
   | jq -r '.id')
 echo "WRITE_POEM_TOOL_ID: $WRITE_POEM_TOOL_ID"
 ```
@@ -267,35 +267,35 @@ Five [agents](/docs/modules/agents#examples): one returns the title as JSON, fou
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TITLE_AGENT_ID=$(soat create-agent \
+TITLE_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Sonnet Title Agent" \
   --instructions 'You receive context lines such as theme: "...". Return ONLY compact JSON matching {"title":"..."}. Create a short poetic sonnet title about the theme. No markdown, no code fences.' \
   --max-steps 1 | jq -r '.id')
 
-STANZA1_AGENT_ID=$(soat create-agent \
+STANZA1_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Sonnet Stanza 1 Agent" \
   --instructions 'You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {"stanza":"..."}. Write the first quatrain of a sonnet using ABAB rhyme. Exactly 4 lines. Do not repeat previous text.' \
   --max-steps 1 | jq -r '.id')
 
-STANZA2_AGENT_ID=$(soat create-agent \
+STANZA2_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Sonnet Stanza 2 Agent" \
   --instructions 'You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {"stanza":"..."}. Write the second quatrain of a sonnet using CDCD rhyme. Exactly 4 lines. Do not repeat previous text.' \
   --max-steps 1 | jq -r '.id')
 
-STANZA3_AGENT_ID=$(soat create-agent \
+STANZA3_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Sonnet Stanza 3 Agent" \
   --instructions 'You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {"stanza":"..."}. Write the third quatrain of a sonnet using EFEF rhyme. Exactly 4 lines. Do not repeat previous text.' \
   --max-steps 1 | jq -r '.id')
 
-STANZA4_AGENT_ID=$(soat create-agent \
+STANZA4_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Sonnet Couplet Agent" \
@@ -313,7 +313,7 @@ echo "STANZA4_AGENT_ID: $STANZA4_AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: titleAgent } = await adminSoat.agents.createAgent({
+const { data: titleAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -350,7 +350,7 @@ const stanzaAgentConfigs = [
 
 const stanzaAgentIds: string[] = [];
 for (const config of stanzaAgentConfigs) {
-  const { data: agent } = await adminSoat.agents.createAgent({
+  const { data: agent } = await adminNaturaliEngine.agents.createAgent({
     body: {
       project_id: PROJECT_ID,
       ai_provider_id: AI_PROVIDER_ID,
@@ -370,31 +370,31 @@ const [STANZA1_AGENT_ID, STANZA2_AGENT_ID, STANZA3_AGENT_ID, STANZA4_AGENT_ID] =
 <TabItem value="curl" label="curl">
 
 ```bash
-TITLE_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+TITLE_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Sonnet Title Agent\",\"instructions\":\"You receive context lines such as theme: \\\"...\\\". Return ONLY compact JSON matching {\\\"title\\\":\\\"...\\\"}. Create a short poetic sonnet title about the theme. No markdown, no code fences.\",\"max_steps\":1}" \
   | jq -r '.id')
 
-STANZA1_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA1_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Sonnet Stanza 1 Agent\",\"instructions\":\"You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {\\\"stanza\\\":\\\"...\\\"}. Write the first quatrain of a sonnet using ABAB rhyme. Exactly 4 lines. Do not repeat previous text.\",\"max_steps\":1}" \
   | jq -r '.id')
 
-STANZA2_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA2_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Sonnet Stanza 2 Agent\",\"instructions\":\"You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {\\\"stanza\\\":\\\"...\\\"}. Write the second quatrain of a sonnet using CDCD rhyme. Exactly 4 lines. Do not repeat previous text.\",\"max_steps\":1}" \
   | jq -r '.id')
 
-STANZA3_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA3_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Sonnet Stanza 3 Agent\",\"instructions\":\"You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {\\\"stanza\\\":\\\"...\\\"}. Write the third quatrain of a sonnet using EFEF rhyme. Exactly 4 lines. Do not repeat previous text.\",\"max_steps\":1}" \
   | jq -r '.id')
 
-STANZA4_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA4_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Sonnet Couplet Agent\",\"instructions\":\"You receive context lines such as theme, title, and previous stanzas. Return ONLY compact JSON matching {\\\"stanza\\\":\\\"...\\\"}. Write the final couplet of a sonnet using GG rhyme. Exactly 2 lines. Do not repeat previous text.\",\"max_steps\":1}" \
@@ -491,7 +491,7 @@ ORCH_EDGES='[
   {"from": "assemble-poem", "to": "return-poem"}
 ]'
 
-ORCHESTRATION_ID=$(soat create-orchestration \
+ORCHESTRATION_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "Direct Sonnet Orchestration" \
   --description "Direct agent-node sonnet pipeline" \
@@ -505,7 +505,7 @@ echo "ORCHESTRATION_ID: $ORCHESTRATION_ID"
 
 ```ts
 const { data: orchestration } =
-  await adminSoat.orchestrations.createOrchestration({
+  await adminNaturaliEngine.orchestrations.createOrchestration({
     body: {
       project_id: PROJECT_ID,
       name: 'Direct Sonnet Orchestration',
@@ -635,7 +635,7 @@ const ORCHESTRATION_ID = orchestration.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-CREATE_ORCHESTRATION_RESP=$(curl -s -X POST "$SOAT_URL/api/v1/orchestrations" \
+CREATE_ORCHESTRATION_RESP=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Direct Sonnet Orchestration\",\"description\":\"Direct agent-node sonnet pipeline\",\"nodes\":[{\"id\":\"generate-title\",\"type\":\"agent\",\"agent_id\":\"$TITLE_AGENT_ID\",\"input_mapping\":{\"theme\":{\"var\": \"input.theme\"}},\"output_schema\":{\"type\":\"object\",\"required\":[\"title\"],\"properties\":{\"title\":{\"type\":\"string\"}}},\"state_mapping\":{\"state.title\":{\"var\":\"output.object.title\"}}},{\"id\":\"generate-stanza-1\",\"type\":\"agent\",\"agent_id\":\"$STANZA1_AGENT_ID\",\"input_mapping\":{\"theme\":{\"var\": \"input.theme\"},\"title\":{\"var\": \"title\"}},\"output_schema\":{\"type\":\"object\",\"required\":[\"stanza\"],\"properties\":{\"stanza\":{\"type\":\"string\"}}},\"state_mapping\":{\"state.stanza1\":{\"var\":\"output.object.stanza\"}}},{\"id\":\"generate-stanza-2\",\"type\":\"agent\",\"agent_id\":\"$STANZA2_AGENT_ID\",\"input_mapping\":{\"theme\":{\"var\": \"input.theme\"},\"title\":{\"var\": \"title\"},\"stanza1\":{\"var\": \"stanza1\"}},\"output_schema\":{\"type\":\"object\",\"required\":[\"stanza\"],\"properties\":{\"stanza\":{\"type\":\"string\"}}},\"state_mapping\":{\"state.stanza2\":{\"var\":\"output.object.stanza\"}}},{\"id\":\"generate-stanza-3\",\"type\":\"agent\",\"agent_id\":\"$STANZA3_AGENT_ID\",\"input_mapping\":{\"theme\":{\"var\": \"input.theme\"},\"title\":{\"var\": \"title\"},\"stanza1\":{\"var\": \"stanza1\"},\"stanza2\":{\"var\": \"stanza2\"}},\"output_schema\":{\"type\":\"object\",\"required\":[\"stanza\"],\"properties\":{\"stanza\":{\"type\":\"string\"}}},\"state_mapping\":{\"state.stanza3\":{\"var\":\"output.object.stanza\"}}},{\"id\":\"generate-stanza-4\",\"type\":\"agent\",\"agent_id\":\"$STANZA4_AGENT_ID\",\"input_mapping\":{\"theme\":{\"var\": \"input.theme\"},\"title\":{\"var\": \"title\"},\"stanza1\":{\"var\": \"stanza1\"},\"stanza2\":{\"var\": \"stanza2\"},\"stanza3\":{\"var\": \"stanza3\"}},\"output_schema\":{\"type\":\"object\",\"required\":[\"stanza\"],\"properties\":{\"stanza\":{\"type\":\"string\"}}},\"state_mapping\":{\"state.stanza4\":{\"var\":\"output.object.stanza\"}}},{\"id\":\"assemble-poem\",\"type\":\"transform\",\"expression\":{\"cat\":[{\"var\":\"title\"},\"\\n\\n\",{\"var\":\"stanza1\"},\"\\n\\n\",{\"var\":\"stanza2\"},\"\\n\\n\",{\"var\":\"stanza3\"},\"\\n\\n\",{\"var\":\"stanza4\"}]},\"state_mapping\":{\"state.poem\":{\"var\":\"output.result\"}}},{\"id\":\"persist-poem\",\"type\":\"tool\",\"tool_id\":\"$WRITE_POEM_TOOL_ID\",\"operation_id\":\"update-document\",\"input_mapping\":{\"content\":{\"var\": \"poem\"}}},{\"id\":\"return-poem\",\"type\":\"transform\",\"expression\":{\"var\":\"poem\"}}],\"edges\":[{\"from\":\"generate-title\",\"to\":\"generate-stanza-1\"},{\"from\":\"generate-stanza-1\",\"to\":\"generate-stanza-2\"},{\"from\":\"generate-stanza-2\",\"to\":\"generate-stanza-3\"},{\"from\":\"generate-stanza-3\",\"to\":\"generate-stanza-4\"},{\"from\":\"generate-stanza-4\",\"to\":\"assemble-poem\"},{\"from\":\"assemble-poem\",\"to\":\"persist-poem\"},{\"from\":\"assemble-poem\",\"to\":\"return-poem\"}]}" )
@@ -657,7 +657,7 @@ Run the [orchestration](/docs/modules/orchestrations#examples) with a theme. The
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUN=$(soat start-orchestration-run \
+RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"theme":"artificial intelligence"}')
 
@@ -690,7 +690,7 @@ Expected status output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: run } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: run } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCHESTRATION_ID,
     input: { theme: 'artificial intelligence' },
@@ -707,7 +707,7 @@ const RUN_ID = run.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-RUN=$(curl -s -X POST "$SOAT_URL/api/v1/orchestration-runs" \
+RUN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{\"theme\":\"artificial intelligence\"}}")
@@ -731,14 +731,14 @@ The [document](/docs/modules/documents#examples) holds the poem written by the `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-document --document-id "$POEM_DOC_ID" | jq -r '.content'
+naturali-engine get-document --document-id "$POEM_DOC_ID" | jq -r '.content'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: poem } = await adminSoat.documents.getDocument({
+const { data: poem } = await adminNaturaliEngine.documents.getDocument({
   path: { document_id: POEM_DOC_ID },
 });
 console.log(poem.content);
@@ -748,7 +748,7 @@ console.log(poem.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/documents/$POEM_DOC_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/documents/$POEM_DOC_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.content'
 ```
 
@@ -765,7 +765,7 @@ curl -s "$SOAT_URL/api/v1/documents/$POEM_DOC_ID" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-orchestration-run \
+naturali-engine get-orchestration-run \
   --orchestration-run-id "$RUN_ID" | jq '{status, state, output}'
 ```
 
@@ -780,7 +780,7 @@ Key fields:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: runState } = await adminSoat.orchestrations.getOrchestrationRun({
+const { data: runState } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
   path: { orchestration_run_id: RUN_ID },
 });
 console.log(JSON.stringify(runState.state, null, 2));
@@ -791,7 +791,7 @@ console.log(runState.output?.['return-poem']?.result);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/orchestration-runs/$RUN_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/orchestration-runs/$RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, state, output}'
 ```
 

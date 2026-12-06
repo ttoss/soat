@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT API Keys API
+  title: naturali engine API Keys API
   version: 1.0.0
   description: API for managing API keys (optionally project-scoped) with optional policy attachments
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: API Keys
@@ -105,7 +105,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: api-keys:CreateApiKey
       x-iam-resource-type: api_key
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       requestBody:
         required: true
         content:
@@ -125,7 +125,7 @@ paths:
                   nullable: true
                   description: Optional project ID to scope the key to. Omit or set null to create an unscoped key that spans projects.
                   example: proj_V1StGXR8Z5jdHi6B
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                 organization_id:
                   type: string
                   nullable: true
@@ -136,7 +136,7 @@ paths:
                     `srn:organization/<organization_id>/api_key`.
                   example: org_V1StGXR8Z5jdHi6B
                 policy_ids:
-                  x-soat-ref: policies
+                  x-naturali-engine-ref: policies
                   type: array
                   items:
                     type: string
@@ -191,7 +191,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: api-keys:GetApiKey
       x-iam-resource-type: api_key
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: api_key_id
           in: path
@@ -251,7 +251,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: api-keys:UpdateApiKey
       x-iam-resource-type: api_key
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: api_key_id
           in: path
@@ -272,7 +272,7 @@ paths:
                   type: string
                   example: Updated Key Name
                 policy_ids:
-                  x-soat-ref: policies
+                  x-naturali-engine-ref: policies
                   type: array
                   items:
                     type: string
@@ -332,7 +332,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: api-keys:DeleteApiKey
       x-iam-resource-type: api_key
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: api_key_id
           in: path
@@ -398,12 +398,12 @@ components:
           description: First 8 characters of the raw key for identification
           example: sk_a1b2c3
         user_id:
-          x-soat-ref: users
+          x-naturali-engine-ref: users
           type: string
           description: Owner user public ID
           example: user_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           nullable: true
           description: The project this key is scoped to, or null for an unscoped key that spans projects
@@ -414,7 +414,7 @@ components:
           description: The organization an organization key acts in, or null for any other key
           example: org_V1StGXR8Z5jdHi6B
         policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           items:
             type: string

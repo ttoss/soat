@@ -21,31 +21,31 @@ to the `usage_thresholds.crossed` budget alert.
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)).
+- naturali engine running locally ([Quick Start](/docs/getting-started)).
 - [Ollama](https://ollama.com) running locally with `qwen2.5:0.5b`.
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
-Snippets use the `SoatClient` created in Step 1.
+Snippets use the `NaturaliEngineClient` created in Step 1.
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -61,21 +61,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -85,7 +85,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -103,7 +103,7 @@ Usage is metered and budgeted per [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Metering Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Metering Demo" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -111,7 +111,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Metering Demo' },
 });
 const PROJECT_ID = project.id;
@@ -121,7 +121,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Metering Demo"}' | jq -r '.id')
@@ -142,19 +142,19 @@ Create a local Ollama [AI provider](/docs/modules/ai-providers#examples) and an
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Metered Agent" \
   --instructions "You are a concise assistant. Keep answers under 20 words." | jq -r '.id')
 echo "AGENT_ID: $AGENT_ID"
-GENERATION_ID=$(soat create-agent-generation --wait true \
+GENERATION_ID=$(naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"Name three uses for a paperclip."}]' | jq -r '.id')
 echo "GENERATION_ID: $GENERATION_ID"
@@ -164,7 +164,7 @@ echo "GENERATION_ID: $GENERATION_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -173,7 +173,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: provider.id,
@@ -182,7 +182,7 @@ const { data: agent } = await adminSoat.agents.createAgent({
   },
 });
 
-const { data: generation } = await adminSoat.agents.createAgentGeneration({
+const { data: generation } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: agent.id },
   query: { wait: true },
   body: { messages: [{ role: 'user', content: 'Name three uses for a paperclip.' }] },
@@ -194,13 +194,13 @@ const GENERATION_ID = generation.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
-AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Metered Agent\",\"instructions\":\"You are a concise assistant. Keep answers under 20 words.\"}" | jq -r '.id')
-GENERATION_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+GENERATION_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Name three uses for a paperclip."}]}' | jq -r '.id')
 echo "GENERATION_ID: $GENERATION_ID"
@@ -217,20 +217,20 @@ Each completed generation records one usage event whose
 [**components**](/docs/modules/usage#meter-types-and-components) carry
 `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens` and a
 non-billable `reasoning_tokens` detail. `cost_usd` is `null` until prices are registered;
-SOAT ships none by default.
+naturali engine ships none by default.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-usage-events --generation-id "$GENERATION_ID"
+naturali-engine list-usage-events --generation-id "$GENERATION_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: meters } = await adminSoat.usage.listUsageEvents({
+const { data: meters } = await adminNaturaliEngine.usage.listUsageEvents({
   query: { generation_id: GENERATION_ID },
 });
 console.log(meters.data);
@@ -240,7 +240,7 @@ console.log(meters.data);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/usage/events?generation_id=$GENERATION_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/usage/events?generation_id=$GENERATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq
 ```
 
@@ -262,14 +262,14 @@ shape summed across an orchestration run.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-usage-receipt --generation-id "$GENERATION_ID"
+naturali-engine get-usage-receipt --generation-id "$GENERATION_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: receipt } = await adminSoat.usage.getUsageReceipt({
+const { data: receipt } = await adminNaturaliEngine.usage.getUsageReceipt({
   query: { generation_id: GENERATION_ID },
 });
 console.log(receipt.input_tokens, receipt.output_tokens);
@@ -279,7 +279,7 @@ console.log(receipt.input_tokens, receipt.output_tokens);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/usage/receipt?generation_id=$GENERATION_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/usage/receipt?generation_id=$GENERATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq
 ```
 
@@ -299,18 +299,18 @@ bucketed by one dimension (`model`, `ai_provider`, `agent`, `orchestration_run`,
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-usage-aggregate --project-id "$PROJECT_ID" --group-by day
-soat get-usage-aggregate --project-id "$PROJECT_ID" --group-by model
+naturali-engine get-usage-aggregate --project-id "$PROJECT_ID" --group-by day
+naturali-engine get-usage-aggregate --project-id "$PROJECT_ID" --group-by model
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: byDay } = await adminSoat.usage.getUsageAggregate({
+const { data: byDay } = await adminNaturaliEngine.usage.getUsageAggregate({
   query: { project_id: PROJECT_ID, group_by: 'day' },
 });
-const { data: byModel } = await adminSoat.usage.getUsageAggregate({
+const { data: byModel } = await adminNaturaliEngine.usage.getUsageAggregate({
   query: { project_id: PROJECT_ID, group_by: 'model' },
 });
 console.log(byDay.totals, byModel.groups.data);
@@ -320,9 +320,9 @@ console.log(byDay.totals, byModel.groups.data);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/usage/aggregate?project_id=$PROJECT_ID&group_by=day" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/usage/aggregate?project_id=$PROJECT_ID&group_by=day" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq
-curl -s "$SOAT_URL/api/v1/usage/aggregate?project_id=$PROJECT_ID&group_by=model" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/usage/aggregate?project_id=$PROJECT_ID&group_by=model" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq
 ```
 
@@ -345,16 +345,16 @@ already-metered usage stays at `null`.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat upsert-price-book \
+naturali-engine upsert-price-book \
   --prices '[{"provider":"ollama","model":"qwen2.5:0.5b","component":"input_tokens","unit":"token","unit_price":0.0000001,"effective_from":"2099-01-01T00:00:00.000Z"},{"provider":"ollama","model":"qwen2.5:0.5b","component":"output_tokens","unit":"token","unit_price":0.0000002,"effective_from":"2099-01-01T00:00:00.000Z"}]'
-soat get-price-book
+naturali-engine get-price-book
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.usage.upsertPriceBook({
+await adminNaturaliEngine.usage.upsertPriceBook({
   body: {
     prices: [
       { provider: 'ollama', model: 'qwen2.5:0.5b', component: 'input_tokens', unit: 'token', unit_price: 0.0000001, effective_from: '2099-01-01T00:00:00.000Z' },
@@ -362,7 +362,7 @@ await adminSoat.usage.upsertPriceBook({
     ],
   },
 });
-const { data: prices } = await adminSoat.usage.getPriceBook();
+const { data: prices } = await adminNaturaliEngine.usage.getPriceBook();
 console.log(prices.prices);
 ```
 
@@ -370,10 +370,10 @@ console.log(prices.prices);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PUT "$SOAT_URL/api/v1/usage/prices" \
+curl -s -X PUT "$NATURALI_ENGINE_URL/api/v1/usage/prices" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"prices":[{"provider":"ollama","model":"qwen2.5:0.5b","component":"input_tokens","unit":"token","unit_price":0.0000001,"effective_from":"2099-01-01T00:00:00.000Z"},{"provider":"ollama","model":"qwen2.5:0.5b","component":"output_tokens","unit":"token","unit_price":0.0000002,"effective_from":"2099-01-01T00:00:00.000Z"}]}'
-curl -s "$SOAT_URL/api/v1/usage/prices" -H "Authorization: Bearer $ADMIN_TOKEN" | jq
+curl -s "$NATURALI_ENGINE_URL/api/v1/usage/prices" -H "Authorization: Bearer $ADMIN_TOKEN" | jq
 ```
 
 </TabItem>
@@ -396,45 +396,45 @@ threshold counts priced usage only. Create both, then subscribe a webhook.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-usage-threshold \
+naturali-engine create-usage-threshold \
   --project-id "$PROJECT_ID" \
   --metric tokens \
   --window rolling_24h \
   --threshold 1
-soat create-usage-threshold \
+naturali-engine create-usage-threshold \
   --project-id "$PROJECT_ID" \
   --metric cost_usd \
   --window calendar_month \
   --threshold 50
-HOOK_POLICY_ID=$(soat create-policy \
+HOOK_POLICY_ID=$(naturali-engine create-policy \
   --name "budget-alerts-reader" \
   --document '{"statement":[{"effect":"Allow","action":["usage:ListThresholds"]}]}' | jq -r '.id')
-soat create-webhook \
+naturali-engine create-webhook \
   --project-id "$PROJECT_ID" \
   --name "budget-alerts" \
   --url "https://example.com/usage-alerts" \
   --events '["usage_thresholds.crossed"]' \
   --policy-ids '["'"$HOOK_POLICY_ID"'"]'
-soat list-usage-thresholds --project-id "$PROJECT_ID"
+naturali-engine list-usage-thresholds --project-id "$PROJECT_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.usage.createUsageThreshold({
+await adminNaturaliEngine.usage.createUsageThreshold({
   body: { project_id: PROJECT_ID, metric: 'tokens', window: 'rolling_24h', threshold: 1 },
 });
-await adminSoat.usage.createUsageThreshold({
+await adminNaturaliEngine.usage.createUsageThreshold({
   body: { project_id: PROJECT_ID, metric: 'cost_usd', window: 'calendar_month', threshold: 50 },
 });
-const { data: hookPolicy } = await adminSoat.policies.createPolicy({
+const { data: hookPolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'budget-alerts-reader',
     document: { statement: [{ effect: 'Allow', action: ['usage:ListThresholds'] }] },
   },
 });
-await adminSoat.webhooks.createWebhook({
+await adminNaturaliEngine.webhooks.createWebhook({
   body: {
     project_id: PROJECT_ID,
     name: 'budget-alerts',
@@ -443,7 +443,7 @@ await adminSoat.webhooks.createWebhook({
     policy_ids: [hookPolicy.id],
   },
 });
-const { data: thresholds } = await adminSoat.usage.listUsageThresholds({
+const { data: thresholds } = await adminNaturaliEngine.usage.listUsageThresholds({
   query: { project_id: PROJECT_ID },
 });
 console.log(thresholds.data);
@@ -453,19 +453,19 @@ console.log(thresholds.data);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/usage/thresholds" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/usage/thresholds" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"metric\":\"tokens\",\"window\":\"rolling_24h\",\"threshold\":1}"
-curl -s -X POST "$SOAT_URL/api/v1/usage/thresholds" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/usage/thresholds" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"metric\":\"cost_usd\",\"window\":\"calendar_month\",\"threshold\":50}"
-HOOK_POLICY_ID=$(curl -s -X POST "$SOAT_URL/api/v1/policies" \
+HOOK_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"budget-alerts-reader","document":{"statement":[{"effect":"Allow","action":["usage:ListThresholds"]}]}}' | jq -r '.id')
-curl -s -X POST "$SOAT_URL/api/v1/webhooks" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/webhooks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"budget-alerts\",\"url\":\"https://example.com/usage-alerts\",\"events\":[\"usage_thresholds.crossed\"],\"policy_ids\":[\"$HOOK_POLICY_ID\"]}"
-curl -s "$SOAT_URL/api/v1/usage/thresholds?project_id=$PROJECT_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/usage/thresholds?project_id=$PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq
 ```
 

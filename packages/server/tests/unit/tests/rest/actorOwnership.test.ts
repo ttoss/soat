@@ -2,8 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { load } from 'js-yaml';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 import { getMergedOpenApiSpec } from 'src/lib/openapiSpec';
-import { soatTools } from 'src/lib/soatTools';
 
 import { setupProjectWithUsers, testGrant } from '../../fixtures/bootstrap';
 import { createPlaybookCase } from '../../fixtures/playbookCase';
@@ -11,7 +11,7 @@ import { authenticatedTestClient } from '../../testClient';
 
 /**
  * A resource opts into actor ownership by declaring `actor_id` as an
- * `x-soat-pin` on its listing. Every operation on one of its items, read off
+ * `x-naturali-engine-pin` on its listing. Every operation on one of its items, read off
  * the tool catalog, is then held to the pin: another actor's item, or one of
  * no actor, is `404`. A module that opts in without an owner here fails the
  * first test.
@@ -62,8 +62,8 @@ const actorPinnedLists = (): Record<string, string> => {
     const pinned = operation.parameters.some((parameter) => {
       return (
         isRecord(parameter) &&
-        isRecord(parameter['x-soat-pin']) &&
-        parameter['x-soat-pin'].field === 'actor_id'
+        isRecord(parameter['x-naturali-engine-pin']) &&
+        parameter['x-naturali-engine-pin'].field === 'actor_id'
       );
     });
     if (pinned && typeof operation.operationId === 'string') {
@@ -74,7 +74,7 @@ const actorPinnedLists = (): Record<string, string> => {
 };
 
 const itemOperationsOf = (listPath: string) => {
-  return soatTools.filter((tool) => {
+  return naturaliEngineTools.filter((tool) => {
     return tool.pathTemplate.startsWith(`${listPath}/{`);
   });
 };
@@ -173,7 +173,7 @@ describe('Actor ownership', () => {
 
   const call = (args: {
     owner: Owner;
-    tool: (typeof soatTools)[number];
+    tool: (typeof naturaliEngineTools)[number];
     id: string;
     actorId: string;
   }) => {

@@ -1,5 +1,5 @@
 ---
-description: 'SOAT is open-source infrastructure for production-ready AI agents: IAM, storage, vector search, memory, orchestration, RAG, and a full MCP server.'
+description: 'naturali engine: The self-hosted backend for AI applications. Ship the product, not the plumbing. IAM, storage, memory, orchestration and MCP.'
 sidebar_position: 1
 ---
 
@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Introduction
 
-**SOAT is open-source infrastructure for production-ready AI agents**: IAM, file and document storage, vector search, conversational memory, agent orchestration, multi-agent workflows, RAG, declarative stack deployment, and a full MCP server in one self-hostable Node.js service backed by PostgreSQL.
+**naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing.** It is IAM, file and document storage, vector search, conversational memory, agent orchestration, multi-agent workflows, RAG, declarative stack deployment, and a full MCP server in one self-hostable Node.js service backed by PostgreSQL.
 
-The platform is organized around the [four layers of an agent system](/docs/agent-system-layers): **harness** (what an agent can reach), **loop** (what proves a run did the job), **graph** (what happens next), **ratchet** (what proves a change was an improvement). The ratchet is the active build front: [Where SOAT is going](#where-soat-is-going).
+The platform is organized around the [four layers of an agent system](/docs/agent-system-layers): **harness** (what an agent can reach), **loop** (what proves a run did the job), **graph** (what happens next), **ratchet** (what proves a change was an improvement). The ratchet is the active build front: [Where naturali engine is going](#where-naturali-engine-is-going).
 
 ## What you get out of the box
 
@@ -60,21 +60,21 @@ The platform is organized around the [four layers of an agent system](/docs/agen
 - [Agent formations](/docs/modules/formations) to define full agent stacks (providers, memories, tools, agents) in JSON/YAML
 - Dependency-aware provisioning with operation history and event logs for each deployment
 
-## Where SOAT is going
+## Where naturali engine is going
 
 The **ratchet**: produce a verdict from evidence, gate every change on it, keep history append-only. Versioned agents, canary rollout, the approvals recurrence view, and:
 
 - **[Evaluations](/docs/modules/evaluations)** — datasets, scorers, and scored runs of the real agent compared against a baseline; a verdict read on the pass rate's interval: supported, refuted or insufficient
 - **[Eval-gated promotion](/docs/modules/agents#eval-gated-promotion)** — a canary release promotes only on a supported eval run against that canary
 
-Promotion stays human-gated. Framing: [The Layers of an Agent System](/docs/agent-system-layers); sequencing: [roadmap](https://github.com/ttoss/soat/blob/main/docs/roadmap.md).
+Promotion stays human-gated. Framing: [The Layers of an Agent System](/docs/agent-system-layers); sequencing: [roadmap](https://github.com/naturali-ai/engine/blob/main/docs/roadmap.md).
 
 ## Architecture
 
 One Node.js process backed by PostgreSQL with [pgvector](https://github.com/pgvector/pgvector) exposes the REST API and the Streamable HTTP MCP endpoint; both call the same business-logic layer and permission engine.
 
 <div style={{display: 'flex', justifyContent: 'center'}}>
-  <img src="/img/architecture.svg" alt="SOAT Architecture" style={{width: '100%', maxWidth: 720}} />
+  <img src="/img/architecture.svg" alt="naturali engine Architecture" style={{width: '100%', maxWidth: 720}} />
 </div>
 
 ## One backend, four surfaces
@@ -83,8 +83,8 @@ One Node.js process backed by PostgreSQL with [pgvector](https://github.com/pgve
 | --------------------- | ---------------------------------------------------- | -------------------------- |
 | **REST API**          | Backend services, custom integrations                | [API Reference](/docs/api) |
 | **MCP server**        | Claude Desktop, Cursor, and other MCP-aware runtimes | [MCP](/docs/mcp)           |
-| **CLI** (`soat`)      | Scripts, CI pipelines, and local exploration         | [CLI](/docs/cli)           |
-| **SDK** (`@soat/sdk`) | TypeScript and JavaScript applications               | [SDK](/docs/sdk)           |
+| **CLI** (`naturali-engine`)      | Scripts, CI pipelines, and local exploration         | [CLI](/docs/cli)           |
+| **SDK** (`@naturali/engine-sdk`) | TypeScript and JavaScript applications               | [SDK](/docs/sdk)           |
 
 All four share one permission check, one business-logic layer, and one response shape: each operation is gated by one [permission action](/docs/permissions) (e.g. `documents:CreateDocument`) on every surface ([IAM & Policies](/docs/modules/iam)). Trade-offs: [Choosing a Client Surface](/docs/client-surfaces).
 
@@ -94,7 +94,7 @@ All four share one permission check, one business-logic layer, and one response 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-document \
+naturali-engine create-document \
   --project-id proj_ABC \
   --title "Release Notes" \
   --content "Initial release."
@@ -104,14 +104,14 @@ soat create-document \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 
-const soat = new SoatClient({
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.documents.createDocument({
+const { data, error } = await naturaliEngine.documents.createDocument({
   body: {
     project_id: 'proj_ABC',
     title: 'Release Notes',

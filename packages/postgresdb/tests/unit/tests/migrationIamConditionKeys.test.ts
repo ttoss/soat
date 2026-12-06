@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_iam_condition_keys_${process.pid}`;
+const DATABASE = `naturali_engine_migration_iam_condition_keys_${process.pid}`;
 const NAME = '2026-11-11-iam-condition-keys';
 
 const runnerFor = (args: { client: Sequelize }) => {
@@ -42,7 +42,7 @@ const statement = (condition: object) => {
   };
 };
 
-const SOAT_CONDITION = {
+const NATURALI_ENGINE_CONDITION = {
   StringEquals: {
     'soat:ResourceType': 'file',
     'soat:ResourceTag/owner': '${soat:ActorId}',
@@ -75,17 +75,17 @@ describe(NAME, () => {
     await client.query(`
       CREATE TABLE policies (id serial PRIMARY KEY, document jsonb NOT NULL);
       INSERT INTO policies (document) VALUES
-        (${literal(statement(SOAT_CONDITION))}),
+        (${literal(statement(NATURALI_ENGINE_CONDITION))}),
         (${literal({ statement: [{ effect: 'Allow', action: ['*'], resource: ['*'] }] })});
 
       CREATE TABLE formations (id serial PRIMARY KEY, template jsonb);
       INSERT INTO formations (template) VALUES
-        (${literal({ resources: { p: { type: 'policy', properties: { document: statement(SOAT_CONDITION) } } } })});
+        (${literal({ resources: { p: { type: 'policy', properties: { document: statement(NATURALI_ENGINE_CONDITION) } } } })});
 
       CREATE TABLE formation_resources (
         id serial PRIMARY KEY, last_applied_properties jsonb);
       INSERT INTO formation_resources (last_applied_properties) VALUES
-        (${literal({ document: statement(SOAT_CONDITION) })});
+        (${literal({ document: statement(NATURALI_ENGINE_CONDITION) })});
     `);
 
     firstRun = await runnerFor({ client }).run({ names: [NAME] });

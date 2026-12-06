@@ -1,5 +1,5 @@
 ---
-description: "Append-only record of who did what to the SOAT platform — one entry per mutating administrative or resource action."
+description: "Append-only record of who did what to the naturali engine platform — one entry per mutating administrative or resource action."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -110,14 +110,14 @@ By default only mutations are recorded. A project opts into read auditing with `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id proj_ABC --audit-reads-enabled true
+naturali-engine update-project --project-id proj_ABC --audit-reads-enabled true
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_ABC' },
   body: { audit_reads_enabled: true },
 });
@@ -167,8 +167,8 @@ Every persisted **project-scoped** entry emits an `audit_entries.created` [webho
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-webhook --project-id proj_ABC --name siem \
-  --url https://siem.example.com/soat --events '["audit_entries.created"]' \
+naturali-engine create-webhook --project-id proj_ABC --name siem \
+  --url https://siem.example.com/naturali-engine --events '["audit_entries.created"]' \
   --policy-ids '["pol_ABC"]'
 ```
 
@@ -176,11 +176,11 @@ soat create-webhook --project-id proj_ABC --name siem \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.webhooks.createWebhook({
+const { data, error } = await naturaliEngine.webhooks.createWebhook({
   body: {
     project_id: 'proj_ABC',
     name: 'siem',
-    url: 'https://siem.example.com/soat',
+    url: 'https://siem.example.com/naturali-engine',
     events: ['audit_entries.created'],
     policy_ids: ['pol_ABC'],
   },
@@ -198,7 +198,7 @@ curl -X POST https://api.example.com/api/v1/webhooks \
   -d '{
     "project_id": "proj_ABC",
     "name": "siem",
-    "url": "https://siem.example.com/soat",
+    "url": "https://siem.example.com/naturali-engine",
     "events": ["audit_entries.created"],
     "policy_ids": ["pol_ABC"]
   }'
@@ -247,17 +247,17 @@ Listing audit entries stays project-scoped: [`GET /api/v1/audit-log`](/docs/api/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-audit-entries --project-id proj_ABC --action secrets:DeleteSecret
+naturali-engine list-audit-entries --project-id proj_ABC --action secrets:DeleteSecret
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.audit.listAuditEntries({
+const { data, error } = await naturaliEngine.audit.listAuditEntries({
   query: { project_id: 'proj_ABC', action: 'secrets:DeleteSecret' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -280,14 +280,14 @@ curl -X GET "https://api.example.com/api/v1/audit-log?project_id=proj_ABC&action
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat export-audit-entries --project-id proj_ABC --from 2026-01-01T00:00:00Z
+naturali-engine export-audit-entries --project-id proj_ABC --from 2026-01-01T00:00:00Z
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.audit.exportAuditEntries({
+const { data, error } = await naturaliEngine.audit.exportAuditEntries({
   query: { project_id: 'proj_ABC', from: '2026-01-01T00:00:00Z' },
 });
 if (error) throw new Error(JSON.stringify(error));

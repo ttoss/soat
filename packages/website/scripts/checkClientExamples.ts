@@ -70,16 +70,19 @@ const clientOf = (args: {
 }): Client | undefined => {
   const { content, language } = args;
   if (['bash', 'sh', 'shell'].includes(language)) {
-    // `/hooks/` endpoints are called by third parties, never by a SOAT client.
+    // `/hooks/` endpoints are called by third parties, never by a naturali engine client.
     if (/(^|\n)\s*curl\s/.test(content)) {
       return /\/hooks\//.test(content) ? undefined : 'curl';
     }
-    // `soat listen` is a local webhook receiver, not an API call.
-    if (/(^|\n)\s*soat\s+(?!listen\b)[a-z]/.test(content)) return 'cli';
+    // `naturali-engine listen` is a local webhook receiver, not an API call.
+    if (/(^|\n)\s*naturali-engine\s+(?!listen\b)[a-z]/.test(content))
+      return 'cli';
     return undefined;
   }
   if (['js', 'javascript', 'ts', 'tsx', 'typescript'].includes(language)) {
-    return /\bsoat\.[a-zA-Z]+\.[a-zA-Z]+\(/.test(content) ? 'sdk' : undefined;
+    return /\bnaturaliEngine\.[a-zA-Z]+\.[a-zA-Z]+\(/.test(content)
+      ? 'sdk'
+      : undefined;
   }
   return undefined;
 };

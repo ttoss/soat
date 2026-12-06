@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -41,7 +44,7 @@ import type { WorkAuthority } from './workAuthority';
 
 export { finalizeIngestedPages } from './documentIngestionCore';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 // Files larger than this cannot be ingested synchronously (`?wait=true`):
 // parsing + embedding a large file blocks the request long enough to time out

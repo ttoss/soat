@@ -21,7 +21,7 @@ import {
 } from './modelRoutes';
 import { aiProviderReferences } from './resourceReferences';
 
-const log = createDebug('soat:model');
+const log = createDebug('naturali-engine:model');
 
 export type ResolvedProjectScopedModel = {
   model: LanguageModel;

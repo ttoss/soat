@@ -7,16 +7,12 @@ import * as url from 'node:url';
 import { parseRules } from './cssRules.mjs';
 
 /**
- * The SOAT mark is the core held between two brackets: an outlined
- * `S[•]AT` wordmark and the `[•]` symbol, one SVG master per theme in
- * `packages/website/static/img/brand/`. Every surface draws the mark from
- * those masters, so the colours they paint are the `--process-boundary` and
- * `--process-core` tokens of `soat-design` and nothing else.
+ * The naturali engine mark is the naturali brand book's engine lockup and
+ * symbol, one SVG master per theme in `packages/website/static/img/brand/`,
+ * labelled "naturali engine". Every surface draws the mark from those masters.
  *
- * The mark is a graphic, so each colour needs 3:1 against the page it sits on
- * (WCAG 1.4.11). The legacy raster URLs (`soat-logo-no-bg.png`) stay served
- * because released servers and consoles load them; they carry the `[•]` mark
- * and no current source references them.
+ * The mark is a graphic, so each colour it paints needs 3:1 against the page
+ * it sits on (WCAG 1.4.11).
  */
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
@@ -49,7 +45,7 @@ const THEMES = {
   light: { page: '#ffffff', selectors: [':root'] },
 };
 
-const MASTERS = ['soat-symbol', 'soat-wordmark'];
+const MASTERS = ['naturali-engine-symbol', 'naturali-engine-wordmark'];
 
 const MIN_GRAPHIC_RATIO = 3;
 
@@ -117,17 +113,17 @@ const listSources = (dir) => {
 describe('brand marks', () => {
   for (const theme of Object.keys(THEMES)) {
     for (const master of MASTERS) {
-      test(`${master}-${theme}.svg paints exactly the theme's process tokens`, () => {
-        const tokens = processTokens(theme);
-        assert.equal(
-          tokens.length,
-          2,
-          `--process-* tokens missing for ${theme}`
-        );
-
+      test(`${master}-${theme}.svg is labelled and clears 3:1 on the ${theme} page`, () => {
         const svg = read(path.join(BRAND_DIR, `${master}-${theme}.svg`));
 
-        assert.deepEqual(colorsIn(svg), [...new Set(tokens)].sort());
+        assert.match(svg, /role="img" aria-label="naturali engine"/);
+        assert.match(svg, /<title>naturali engine<\/title>/);
+        const colors = colorsIn(svg);
+        assert.ok(colors.length > 0, `${master}-${theme}.svg paints nothing`);
+        const failing = colors.filter((color) => {
+          return contrast(color, THEMES[theme].page) < MIN_GRAPHIC_RATIO;
+        });
+        assert.deepEqual(failing, []);
       });
     }
 
@@ -142,31 +138,18 @@ describe('brand marks', () => {
     });
   }
 
-  test('the one-colour masters paint only currentColor', () => {
-    for (const master of MASTERS) {
-      const svg = read(path.join(BRAND_DIR, `${master}-mono.svg`));
-      assert.deepEqual(colorsIn(svg), ['currentcolor'], master);
-    }
-  });
-
-  test('the SVG favicon follows the colour scheme with the process tokens', () => {
+  test('the SVG favicon draws the symbol on its own tile at 3:1', () => {
     const svg = read(path.join(BRAND_DIR, 'favicon.svg'));
-    const scheme =
-      /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{([^}]*\}[^}]*\})\}/.exec(
-        svg
-      );
-    assert.ok(scheme, 'favicon.svg has no dark-scheme block');
-    const darkColors = [...scheme[1].matchAll(/#[0-9a-f]{6}/gi)].map((m) => {
-      return m[0].toLowerCase();
+    const tile = /<rect width="32" height="32"[^>]*fill="(#[0-9a-f]{6})"/i.exec(
+      svg
+    );
+    assert.ok(tile, 'favicon.svg has no background tile');
+    const symbol = colorsIn(svg.replace(tile[0], ''));
+    assert.ok(symbol.length > 0, 'favicon.svg draws no symbol');
+    const failing = symbol.filter((color) => {
+      return contrast(color, tile[1].toLowerCase()) < MIN_GRAPHIC_RATIO;
     });
-    const lightColors = [
-      ...svg.replace(scheme[0], '').matchAll(/#[0-9a-f]{6}/gi),
-    ].map((m) => {
-      return m[0].toLowerCase();
-    });
-
-    assert.deepEqual([...darkColors].sort(), processTokens('dark'));
-    assert.deepEqual([...lightColors].sort(), processTokens('light'));
+    assert.deepEqual(failing, []);
   });
 
   test('the website links the SVG favicon', () => {
@@ -184,9 +167,7 @@ describe('brand marks', () => {
       .filter((file) => {
         const source = read(file);
         return (
-          source.includes('VectorGalaxy') ||
-          source.includes('soat-logo-no-bg') ||
-          source.includes('galaxy-gradient')
+          source.includes('VectorGalaxy') || source.includes('galaxy-gradient')
         );
       })
       .map((file) => {
@@ -231,9 +212,12 @@ describe('device icons', () => {
 
     assert.match(
       head,
-      /rel: 'apple-touch-icon',\s*href: '\/apple-touch-icon\.png'/
+      /rel: 'apple-touch-icon',\s*href: `\$\{BASE_URL\}apple-touch-icon\.png`/
     );
-    assert.match(head, /rel: 'manifest',\s*href: '\/site\.webmanifest'/);
+    assert.match(
+      head,
+      /rel: 'manifest',\s*href: `\$\{BASE_URL\}site\.webmanifest`/
+    );
     for (const [scheme, page] of [
       ['light', THEMES.light.page],
       ['dark', THEMES.dark.page],

@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Actor Tokens API
+  title: naturali engine Actor Tokens API
   version: 1.0.0
   description: >-
     An actor token for an actor an application has authenticated: a
     short-lived access token from the project's actor issuer and a refresh
     token that works once. Refresh tokens are stored hashed and never returned again.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Actor Tokens
@@ -106,7 +106,7 @@ paths:
               required: [actor_id, audience]
               properties:
                 actor_id:
-                  x-soat-ref: actors
+                  x-naturali-engine-ref: actors
                   type: string
                   description: The actor the actor token is for.
                   example: actor_V1StGXR8Z5jdHi6B
@@ -265,11 +265,11 @@ components:
           type: string
           example: atok_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           example: actor_V1StGXR8Z5jdHi6B
         audience:

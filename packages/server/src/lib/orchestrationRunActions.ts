@@ -25,7 +25,7 @@ import type { MappedOrchestrationRun } from './orchestrations';
 import { mapOrchestrationRun } from './orchestrations';
 import { assertProjectAcceptsWork } from './projectPause';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 export type MappedOrchestrationCheckpoint = {
   orchestrationRunId: string;

@@ -8,7 +8,7 @@ import { loadModelRouteConfig } from './modelRouteResolution';
 import { hasModelBinding } from './modelRouteValidation';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:model-routes');
+const log = createDebug('naturali-engine:model-routes');
 
 /**
  * The project's inherited route, as its public id. `null` means the project has

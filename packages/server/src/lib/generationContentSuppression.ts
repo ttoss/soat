@@ -7,7 +7,7 @@ import {
   ZERO_RETENTION_PRINCIPAL,
 } from './traceContentPolicy';
 
-const log = createDebug('soat:generation-content');
+const log = createDebug('naturali-engine:generation-content');
 
 /**
  * Removes every content column from a pending update when the agent runs in

@@ -26,7 +26,7 @@ import { emitSessionEvent } from './sessionEvents';
 import { mapSession } from './sessionMapper';
 import { acceptStoredToolContextUpdate } from './toolContextCarrier';
 
-const log = createDebug('soat:session-fork');
+const log = createDebug('naturali-engine:session-fork');
 
 type ParentSession = InstanceType<(typeof db)['Session']>;
 

@@ -12,7 +12,7 @@ import { authenticatedTestClient } from '../../testClient';
  * chain and the trigger is refused on its first recurrence.
  */
 
-const CAUSATION_HEADER = 'x-soat-causation';
+const CAUSATION_HEADER = 'x-naturali-engine-causation';
 
 /** Bounds the loop when the chain is lost, so a failing run still ends. */
 const MAX_WRITE_BACKS = 6;

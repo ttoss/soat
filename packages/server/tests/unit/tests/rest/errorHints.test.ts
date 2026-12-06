@@ -14,7 +14,7 @@ import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient } from '../../testClient';
 
 /**
- * `SOAT_OMIT_ERROR_HINTS` and `SOAT_OMIT_ERROR_DOCS_URL`
+ * `NATURALI_ENGINE_OMIT_ERROR_HINTS` and `NATURALI_ENGINE_OMIT_ERROR_DOCS_URL`
  * (`self-hosting/configuration.md`) hold on every surface an error reaches,
  * not only the REST body `errorBody` writes.
  */
@@ -68,7 +68,10 @@ const withHintsOmitted = <T>(
 ): Promise<T> => {
   const value = omitted ? 'true' : undefined;
   return withEnv(
-    { SOAT_OMIT_ERROR_HINTS: value, SOAT_OMIT_ERROR_DOCS_URL: value },
+    {
+      NATURALI_ENGINE_OMIT_ERROR_HINTS: value,
+      NATURALI_ENGINE_OMIT_ERROR_DOCS_URL: value,
+    },
     run
   );
 };
@@ -297,9 +300,12 @@ describe('error hints', () => {
   });
 
   describe('each alone', () => {
-    test('SOAT_OMIT_ERROR_DOCS_URL keeps hint', async () => {
+    test('NATURALI_ENGINE_OMIT_ERROR_DOCS_URL keeps hint', async () => {
       const response = await withEnv(
-        { SOAT_OMIT_ERROR_HINTS: undefined, SOAT_OMIT_ERROR_DOCS_URL: 'true' },
+        {
+          NATURALI_ENGINE_OMIT_ERROR_HINTS: undefined,
+          NATURALI_ENGINE_OMIT_ERROR_DOCS_URL: 'true',
+        },
         restNotFound
       );
       expect(response.status).toBe(404);
@@ -309,9 +315,12 @@ describe('error hints', () => {
       expect(response.body.error.docs_url).toBeUndefined();
     });
 
-    test('SOAT_OMIT_ERROR_HINTS keeps docs_url', async () => {
+    test('NATURALI_ENGINE_OMIT_ERROR_HINTS keeps docs_url', async () => {
       const response = await withEnv(
-        { SOAT_OMIT_ERROR_HINTS: 'true', SOAT_OMIT_ERROR_DOCS_URL: undefined },
+        {
+          NATURALI_ENGINE_OMIT_ERROR_HINTS: 'true',
+          NATURALI_ENGINE_OMIT_ERROR_DOCS_URL: undefined,
+        },
         restNotFound
       );
       expect(response.status).toBe(404);
@@ -320,10 +329,10 @@ describe('error hints', () => {
     });
   });
 
-  describe('SOAT_ROUTE_PREFIX', () => {
+  describe('NATURALI_ENGINE_ROUTE_PREFIX', () => {
     test('a hint names the route under the deployment prefix', async () => {
       const response = await withEnv(
-        { SOAT_ROUTE_PREFIX: '/v1/projects/{project_id}' },
+        { NATURALI_ENGINE_ROUTE_PREFIX: '/v1/projects/{project_id}' },
         () => {
           return authenticatedTestClient('not-a-token').get('/api/v1/agents');
         }
@@ -336,15 +345,18 @@ describe('error hints', () => {
     });
 
     test('unset, a hint names the route under /api/v1', async () => {
-      const response = await withEnv({ SOAT_ROUTE_PREFIX: undefined }, () => {
-        return authenticatedTestClient('not-a-token').get('/api/v1/agents');
-      });
+      const response = await withEnv(
+        { NATURALI_ENGINE_ROUTE_PREFIX: undefined },
+        () => {
+          return authenticatedTestClient('not-a-token').get('/api/v1/agents');
+        }
+      );
       expect(response.status).toBe(401);
       expect(response.body.error.hint).toContain('`POST /api/v1/users/login`');
     });
   });
 
-  describe('SOAT_OPENAPI_DOCUMENT_PATH', () => {
+  describe('NATURALI_ENGINE_OPENAPI_DOCUMENT_PATH', () => {
     const unknownField = () => {
       return authenticatedTestClient(adminToken)
         .post('/api/v1/agents')
@@ -354,8 +366,8 @@ describe('error hints', () => {
     test('a fallback hint names the document at the path set', async () => {
       const response = await withEnv(
         {
-          SOAT_OPENAPI_DOCUMENT_PATH: '/v1/openapi.json',
-          SOAT_ROUTE_PREFIX: '/v1/projects/{project_id}',
+          NATURALI_ENGINE_OPENAPI_DOCUMENT_PATH: '/v1/openapi.json',
+          NATURALI_ENGINE_ROUTE_PREFIX: '/v1/projects/{project_id}',
         },
         unknownField
       );
@@ -365,7 +377,7 @@ describe('error hints', () => {
 
     test('unset, a fallback hint names /api/v1/openapi.json', async () => {
       const response = await withEnv(
-        { SOAT_OPENAPI_DOCUMENT_PATH: undefined },
+        { NATURALI_ENGINE_OPENAPI_DOCUMENT_PATH: undefined },
         unknownField
       );
       expect(response.status).toBe(400);
@@ -373,7 +385,7 @@ describe('error hints', () => {
     });
   });
 
-  describe('SOAT_ERROR_HINTS_CONFIG', () => {
+  describe('NATURALI_ENGINE_ERROR_HINTS_CONFIG', () => {
     let dir: string;
 
     const writeConfig = (config: unknown): string => {
@@ -397,13 +409,13 @@ describe('error hints', () => {
     test("an override replaces the code's hint, routes rendered", async () => {
       initErrorHintOverrides({
         env: {
-          SOAT_ERROR_HINTS_CONFIG: writeConfig({
+          NATURALI_ENGINE_ERROR_HINTS_CONFIG: writeConfig({
             hints: { RESOURCE_NOT_FOUND: 'List them with `{{GET /agents}}`.' },
           }),
         },
       });
       const response = await withEnv(
-        { SOAT_ROUTE_PREFIX: '/v1/projects/{project_id}' },
+        { NATURALI_ENGINE_ROUTE_PREFIX: '/v1/projects/{project_id}' },
         () => {
           return authenticatedTestClient(adminToken).get(
             '/api/v1/agents/agent_nonexistent'
@@ -432,7 +444,7 @@ describe('error hints', () => {
       expect(agentRes.status).toBe(201);
       initErrorHintOverrides({
         env: {
-          SOAT_ERROR_HINTS_CONFIG: writeConfig({
+          NATURALI_ENGINE_ERROR_HINTS_CONFIG: writeConfig({
             omit_meta: {
               AI_PROVIDER_HAS_DEPENDENTS: ['chat_count', 'chat_ids'],
             },
@@ -454,7 +466,7 @@ describe('error hints', () => {
     test('omit_meta leaves the named keys out of a stored error', async () => {
       initErrorHintOverrides({
         env: {
-          SOAT_ERROR_HINTS_CONFIG: writeConfig({
+          NATURALI_ENGINE_ERROR_HINTS_CONFIG: writeConfig({
             omit_meta: { VALIDATION_FAILED: ['invalid_fields'] },
           }),
         },
@@ -474,7 +486,7 @@ describe('error hints', () => {
       expect(() => {
         return withEnvSync(
           {
-            SOAT_ERROR_HINTS_CONFIG: writeConfig({
+            NATURALI_ENGINE_ERROR_HINTS_CONFIG: writeConfig({
               hints: { NOT_A_RUNTIME_CODE: 'Anything.' },
             }),
           },
@@ -495,7 +507,7 @@ describe('error hints', () => {
     ])('a config with %s fails boot', (_label, config) => {
       expect(() => {
         return initErrorHintOverrides({
-          env: { SOAT_ERROR_HINTS_CONFIG: writeConfig(config) },
+          env: { NATURALI_ENGINE_ERROR_HINTS_CONFIG: writeConfig(config) },
         });
       }).toThrow(/Error hints config/);
     });
@@ -503,7 +515,9 @@ describe('error hints', () => {
     test('an unreadable config fails boot', () => {
       expect(() => {
         return initErrorHintOverrides({
-          env: { SOAT_ERROR_HINTS_CONFIG: path.join(dir, 'missing.json') },
+          env: {
+            NATURALI_ENGINE_ERROR_HINTS_CONFIG: path.join(dir, 'missing.json'),
+          },
         });
       }).toThrow(/Could not load error hints config/);
     });

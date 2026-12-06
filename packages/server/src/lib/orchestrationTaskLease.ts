@@ -8,7 +8,7 @@ import {
 } from './orchestration-queue-drivers';
 import { taskLeaseTtlMs } from './orchestration-queue-drivers/config';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // A third of the lease: two heartbeats may be lost before a task becomes
 // claimable again, which keeps a slow database or a throttled SQS call from

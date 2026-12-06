@@ -5,7 +5,7 @@
  *   docs/mcp/tools/<module>.md   — per-module tool list with argument detail
  *
  * Which tools exist and which arguments each takes come from the derivation
- * the server itself runs (`src/lib/soatToolsDerivation.ts`), so the reference
+ * the server itself runs (`src/lib/naturaliEngineToolsDerivation.ts`), so the reference
  * lists what a tool accepts and nothing a tool call cannot send.
  *
  * MCP tool names are kebab-case (from `operationId`); argument names are the
@@ -78,7 +78,7 @@ const writeModulePage = (args: {
     '---',
     `title: ${mod.label} MCP Tools`,
     `sidebar_label: ${mod.label}`,
-    `description: "The MCP tools the SOAT server exposes for the ${mod.label} module, with the arguments each tool takes."`,
+    `description: "The MCP tools the naturali engine server exposes for the ${mod.label} module, with the arguments each tool takes."`,
     // Explicit slug (relative to the `/docs` base) so routing never depends on
     // the category-index convention — a module whose file basename equals its
     // folder (e.g. `tools/tools.md`) would otherwise lose its own route.
@@ -138,12 +138,12 @@ const main = (): void => {
   const sections: string[] = [
     '---',
     'sidebar_position: 3',
-    'description: "Every MCP tool the SOAT server exposes, grouped by module, with its tools/call name and inputSchema arguments."',
+    'description: "Every MCP tool the naturali engine server exposes, grouped by module, with its tools/call name and inputSchema arguments."',
     '---',
     '',
     '# Tools Reference',
     '',
-    'Every MCP tool exposed by the SOAT server, grouped by module. Each tool name maps directly to the MCP `tools/call` method name, and its arguments are the tool `inputSchema` fields.',
+    'Every MCP tool exposed by the naturali engine server, grouped by module. Each tool name maps directly to the MCP `tools/call` method name, and its arguments are the tool `inputSchema` fields.',
     '',
     'Tool names are **kebab-case**; argument names are **snake_case** — the same names as the REST API, taken verbatim from the OpenAPI specs the tool surface is derived from.',
     '',

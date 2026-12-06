@@ -1,4 +1,7 @@
-import type { EventResourceType, SoatResourceType } from './soatEvents';
+import type {
+  EventResourceType,
+  NaturaliEngineResourceType,
+} from './naturaliEngineEvents';
 import { projectPathSrn, projectSrn, type SrnParent } from './srnNames';
 
 /**
@@ -10,7 +13,7 @@ export const EVENT_PARENT_TYPES = {
   memory: 'memory_store',
   orchestration_run: 'orchestration',
   task: 'workflow',
-} as const satisfies Partial<Record<SoatResourceType, string>>;
+} as const satisfies Partial<Record<NaturaliEngineResourceType, string>>;
 
 /**
  * Event resource types named as another registered type, keyed by the event's
@@ -18,13 +21,15 @@ export const EVENT_PARENT_TYPES = {
  */
 export const EVENT_NAME_TYPES = {
   conversation_message: 'document',
-} as const satisfies Partial<Record<SoatResourceType, SoatResourceType>>;
+} as const satisfies Partial<
+  Record<NaturaliEngineResourceType, NaturaliEngineResourceType>
+>;
 
 /** Resource types addressed by a path as well as by their name. */
 export const PATH_EVENT_TYPES = [
   'document',
   'file',
-] as const satisfies readonly SoatResourceType[];
+] as const satisfies readonly NaturaliEngineResourceType[];
 
 type NameType<R> = R extends keyof typeof EVENT_NAME_TYPES
   ? (typeof EVENT_NAME_TYPES)[R]
@@ -36,7 +41,7 @@ type PathType = (typeof PATH_EVENT_TYPES)[number];
  * What an emit site states beyond the resource's id: a child its parent's id,
  * a path-addressed resource its path (and the one it left, on a move).
  */
-export type EventPlacement<R extends SoatResourceType> =
+export type EventPlacement<R extends NaturaliEngineResourceType> =
   NameType<R> extends ParentedType
     ? { parentId: string | undefined; path?: never; previousPath?: never }
     : NameType<R> extends PathType

@@ -78,7 +78,7 @@ import {
   type WorkAuthority,
 } from './workAuthority';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // ── Drive: run a run to its next resting point (terminal, awaiting_input, or sleeping) ──
 

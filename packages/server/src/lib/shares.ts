@@ -28,7 +28,7 @@ import {
 import { srnChain, srnLeaf } from './srnNames';
 import type { Writer } from './writerRule';
 
-const log = createDebug('soat:shares');
+const log = createDebug('naturali-engine:shares');
 
 export {
   type MappedShare,

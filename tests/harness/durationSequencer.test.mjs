@@ -113,7 +113,7 @@ describe('durationsFromReports', () => {
           {
             testResults: [
               {
-                name: '/home/runner/work/soat/soat/packages/server/tests/unit/tests/rest/agents.test.ts',
+                name: '/home/runner/work/naturali-engine/naturali-engine/packages/server/tests/unit/tests/rest/agents.test.ts',
                 startTime: 0,
                 endTime: 2000,
               },

@@ -48,7 +48,7 @@ describe('agent turn gate', () => {
   test('no separate agent-policy evaluator remains', () => {
     assert.deepEqual(
       filesMatching(
-        /\b(isSoatActionAllowedByAgentPolicy|isBoundaryAllowed|assertBoundaryAllowed|isAgentPolicyAllowed|assertAgentPolicyAllowed|findBoundaryDeniedMemoryWriteAction|findAgentDeniedMemoryWriteAction|soatActionAgentRefusal|boundaryNeedsResourceScope|assertUseAllowed)\b/
+        /\b(isNaturaliEngineActionAllowedByAgentPolicy|isBoundaryAllowed|assertBoundaryAllowed|isAgentPolicyAllowed|assertAgentPolicyAllowed|findBoundaryDeniedMemoryWriteAction|findAgentDeniedMemoryWriteAction|naturaliEngineActionAgentRefusal|boundaryNeedsResourceScope|assertUseAllowed)\b/
       ),
       []
     );

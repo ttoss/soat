@@ -4,7 +4,7 @@ import { sweepExpiredAuditEntries } from './auditLog';
 import { loggableError } from './loggableError';
 import { createScheduler } from './scheduler';
 
-const log = createDebug('soat:audit');
+const log = createDebug('naturali-engine:audit');
 
 const DAILY_MS = 24 * 60 * 60 * 1000;
 

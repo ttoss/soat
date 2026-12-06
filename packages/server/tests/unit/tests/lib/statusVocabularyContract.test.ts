@@ -2,8 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { load } from 'js-yaml';
+import { NATURALI_ENGINE_EVENT_TYPES } from 'src/lib/naturaliEngineEvents';
 import { RUN_STATUSES } from 'src/lib/runStatus';
-import { SOAT_EVENT_TYPES } from 'src/lib/soatEvents';
 
 /**
  * Drift guardrail — pure validation with no REST entry point.
@@ -265,7 +265,7 @@ describe('status vocabulary', () => {
   });
 
   test('no platform event is named for a run state another way', () => {
-    const misnamed = SOAT_EVENT_TYPES.filter((type) => {
+    const misnamed = NATURALI_ENGINE_EVENT_TYPES.filter((type) => {
       return SYNONYMS.has(type.split('.').at(-1) ?? '');
     });
     expect(misnamed).toEqual([]);

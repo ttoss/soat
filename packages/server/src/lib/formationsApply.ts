@@ -50,7 +50,7 @@ import {
 import { loggableError } from './loggableError';
 
 type Properties = Record<string, unknown>;
-const log = createDebug('soat:formations');
+const log = createDebug('naturali-engine:formations');
 
 export const handleOrphanedDeletes = async (args: {
   template: FormationTemplate;

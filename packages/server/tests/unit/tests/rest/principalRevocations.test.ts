@@ -302,7 +302,7 @@ describe('a trigger and its author', () => {
     return testClient
       .post(`/hooks/triggers/${trigger.id}`)
       .set('Content-Type', 'application/json')
-      .set('X-Soat-Signature', `t=${t},v1=${v1}`)
+      .set('X-Naturali-Engine-Signature', `t=${t},v1=${v1}`)
       .send(body);
   };
 

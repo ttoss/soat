@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { DomainError, notFound } from '../errors';
 import { findTaskInstance, presentTask } from './tasks';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 export type TaskHold = { until: Date; reason: string | null } | null;
 

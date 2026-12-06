@@ -170,7 +170,7 @@ A two-step flow, the local-storage equivalent of an S3 presigned URL, usable fro
 
 The authorizing party (step 1) need not transfer the bytes (step 2): hand the token to a browser, worker, or CLI, and the browser uploads without holding a project credential.
 
-`upload_url` is this server's own route: **relative** (`/api/v1/files/upload/upt_xxx`) unless `SOAT_BASE_URL` is set, then **absolute**. A deployment that serves the route elsewhere, such as a gateway in front of the server, sets `FILES_UPLOAD_URL_TEMPLATE` and every `upload_url` is built from it (see [Configuration](#configuration)).
+`upload_url` is this server's own route: **relative** (`/api/v1/files/upload/upt_xxx`) unless `NATURALI_ENGINE_BASE_URL` is set, then **absolute**. A deployment that serves the route elsewhere, such as a gateway in front of the server, sets `FILES_UPLOAD_URL_TEMPLATE` and every `upload_url` is built from it (see [Configuration](#configuration)).
 
 | Refusal                                                                               | Status | Token afterwards |
 | ------------------------------------------------------------------------------------- | ------ | ---------------- |
@@ -206,14 +206,14 @@ curl -F "file=@/path/to/large-report.pdf" "$BASE_URL/api/v1/files/upload/upt_xxx
 | `FILES_STORAGE_DIR`                | For `local` | Absolute path to the directory where uploaded files are stored. Must be writable by the server process. Required when the provider is `local`.                                                                                                                                                                                                                                                                                                                              |
 | `FILES_S3_BUCKET`                  | For `s3`    | Name of the S3 bucket that stores file objects. Required when the provider is `s3`.                                                                                                                                                                                                                                                                                                                                                                                         |
 | `FILES_S3_REGION`                  | No          | AWS region of the bucket. Falls back to `AWS_REGION` if unset.                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `FILES_S3_KEY_PREFIX`              | No          | Key prefix prepended to every object, to namespace files within a shared bucket (e.g. `soat/`).                                                                                                                                                                                                                                                                                                                                                                             |
+| `FILES_S3_KEY_PREFIX`              | No          | Key prefix prepended to every object, to namespace files within a shared bucket (e.g. `naturali-engine/`).                                                                                                                                                                                                                                                                                                                                                                             |
 | `FILES_S3_ENDPOINT`                | No          | Custom endpoint URL for S3-compatible stores (e.g. MinIO, Cloudflare R2). Omit for AWS S3.                                                                                                                                                                                                                                                                                                                                                                                  |
 | `FILES_S3_FORCE_PATH_STYLE`        | No          | Set to `true` to use path-style bucket addressing (required by some S3-compatible stores).                                                                                                                                                                                                                                                                                                                                                                                  |
 | `FILE_UPLOAD_MAX_BYTES`            | No          | Ceiling on an upload, in bytes, and on an upload token's `max_bytes`. Defaults to `26214400` (25 MB). A larger body is refused with `UPLOAD_TOO_LARGE` (`413`) while it is still streaming, so nothing is stored. A multipart upload is spooled to the server's temp directory (a raw-body `PUT` streams straight to the backend) (`TMPDIR`) and streamed to the backend, so memory stays flat and the temp directory needs room for this many bytes per concurrent upload. |
 | `FILE_SINGLE_USE_LIFETIME_SECONDS` | No          | Lifetime, in seconds, of a [single-use file](#single-use-files) written without `expires_in` or `expires_at`. Defaults to `86400` (24 hours).                                                                                                                                                                                                                                                                                                                               |
 | `FILE_EXPIRY_SWEEP_INTERVAL_MS`    | No          | How often the sweep deletes files past `expires_at`. Defaults to `60000`. Reads already treat such a file as gone.                                                                                                                                                                                                                                                                                                                                                          |
 | `FILE_EXPIRY_SWEEP_DISABLED`       | No          | `true` stops the sweep in this process (a fleet where another process runs it).                                                                                                                                                                                                                                                                                                                                                                                             |
-| `SOAT_BASE_URL`                    | No          | Public base URL of the server (e.g. `https://api.example.com`). When set, the presigned-URL flow returns an absolute `upload_url`; otherwise the URL is relative. A trailing slash is trimmed.                                                                                                                                                                                                                                                                              |
+| `NATURALI_ENGINE_BASE_URL`                    | No          | Public base URL of the server (e.g. `https://api.example.com`). When set, the presigned-URL flow returns an absolute `upload_url`; otherwise the URL is relative. A trailing slash is trimmed.                                                                                                                                                                                                                                                                              |
 | `FILES_UPLOAD_URL_TEMPLATE`        | No          | Template every upload token's `upload_url` is built from, for a deployment serving the token route elsewhere (e.g. `https://gateway.example.com/v1/projects/{project_id}/files/upload/{token}`). `{token}` is required, or the server does not boot; `{project_id}` is the token's project. Unset, `upload_url` is this server's own route.                                                                                                                                 |
 
 AWS credentials for `s3` resolve through the standard AWS SDK chain (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, shared profile, or instance/task role).
@@ -223,7 +223,7 @@ With the `local` backend in Docker, mount a volume at `FILES_STORAGE_DIR`:
 ```yaml
 services:
   server:
-    image: soat-server
+    image: naturali-engine-server
     environment:
       FILES_STORAGE_DIR: /data/files
     volumes:
@@ -238,10 +238,10 @@ For S3, set provider and bucket (no volume):
 ```yaml
 services:
   server:
-    image: soat-server
+    image: naturali-engine-server
     environment:
       FILES_STORAGE_PROVIDER: s3
-      FILES_S3_BUCKET: my-soat-files
+      FILES_S3_BUCKET: my-naturali-engine-files
       FILES_S3_REGION: us-east-1
 ```
 
@@ -253,7 +253,7 @@ services:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat upload-file-base64 \
+naturali-engine upload-file-base64 \
   --project-id proj_ABC \
   --content "iVBORw0KGgo..." \
   --prefix /assets \
@@ -264,13 +264,13 @@ soat upload-file-base64 \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.files.uploadFileBase64({
+const { data, error } = await naturaliEngine.files.uploadFileBase64({
   body: {
     project_id: 'proj_ABC',
     content: 'iVBORw0KGgo...',
@@ -306,14 +306,14 @@ curl -X POST https://api.example.com/api/v1/files/upload-base64 \
 
 ```bash
 # Step 1 — request a single-use token
-TOKEN=$(soat create-presigned-url \
+TOKEN=$(naturali-engine create-presigned-url \
   --project-id proj_ABC \
   --content-type application/pdf \
   --prefix /documents \
   --filename report.pdf | jq -r .upload_token)
 
 # Step 2 — upload the content directly (no payload limit)
-soat upload-file-with-token \
+naturali-engine upload-file-with-token \
   --token "$TOKEN" \
   --content "$(base64 -w0 report.pdf)"
 ```
@@ -322,7 +322,7 @@ soat upload-file-with-token \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: token } = await soat.files.createPresignedUrl({
+const { data: token } = await naturaliEngine.files.createPresignedUrl({
   body: {
     project_id: 'proj_ABC',
     content_type: 'application/pdf',
@@ -331,7 +331,7 @@ const { data: token } = await soat.files.createPresignedUrl({
   },
 });
 
-const { data, error } = await soat.files.uploadFileWithToken({
+const { data, error } = await naturaliEngine.files.uploadFileWithToken({
   path: { token: token!.upload_token! },
   body: { content: base64Content },
 });
@@ -363,14 +363,14 @@ curl -X PUT "https://api.example.com/api/v1/files/upload/$TOKEN" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-files --project-id proj_ABC
+naturali-engine list-files --project-id proj_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.files.listFiles({
+const { data, error } = await naturaliEngine.files.listFiles({
   query: { project_id: 'proj_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));

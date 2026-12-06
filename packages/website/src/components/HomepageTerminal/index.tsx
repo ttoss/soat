@@ -12,7 +12,7 @@ const HomepageTerminal = (props: { className?: string }): React.ReactNode => {
   return (
     <figure className={clsx(styles.terminal, props.className)}>
       <div className={styles.titleBar}>
-        <span className={styles.titleTab}>soat · bash</span>
+        <span className={styles.titleTab}>naturali-engine · bash</span>
         <span className={styles.titleStatus}>exit 0</span>
       </div>
       <pre className={styles.screen}>

@@ -5,7 +5,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 
-const log = createDebug('soat:anthropic-federation');
+const log = createDebug('naturali-engine:anthropic-federation');
 
 export const ANTHROPIC_API_URL = 'https://api.anthropic.com';
 

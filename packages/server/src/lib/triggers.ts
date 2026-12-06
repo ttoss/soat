@@ -42,7 +42,7 @@ export {
   validateTriggerShape,
 } from './triggerValidation';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 const generateSecret = generateSecretValue;
 

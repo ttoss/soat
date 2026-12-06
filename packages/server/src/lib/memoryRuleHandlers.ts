@@ -10,7 +10,7 @@ import { callTool } from './tools';
 import { parseWorkAuthority, type WorkAuthority } from './workAuthority';
 import { startOf } from './writerRule';
 
-const log = createDebug('soat:memoryRules');
+const log = createDebug('naturali-engine:memoryRules');
 
 /**
  * The `source` a handler agent's own generation is stamped with, and the first

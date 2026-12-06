@@ -20,9 +20,9 @@ import {
   builtinActionToolName,
   findBuiltinAction,
 } from './builtinActionCatalog';
+import { withoutAgentExcludedActions } from './naturaliEngineAgentActions';
 import { isPlainObject } from './plainObject';
 import { toolReferences } from './resourceReferences';
-import { withoutAgentExcludedActions } from './soatAgentActions';
 
 type NamedTool = { field: string; name: string };
 

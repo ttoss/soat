@@ -20,7 +20,7 @@ import {
 } from './openapiUnknownFields';
 import { collectSchemaViolations } from './requestSchemaViolations';
 
-const log = createDebug('soat:requestValidation');
+const log = createDebug('naturali-engine:requestValidation');
 
 const isMissing = (
   value: unknown,

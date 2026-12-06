@@ -68,14 +68,14 @@ test('withLastmod fills only the items that have no date, from their sources', (
   const items = withLastmod({
     items: [
       {
-        url: 'https://soat.ttoss.dev/docs/modules/agents',
+        url: 'https://naturali.ai/engine/docs/modules/agents',
         lastmod: '2026-01-02T00:00:00.000Z',
       },
       {
-        url: 'https://soat.ttoss.dev/docs/api/agents/get-agent',
+        url: 'https://naturali.ai/engine/docs/api/agents/get-agent',
         lastmod: null,
       },
-      { url: 'https://soat.ttoss.dev/somewhere-unmapped' },
+      { url: 'https://naturali.ai/engine/somewhere-unmapped' },
     ],
     lastmodOf: (sources) => {
       return sources.length > 0 ? `date of ${sources.join(',')}` : undefined;

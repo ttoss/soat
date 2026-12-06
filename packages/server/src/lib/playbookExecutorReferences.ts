@@ -9,7 +9,7 @@ import {
   serverSideToolProblem,
 } from './toolsCallDispatch';
 
-const log = createDebug('soat:playbooks');
+const log = createDebug('naturali-engine:playbooks');
 
 type Lookup = { id: string; projectId: number };
 

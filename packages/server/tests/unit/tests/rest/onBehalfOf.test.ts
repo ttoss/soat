@@ -13,11 +13,11 @@ import { authenticatedTestClient, testClient } from '../../testClient';
 
 /**
  * A tool server writing back with its project's key forwards the assertion of
- * the call it serves in `X-Soat-On-Behalf-Of`; the write then records the
+ * the call it serves in `X-Naturali-Engine-On-Behalf-Of`; the write then records the
  * tool, the agent and the generation beside the key that wrote it.
  */
 
-const HEADER = 'X-Soat-On-Behalf-Of';
+const HEADER = 'X-Naturali-Engine-On-Behalf-Of';
 
 const encode = (value: object): string => {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -130,7 +130,7 @@ describe('On-Behalf-Of', () => {
     const call = turn.target.requestsAt(path).find((request) => {
       return request.body.method === 'tools/call';
     });
-    token = call!.headers['x-soat-tool-assertion'] as string;
+    token = call!.headers['x-naturali-engine-tool-assertion'] as string;
 
     const key = await asAdmin()
       .post('/api/v1/api-keys')

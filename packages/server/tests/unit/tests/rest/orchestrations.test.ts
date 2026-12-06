@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { db } from 'src/db';
 import { DomainError } from 'src/errors';
 import * as agentGenerationModule from 'src/lib/agentGeneration';
-import type { SoatEvent } from 'src/lib/eventBus';
+import type { NaturaliEngineEvent } from 'src/lib/eventBus';
 import { eventBus } from 'src/lib/eventBus';
 import { reapOrphanedRuns, wakeDueRuns } from 'src/lib/orchestrationScheduler';
 import * as toolsModule from 'src/lib/tools';
@@ -3842,7 +3842,7 @@ describe('Orchestrations', () => {
           headers: HeadersInit;
           body: string;
         };
-        expect(new Headers(init.headers).get('X-Soat-Event')).toBe(
+        expect(new Headers(init.headers).get('X-Naturali-Engine-Event')).toBe(
           'guardrail.exception'
         );
         const body = JSON.parse(init.body);
@@ -5309,11 +5309,11 @@ describe('Orchestrations', () => {
     });
 
     test('emits run lifecycle webhook events', async () => {
-      const captured: SoatEvent[] = [];
-      const listener = (event: SoatEvent) => {
+      const captured: NaturaliEngineEvent[] = [];
+      const listener = (event: NaturaliEngineEvent) => {
         if (event.type.startsWith('orchestration_runs.')) captured.push(event);
       };
-      eventBus.on('soat:event', listener);
+      eventBus.on('naturali-engine:event', listener);
       try {
         const orchId = await createOrchestration({
           name: 'Lifecycle Events',
@@ -5356,7 +5356,7 @@ describe('Orchestrations', () => {
         expect(types).toContain('orchestration_runs.started');
         expect(types).toContain('orchestration_runs.completed');
       } finally {
-        eventBus.off('soat:event', listener);
+        eventBus.off('naturali-engine:event', listener);
       }
     });
 
@@ -5583,7 +5583,7 @@ describe('Orchestrations', () => {
     });
   });
 
-  // These keys leave SOAT verbatim — as a sub-tool's body key, an event's `data`
+  // These keys leave naturali engine verbatim — as a sub-tool's body key, an event's `data`
   // key, or frozen onto a proposed tool call — so they belong with
   // `state_mapping`, already a pass-through. Without the skip, a sub-tool
   // received a key the author never wrote while every `var` kept the original.

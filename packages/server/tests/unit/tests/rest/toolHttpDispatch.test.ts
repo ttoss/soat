@@ -249,8 +249,8 @@ describe('POST /api/v1/tools/{tool_id}/call — http request shape', () => {
 
       expect(res.status).toBe(200);
       const { headers } = turn.target.requestsAt(tool.path)[0];
-      expect(headers['x-soat-context-tenant']).toBeUndefined();
-      expect(headers['x-soat-context-ocatoken']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-tenant']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-ocatoken']).toBeUndefined();
       expect(headers['x-static']).toBe('v');
     });
 
@@ -269,8 +269,8 @@ describe('POST /api/v1/tools/{tool_id}/call — http request shape', () => {
       expect(res.status).toBe(200);
       const { headers } = turn.target.requestsAt(tool.path)[0];
       expect(headers['authorization']).toBe('Bearer tok_abc');
-      expect(headers['x-soat-context-ocatoken']).toBeUndefined();
-      expect(headers['x-soat-context-tenant']).toBe('acme');
+      expect(headers['x-naturali-engine-context-ocatoken']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-tenant']).toBe('acme');
     });
   });
 
@@ -537,13 +537,13 @@ describe('POST /api/v1/tools/{tool_id}/call — http request shape', () => {
     });
   });
 
-  describe('SOAT_ERROR_LOGS_ENABLED', () => {
+  describe('NATURALI_ENGINE_ERROR_LOGS_ENABLED', () => {
     let previousNamespaces: string;
     let sink: jest.SpyInstance;
 
     beforeEach(() => {
       previousNamespaces = createDebug.disable();
-      createDebug.enable('soat:toolResolver');
+      createDebug.enable('naturali-engine:toolResolver');
       sink = jest.spyOn(createDebug, 'log').mockImplementation(() => {});
     });
 
@@ -551,7 +551,7 @@ describe('POST /api/v1/tools/{tool_id}/call — http request shape', () => {
       sink.mockRestore();
       createDebug.disable();
       createDebug.enable(previousNamespaces);
-      delete process.env.SOAT_ERROR_LOGS_ENABLED;
+      delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
     });
 
     const failureLogged = (): boolean => {
@@ -569,7 +569,7 @@ describe('POST /api/v1/tools/{tool_id}/call — http request shape', () => {
     });
 
     test('a failed call is not logged when the toggle is off', async () => {
-      process.env.SOAT_ERROR_LOGS_ENABLED = 'off';
+      process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED = 'off';
       const tool = await httpTool({});
       turn.target.reply(tool.path, { status: 500, raw: 'Boom' });
 

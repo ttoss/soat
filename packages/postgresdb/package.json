@@ -1,8 +1,8 @@
 {
   "private": true,
-  "name": "@soat/postgresdb",
+  "name": "@naturali/engine-postgresdb",
   "version": "0.152.3",
-  "description": "Database models and operations for SOAT packages",
+  "description": "Database models and operations for naturali engine packages",
   "type": "module",
   "exports": {
     ".": {

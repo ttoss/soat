@@ -3,8 +3,8 @@
  *
  * It stands in for what a deployment operator would run behind
  * `FORMATION_RESOURCE_TYPES_CONFIG` (see the Formations module docs): a service
- * that owns the create/update/delete of a resource SOAT knows nothing about,
- * while SOAT keeps the deploy engine.
+ * that owns the create/update/delete of a resource naturali engine knows nothing about,
+ * while naturali engine keeps the deploy engine.
  *
  * Resources live in memory in a Map — the point of the smoke step is the
  * protocol (is it called, is it signed, does the id come back and get recorded,
@@ -165,7 +165,7 @@ const server = createServer((req, res) => {
   req.on('end', () => {
     const raw = Buffer.concat(chunks).toString('utf-8');
 
-    if (!verifySignature(req.headers['x-soat-signature'], raw)) {
+    if (!verifySignature(req.headers['x-naturali-engine-signature'], raw)) {
       console.log('[formation-handler] REJECTED — bad or missing signature');
       res.writeHead(401, { 'content-type': 'application/json' });
       res.end('{"message":"invalid signature"}');
@@ -184,7 +184,7 @@ const server = createServer((req, res) => {
     const reply = handle(body);
     console.log(
       `[formation-handler] ${body.request_type} logical_id=${body.logical_id ?? '-'} ` +
-        `idempotency=${req.headers['x-soat-idempotency-key'] ?? '-'} -> ${reply.status}`
+        `idempotency=${req.headers['x-naturali-engine-idempotency-key'] ?? '-'} -> ${reply.status}`
     );
     res.writeHead(reply.status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(reply.body));

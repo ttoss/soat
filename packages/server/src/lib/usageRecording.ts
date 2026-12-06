@@ -21,7 +21,7 @@ import {
   priceTokenComponents,
 } from './usageTokenEvent';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 type GenerationWithAgent = InstanceType<(typeof db)['Generation']> & {
   agent?:

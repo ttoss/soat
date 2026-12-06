@@ -22,12 +22,13 @@ describe('IngestionRules', () => {
   let projectId: string;
   let httpToolId: string;
   let agentId: string;
-  const originalSoatBaseUrl = process.env.SOAT_BASE_URL;
+  const originalNaturaliEngineBaseUrl = process.env.NATURALI_ENGINE_BASE_URL;
 
   beforeAll(async () => {
     // file_delivery: download_url builds an absolute URL for an external
-    // converter — buildFileDownloadUrl requires SOAT_BASE_URL to be set.
-    process.env.SOAT_BASE_URL = 'https://soat.example.test';
+    // converter — buildFileDownloadUrl requires NATURALI_ENGINE_BASE_URL to be set.
+    process.env.NATURALI_ENGINE_BASE_URL =
+      'https://naturaliEngine.example.test';
 
     await testClient
       .post('/api/v1/users/bootstrap')
@@ -76,10 +77,10 @@ describe('IngestionRules', () => {
 
   afterAll(() => {
     fs.rmSync(storageDir, { recursive: true, force: true });
-    if (originalSoatBaseUrl === undefined) {
-      delete process.env.SOAT_BASE_URL;
+    if (originalNaturaliEngineBaseUrl === undefined) {
+      delete process.env.NATURALI_ENGINE_BASE_URL;
     } else {
-      process.env.SOAT_BASE_URL = originalSoatBaseUrl;
+      process.env.NATURALI_ENGINE_BASE_URL = originalNaturaliEngineBaseUrl;
     }
   });
 
@@ -1387,19 +1388,19 @@ describe('IngestionRules', () => {
       expect(verifyFileDownloadToken({ token, fileId: 'fl_xyz' })).toBe(true);
     });
 
-    test('buildFileDownloadUrl throws when SOAT_BASE_URL is unset (no unreachable localhost fallback)', () => {
-      const original = process.env.SOAT_BASE_URL;
-      delete process.env.SOAT_BASE_URL;
+    test('buildFileDownloadUrl throws when NATURALI_ENGINE_BASE_URL is unset (no unreachable localhost fallback)', () => {
+      const original = process.env.NATURALI_ENGINE_BASE_URL;
+      delete process.env.NATURALI_ENGINE_BASE_URL;
 
       try {
         expect(() => {
           return buildFileDownloadUrl({ fileId: 'fl_xyz' });
-        }).toThrow(/SOAT_BASE_URL/);
+        }).toThrow(/NATURALI_ENGINE_BASE_URL/);
       } finally {
         if (original === undefined) {
-          delete process.env.SOAT_BASE_URL;
+          delete process.env.NATURALI_ENGINE_BASE_URL;
         } else {
-          process.env.SOAT_BASE_URL = original;
+          process.env.NATURALI_ENGINE_BASE_URL = original;
         }
       }
     });

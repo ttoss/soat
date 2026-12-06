@@ -78,7 +78,9 @@ export const presetsDeclaredBy = (args: {
  * tool of one binding: an `mcp` action is sent only the presets it declares,
  * and a gate judging the others would refuse a call that never carries them.
  */
-export const GATE_PRESETS: unique symbol = Symbol('soat.gatePresets');
+export const GATE_PRESETS: unique symbol = Symbol(
+  'naturali-engine.gatePresets'
+);
 
 export type ToolWithGatePresets = Tool & {
   [GATE_PRESETS]?: Record<string, unknown> | null;
@@ -225,7 +227,7 @@ export const coercePresetParametersToSchema = (args: {
  * execute-less to remain a client tool downstream.
  */
 export const CLIENT_TOOL_PRESETS: unique symbol = Symbol(
-  'soat.clientToolPresets'
+  'naturali-engine.clientToolPresets'
 );
 
 export type PresetClientTool = Tool & {

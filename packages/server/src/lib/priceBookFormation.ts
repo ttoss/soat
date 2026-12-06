@@ -11,7 +11,7 @@ import type { PersistedPrice } from './priceBook';
 import { mapPrice, persistPriceRow, priceIncludes } from './priceBook';
 import { validatePriceInput } from './priceCompute';
 
-const log = createDebug('soat:priceBookFormation');
+const log = createDebug('naturali-engine:priceBookFormation');
 
 // Parses an optional formation `effective_from` string, defaulting to now.
 const resolveFormationEffectiveFrom = (value: string | undefined): Date => {

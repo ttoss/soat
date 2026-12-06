@@ -161,7 +161,11 @@ const LeftNav = ({
     <nav className="flex h-full w-56 shrink-0 flex-col overflow-hidden border-r bg-muted/20">
       <div className="flex items-center gap-2 px-3.5 pb-3 pt-4">
         <h1>
-          <BrandImage variant="wordmark" alt="SOAT" className="h-5 w-auto" />
+          <BrandImage
+            variant="wordmark"
+            alt="naturali engine"
+            className="h-5 w-auto"
+          />
         </h1>
       </div>
 

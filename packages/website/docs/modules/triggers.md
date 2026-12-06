@@ -1,5 +1,5 @@
 ---
-description: 'Bind a starter — manual, webhook, schedule, or event — to an executable target in SOAT.'
+description: 'Bind a starter — manual, webhook, schedule, or event — to an executable target in naturali engine.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -282,10 +282,10 @@ POST /hooks/triggers/{trigger_id}
 ```
 
 No bearer token, no snake→camel transform of the payload, not in the generated
-SDK/CLI/MCP surface. The caller signs a Unix timestamp and the **raw request body** (the header is prefixed by [`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)):
+SDK/CLI/MCP surface. The caller signs a Unix timestamp and the **raw request body** (the header is prefixed by [`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)):
 
 ```
-X-Soat-Signature: t=<unix seconds>,v1=<hex(HMAC-SHA256(secret, "<t>.<body>"))>
+X-Naturali-Engine-Signature: t=<unix seconds>,v1=<hex(HMAC-SHA256(secret, "<t>.<body>"))>
 ```
 
 - `t` more than 300 seconds from the server clock, either way, is `401`.
@@ -309,12 +309,12 @@ Responses:
 The body (max 1 MiB) is the fire-time input; a non-object JSON value is wrapped
 as `{ "payload": … }`. The firing runs in the background; poll the firing
 record. Test locally with
-[`soat listen`](../cli/usage.md#testing-webhooks-locally). The signature scheme
+[`naturali-engine listen`](../cli/usage.md#testing-webhooks-locally). The signature scheme
 mirrors outbound [webhooks](./webhooks.md).
 
 ### Event Triggers
 
-An `event` trigger subscribes to SOAT's internal event bus (the one
+An `event` trigger subscribes to naturali engine's internal event bus (the one
 [webhooks](./webhooks.md) deliver from), so no public URL, HMAC, secret or
 retry policy is needed for an in-process hop:
 
@@ -362,9 +362,9 @@ A pattern whose first segment is a **platform namespace** must resolve to a
 [registered event](../webhook-events.md); `documents.ingsted` is rejected with
 `400 INVALID_EVENT_PATTERN`. A name outside every platform namespace
 (`orders.shipped`) is accepted as written, since an orchestration
-[`emit_event` node](./orchestrations.md) emits names SOAT does not own.
+[`emit_event` node](./orchestrations.md) emits names naturali engine does not own.
 
-**Deployment-registered events.** A deployment fronting SOAT registers events
+**Deployment-registered events.** A deployment fronting naturali engine registers events
 of its own in the `events` of its
 [IAM registrations file](./iam.md#registered-events), each with the project
 resource type it is about and the action that reads that resource, and
@@ -440,9 +440,9 @@ first recurrence) or that is already `5` hops deep. Either refusal records a
 on the trigger). Like the workflow [automation chain budget](./workflows.md),
 this is a backstop: bound the cycle in your wiring.
 
-The chain follows the work wherever SOAT calls back into itself: a run, a
+The chain follows the work wherever naturali engine calls back into itself: a run, a
 generation, a `builtin` tool call, and a write an `http` or `mcp` tool's server
-makes back into the API with the [`X-Soat-Causation`](./tools.md#causation-x-soat-causation)
+makes back into the API with the [`X-Naturali-Engine-Causation`](./tools.md#causation-x-naturali-engine-causation)
 header it received. A loop through a system that drops that header — a
 [webhook](./webhooks.md) receiver or tool server that calls back without it —
 starts a fresh chain and is not detected. A deployment publishing an event
@@ -531,7 +531,7 @@ catch-up firing on restart.
 
 Inbound webhook endpoint errors: see the [table above](#inbound-webhook-endpoint).
 
-**A `schedule` trigger never fires:** confirm `active` is `true`, `next_fire_at` is set, and the server was not started with `SOAT_TRIGGER_SCHEDULER_DISABLED=true`.
+**A `schedule` trigger never fires:** confirm `active` is `true`, `next_fire_at` is set, and the server was not started with `NATURALI_ENGINE_TRIGGER_SCHEDULER_DISABLED=true`.
 
 **A firing's `status` never leaves `queued`/`running`:** webhook and schedule firings are fire-and-forget; poll [`GET /trigger-firings/{id}`](/docs/api/triggers/get-trigger-firing). Only `event` firings are redelivered ([Delivery Guarantees](#delivery-guarantees)); for the others, inspect `error.code`/`error.message` and re-fire manually.
 
@@ -634,8 +634,8 @@ a tool is told, not what the firing is allowed to reach.
 
 | Environment Variable                 | Required | Description                                               |
 | ------------------------------------ | -------- | --------------------------------------------------------- |
-| `SOAT_TRIGGER_SCHEDULER_INTERVAL_MS` | No       | Scheduler poll interval in milliseconds (default `30000`) |
-| `SOAT_TRIGGER_SCHEDULER_DISABLED`    | No       | Set to `true` to disable the schedule poller              |
+| `NATURALI_ENGINE_TRIGGER_SCHEDULER_INTERVAL_MS` | No       | Scheduler poll interval in milliseconds (default `30000`) |
+| `NATURALI_ENGINE_TRIGGER_SCHEDULER_DISABLED`    | No       | Set to `true` to disable the schedule poller              |
 
 ## Examples
 
@@ -645,7 +645,7 @@ a tool is told, not what the firing is allowed to reach.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-trigger \
+naturali-engine create-trigger \
   --project-id proj_ABC \
   --name "Daily Cycle" \
   --type schedule \
@@ -659,13 +659,13 @@ soat create-trigger \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.triggers.createTrigger({
+const { data, error } = await naturaliEngine.triggers.createTrigger({
   body: {
     project_id: 'proj_ABC',
     name: 'Daily Cycle',
@@ -706,7 +706,7 @@ curl -X POST https://api.example.com/api/v1/triggers \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-trigger \
+naturali-engine create-trigger \
   --project-id proj_ABC \
   --name "Summarize Ingested" \
   --type event \
@@ -721,7 +721,7 @@ soat create-trigger \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.triggers.createTrigger({
+const { data, error } = await naturaliEngine.triggers.createTrigger({
   body: {
     project_id: 'proj_ABC',
     name: 'Summarize Ingested',
@@ -764,14 +764,14 @@ curl -X POST https://api.example.com/api/v1/triggers \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat fire-trigger --trigger-id trg_ABC --input '{"reason":"manual run"}'
+naturali-engine fire-trigger --trigger-id trg_ABC --input '{"reason":"manual run"}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.triggers.fireTrigger({
+const { data, error } = await naturaliEngine.triggers.fireTrigger({
   params: { path: { trigger_id: 'trg_ABC' } },
   body: { input: { reason: 'manual run' } },
 });
@@ -802,7 +802,7 @@ SIG="t=$T,v1=$(printf '%s' "$T.$BODY" | openssl dgst -sha256 -hmac "$SECRET" | a
 
 curl -X POST https://api.example.com/hooks/triggers/trg_ABC \
   -H "Content-Type: application/json" \
-  -H "X-Soat-Signature: $SIG" \
+  -H "X-Naturali-Engine-Signature: $SIG" \
   -d "$BODY"
 # → 202 { "firing_id": "trg_fire_...", "trigger_id": "trg_ABC", "status": "queued" }
 ```
@@ -813,14 +813,14 @@ curl -X POST https://api.example.com/hooks/triggers/trg_ABC \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-trigger-firings --trigger-id trg_ABC
+naturali-engine list-trigger-firings --trigger-id trg_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.triggers.listTriggerFirings({
+const { data, error } = await naturaliEngine.triggers.listTriggerFirings({
   params: { query: { trigger_id: 'trg_ABC' } },
 });
 if (error) throw new Error(JSON.stringify(error));

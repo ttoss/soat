@@ -22,7 +22,7 @@ import { recoverPlaybookExports } from './playbookExportRender';
 import { createScheduler, createSweep } from './scheduler';
 import { storedAuthority } from './workAuthority';
 
-const log = createDebug('soat:playbookCascade');
+const log = createDebug('naturali-engine:playbookCascade');
 
 type ExecutionRow = InstanceType<(typeof db)['PlaybookExecution']>;
 

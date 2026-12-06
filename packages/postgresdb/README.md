@@ -1,15 +1,15 @@
-# @soat/postgresdb
+# @naturali/engine-postgresdb
 
-Database models and operations for SOAT packages using [@ttoss/postgresdb](https://ttoss.dev/docs/modules/packages/postgresdb/).
+Database models and operations for naturali engine packages using [@ttoss/postgresdb](https://ttoss.dev/docs/modules/packages/postgresdb/).
 
 ## Installation
 
-This package is part of the SOAT monorepo. To use it in other packages:
+This package is part of the naturali engine monorepo. To use it in other packages:
 
 ```json
 {
   "dependencies": {
-    "@soat/postgresdb": "workspace:*",
+    "@naturali/engine-postgresdb": "workspace:*",
     "@ttoss/postgresdb": "^0.1.0"
   }
 }
@@ -20,7 +20,7 @@ This package is part of the SOAT monorepo. To use it in other packages:
 ### Initialize Database
 
 ```typescript
-import { initializeDatabase } from '@soat/postgresdb';
+import { initializeDatabase } from '@naturali/engine-postgresdb';
 
 const db = await initializeDatabase();
 // or with custom config
@@ -32,7 +32,7 @@ const db = await initialize({ models /* other sequelize options */ });
 You can access the defined models as follows:
 
 ```typescript
-import { models } from '@soat/postgresdb';
+import { models } from '@naturali/engine-postgresdb';
 
 const { File } = models;
 ```
@@ -293,7 +293,7 @@ Use the name **Postgres actually stored**, which is not always the one you wrote
 
 ```bash
 TEST_DB_HOST=127.0.0.1 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres \
-  TEST_DB_NAME=soat_drift pnpm test --testPathPatterns=schemaDrift
+  TEST_DB_NAME=naturali_engine_drift pnpm test --testPathPatterns=schemaDrift
 ```
 
 ### JSON or JSONB

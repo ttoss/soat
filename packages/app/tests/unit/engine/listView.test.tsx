@@ -116,7 +116,7 @@ describe('ListView', () => {
     expect(probe).toHaveTextContent('"agent_id":"agt_1"');
   });
 
-  test('renders an x-soat-ref field as a link that opens the referenced resource', async () => {
+  test('renders an x-naturali-engine-ref field as a link that opens the referenced resource', async () => {
     server.use(
       http.get('*/api/v1/agents', () => {
         return HttpResponse.json([

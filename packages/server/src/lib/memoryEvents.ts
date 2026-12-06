@@ -2,9 +2,9 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 import { emitResourceEvent } from 'src/lib/eventBus';
 import type { MappedMemory } from 'src/lib/memoryMapper';
-import type { SoatEventTypeFor } from 'src/lib/soatEvents';
+import type { NaturaliEngineEventTypeFor } from 'src/lib/naturaliEngineEvents';
 
-const log = createDebug('soat:memories');
+const log = createDebug('naturali-engine:memories');
 
 /**
  * Announces a memory write. Every door that stores, changes or retracts a
@@ -13,7 +13,7 @@ const log = createDebug('soat:memories');
  * own.
  */
 export const emitMemoryEvent = async (args: {
-  type: SoatEventTypeFor<'memory'>;
+  type: NaturaliEngineEventTypeFor<'memory'>;
   memoryStoreId: number;
   /** Pass when already loaded, to skip the store lookup. */
   projectId?: number;

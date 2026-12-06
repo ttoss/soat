@@ -9,8 +9,8 @@ import {
  * that reads it.
  */
 const SETTINGS = [
-  { env: 'SOAT_RESERVED_TOOL_CONTEXT_PREFIX', valid: 'plat_' },
-  { env: 'SOAT_HEADER_PREFIX', valid: 'X-Acme-' },
+  { env: 'NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX', valid: 'plat_' },
+  { env: 'NATURALI_ENGINE_HEADER_PREFIX', valid: 'X-Acme-' },
   { env: 'EMBEDDING_INPUT_1M_TOKEN_PRICE_USD', valid: '0.02' },
   { env: 'SECRETS_ENCRYPTION_KEY', valid: 'ab'.repeat(32) },
   {
@@ -22,7 +22,7 @@ const SETTINGS = [
     env: 'ACTOR_ISSUER_URL_TEMPLATE',
     valid: 'https://gateway.example.com/v1/projects/{project_id}/actor-issuer',
   },
-  { env: 'SOAT_BCRYPT_ROUNDS', valid: '10' },
+  { env: 'NATURALI_ENGINE_BCRYPT_ROUNDS', valid: '10' },
 ];
 
 describe('loadBootConfig', () => {
@@ -73,12 +73,12 @@ describe('loadBootConfig', () => {
   });
 
   test.each(['3', '32', '10.5'])(
-    'a SOAT_BCRYPT_ROUNDS of %s fails boot, naming it',
+    'a NATURALI_ENGINE_BCRYPT_ROUNDS of %s fails boot, naming it',
     (value) => {
-      process.env.SOAT_BCRYPT_ROUNDS = value;
+      process.env.NATURALI_ENGINE_BCRYPT_ROUNDS = value;
       expect(() => {
         return loadBootConfig();
-      }).toThrow('SOAT_BCRYPT_ROUNDS');
+      }).toThrow('NATURALI_ENGINE_BCRYPT_ROUNDS');
     }
   );
 
@@ -108,7 +108,7 @@ const stubProcessExit = () => {
 
 describe('loadBootConfigOrExit', () => {
   const ENVS = [
-    'SOAT_RESERVED_TOOL_CONTEXT_PREFIX',
+    'NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX',
     'EMBEDDING_PROVIDER',
     'EMBEDDING_INPUT_1M_TOKEN_PRICE_USD',
   ];
@@ -130,14 +130,14 @@ describe('loadBootConfigOrExit', () => {
   });
 
   test('exits 1 on a malformed setting, printing why', () => {
-    process.env.SOAT_RESERVED_TOOL_CONTEXT_PREFIX = 'not valid';
+    process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX = 'not valid';
     const exit = stubProcessExit();
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(loadBootConfigOrExit).toThrow('process.exit(1)');
     expect(exit).toHaveBeenCalledWith(1);
     expect(error).toHaveBeenCalledWith(
-      expect.stringContaining('SOAT_RESERVED_TOOL_CONTEXT_PREFIX')
+      expect.stringContaining('NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX')
     );
   });
 

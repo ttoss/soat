@@ -98,13 +98,11 @@ describe('the metadata boundary', () => {
    * other bag exists.
    */
   test('the modules that decide access never name the bag', () => {
-    const naming = [
-      'iam.ts',
-      'policyCompiler.ts',
-      'tags.ts',
-    ].filter((module) => {
-      return /metadata/i.test(code(path.join(libDir, module)));
-    });
+    const naming = ['iam.ts', 'policyCompiler.ts', 'tags.ts'].filter(
+      (module) => {
+        return /metadata/i.test(code(path.join(libDir, module)));
+      }
+    );
 
     assert.deepEqual(naming, []);
   });

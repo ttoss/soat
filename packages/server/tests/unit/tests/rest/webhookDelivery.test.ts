@@ -133,7 +133,9 @@ describe('Webhook delivery', () => {
 
   const signatureTimestamp = (init: FetchInit) => {
     return Number(
-      (header(init, 'X-Soat-Signature') ?? '').split(',')[0].slice('t='.length)
+      (header(init, 'X-Naturali-Engine-Signature') ?? '')
+        .split(',')[0]
+        .slice('t='.length)
     );
   };
 
@@ -200,8 +202,8 @@ describe('Webhook delivery', () => {
       expect(calls).toHaveLength(1);
       const [init] = calls;
       expect(init.method).toBe('POST');
-      expect(header(init, 'X-Soat-Event')).toBe('files.created');
-      expect(header(init, 'X-Soat-Delivery')).toBe(delivery.id);
+      expect(header(init, 'X-Naturali-Engine-Event')).toBe('files.created');
+      expect(header(init, 'X-Naturali-Engine-Delivery')).toBe(delivery.id);
 
       const body = JSON.parse(init.body as string);
       expect(body).toEqual({
@@ -215,13 +217,13 @@ describe('Webhook delivery', () => {
         data: expect.objectContaining({ id: fileId }),
         timestamp: expect.any(String),
       });
-      expect(header(init, 'X-Soat-Event-Id')).toBe(body.id);
+      expect(header(init, 'X-Naturali-Engine-Event-Id')).toBe(body.id);
 
       // One scheme under one header: a second header offers a subscriber a
       // name to guess wrong, and a bare-body scheme has no replay bound.
-      const signature = header(init, 'X-Soat-Signature') ?? '';
+      const signature = header(init, 'X-Naturali-Engine-Signature') ?? '';
       expect(signature).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
-      expect(header(init, 'X-Soat-Signature-V2')).toBeNull();
+      expect(header(init, 'X-Naturali-Engine-Signature-V2')).toBeNull();
 
       const [timestampPart, digestPart] = signature.split(',');
       const timestamp = timestampPart.slice('t='.length);
@@ -235,9 +237,9 @@ describe('Webhook delivery', () => {
       expect(Math.abs(Date.now() / 1000 - Number(timestamp))).toBeLessThan(120);
     });
 
-    test('SOAT_HEADER_PREFIX renames every header the delivery sends', async () => {
-      const saved = process.env.SOAT_HEADER_PREFIX;
-      process.env.SOAT_HEADER_PREFIX = 'X-Acme-';
+    test('NATURALI_ENGINE_HEADER_PREFIX renames every header the delivery sends', async () => {
+      const saved = process.env.NATURALI_ENGINE_HEADER_PREFIX;
+      process.env.NATURALI_ENGINE_HEADER_PREFIX = 'X-Acme-';
       try {
         const url = 'https://example.com/delivery-prefixed';
         const webhook = await createWebhook({ url, events: ['files.created'] });
@@ -258,11 +260,12 @@ describe('Webhook delivery', () => {
         expect(header(init, 'X-Acme-Signature')).toMatch(
           /^t=\d+,v1=[0-9a-f]{64}$/
         );
-        expect(header(init, 'X-Soat-Event')).toBeNull();
-        expect(header(init, 'X-Soat-Signature')).toBeNull();
+        expect(header(init, 'X-Naturali-Engine-Event')).toBeNull();
+        expect(header(init, 'X-Naturali-Engine-Signature')).toBeNull();
       } finally {
-        if (saved === undefined) delete process.env.SOAT_HEADER_PREFIX;
-        else process.env.SOAT_HEADER_PREFIX = saved;
+        if (saved === undefined)
+          delete process.env.NATURALI_ENGINE_HEADER_PREFIX;
+        else process.env.NATURALI_ENGINE_HEADER_PREFIX = saved;
       }
     });
 
@@ -688,7 +691,7 @@ describe('Webhook delivery', () => {
       expect(callsTo(url)).toHaveLength(2);
     });
 
-    test('carries the original event id in the body and X-Soat-Event-Id', async () => {
+    test('carries the original event id in the body and X-Naturali-Engine-Event-Id', async () => {
       const url = 'https://example.com/delivery-redeliver-event-id';
       const webhook = await createWebhook({ url, events: ['files.created'] });
       const fileId = await createFile();
@@ -711,15 +714,17 @@ describe('Webhook delivery', () => {
       const eventId = JSON.parse(first.body as string).id;
       expect(eventId).toEqual(expect.any(String));
       expect(JSON.parse(second.body as string).id).toBe(eventId);
-      expect(header(first, 'X-Soat-Event-Id')).toBe(eventId);
-      expect(header(second, 'X-Soat-Event-Id')).toBe(eventId);
-      expect(header(second, 'X-Soat-Delivery')).toBe(redeliver.body.id);
-      expect(header(second, 'X-Soat-Delivery')).not.toBe(
-        header(first, 'X-Soat-Delivery')
+      expect(header(first, 'X-Naturali-Engine-Event-Id')).toBe(eventId);
+      expect(header(second, 'X-Naturali-Engine-Event-Id')).toBe(eventId);
+      expect(header(second, 'X-Naturali-Engine-Delivery')).toBe(
+        redeliver.body.id
+      );
+      expect(header(second, 'X-Naturali-Engine-Delivery')).not.toBe(
+        header(first, 'X-Naturali-Engine-Delivery')
       );
     });
 
-    test('a stored payload carrying no id is sent without X-Soat-Event-Id', async () => {
+    test('a stored payload carrying no id is sent without X-Naturali-Engine-Event-Id', async () => {
       const url = 'https://example.com/delivery-redeliver-no-event-id';
       const webhook = await createWebhook({ url, events: ['files.created'] });
       const fileId = await createFile();
@@ -746,7 +751,7 @@ describe('Webhook delivery', () => {
 
       const [, second] = callsTo(url);
       expect(JSON.parse(second.body as string)).toEqual(withoutId);
-      expect(header(second, 'X-Soat-Event-Id')).toBeNull();
+      expect(header(second, 'X-Naturali-Engine-Event-Id')).toBeNull();
     });
   });
 

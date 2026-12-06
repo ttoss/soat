@@ -28,7 +28,7 @@ import {
 } from './generationSegment';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 export type SettleOutcome =
   | {

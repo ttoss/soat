@@ -14,7 +14,7 @@ import { authenticatedTestClient } from '../../testClient';
 /**
  * A case's `tool` or `orchestration` executor calls a tool whose server writes
  * back with its project's key, forwarding the call's assertion in
- * `X-Soat-On-Behalf-Of`. No generation makes the call, so the write is told
+ * `X-Naturali-Engine-On-Behalf-Of`. No generation makes the call, so the write is told
  * apart by the work the assertion names.
  */
 
@@ -148,7 +148,9 @@ describe("Playbook writes from a case's own tool and orchestration executors", (
         };
       }
       const params = body.params as { arguments: { case_id: string } };
-      const assertion = request.headers['x-soat-tool-assertion'] as string;
+      const assertion = request.headers[
+        'x-naturali-engine-tool-assertion'
+      ] as string;
       assertions.push(
         JSON.parse(
           Buffer.from(assertion.split('.')[1], 'base64url').toString('utf-8')
@@ -156,7 +158,7 @@ describe("Playbook writes from a case's own tool and orchestration executors", (
       );
       const res = await authenticatedTestClient(projectKey)
         .post(`/api/v1/playbook-cases/${params.arguments.case_id}/inputs`)
-        .set('X-Soat-On-Behalf-Of', assertion)
+        .set('X-Naturali-Engine-On-Behalf-Of', assertion)
         .send({
           inputs: [
             {

@@ -21,7 +21,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 - [Permissions in Practice - Step 4 (Create policies)](/docs/tutorials/permissions#step-4--create-policies)
 - [Permissions in Practice - Step 5 (Attach policies to users)](/docs/tutorials/permissions#step-5--attach-policies-to-users)
-- [Agent SOAT Tools and Preset Parameters - Step 5 (Create user alice with a restricted policy)](/docs/tutorials/agent-soat-tools#step-5--create-user-alice-with-a-restricted-policy)
+- [Agent Builtin Tools and Preset Parameters - Step 5 (Create user alice with a restricted policy)](/docs/tutorials/agent-builtin-tools#step-5--create-user-alice-with-a-restricted-policy)
 
 ## Data Model
 
@@ -120,7 +120,7 @@ In a global policy, `srn:project/*` grants all projects (admin-level) and a proj
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-policy \
+naturali-engine create-policy \
   --name "Read Only Documents" \
   --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument","documents:ListDocuments"],"resource":["srn:project/proj_ABC/document"]}]}'
 ```
@@ -130,13 +130,13 @@ soat create-policy \
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.policies.createPolicy({
+const { data, error } = await naturaliEngine.policies.createPolicy({
   body: {
     name: 'Read Only Documents',
     document: {
@@ -181,7 +181,7 @@ curl -X POST https://api.example.com/api/v1/policies \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-policy \
+naturali-engine create-policy \
   --project-id proj_ABC \
   --name "Project Readers" \
   --document '{"statement":[{"effect":"Allow","action":["documents:GetDocument"],"resource":["srn:project/proj_ABC/document"]}]}'
@@ -192,7 +192,7 @@ soat create-policy \
 
 ```ts
 // SDK
-const { data, error } = await soat.policies.createPolicy({
+const { data, error } = await naturaliEngine.policies.createPolicy({
   body: {
     project_id: 'proj_ABC',
     name: 'Project Readers',
@@ -239,7 +239,7 @@ curl -X POST https://api.example.com/api/v1/policies \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-policies --project-id proj_ABC
+naturali-engine list-policies --project-id proj_ABC
 ```
 
 </TabItem>
@@ -247,7 +247,7 @@ soat list-policies --project-id proj_ABC
 
 ```ts
 // SDK
-const { data, error } = await soat.policies.listPolicies({
+const { data, error } = await naturaliEngine.policies.listPolicies({
   query: { project_id: 'proj_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -270,7 +270,7 @@ curl "https://api.example.com/api/v1/policies?project_id=proj_ABC" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-policy \
+naturali-engine create-policy \
   --organization-id org_ABC \
   --name "Usage readers" \
   --document '{"statement":[{"effect":"Allow","action":["organizations:GetUsage","secrets:ListSecrets"]}]}'
@@ -281,7 +281,7 @@ soat create-policy \
 
 ```ts
 // SDK
-const { data, error } = await soat.policies.createPolicy({
+const { data, error } = await naturaliEngine.policies.createPolicy({
   body: {
     organization_id: 'org_ABC',
     name: 'Usage readers',
@@ -326,7 +326,7 @@ curl -X POST https://api.example.com/api/v1/policies \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat attach-user-policies \
+naturali-engine attach-user-policies \
   --user-id user_01 \
   --policy-ids pol_V1StGXR8Z5jdHi6B
 ```
@@ -336,7 +336,7 @@ soat attach-user-policies \
 
 ```ts
 // SDK
-const { data, error } = await soat.users.attachUserPolicies({
+const { data, error } = await naturaliEngine.users.attachUserPolicies({
   path: { user_id: 'user_01' },
   body: { policy_ids: ['pol_V1StGXR8Z5jdHi6B'] },
 });

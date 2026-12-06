@@ -1,5 +1,5 @@
 ---
-description: "Build a SOAT agent that answers questions from a library of PDFs using ingestion and knowledge search."
+description: "Build a naturali engine agent that answers questions from a library of PDFs using ingestion and knowledge search."
 keywords:
   - RAG tutorial
   - PDF question answering
@@ -29,7 +29,7 @@ answers from the right page with no RAG logic in the prompt.
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b` pulled. The PDFs are tiny so a
   small model answers reliably from the injected context.
@@ -44,21 +44,21 @@ See [Users](/docs/modules/users#examples) for authentication.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -68,7 +68,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -86,7 +86,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Manuals Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Manuals Demo" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -94,7 +94,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Manuals Demo' },
 });
 const PROJECT_ID = project.id;
@@ -104,7 +104,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Manuals Demo"}' | jq -r '.id')
@@ -125,7 +125,7 @@ providers see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llm
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
@@ -137,7 +137,7 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -152,7 +152,7 @@ const AI_PROVIDER_ID = aiProvider.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" \
@@ -214,14 +214,14 @@ Upload each PDF as a [File](/docs/modules/files#examples) with `content_type`
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PRINTER_FILE_ID=$(soat upload-file-base64 \
+PRINTER_FILE_ID=$(naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --filename "printer-x1000.pdf" \
   --content-type "application/pdf" \
   --content "$PRINTER_PDF_B64" | jq -r '.id')
 echo "PRINTER_FILE_ID: $PRINTER_FILE_ID"
 
-ROUTER_FILE_ID=$(soat upload-file-base64 \
+ROUTER_FILE_ID=$(naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --filename "router-r200.pdf" \
   --content-type "application/pdf" \
@@ -233,7 +233,7 @@ echo "ROUTER_FILE_ID: $ROUTER_FILE_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: printerFile } = await adminSoat.files.uploadFileBase64({
+const { data: printerFile } = await adminNaturaliEngine.files.uploadFileBase64({
   body: {
     project_id: PROJECT_ID,
     filename: 'printer-x1000.pdf',
@@ -243,7 +243,7 @@ const { data: printerFile } = await adminSoat.files.uploadFileBase64({
 });
 const PRINTER_FILE_ID = printerFile.id;
 
-const { data: routerFile } = await adminSoat.files.uploadFileBase64({
+const { data: routerFile } = await adminNaturaliEngine.files.uploadFileBase64({
   body: {
     project_id: PROJECT_ID,
     filename: 'router-r200.pdf',
@@ -258,14 +258,14 @@ const ROUTER_FILE_ID = routerFile.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PRINTER_FILE_ID=$(curl -s -X POST "$SOAT_URL/api/v1/files/upload/base64" \
+PRINTER_FILE_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/files/upload/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"filename\":\"printer-x1000.pdf\",\"content_type\":\"application/pdf\",\"content\":\"$PRINTER_PDF_B64\"}" \
   | jq -r '.id')
 echo "PRINTER_FILE_ID: $PRINTER_FILE_ID"
 
-ROUTER_FILE_ID=$(curl -s -X POST "$SOAT_URL/api/v1/files/upload/base64" \
+ROUTER_FILE_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/files/upload/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"filename\":\"router-r200.pdf\",\"content_type\":\"application/pdf\",\"content\":\"$ROUTER_PDF_B64\"}" \
@@ -295,21 +295,21 @@ default `page` strategy yields one chunk per page, so `chunk_count` is `1` here.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PRINTER_DOC_ID=$(soat ingest-document \
+PRINTER_DOC_ID=$(naturali-engine ingest-document \
   --project-id "$PROJECT_ID" \
   --file-id "$PRINTER_FILE_ID" \
   --path-prefix "/manuals/" \
   --wait true | jq -r '.id')
-soat get-document-status --document-id "$PRINTER_DOC_ID" \
+naturali-engine get-document-status --document-id "$PRINTER_DOC_ID" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 # → { "id": "doc_...", "status": "ready", "chunk_count": 1 }
 
-ROUTER_DOC_ID=$(soat ingest-document \
+ROUTER_DOC_ID=$(naturali-engine ingest-document \
   --project-id "$PROJECT_ID" \
   --file-id "$ROUTER_FILE_ID" \
   --path-prefix "/manuals/" \
   --wait true | jq -r '.id')
-soat get-document-status --document-id "$ROUTER_DOC_ID" \
+naturali-engine get-document-status --document-id "$ROUTER_DOC_ID" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 # → { "id": "doc_...", "status": "ready", "chunk_count": 1 }
 ```
@@ -318,7 +318,7 @@ soat get-document-status --document-id "$ROUTER_DOC_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: printerDoc } = await adminSoat.documents.ingestDocument({
+const { data: printerDoc } = await adminNaturaliEngine.documents.ingestDocument({
   query: { wait: true },
   body: {
     project_id: PROJECT_ID,
@@ -326,12 +326,12 @@ const { data: printerDoc } = await adminSoat.documents.ingestDocument({
     path_prefix: '/manuals/',
   },
 });
-const { data: printerStatus } = await adminSoat.documents.getDocumentStatus({
+const { data: printerStatus } = await adminNaturaliEngine.documents.getDocumentStatus({
   path: { document_id: printerDoc.id },
 });
 console.log(printerStatus.status, printerStatus.chunk_count); // "ready" 1
 
-const { data: routerDoc } = await adminSoat.documents.ingestDocument({
+const { data: routerDoc } = await adminNaturaliEngine.documents.ingestDocument({
   query: { wait: true },
   body: {
     project_id: PROJECT_ID,
@@ -339,7 +339,7 @@ const { data: routerDoc } = await adminSoat.documents.ingestDocument({
     path_prefix: '/manuals/',
   },
 });
-const { data: routerStatus } = await adminSoat.documents.getDocumentStatus({
+const { data: routerStatus } = await adminNaturaliEngine.documents.getDocumentStatus({
   path: { document_id: routerDoc.id },
 });
 console.log(routerStatus.status, routerStatus.chunk_count); // "ready" 1
@@ -349,21 +349,21 @@ console.log(routerStatus.status, routerStatus.chunk_count); // "ready" 1
 <TabItem value="curl" label="curl">
 
 ```bash
-PRINTER_DOC_ID=$(curl -s -X POST "$SOAT_URL/api/v1/documents/ingest?wait=true" \
+PRINTER_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/documents/ingest?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"file_id\":\"$PRINTER_FILE_ID\",\"path_prefix\":\"/manuals/\"}" \
   | jq -r '.id')
-curl -s "$SOAT_URL/api/v1/documents/$PRINTER_DOC_ID/status" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/documents/$PRINTER_DOC_ID/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 
-ROUTER_DOC_ID=$(curl -s -X POST "$SOAT_URL/api/v1/documents/ingest?wait=true" \
+ROUTER_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/documents/ingest?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"file_id\":\"$ROUTER_FILE_ID\",\"path_prefix\":\"/manuals/\"}" \
   | jq -r '.id')
-curl -s "$SOAT_URL/api/v1/documents/$ROUTER_DOC_ID/status" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/documents/$ROUTER_DOC_ID/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 ```
@@ -387,13 +387,13 @@ copy of the bytes and ingest that file with small windows:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PRINTER_FILE_ID_SIZE=$(soat upload-file-base64 \
+PRINTER_FILE_ID_SIZE=$(naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --filename "printer-x1000.pdf" \
   --content-type "application/pdf" \
   --content "$PRINTER_PDF_B64" | jq -r '.id')
 
-SIZED_DOC_ID=$(soat ingest-document \
+SIZED_DOC_ID=$(naturali-engine ingest-document \
   --project-id "$PROJECT_ID" \
   --file-id "$PRINTER_FILE_ID_SIZE" \
   --path-prefix "/manuals-size/" \
@@ -401,7 +401,7 @@ SIZED_DOC_ID=$(soat ingest-document \
   --chunk-size 60 \
   --chunk-overlap 10 \
   --wait true | jq -r '.id')
-soat get-document-status --document-id "$SIZED_DOC_ID" \
+naturali-engine get-document-status --document-id "$SIZED_DOC_ID" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 # → { "id": "doc_...", "status": "ready", "chunk_count": 3 }   # multiple windows from one page
 ```
@@ -410,7 +410,7 @@ soat get-document-status --document-id "$SIZED_DOC_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: printerFileSize } = await adminSoat.files.uploadFileBase64({
+const { data: printerFileSize } = await adminNaturaliEngine.files.uploadFileBase64({
   body: {
     project_id: PROJECT_ID,
     filename: 'printer-x1000.pdf',
@@ -419,7 +419,7 @@ const { data: printerFileSize } = await adminSoat.files.uploadFileBase64({
   },
 });
 
-const { data: sized } = await adminSoat.documents.ingestDocument({
+const { data: sized } = await adminNaturaliEngine.documents.ingestDocument({
   query: { wait: true },
   body: {
     project_id: PROJECT_ID,
@@ -430,7 +430,7 @@ const { data: sized } = await adminSoat.documents.ingestDocument({
     chunk_overlap: 10,
   },
 });
-const { data: sizedStatus } = await adminSoat.documents.getDocumentStatus({
+const { data: sizedStatus } = await adminNaturaliEngine.documents.getDocumentStatus({
   path: { document_id: sized.id },
 });
 console.log(sizedStatus.status, sizedStatus.chunk_count); // "ready" > 1
@@ -440,18 +440,18 @@ console.log(sizedStatus.status, sizedStatus.chunk_count); // "ready" > 1
 <TabItem value="curl" label="curl">
 
 ```bash
-PRINTER_FILE_ID_SIZE=$(curl -s -X POST "$SOAT_URL/api/v1/files/upload/base64" \
+PRINTER_FILE_ID_SIZE=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/files/upload/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"filename\":\"printer-x1000.pdf\",\"content_type\":\"application/pdf\",\"content\":\"$PRINTER_PDF_B64\"}" \
   | jq -r '.id')
 
-SIZED_DOC_ID=$(curl -s -X POST "$SOAT_URL/api/v1/documents/ingest?wait=true" \
+SIZED_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/documents/ingest?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"file_id\":\"$PRINTER_FILE_ID_SIZE\",\"path_prefix\":\"/manuals-size/\",\"chunk_strategy\":\"size\",\"chunk_size\":60,\"chunk_overlap\":10}" \
   | jq -r '.id')
-curl -s "$SOAT_URL/api/v1/documents/$SIZED_DOC_ID/status" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/documents/$SIZED_DOC_ID/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 ```
@@ -473,7 +473,7 @@ for `page`-chunked docs, `page`. Scope to `/manuals/` with `document_paths`. See
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id "$PROJECT_ID" \
   --query "How many sheets does the paper tray hold?" \
   --document-paths '["/manuals/"]' \
@@ -499,7 +499,7 @@ The top hit is the printer chunk:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: search } = await adminSoat.knowledge.searchKnowledge({
+const { data: search } = await adminNaturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: PROJECT_ID,
     query: 'How many sheets does the paper tray hold?',
@@ -516,7 +516,7 @@ for (const r of search.results) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/knowledge/search" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/knowledge/search" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"query\":\"How many sheets does the paper tray hold?\",\"document_paths\":[\"/manuals/\"],\"limit\":3}" \
@@ -540,7 +540,7 @@ See [Agents](/docs/modules/agents#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Manuals Agent" \
@@ -554,7 +554,7 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -575,7 +575,7 @@ const AGENT_ID = agent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Manuals Agent\",\"instructions\":\"You are a product support assistant. Answer using only the provided knowledge context. Be concise and cite the document and page when possible.\",\"knowledge_config\":{\"document_paths\":[\"/manuals/\"],\"min_score\":0.5,\"limit\":8}}" \
@@ -590,14 +590,14 @@ echo "AGENT_ID: $AGENT_ID"
 
 ## Step 10 — Automatic retrieval (Plan C)
 
-SOAT embeds the user message, searches `/manuals/`, and injects the top chunks as a
+naturali engine embeds the user message, searches `/manuals/`, and injects the top chunks as a
 `system` message before the model runs ([Agents](/docs/modules/agents#examples)).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"What is the default admin password for the R200 router?"}]' \
   | jq '{status: .status, output: .output.content}'
@@ -618,7 +618,7 @@ Expected shape (exact wording varies by model):
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: generation } = await adminSoat.agents.createAgentGeneration({
+const { data: generation } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: AGENT_ID },
   query: { wait: true },
   body: {
@@ -638,7 +638,7 @@ console.log(generation.output.content); // "...admin1234..."
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"What is the default admin password for the R200 router?"}]}' \
@@ -660,7 +660,7 @@ look something up.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id "$PROJECT_ID" \
   --query "printer paper tray capacity sheets" \
   --document-paths '["/manuals/"]' \
@@ -673,7 +673,7 @@ soat search-knowledge \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: refined } = await adminSoat.knowledge.searchKnowledge({
+const { data: refined } = await adminNaturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: PROJECT_ID,
     query: 'printer paper tray capacity sheets',
@@ -688,7 +688,7 @@ console.log(refined.results[0].content); // "...250 sheets..."
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/knowledge/search" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/knowledge/search" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"query\":\"printer paper tray capacity sheets\",\"document_paths\":[\"/manuals/\"],\"limit\":1}" \
@@ -713,7 +713,7 @@ decides when to search and what to ask. `preset_parameters` pins the project and
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-KNOWLEDGE_TOOL_ID=$(soat create-tool \
+KNOWLEDGE_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "manuals" \
   --type builtin \
@@ -728,7 +728,7 @@ echo "KNOWLEDGE_TOOL_ID: $KNOWLEDGE_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: knowledgeTool } = await adminSoat.tools.createTool({
+const { data: knowledgeTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'manuals',
@@ -745,7 +745,7 @@ const KNOWLEDGE_TOOL_ID = knowledgeTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-KNOWLEDGE_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+KNOWLEDGE_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"manuals\",\"type\":\"builtin\",\"description\":\"Searches the ingested product manuals for relevant passages\",\"actions\":[\"search-knowledge\"],\"preset_parameters\":{\"project_id\":\"$PROJECT_ID\",\"document_paths\":[\"/manuals/\"]}}" \
@@ -764,7 +764,7 @@ so the tool is the only path to the manuals. The model sees it as
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TOOL_AGENT_ID=$(soat create-agent \
+TOOL_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Manuals Agent (Tool-Driven)" \
@@ -778,7 +778,7 @@ echo "TOOL_AGENT_ID: $TOOL_AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: toolAgent } = await adminSoat.agents.createAgent({
+const { data: toolAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -795,7 +795,7 @@ const TOOL_AGENT_ID = toolAgent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-TOOL_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+TOOL_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Manuals Agent (Tool-Driven)\",\"instructions\":\"You are a product support assistant. Always call the manuals_search-knowledge tool with a short search query before answering a product question. Be concise and cite the document and page when possible.\",\"tool_bindings\":[{ \"tool_id\": \"$KNOWLEDGE_TOOL_ID\" }]}" \
@@ -814,7 +814,7 @@ tools, which pause with `requires_action`:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id "$TOOL_AGENT_ID" \
   --messages '[{"role":"user","content":"How many devices can the R200 router support?"}]' \
   | jq '{status: .status, output: .output.content}'
@@ -833,7 +833,7 @@ Expected shape (exact wording varies by model):
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: toolGeneration } = await adminSoat.agents.createAgentGeneration({
+const { data: toolGeneration } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: TOOL_AGENT_ID },
   query: { wait: true },
   body: {
@@ -853,7 +853,7 @@ console.log(toolGeneration.output.content); // "...32 connected devices..."
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/agents/$TOOL_AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$TOOL_AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"How many devices can the R200 router support?"}]}' \

@@ -17,9 +17,9 @@ import hermesAgent from './hermes-agent.json';
 import langchain from './langchain.json';
 import letta from './letta.json';
 import microsoftAgentFramework from './microsoft-agent-framework.json';
+import naturaliEngine from './naturali-engine.json';
 import openaiAgentsPlatform from './openai-agents-platform.json';
 import openclaw from './openclaw.json';
-import soat from './soat.json';
 import vertexAiAgentBuilder from './vertex-ai-agent-builder.json';
 
 export type Archetype = 'managed-platform' | 'framework' | 'infrastructure';
@@ -162,7 +162,7 @@ const asSolution = (value: {
 };
 
 export const solutions: Solution[] = [
-  asSolution(soat),
+  asSolution(naturaliEngine),
   asSolution(awsBedrockAgentcore),
   asSolution(azureAiFoundryAgentService),
   asSolution(claudeDeveloperPlatform),
@@ -179,12 +179,12 @@ export const solutions: Solution[] = [
 ];
 
 /**
- * SOAT is the baseline every other solution is read against, so it leads
+ * naturali engine is the baseline every other solution is read against, so it leads
  * the directory and the comparator regardless of the dataset's file order.
  */
-export const PINNED_SLUG = 'soat';
+export const PINNED_SLUG = 'naturali-engine';
 
-/** The page that reads one solution against SOAT, generated from this dataset. */
+/** The page that reads one solution against naturali engine, generated from this dataset. */
 export const comparePath = (slug: string): string => {
   return `/docs/compare/${slug}`;
 };

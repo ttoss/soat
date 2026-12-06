@@ -1,4 +1,4 @@
-import { createClient } from '@soat/sdk';
+import { createClient } from '@naturali/engine-sdk';
 
 export type ApiError = { message: string; code?: string };
 
@@ -19,7 +19,7 @@ const extractError = (errorBody: unknown, status: number): ApiError => {
   if (typeof errorBody === 'object' && errorBody !== null) {
     const body = errorBody as Record<string, unknown>;
     const err = body['error'];
-    // The SOAT server always emits `{ error: { code, message } }`. This branch
+    // The naturali engine server always emits `{ error: { code, message } }`. This branch
     // stays for the proxies, gateways and CDNs in front of it, whose 502/504
     // shapes are not a contract we control.
     if (typeof err === 'string') return { message: err };

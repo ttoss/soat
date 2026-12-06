@@ -5,7 +5,7 @@
 # Usage: ./tutorials-tests.sh <tutorial-file.md>
 #
 # Environment:
-#   SOAT_BASE_URL   Server base URL (required)
+#   NATURALI_ENGINE_BASE_URL   Server base URL (required)
 #   VERBOSE         Set to 1 for verbose output
 #
 # Command annotations in the tutorial markdown — `# → 403` / `# → expect-fail`
@@ -13,9 +13,9 @@
 # .claude/rules/e2e-tests.md (semantics, placement, budgeting) and pinned by
 # tests/harness/tutorialsRetryAnnotation.test.mjs.
 #
-# Non-interactive profile handling: "soat login-user" output is captured and its
-# token written to a profile file directly, so a later "soat configure" line is
-# skipped and "--profile X" commands are rewritten to use SOAT_TOKEN.
+# Non-interactive profile handling: "naturali-engine login-user" output is captured and its
+# token written to a profile file directly, so a later "naturali-engine configure" line is
+# skipped and "--profile X" commands are rewritten to use NATURALI_ENGINE_TOKEN.
 
 set -e
 
@@ -28,14 +28,14 @@ if [[ ! -f "$TUTORIAL_FILE" ]]; then
 fi
 
 # Ensure required environment
-if [[ -z "$SOAT_BASE_URL" ]]; then
-  echo "Error: SOAT_BASE_URL not set. Run: export SOAT_BASE_URL=http://localhost:5047"
+if [[ -z "$NATURALI_ENGINE_BASE_URL" ]]; then
+  echo "Error: NATURALI_ENGINE_BASE_URL not set. Run: export NATURALI_ENGINE_BASE_URL=http://localhost:5047"
   exit 1
 fi
 
 echo "=========================================="
 echo "Validating tutorial: $TUTORIAL_FILE"
-echo "SOAT_BASE_URL: $SOAT_BASE_URL"
+echo "NATURALI_ENGINE_BASE_URL: $NATURALI_ENGINE_BASE_URL"
 echo "=========================================="
 echo ""
 
@@ -198,16 +198,16 @@ if [[ -n "$CURRENT_CMD" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Profile helper — writes ~/.soat/config.json without interactive prompts.
+# Profile helper — writes ~/.naturali-engine/config.json without interactive prompts.
 # ---------------------------------------------------------------------------
-SOAT_CONFIG_DIR="${HOME}/.soat"
+NATURALI_ENGINE_CONFIG_DIR="${HOME}/.naturali-engine"
 
 _write_profile() {
   local profile_name="$1"
   local token="$2"
-  local base_url="${SOAT_BASE_URL}"
-  mkdir -p "$SOAT_CONFIG_DIR"
-  local config_file="${SOAT_CONFIG_DIR}/config.json"
+  local base_url="${NATURALI_ENGINE_BASE_URL}"
+  mkdir -p "$NATURALI_ENGINE_CONFIG_DIR"
+  local config_file="${NATURALI_ENGINE_CONFIG_DIR}/config.json"
   # Merge profile into existing config (or create new)
   if [[ -f "$config_file" ]]; then
     local existing
@@ -254,18 +254,18 @@ for entry in "${COMMANDS[@]}"; do
   STEP=$((STEP + 1))
 
   # ------------------------------------------------------------------
-  # Skip: "export SOAT_BASE_URL=..." — use the env var already set
+  # Skip: "export NATURALI_ENGINE_BASE_URL=..." — use the env var already set
   # in the environment (e.g. from Docker container config).
   # ------------------------------------------------------------------
-  if [[ "$cmd" =~ ^export[[:space:]]+SOAT_BASE_URL= ]]; then
-    echo "[Step $STEP] (skipping — SOAT_BASE_URL already set to: $SOAT_BASE_URL)"
+  if [[ "$cmd" =~ ^export[[:space:]]+NATURALI_ENGINE_BASE_URL= ]]; then
+    echo "[Step $STEP] (skipping — NATURALI_ENGINE_BASE_URL already set to: $NATURALI_ENGINE_BASE_URL)"
     echo ""
     continue
   fi
 
-  # "soat configure" is interactive, so it is skipped in favour of the token
-  # captured from the most recent "soat login-user".
-  if [[ "$cmd" =~ ^soat[[:space:]]+configure ]]; then
+  # "naturali-engine configure" is interactive, so it is skipped in favour of the token
+  # captured from the most recent "naturali-engine login-user".
+  if [[ "$cmd" =~ ^naturali-engine[[:space:]]+configure ]]; then
     profile_name="default"
     if [[ "$cmd" =~ --profile[[:space:]]+([^[:space:]]+) ]]; then
       profile_name="${BASH_REMATCH[1]}"
@@ -275,16 +275,16 @@ for entry in "${COMMANDS[@]}"; do
       _write_profile "$profile_name" "$LAST_LOGIN_TOKEN"
       LAST_LOGIN_TOKEN=""
     else
-      echo "[Step $STEP] (skipping soat configure — no prior login token captured)"
+      echo "[Step $STEP] (skipping naturali-engine configure — no prior login token captured)"
     fi
     echo ""
     continue
   fi
 
   # ------------------------------------------------------------------
-  # Rewrite: "soat login-user" → capture token for next configure step
+  # Rewrite: "naturali-engine login-user" → capture token for next configure step
   # ------------------------------------------------------------------
-  if [[ "$cmd" =~ ^soat[[:space:]]+login-user ]]; then
+  if [[ "$cmd" =~ ^naturali-engine[[:space:]]+login-user ]]; then
     if [[ "$VERBOSE" == "1" ]]; then
       echo "[Step $STEP] Running (login, capturing token):"
       echo "  $cmd"

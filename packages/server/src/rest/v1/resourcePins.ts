@@ -6,7 +6,7 @@ import { getMergedOpenApiSpec } from 'src/lib/openapiSpec';
 
 /**
  * A pin is a list filter that also confines the resource's create and by-id
- * routes. The spec declares it once, as `x-soat-pin: { field, match }` on the
+ * routes. The spec declares it once, as `x-naturali-engine-pin: { field, match }` on the
  * list operation's query parameter; this module is the only reader of a pin
  * and the only place its rule runs (`tests/harness/queryPins.test.mjs`).
  */
@@ -20,7 +20,7 @@ const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'patch'];
 
 const readPinDeclaration = (parameter: unknown): Pin | null => {
   if (!isObjectRecord(parameter)) return null;
-  const declaration = parameter['x-soat-pin'];
+  const declaration = parameter['x-naturali-engine-pin'];
   if (declaration === undefined) return null;
   if (
     !isObjectRecord(declaration) ||
@@ -28,7 +28,9 @@ const readPinDeclaration = (parameter: unknown): Pin | null => {
     typeof declaration.field !== 'string' ||
     (declaration.match !== 'equals' && declaration.match !== 'path_prefix')
   ) {
-    throw new Error(`Malformed x-soat-pin on ${String(parameter.name)}`);
+    throw new Error(
+      `Malformed x-naturali-engine-pin on ${String(parameter.name)}`
+    );
   }
   return {
     param: parameter.name,

@@ -83,7 +83,7 @@ import type { WorkAuthority } from './workAuthority';
 // turn would otherwise resume forever.
 const MAX_CLIENT_GATE_RESUMES = 12;
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * One `tool` message carrying a tool call's result, in the AI SDK's shape.

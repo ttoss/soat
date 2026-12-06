@@ -1,7 +1,7 @@
 import {
   LEXICAL_INDEX_TEXT_SEARCH_CONFIG,
   LEXICAL_MAX_CONTENT_BYTES,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
@@ -10,7 +10,7 @@ import type { Transaction } from './dbTransaction';
 import { loggableError } from './loggableError';
 import { withBoundedSearch } from './vectorSearch';
 
-const log = createDebug('soat:knowledge');
+const log = createDebug('naturali-engine:knowledge');
 
 /**
  * Sequelize's own fragment types, named through `db` rather than imported.
@@ -26,7 +26,7 @@ type SequelizeFn = ReturnType<typeof db.sequelize.fn>;
  * filters.
  *
  * Each searched table carries a GIN index over `to_tsvector('simple', content)`
- * (`lexicalContentIndex` in `@soat/postgresdb`), which the planner uses only
+ * (`lexicalContentIndex` in `@naturali/engine-postgresdb`), which the planner uses only
  * while the match below is that expression and that predicate verbatim. Under
  * any other `KNOWLEDGE_TEXT_SEARCH_CONFIG` the match is the same and unindexed:
  * every search re-tokenizes every row of the table.

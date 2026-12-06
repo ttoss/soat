@@ -6,7 +6,7 @@ import * as url from 'node:url';
 
 /**
  * The web console ships inside the self-hosted server image, and the quick
- * start runs that server offline. Its brand — favicon, the `[•]` mark and
+ * start runs that server offline. Its brand — favicon, the naturali engine mark and
  * the three typefaces — therefore has to ship in the bundle: a remote URL
  * renders as a broken image and fallback fonts on an offline install, and on
  * every other install it reports each console load to a third-party origin.
@@ -31,7 +31,7 @@ export const MIRRORED_BRAND_FILES = {
   ...Object.fromEntries(
     ['symbol', 'wordmark'].flatMap((master) => {
       return ['dark', 'light'].map((theme) => {
-        const file = `soat-${master}-${theme}.svg`;
+        const file = `naturali-engine-${master}-${theme}.svg`;
         return [
           `packages/app/src/assets/brand/${file}`,
           `packages/website/static/img/brand/${file}`,
@@ -46,7 +46,7 @@ export const MIRRORED_BRAND_FILES = {
  * matched by host, since a base URL joined to a path never spells the path.
  */
 const REMOTE_BRAND_ORIGINS = [
-  'soat.ttoss.dev',
+  'naturali.ai/engine',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
 ];

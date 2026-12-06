@@ -25,7 +25,7 @@ import { loggableError } from './loggableError';
 import { isTimeoutError } from './timeoutError';
 import { forWork, parseWorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation-handoff');
+const log = createDebug('naturali-engine:generation-handoff');
 
 /** The builtin actions whose call hands a running generation back. */
 const HANDOFF_ACTIONS: ReadonlySet<string> = new Set([

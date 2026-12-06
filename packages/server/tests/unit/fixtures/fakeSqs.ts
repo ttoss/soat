@@ -252,7 +252,7 @@ export const startFakeSqs = async (): Promise<FakeSqs> => {
 
   return {
     url,
-    queueUrl: `${url}/000000000000/soat-orchestration-tasks`,
+    queueUrl: `${url}/000000000000/naturali-engine-orchestration-tasks`,
     size: store.size,
     advance: store.advance,
     reset: store.reset,

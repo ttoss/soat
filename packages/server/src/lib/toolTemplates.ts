@@ -5,7 +5,7 @@ import { loadSecretValues, SECRET_ID_PATTERN } from './secrets';
 import { TOOL_CONTEXT_KEY_CHARS } from './toolContext';
 import { coercePresetParametersToSchema } from './toolPresetParameters';
 
-const log = createDebug('soat:toolTemplates');
+const log = createDebug('naturali-engine:toolTemplates');
 
 /**
  * The `{{...}}` template grammar a tool definition may use, and its resolution

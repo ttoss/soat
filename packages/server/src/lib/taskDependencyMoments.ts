@@ -13,7 +13,7 @@ import {
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import type { FireOnMoment } from './workflowsTypes';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /** The dependency end whose close, removal or deletion made the moment. */
 export type DependencyMomentCause = { task_id: string; state: string };

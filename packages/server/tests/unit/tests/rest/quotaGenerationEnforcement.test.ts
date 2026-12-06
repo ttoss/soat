@@ -1,5 +1,5 @@
 import { db } from 'src/db';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import {
@@ -122,16 +122,16 @@ describe('POST /api/v1/agents/:agent_id/generate — token and cost quotas', () 
   // The firing is awaited inside the check, so no polling is needed.
   const withCapture = async (
     action: () => Promise<void>
-  ): Promise<SoatEvent[]> => {
-    const captured: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+  ): Promise<NaturaliEngineEvent[]> => {
+    const captured: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type === 'quotas.exceeded') captured.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     try {
       await action();
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
     return captured;
   };

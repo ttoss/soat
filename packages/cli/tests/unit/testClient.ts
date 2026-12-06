@@ -73,7 +73,7 @@ export const createCliTestClient = (): CliTestClient => {
 
     jest.resetModules();
     const { runCli } = await loadCliModule();
-    await runCli(['node', 'soat', ...args]);
+    await runCli(['node', 'naturali-engine', ...args]);
 
     return requests;
   };

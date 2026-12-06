@@ -15,10 +15,10 @@ const NavbarLogo = (): React.ReactNode => {
     <Link to="/" className="navbar__brand">
       <ThemedImage
         className={styles.wordmark}
-        alt="SOAT"
+        alt="naturali engine"
         sources={{
-          light: useBaseUrl('/img/brand/soat-wordmark-light.svg'),
-          dark: useBaseUrl('/img/brand/soat-wordmark-dark.svg'),
+          light: useBaseUrl('/img/brand/naturali-engine-wordmark-light.svg'),
+          dark: useBaseUrl('/img/brand/naturali-engine-wordmark-dark.svg'),
         }}
       />
     </Link>

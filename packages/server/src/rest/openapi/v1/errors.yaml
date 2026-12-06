@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
-  title: SOAT Errors
+  title: naturali engine Errors
   version: 1.0.0
   description: >-
     The shape every error response carries. This file declares no paths: it
     exists so the envelope, the failure reason a resource records and a
     validation problem are each defined once rather than once per module.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   responses:
@@ -94,7 +94,7 @@ components:
                 The credential authenticated but is not allowed this action.
                 Attach an IAM policy granting the action to the caller, or use a
                 credential that has it.
-              docs_url: 'https://soat.ttoss.dev/docs/error-codes#forbidden'
+              docs_url: 'https://naturali.ai/engine/docs/error-codes#forbidden'
     NotFound:
       description: Not found
       content:
@@ -113,8 +113,8 @@ components:
             Structured error. Every error response uses this shape — 401, 403
             and the 500 catch-all included — so `code` can be read without
             first checking the type of `error`. `hint` is absent on a
-            deployment that sets `SOAT_OMIT_ERROR_HINTS`, and `docs_url` on
-            one that sets `SOAT_OMIT_ERROR_DOCS_URL`; such a deployment
+            deployment that sets `NATURALI_ENGINE_OMIT_ERROR_HINTS`, and `docs_url` on
+            one that sets `NATURALI_ENGINE_OMIT_ERROR_DOCS_URL`; such a deployment
             publishes its own contract.
           required:
             - code
@@ -143,7 +143,7 @@ components:
               format: uri
               description: The reference-page anchor documenting this code.
               example: >-
-                https://soat.ttoss.dev/docs/error-codes#resource_not_found
+                https://naturali.ai/engine/docs/error-codes#resource_not_found
             meta:
               type: object
               description: Optional structured context for the error.

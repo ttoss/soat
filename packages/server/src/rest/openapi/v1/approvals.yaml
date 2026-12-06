@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Approvals API
+  title: naturali engine Approvals API
   version: 1.0.0
   description: >-
     API for the approvals queue — human-decision items proposed by the platform
@@ -9,14 +9,14 @@ info:
     carries a frozen proposed action, its supporting evidence, and a
     server-enforced expiry after which it can never execute.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Approvals
@@ -292,7 +292,7 @@ paths:
         - WORK_AUTHORITY_MISSING
       x-iam-action: approvals:ResolveApproval
       x-iam-resource-type: approval
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/approval_id'
       requestBody:
@@ -396,7 +396,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: approvals:ResolveApproval
       x-iam-resource-type: approval
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - $ref: '#/components/parameters/approval_id'
       requestBody:
@@ -530,7 +530,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         origin:
           type: string

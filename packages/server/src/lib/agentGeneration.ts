@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 import type { AuthUser } from 'src/Context';
 
@@ -43,7 +46,7 @@ import { assertValidToolContext } from './toolContext';
 import { isUniqueViolation } from './uniqueViolation';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 export type { GenerationResult };
 

@@ -7,7 +7,7 @@ import { isFetchFailure } from './providerError';
 import { withheldVendorFault } from './replayRefusal';
 import { admitSharedCall } from './shareCaps';
 
-const log = createDebug('soat:shares');
+const log = createDebug('naturali-engine:shares');
 
 const SHARED_FAILURE = 'The shared AI provider failed to answer.';
 

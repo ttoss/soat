@@ -366,9 +366,9 @@ describe('Shared tools', () => {
       expect(response.status).toBe(200);
       expect(toolHits.length).toBe(before + 1);
       expect(toolHits.at(-1)?.authorization).toBe('Bearer publisher-token');
-      expect(toolHits.at(-1)?.['x-soat-context-calling_project_id']).toBe(
-        granteeId
-      );
+      expect(
+        toolHits.at(-1)?.['x-naturali-engine-context-calling_project_id']
+      ).toBe(granteeId);
       const events = await toolEvents();
       expect(events.length).toBe(eventsBefore + 1);
       expect(events[0].project_id).toBe(granteeId);
@@ -393,9 +393,9 @@ describe('Shared tools', () => {
 
       expect(run.body.status).toBe('completed');
       expect(toolHits.length).toBe(before + 1);
-      expect(toolHits.at(-1)?.['x-soat-context-calling_project_id']).toBe(
-        granteeId
-      );
+      expect(
+        toolHits.at(-1)?.['x-naturali-engine-context-calling_project_id']
+      ).toBe(granteeId);
     });
 
     test("the publisher's tool guardrail does not gate the grantee's call", async () => {

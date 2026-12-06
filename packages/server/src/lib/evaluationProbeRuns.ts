@@ -27,7 +27,7 @@ import {
 } from './storedError';
 import { parseWorkAuthority, type WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 type EvalRunRow = Parameters<typeof failEvalRun>[0]['run'];
 

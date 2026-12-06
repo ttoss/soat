@@ -1,5 +1,5 @@
 ---
-description: 'Human-decision approval queue with frozen evidence and server-enforced expiry in SOAT.'
+description: 'Human-decision approval queue with frozen evidence and server-enforced expiry in naturali engine.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -266,20 +266,20 @@ A builtin action is dispatched in-process against the proposer's credential, and
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-approvals --project-id proj_ABC --status pending
+naturali-engine list-approvals --project-id proj_ABC --status pending
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.approvals.listApprovals({
+const { data, error } = await naturaliEngine.approvals.listApprovals({
   query: { project_id: 'proj_ABC', status: ['pending'] },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -302,14 +302,14 @@ curl -X GET "https://api.example.com/api/v1/approvals?project_id=proj_ABC&status
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat approve-approval --approval-id apr_01 --arguments '{"amount": 450}'
+naturali-engine approve-approval --approval-id apr_01 --arguments '{"amount": 450}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.approvals.approveApproval({
+const { data, error } = await naturaliEngine.approvals.approveApproval({
   path: { approval_id: 'apr_01' },
   body: { arguments: { amount: 450 } },
 });
@@ -335,14 +335,14 @@ curl -X POST https://api.example.com/api/v1/approvals/apr_01/approve \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat reject-approval --approval-id apr_01 --reason "Exceeds monthly budget"
+naturali-engine reject-approval --approval-id apr_01 --reason "Exceeds monthly budget"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.approvals.rejectApproval({
+const { data, error } = await naturaliEngine.approvals.rejectApproval({
   path: { approval_id: 'apr_01' },
   body: { reason: 'Exceeds monthly budget' },
 });

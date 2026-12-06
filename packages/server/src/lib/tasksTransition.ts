@@ -34,7 +34,7 @@ import { acceptStoredToolContextUpdate } from './toolContextCarrier';
 import { parseWorkAuthority, storedAuthority } from './workAuthority';
 import type { WorkflowState, WorkflowTransition } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 // Re-validates the move against the committed, locked state, with the move's
 // payload merged in first so the guard reads what the caller sent.

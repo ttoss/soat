@@ -14,9 +14,9 @@ import {
   type TaskPrincipal,
 } from './tasks';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
-/** A link's kind is the caller's vocabulary; Soat only bounds its shape. */
+/** A link's kind is the caller's vocabulary; NaturaliEngine only bounds its shape. */
 export const TASK_LINK_KIND_PATTERN = /^[a-z_]{1,32}$/;
 
 export type TaskLinkDirection = 'out' | 'in';

@@ -70,7 +70,7 @@ export type ResourceScope = {
   tags: Record<string, string> | null;
 };
 
-const log = createDebug('soat:resourceAccessor');
+const log = createDebug('naturali-engine:resourceAccessor');
 
 /**
  * What {@link makeResourceAccessor}'s `findScope` reads off the row it loads.

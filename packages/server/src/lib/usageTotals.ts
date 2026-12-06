@@ -107,7 +107,7 @@ export const usageTotalsFromReported = (tokens: UsageTokens): UsageTotals => {
  * The same counts in OpenAI's field names.
  *
  * The one place a usage figure is not reported as `UsageTotals`: the chat
- * completions endpoint exists so an OpenAI SDK can target SOAT by base URL
+ * completions endpoint exists so an OpenAI SDK can target naturali engine by base URL
  * alone, and that SDK reads these names. Compatibility beats uniformity here,
  * and only here.
  */

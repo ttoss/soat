@@ -10,7 +10,7 @@ import {
   parseHttpExecuteConfig,
   toHttpToolDomainError,
 } from './agentToolResolver';
-import { executeSoatTool } from './agentToolResolverExternalTools';
+import { executeNaturaliEngineTool } from './agentToolResolverExternalTools';
 import { buildMcpToolExecute } from './agentToolResolverMcp';
 import { type BuiltinAction, findBuiltinAction } from './builtinActionCatalog';
 import { callAddedBuiltinAction } from './builtinAddedActions';
@@ -106,7 +106,7 @@ const actionInput = (args: {
   return properties && Object.hasOwn(properties, 'action') ? args.input : rest;
 };
 
-export const callSoatTool = async (
+export const callNaturaliEngineTool = async (
   tool: CallableToolDefinition,
   args: {
     action?: string;
@@ -158,7 +158,7 @@ export const callSoatTool = async (
     });
   }
   const { def } = found;
-  return executeSoatTool({
+  return executeNaturaliEngineTool({
     toolName: tool.name,
     def,
     rawArgs: mergedInput,
@@ -371,7 +371,7 @@ export const dispatchDirectTool = async (args: {
     });
   }
   if (args.type === 'builtin') {
-    return callSoatTool(args.tool, {
+    return callNaturaliEngineTool(args.tool, {
       action: args.action,
       mergedInput: args.mergedInput,
       meter: args.meter,

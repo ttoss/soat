@@ -10,6 +10,7 @@ import {
 import { emitResourceEvent, resolveProjectPublicId } from './eventBus';
 import { compileJsonSchema, describeSchemaErrors } from './jsonSchemaValidator';
 import { loggableError } from './loggableError';
+import type { NaturaliEngineEventTypeFor } from './naturaliEngineEvents';
 import { emptyPage, type Page, pageOf, paginatedList } from './pagination';
 import { isPlainObject } from './plainObject';
 import {
@@ -19,13 +20,12 @@ import {
 } from './principals';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { toolReferences } from './resourceReferences';
-import type { SoatEventTypeFor } from './soatEvents';
 import { rowSrn } from './srnNames';
 import { timeRangeWhere } from './timeRange';
 import { sanitizeCallerToolContext } from './toolContext';
 import { isUniqueViolation } from './uniqueViolation';
 
-const log = createDebug('soat:approvals');
+const log = createDebug('naturali-engine:approvals');
 
 /**
  * Event type names emitted by the approvals module. Webhook subscriptions match
@@ -202,7 +202,7 @@ const notifyResume = async (
 };
 
 const emitApprovalEvent = async (args: {
-  type: SoatEventTypeFor<'approval'>;
+  type: NaturaliEngineEventTypeFor<'approval'>;
   item: MappedApproval;
   projectId: number;
 }): Promise<void> => {
@@ -794,7 +794,7 @@ const claimResolution = async (args: {
 const finalizeResolution = async (args: {
   id: string;
   projectId: number;
-  eventType: SoatEventTypeFor<'approval'>;
+  eventType: NaturaliEngineEventTypeFor<'approval'>;
   toolContext?: Record<string, string>;
 }): Promise<{ item: MappedApproval; decision: DecisionOutput }> => {
   const refreshed = await findApprovalOrThrow(args.id);

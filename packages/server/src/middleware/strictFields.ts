@@ -5,7 +5,7 @@ import { DomainError } from '../errors';
 import { getDeclaredQueryParams, matchOpenApiPath } from '../lib/openapiSpec';
 import { validateRequestBody } from '../lib/requestValidation';
 
-const log = createDebug('soat:strictFields');
+const log = createDebug('naturali-engine:strictFields');
 
 type Next = () => Promise<void>;
 

@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_expire_work_${process.pid}`;
+const DATABASE = `naturali_engine_migration_expire_work_${process.pid}`;
 const NAME = '2026-11-16-expire-work-without-authority';
 const AUTHORITY = `'{"principal":{"type":"user","id":"usr_a"}}'`;
 

@@ -25,7 +25,7 @@ import { categoryFromPath, persistFileBytes } from './fileStorageLayout';
 import type { RequestPrincipal } from './principals';
 import { bufferBody } from './storageBody';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 /** A document's stored object always holds UTF-8 text, whatever it is named. */
 export const DOCUMENT_TEXT_EXTENSION = '.txt';

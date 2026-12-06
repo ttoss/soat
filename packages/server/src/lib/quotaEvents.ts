@@ -9,7 +9,7 @@ import { getQuota } from './quotas';
 import { emitLoadedRecordEvent } from './recordEvents';
 import { projectSrn } from './srnNames';
 
-const log = createDebug('soat:quotas');
+const log = createDebug('naturali-engine:quotas');
 
 // Fired on the first breach within a window, in both modes: a `monitor` quota
 // fires this and nothing else, an `enforce` one fires it alongside the 429.

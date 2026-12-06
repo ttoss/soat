@@ -29,7 +29,8 @@ jest.setTimeout(180_000);
 
 // `TEST_DB_NAME` audits a long-lived database in place; otherwise a fresh one.
 const EXISTING_DATABASE = process.env.TEST_DB_NAME;
-const DATABASE = EXISTING_DATABASE ?? `soat_schema_drift_${process.pid}`;
+const DATABASE =
+  EXISTING_DATABASE ?? `naturali_engine_schema_drift_${process.pid}`;
 
 let sequelize: Sequelize;
 

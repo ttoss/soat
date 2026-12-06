@@ -1,5 +1,5 @@
 ---
-description: "Common SOAT CLI workflows and command examples for agents, sessions, projects, and more."
+description: "Common naturali engine CLI workflows and command examples for agents, sessions, projects, and more."
 sidebar_position: 2
 ---
 
@@ -10,7 +10,7 @@ All examples assume a configured profile ([setup](./introduction.md)).
 ## Configure a Profile
 
 ```bash
-soat configure
+naturali-engine configure
 # Base URL: http://localhost:5047
 # Token (hidden): <your-jwt-or-sdk-key>
 ```
@@ -18,82 +18,82 @@ soat configure
 Multiple environments:
 
 ```bash
-soat configure --profile prod
+naturali-engine configure --profile prod
 # Base URL: https://api.example.com
 # Token (hidden): sk_...
 
-soat --profile prod list-actors --project-id proj_01
+naturali-engine --profile prod list-actors --project-id proj_01
 ```
 
 ## List All Commands
 
 ```bash
-soat list-commands
+naturali-engine list-commands
 ```
 
 ## Users
 
 ```bash
-soat bootstrap-user --username admin --password supersecret
-soat login-user --username admin --password supersecret
+naturali-engine bootstrap-user --username admin --password supersecret
+naturali-engine login-user --username admin --password supersecret
 ```
 
 ## Projects
 
 ```bash
 # Create a project
-soat create-project --name "My Project"
+naturali-engine create-project --name "My Project"
 
 # List all projects
-soat list-projects
+naturali-engine list-projects
 
 # Get a specific project
-soat get-project --project-id proj_01
+naturali-engine get-project --project-id proj_01
 ```
 
 ## Actors
 
 ```bash
 # List actors for a project
-soat list-actors --project-id proj_01
+naturali-engine list-actors --project-id proj_01
 
 # Create an actor
-soat create-actor --name "Support Bot" --project-id proj_01
+naturali-engine create-actor --name "Support Bot" --project-id proj_01
 
 # Get a specific actor
-soat get-actor --actor-id actor_01
+naturali-engine get-actor --actor-id actor_01
 
 # Delete an actor
-soat delete-actor --actor-id actor_01
+naturali-engine delete-actor --actor-id actor_01
 ```
 
 ## Files
 
 ```bash
 # List files in a project
-soat list-files --project-id proj_01
+naturali-engine list-files --project-id proj_01
 
 # Get a specific file
-soat get-file --file-id file_01
+naturali-engine get-file --file-id file_01
 
 # Delete a file
-soat delete-file --file-id file_01
+naturali-engine delete-file --file-id file_01
 ```
 
 ## Testing Webhooks Locally
 
-`soat listen` receives outbound [Webhook](../modules/webhooks.md) deliveries and inbound [Trigger](../modules/triggers.md) `X-Soat-Signature` payloads on a local HTTP server:
+`naturali-engine listen` receives outbound [Webhook](../modules/webhooks.md) deliveries and inbound [Trigger](../modules/triggers.md) `X-Naturali-Engine-Signature` payloads on a local HTTP server:
 
 ```bash
-soat listen --port 8787 --path /webhook --secret "$WEBHOOK_SECRET"
-# Listening for SOAT webhooks on http://localhost:8787/webhook
+naturali-engine listen --port 8787 --path /webhook --secret "$WEBHOOK_SECRET"
+# Listening for naturali engine webhooks on http://localhost:8787/webhook
 ```
 
 Point a webhook's `url` (or a `webhook`-type trigger's target, via a tunnel such as `ngrok`) at this address.
 
 - `--port` — port to listen on (default `8787`)
 - `--path` — request path to accept (default `/webhook`)
-- `--secret` — verify the payload's signature against this webhook/trigger secret, read from `X-Soat-Signature` (`t=<unix>,v1=<hex>`, an HMAC-SHA256 of `<t>.<body>`); a mismatch or any other value is rejected with `401`
+- `--secret` — verify the payload's signature against this webhook/trigger secret, read from `X-Naturali-Engine-Signature` (`t=<unix>,v1=<hex>`, an HMAC-SHA256 of `<t>.<body>`); a mismatch or any other value is rejected with `401`
 - `--filter` — only print events matching a pattern, e.g. `generations.*,files.*` (comma-separated, trailing `*` wildcard)
 - `--json` — print one JSON object per line instead of a human-readable block
 
@@ -104,8 +104,8 @@ Each accepted delivery prints `event_type`, `delivery_id`, signature validity (w
 REST field names in kebab-case; path parameters keep resource-specific names:
 
 ```bash
-soat create-actor --name "My Bot" --project-id proj_01
-soat update-actor --actor-id actor_01 --name "Renamed Bot"
+naturali-engine create-actor --name "My Bot" --project-id proj_01
+naturali-engine update-actor --actor-id actor_01 --name "Renamed Bot"
 ```
 
 ## JSON Output
@@ -113,7 +113,7 @@ soat update-actor --actor-id actor_01 --name "Renamed Bot"
 Every command prints the API response as JSON:
 
 ```bash
-soat get-actor --actor-id actor_01
+naturali-engine get-actor --actor-id actor_01
 # {
 #   "id": "actor_01",
 #   "name": "Support Bot",
@@ -125,5 +125,5 @@ soat get-actor --actor-id actor_01
 Pipe to `jq`:
 
 ```bash
-soat list-actors --project-id proj_01 | jq '.[].name'
+naturali-engine list-actors --project-id proj_01 | jq '.[].name'
 ```

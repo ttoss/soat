@@ -7,7 +7,7 @@ import { isPlainObject } from './plainObject';
 import { collectSecretRefs } from './secrets';
 import { projectSrn } from './srnNames';
 
-const log = createDebug('soat:secrets');
+const log = createDebug('naturali-engine:secrets');
 
 export const SECRET_USE_ACTION = 'secrets:UseSecret';
 

@@ -13,7 +13,7 @@ import { callTool } from './tools';
 import type { WorkAuthority } from './workAuthority';
 import { startOf } from './writerRule';
 
-const log = createDebug('soat:ingestionConverter');
+const log = createDebug('naturali-engine:ingestionConverter');
 
 const EXTRACT_INSTRUCTION =
   'Extract all text from the provided file verbatim. Return plain text only.';

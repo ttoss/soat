@@ -4,7 +4,7 @@ import { db } from 'src/db';
 import { idempotencyKeyReused } from './idempotencyClaim';
 import { stableDigest } from './stableDigest';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /** The key a create request carries and the digest of what it asked for. */
 export type TaskCreateIdempotency = { key: string; digest: string };

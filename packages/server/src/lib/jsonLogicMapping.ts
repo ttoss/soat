@@ -4,7 +4,7 @@ import { LogicEngine } from 'json-logic-engine';
 import { DomainError } from '../errors';
 import { rootVarPaths } from './jsonLogicVars';
 
-const log = createDebug('soat:jsonLogicMapping');
+const log = createDebug('naturali-engine:jsonLogicMapping');
 
 /**
  * Shared synchronous JSON Logic evaluator (https://jsonlogic.com).

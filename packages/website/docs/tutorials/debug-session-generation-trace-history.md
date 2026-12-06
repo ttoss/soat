@@ -1,5 +1,5 @@
 ---
-description: "A practical workflow for debugging SOAT by mapping sessions, generations, and traces together."
+description: "A practical workflow for debugging naturali engine by mapping sessions, generations, and traces together."
 keywords:
   - debug AI agents
   - LLM tracing
@@ -19,7 +19,7 @@ Build a conversation with a deterministic mapping between session_id, generation
 
 ## Prerequisites
 
-- A running SOAT instance. Follow [Quick Start](/docs/getting-started) if needed.
+- A running naturali engine instance. Follow [Quick Start](/docs/getting-started) if needed.
 - New to the platform? Read [Key Concepts](/docs/getting-started/concepts).
 - For production hardening, read [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) available locally for this example.
@@ -28,23 +28,23 @@ Build a conversation with a deterministic mapping between session_id, generation
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -60,20 +60,20 @@ Use the [Users examples](/docs/modules/users#examples) login flow to get a token
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: login, error: loginError } = await soat.users.loginUser({
+const { data: login, error: loginError } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 if (loginError) throw new Error(JSON.stringify(loginError));
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -83,7 +83,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -101,21 +101,21 @@ Create the minimum resources from [Projects examples](/docs/modules/projects#exa
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Debug Graph Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Debug Graph Demo" | jq -r '.id')
 
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Debug Assistant" \
   --instructions "You are a concise debugging assistant." | jq -r '.id')
 
-SESSION_RESP=$(soat create-session \
+SESSION_RESP=$(naturali-engine create-session \
   --agent-id "$AGENT_ID" \
   --name "Debug Session" \
   --auto-generate false)
@@ -131,11 +131,11 @@ echo "SESSION_ID=$SESSION_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Debug Graph Demo' },
 });
 
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: project.id,
     name: 'Local Ollama',
@@ -144,7 +144,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -153,7 +153,7 @@ const { data: agent } = await adminSoat.agents.createAgent({
   },
 });
 
-const { data: session } = await adminSoat.sessions.createSession({
+const { data: session } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: agent.id, name: 'Debug Session', auto_generate: false },
 });
 ```
@@ -162,22 +162,22 @@ const { data: session } = await adminSoat.sessions.createSession({
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Debug Graph Demo"}' | jq -r '.id')
 
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Debug Assistant\",\"instructions\":\"You are a concise debugging assistant.\"}" | jq -r '.id')
 
-SESSION_RESP=$(curl -s -X POST "$SOAT_URL/api/v1/sessions" \
+SESSION_RESP=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\",\"name\":\"Debug Session\",\"auto_generate\":false}")
@@ -198,21 +198,21 @@ Produce assistant replies and capture the correlation IDs ([Sessions debugging l
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat add-session-message \
+naturali-engine add-session-message \
   --session-id "$SESSION_ID" \
   --message "Explain what a generation is in one sentence." > /dev/null
 
-GEN_1=$(soat generate-session-response --wait true \
+GEN_1=$(naturali-engine generate-session-response --wait true \
   --session-id "$SESSION_ID")
 
 GEN_1_ID=$(printf '%s\n' "$GEN_1" | jq -r '.generation_id')
 TRACE_1_ID=$(printf '%s\n' "$GEN_1" | jq -r '.trace_id')
 
-soat add-session-message \
+naturali-engine add-session-message \
   --session-id "$SESSION_ID" \
   --message "Now explain what a trace is in one sentence." > /dev/null
 
-GEN_2=$(soat generate-session-response --wait true \
+GEN_2=$(naturali-engine generate-session-response --wait true \
   --session-id "$SESSION_ID")
 
 GEN_2_ID=$(printf '%s\n' "$GEN_2" | jq -r '.generation_id')
@@ -226,22 +226,22 @@ printf '%s\n' "$GEN_2" | jq '{generation_id, trace_id, status}'
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { agent_id: agent.id, session_id: session.id },
   body: { message: 'Explain what a generation is in one sentence.' },
 });
 
-const { data: gen1 } = await adminSoat.sessions.generateSessionResponse({
+const { data: gen1 } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { agent_id: agent.id, session_id: session.id },
   query: { wait: true },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { agent_id: agent.id, session_id: session.id },
   body: { message: 'Now explain what a trace is in one sentence.' },
 });
 
-const { data: gen2 } = await adminSoat.sessions.generateSessionResponse({
+const { data: gen2 } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { agent_id: agent.id, session_id: session.id },
   query: { wait: true },
 });
@@ -264,22 +264,22 @@ const debugLinks = [
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"message":"Explain what a generation is in one sentence."}' > /dev/null
 
-GEN_1=$(curl -s -X POST "$SOAT_URL/api/v1/sessions/$SESSION_ID/generate?wait=true" \
+GEN_1=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}')
 
-curl -s -X POST "$SOAT_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"message":"Now explain what a trace is in one sentence."}' > /dev/null
 
-GEN_2=$(curl -s -X POST "$SOAT_URL/api/v1/sessions/$SESSION_ID/generate?wait=true" \
+GEN_2=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}')
@@ -301,7 +301,7 @@ Inspect the canonical conversation history ([Sessions key concepts](/docs/module
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-conversation-messages \
+naturali-engine list-conversation-messages \
   --conversation-id "$CONV_ID" | jq '.data[] | {position, role, content}'
 ```
 
@@ -310,7 +310,7 @@ soat list-conversation-messages \
 
 ```ts
 const { data: messagePage } =
-  await adminSoat.conversations.listConversationMessages({
+  await adminNaturaliEngine.conversations.listConversationMessages({
     path: { conversation_id: session.conversation_id },
     query: { limit: 50 },
   });
@@ -326,7 +326,7 @@ const timeline = messagePage.data.map((m) => ({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/conversations/$CONV_ID/messages?limit=50" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/conversations/$CONV_ID/messages?limit=50" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[] | {position, role, content}'
 ```
 
@@ -343,19 +343,19 @@ Inspect metadata and tree structure ([Traces key concepts](/docs/modules/traces#
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-trace --trace-id "$TRACE_1_ID" | jq '{id, agent_id, parent_trace_id, root_trace_id, step_count}'
-soat get-trace-tree --trace-id "$TRACE_1_ID" | jq '{id, children: [.children[].id]}'
+naturali-engine get-trace --trace-id "$TRACE_1_ID" | jq '{id, agent_id, parent_trace_id, root_trace_id, step_count}'
+naturali-engine get-trace-tree --trace-id "$TRACE_1_ID" | jq '{id, children: [.children[].id]}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: trace1 } = await adminSoat.traces.getTrace({
+const { data: trace1 } = await adminNaturaliEngine.traces.getTrace({
   path: { trace_id: gen1.trace_id },
 });
 
-const { data: traceTree1 } = await adminSoat.traces.getTraceTree({
+const { data: traceTree1 } = await adminNaturaliEngine.traces.getTraceTree({
   path: { trace_id: gen1.trace_id },
 });
 ```
@@ -364,10 +364,10 @@ const { data: traceTree1 } = await adminSoat.traces.getTraceTree({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/traces/$(printf '%s\n' "$GEN_1" | jq -r '.trace_id')" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/traces/$(printf '%s\n' "$GEN_1" | jq -r '.trace_id')" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, agent_id, parent_trace_id, root_trace_id, step_count}'
 
-curl -s "$SOAT_URL/api/v1/traces/$(printf '%s\n' "$GEN_1" | jq -r '.trace_id')/tree" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/traces/$(printf '%s\n' "$GEN_1" | jq -r '.trace_id')/tree" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, children: [.children[].id]}'
 ```
 
@@ -384,9 +384,9 @@ Each step is its own file under `/.system/traces/{trace_id}/{generation_id}/` ([
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TRACE_FILE_ID=$(soat list-files --project-id "$PROJECT_ID" \
+TRACE_FILE_ID=$(naturali-engine list-files --project-id "$PROJECT_ID" \
   --path-prefix "/.system/traces/$TRACE_1_ID/" | jq -r '.data[0].id')
-soat download-file-base64 --file-id "$TRACE_FILE_ID" \
+naturali-engine download-file-base64 --file-id "$TRACE_FILE_ID" \
   | jq -r '.content' | base64 -d | jq '.content'
 ```
 
@@ -394,13 +394,13 @@ soat download-file-base64 --file-id "$TRACE_FILE_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: stepFiles } = await adminSoat.files.listFiles({
+const { data: stepFiles } = await adminNaturaliEngine.files.listFiles({
   query: {
     project_id: project.id,
     path_prefix: `/.system/traces/${gen1.trace_id}/`,
   },
 });
-const { data: traceFile } = await adminSoat.files.downloadFileBase64({
+const { data: traceFile } = await adminNaturaliEngine.files.downloadFileBase64({
   path: { file_id: stepFiles.data[0].id },
 });
 
@@ -413,12 +413,12 @@ const rawTraceStep = JSON.parse(
 <TabItem value="curl" label="curl">
 
 ```bash
-TRACE_FILE_ID=$(curl -s -G "$SOAT_URL/api/v1/files" \
+TRACE_FILE_ID=$(curl -s -G "$NATURALI_ENGINE_URL/api/v1/files" \
   --data-urlencode "project_id=$PROJECT_ID" \
   --data-urlencode "path_prefix=/.system/traces/$TRACE_1_ID/" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
 
-curl -s "$SOAT_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq -r '.content' | base64 -d | jq '.content'
 ```
@@ -436,7 +436,7 @@ curl -s "$SOAT_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-generations --trace-id "$TRACE_1_ID" | jq '[.data[].id]'
+naturali-engine list-generations --trace-id "$TRACE_1_ID" | jq '[.data[].id]'
 
 cat > /tmp/debug-links.json <<EOF
 [
@@ -453,7 +453,7 @@ jq -r '.[] | select(.trace_id == "'"$TRACE_1_ID"'")' /tmp/debug-links.json
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: traceGenerations } = await adminSoat.generations.listGenerations({
+const { data: traceGenerations } = await adminNaturaliEngine.generations.listGenerations({
   query: { trace_id: gen1.trace_id },
 });
 
@@ -468,7 +468,7 @@ const reverse = linksByTraceId.get(gen1.trace_id);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/generations?trace_id=$TRACE_1_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/generations?trace_id=$TRACE_1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '[.data[].id]'
 
 cat > /tmp/debug-links.json <<EOF

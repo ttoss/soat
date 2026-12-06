@@ -7,7 +7,7 @@ import { countAcceptedShares, revokeResourceShares } from './shareLifecycle';
 import type { StoredError } from './storedError';
 import { tools } from './tools';
 
-const log = createDebug('soat:tools');
+const log = createDebug('naturali-engine:tools');
 
 export const deleteTool = async (args: {
   projectIds?: number[];

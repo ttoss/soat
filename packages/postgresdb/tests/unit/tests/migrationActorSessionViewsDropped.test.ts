@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_actor_session_views_dropped_${process.pid}`;
+const DATABASE = `naturali_engine_migration_actor_session_views_dropped_${process.pid}`;
 const EXPAND = '2026-11-29-actor-sessions-are-actor-tokens';
 const NAME = '2026-11-30-actor-session-views-dropped';
 

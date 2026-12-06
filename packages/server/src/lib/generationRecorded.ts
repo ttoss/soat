@@ -6,7 +6,7 @@
  */
 import createDebug from 'debug';
 
-const log = createDebug('soat:generation-recorded');
+const log = createDebug('naturali-engine:generation-recorded');
 
 const waiters = new Map<string, Set<() => void>>();
 

@@ -363,7 +363,7 @@ chatsRouter.post('/chat/completions', async (ctx: Context) => {
     }
 
     // Without this an upstream rejection came back as a bare
-    // `500 INTERNAL_ERROR`, indistinguishable from a fault in SOAT itself.
+    // `500 INTERNAL_ERROR`, indistinguishable from a fault in naturali engine itself.
     // Non-provider errors map to `null` and rethrow untouched.
     throw toProviderDomainError(error) ?? error;
   }

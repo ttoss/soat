@@ -188,7 +188,7 @@ export class OrchestrationRun extends Model {
   @Column({ type: DataType.JSON, allowNull: true })
   declare input: object | null;
 
-  // Forwarded as `X-Soat-Context-*` headers on the tool calls of every
+  // Forwarded as `X-Naturali-Engine-Context-*` headers on the tool calls of every
   // generation the run spawns. Persisted rather than threaded from the
   // request because the resume/wake/redrive paths carry no request body.
   //

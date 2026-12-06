@@ -38,7 +38,7 @@ import {
   type FormationTemplate,
 } from './formationsTypes';
 
-const log = createDebug('soat:formations');
+const log = createDebug('naturali-engine:formations');
 
 type ResourceRow = InstanceType<(typeof db)['FormationResource']>;
 

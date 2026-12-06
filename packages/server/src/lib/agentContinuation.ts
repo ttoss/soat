@@ -5,7 +5,7 @@ import { agentReferences } from './resourceReferences';
 import { sendSessionMessage } from './sessionOperations';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:agent-continuation');
+const log = createDebug('naturali-engine:agent-continuation');
 
 /**
  * Feeds `message` back to an agent whose generation left work pending (an

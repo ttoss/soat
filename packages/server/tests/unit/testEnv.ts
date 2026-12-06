@@ -1,11 +1,11 @@
 /**
  * Process-wide environment the unit suite needs, applied by both entry points
- * that load `@soat/postgresdb`: `globalSetup` (which builds the template
+ * that load `@naturali/engine-postgresdb`: `globalSetup` (which builds the template
  * schema once, in the Jest main process) and `setupTests` (which runs in every
  * worker before a test file is loaded).
  *
  * `EMBEDDING_DIMENSIONS` is the reason this is shared rather than set twice.
- * `@soat/postgresdb` reads it *at module load* to size every `vector` column,
+ * `@naturali/engine-postgresdb` reads it *at module load* to size every `vector` column,
  * so the value the template schema is built with and the value the workers run
  * with must be identical. If they diverged, every worker would clone a schema
  * whose vector width no test expects — and the failure would surface as
@@ -22,7 +22,7 @@ export const applyTestEnv = () => {
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
   // bcrypt's floor: at the production cost every user a test creates or logs
   // in spends ~0.4s of CPU, a fifth of the suite.
-  process.env.SOAT_BCRYPT_ROUNDS = '4';
+  process.env.NATURALI_ENGINE_BCRYPT_ROUNDS = '4';
   // Egress is default-deny for non-public destinations, and nearly every tool
   // test points at loopback — so the suite declares it, as the smoke stack does
   // its containers. Tests asserting the *block* pass their own allowlist.
@@ -33,8 +33,8 @@ export const applyTestEnv = () => {
   process.env.TOOL_EGRESS_ALLOWED_HOSTS =
     '127.0.0.1,localhost,::1,example.com,*.example.com';
   // Cleared, not defaulted: upload/download/callback URLs are built by prefixing
-  // it, so a shell that exports one for its own use (a `soat` CLI session
+  // it, so a shell that exports one for its own use (a `naturali-engine` CLI session
   // against a deployment) silently rewrites those URLs and the assertions on
   // them fail — pointing at a real host, in a suite that reaches none.
-  delete process.env.SOAT_BASE_URL;
+  delete process.env.NATURALI_ENGINE_BASE_URL;
 };

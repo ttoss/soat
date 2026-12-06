@@ -1,4 +1,4 @@
-import type { SoatEvent } from 'src/lib/eventBus';
+import type { NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { captureEvents } from '../../fixtures/eventCapture';
@@ -82,7 +82,7 @@ describe('OAuth connection events', () => {
     action: () => Promise<unknown>;
     count?: number;
     settle?: boolean;
-  }): Promise<SoatEvent[]> => {
+  }): Promise<NaturaliEngineEvent[]> => {
     return captureEvents({
       type: args.type,
       where: (event) => {

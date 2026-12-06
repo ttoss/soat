@@ -14,7 +14,7 @@ const RUN_TASK_TABLE = 'orchestration_run_tasks';
 const RUN_TABLE = 'orchestration_runs';
 const PROJECT_TABLE = 'projects';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 export type RunTaskInstance = InstanceType<typeof db.OrchestrationRunTask>;
 

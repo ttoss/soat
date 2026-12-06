@@ -1,6 +1,6 @@
 /**
  * Deployment-registered IAM modules: the actions of routes a deployment
- * fronting SOAT serves itself, on a project or on an organization, so its
+ * fronting naturali engine serves itself, on a project or on an organization, so its
  * policies name them and `POST /api/v1/iam/check` evaluates them with the
  * runtime's engine. The SRN types they act on, and which types each action is
  * checked on, live in the SRN registry (`srnRegistry.ts`).
@@ -38,7 +38,7 @@ export {
   parseIamRegistrationConfig,
 } from './iamRegistrationConfig';
 
-const log = createDebug('soat:iam:registrations');
+const log = createDebug('naturali-engine:iam:registrations');
 
 export const IAM_REGISTRATIONS_CONFIG_ENV = 'IAM_REGISTRATIONS_CONFIG';
 

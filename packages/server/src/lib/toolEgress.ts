@@ -19,7 +19,7 @@ export { isPublicAddress } from './egressAddress';
 /**
  * Egress control for every destination a tenant can make the server request.
  *
- * SOAT never executes agent-authored code, but an `http`/`mcp` tool is a
+ * naturali engine never executes agent-authored code, but an `http`/`mcp` tool is a
  * `fetch` the server performs on the agent's behalf, and by default that could
  * name the deployment's own network: a sibling service, the API's loopback, or
  * the cloud metadata endpoint that hands out the instance's IAM credentials.

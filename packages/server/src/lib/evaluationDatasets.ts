@@ -40,7 +40,7 @@ import { assertStorageQuota, contentBytes, jsonBytes } from './quotaStorage';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rethrowAsConflict } from './uniqueViolation';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 registerResourceFieldMap({
   resourceType: 'dataset_item',

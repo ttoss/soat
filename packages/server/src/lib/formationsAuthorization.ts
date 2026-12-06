@@ -21,12 +21,12 @@ import {
 import { formationMoveTarget, formationTarget } from './formationTarget';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:formations');
+const log = createDebug('naturali-engine:formations');
 
 type ResourceRow = InstanceType<(typeof db)['FormationResource']>;
 
 /**
- * One authorization question, or `null` when the type has no SOAT action to ask
+ * One authorization question, or `null` when the type has no naturali engine action to ask
  * about: an operator-registered type, or a type not in the registry at
  * all — the apply refuses that itself, and inventing a denial for it would
  * report the wrong reason.

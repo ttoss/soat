@@ -3,7 +3,7 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * SOAT Switch — accessible boolean toggle. On-state fills with the
+ * naturali engine Switch — accessible boolean toggle. On-state fills with the
  * primary colour and emits a soft cyan glow in dark mode. Controlled via
  * `checked` / `onCheckedChange`.
  */

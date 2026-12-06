@@ -1,4 +1,4 @@
-import { models } from '@soat/postgresdb';
+import { models } from '@naturali/engine-postgresdb';
 import type { Sequelize } from '@ttoss/postgresdb';
 import { initialize } from '@ttoss/postgresdb';
 import { app } from 'src/app';

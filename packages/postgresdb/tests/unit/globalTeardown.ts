@@ -1,6 +1,6 @@
 const globalTeardown = async () => {
-  await globalThis.soatPostgresdbTestContainer?.stop();
-  globalThis.soatPostgresdbTestContainer = undefined;
+  await globalThis.naturaliEnginePostgresdbTestContainer?.stop();
+  globalThis.naturaliEnginePostgresdbTestContainer = undefined;
 };
 
 export default globalTeardown;

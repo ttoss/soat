@@ -58,9 +58,9 @@ describe('Memory write events', () => {
    */
   const memoryEventsDuring = async (args: {
     act: () => Promise<unknown>;
-    until: (events: eventBusModule.SoatEvent[]) => boolean;
-  }): Promise<eventBusModule.SoatEvent[]> => {
-    const events: eventBusModule.SoatEvent[] = [];
+    until: (events: eventBusModule.NaturaliEngineEvent[]) => boolean;
+  }): Promise<eventBusModule.NaturaliEngineEvent[]> => {
+    const events: eventBusModule.NaturaliEngineEvent[] = [];
     let settle: () => void = () => {};
     let deadline: ReturnType<typeof setTimeout> | undefined;
     const settled = new Promise<void>((resolve, reject) => {
@@ -77,12 +77,12 @@ describe('Memory write events', () => {
         );
       }, 10_000);
     });
-    const listener = (event: eventBusModule.SoatEvent) => {
+    const listener = (event: eventBusModule.NaturaliEngineEvent) => {
       if (!event.type.startsWith('memories.')) return;
       events.push(event);
       if (args.until(events)) settle();
     };
-    eventBusModule.eventBus.on('soat:event', listener);
+    eventBusModule.eventBus.on('naturali-engine:event', listener);
     try {
       await args.act();
       // An event can arrive before `act` learned the id `until` looks for.
@@ -90,12 +90,15 @@ describe('Memory write events', () => {
       await settled;
     } finally {
       clearTimeout(deadline);
-      eventBusModule.eventBus.off('soat:event', listener);
+      eventBusModule.eventBus.off('naturali-engine:event', listener);
     }
     return events;
   };
 
-  const ofType = (events: eventBusModule.SoatEvent[], type: string) => {
+  const ofType = (
+    events: eventBusModule.NaturaliEngineEvent[],
+    type: string
+  ) => {
     return events.filter((event) => {
       return event.type === type;
     });

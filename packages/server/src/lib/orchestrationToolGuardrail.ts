@@ -23,7 +23,7 @@ import type { OrchestrationNode } from './orchestrations';
 import { toolReferences } from './resourceReferences';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 /**
  * The result of gating one `tool` node call:

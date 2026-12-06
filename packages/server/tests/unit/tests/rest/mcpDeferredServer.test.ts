@@ -15,7 +15,7 @@ import { authenticatedTestClient } from '../../testClient';
 
 /**
  * A binding's `actions` / `denied_actions` over a server that defers its tools
- * behind `search` / `describe` / `call` (SOAT's own `/mcp` among them). Its
+ * behind `search` / `describe` / `call` (naturali engine's own `/mcp` among them). Its
  * listing names the proxies, so the lists have to be applied to the tool a
  * `call` targets: otherwise an allowlist matches nothing, and a denied tool
  * runs through `call`. Served by a real deferred server, so what is asserted

@@ -1,5 +1,5 @@
 import { db } from 'src/db';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import {
   createAllowAllPolicy,
@@ -59,16 +59,16 @@ describe('Project pause', () => {
   const captureEvents = async (args: {
     type: string;
     fn: () => Promise<void>;
-  }): Promise<SoatEvent[]> => {
-    const seen: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+  }): Promise<NaturaliEngineEvent[]> => {
+    const seen: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type === args.type) seen.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     try {
       await args.fn();
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
     return seen;
   };

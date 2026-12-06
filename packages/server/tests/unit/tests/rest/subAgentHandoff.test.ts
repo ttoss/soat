@@ -129,8 +129,8 @@ describe('a sub-agent generation that outlives its builtin call', () => {
   };
 
   beforeAll(async () => {
-    savedTimeout = process.env.SOAT_TOOL_CALL_TIMEOUT_MS;
-    process.env.SOAT_TOOL_CALL_TIMEOUT_MS = HANDOFF_AFTER_MS;
+    savedTimeout = process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS;
+    process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = HANDOFF_AFTER_MS;
     stub = await startChatCompletionsStub({});
 
     await testClient
@@ -189,9 +189,9 @@ describe('a sub-agent generation that outlives its builtin call', () => {
 
   afterAll(async () => {
     if (savedTimeout === undefined) {
-      delete process.env.SOAT_TOOL_CALL_TIMEOUT_MS;
+      delete process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS;
     } else {
-      process.env.SOAT_TOOL_CALL_TIMEOUT_MS = savedTimeout;
+      process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = savedTimeout;
     }
     release(textCompletion('released'));
     await stub.close();
@@ -249,7 +249,7 @@ describe('a sub-agent generation that outlives its builtin call', () => {
 
   test('a call whose bound passes before the generation is recorded still hands it off', async () => {
     // A 1 ms bound passes while the child's record is still being written.
-    process.env.SOAT_TOOL_CALL_TIMEOUT_MS = '1';
+    process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = '1';
     script(
       new Promise<StubReply>((resolve) => {
         release = resolve;
@@ -276,12 +276,12 @@ describe('a sub-agent generation that outlives its builtin call', () => {
       });
       expect(report).toContain('has completed');
     } finally {
-      process.env.SOAT_TOOL_CALL_TIMEOUT_MS = HANDOFF_AFTER_MS;
+      process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = HANDOFF_AFTER_MS;
     }
   });
 
   test('a call refused before its generation is recorded answers the refusal, not a timeout', async () => {
-    process.env.SOAT_TOOL_CALL_TIMEOUT_MS = '1';
+    process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = '1';
     stub.reply((request) => {
       if (lastMessage(request).role === 'tool') {
         return textCompletion('Dispatch refused.');
@@ -309,7 +309,7 @@ describe('a sub-agent generation that outlives its builtin call', () => {
       expect(text).toContain('VALIDATION_FAILED');
       expect(text).not.toContain('timed out');
     } finally {
-      process.env.SOAT_TOOL_CALL_TIMEOUT_MS = HANDOFF_AFTER_MS;
+      process.env.NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS = HANDOFF_AFTER_MS;
     }
   });
 

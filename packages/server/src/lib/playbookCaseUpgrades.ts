@@ -26,7 +26,7 @@ import {
   servedPrincipal,
 } from './principals';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 type UpgradeRow = InstanceType<(typeof db)['PlaybookUpgrade']>;
 

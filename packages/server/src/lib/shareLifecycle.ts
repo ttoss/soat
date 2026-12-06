@@ -29,7 +29,7 @@ import {
 } from './shares';
 import { isUniqueViolation } from './uniqueViolation';
 
-const log = createDebug('soat:shares');
+const log = createDebug('naturali-engine:shares');
 
 type ShareKind = Extract<
   ActivityKind,

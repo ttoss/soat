@@ -8,7 +8,7 @@ import type { OpenApiSpec } from '@/engine/types';
  */
 export const testSpec: OpenApiSpec = {
   openapi: '3.0.0',
-  info: { title: 'SOAT', version: 'test' },
+  info: { title: 'naturali engine', version: 'test' },
   paths: {
     '/api/v1/agents': {
       get: {
@@ -219,7 +219,7 @@ export const testSpec: OpenApiSpec = {
                   policy_ids: {
                     type: 'array',
                     items: { type: 'string' },
-                    'x-soat-ref': 'policies',
+                    'x-naturali-engine-ref': 'policies',
                   },
                 },
               },
@@ -305,7 +305,7 @@ export const testSpec: OpenApiSpec = {
                   },
                   project_id: {
                     type: 'string',
-                    'x-soat-ref': 'projects',
+                    'x-naturali-engine-ref': 'projects',
                     description: 'Project ID',
                   },
                   prefix: {
@@ -444,7 +444,7 @@ export const testSpec: OpenApiSpec = {
                   policy_ids: {
                     type: 'array',
                     items: { type: 'string' },
-                    'x-soat-ref': 'policies',
+                    'x-naturali-engine-ref': 'policies',
                   },
                 },
               },
@@ -465,16 +465,16 @@ export const testSpec: OpenApiSpec = {
           id: { type: 'string' },
           name: { type: 'string' },
           model: { type: 'string' },
-          project_id: { type: 'string', 'x-soat-ref': 'projects' },
+          project_id: { type: 'string', 'x-naturali-engine-ref': 'projects' },
           active_tool_ids: {
             type: 'array',
             items: { type: 'string' },
-            'x-soat-ref': 'tools',
+            'x-naturali-engine-ref': 'tools',
           },
           // References a nested resource (sessions live under an agent). It
           // links only when the parent agent_id can be resolved from the row
           // or the current path params; otherwise it renders as plain text.
-          session_id: { type: 'string', 'x-soat-ref': 'sessions' },
+          session_id: { type: 'string', 'x-naturali-engine-ref': 'sessions' },
         },
       },
       CreateAgent: {
@@ -484,7 +484,7 @@ export const testSpec: OpenApiSpec = {
           name: { type: 'string', description: 'Agent name' },
           model: { type: 'string', enum: ['gpt-4o', 'gpt-4o-mini'] },
           enabled: { type: 'boolean' },
-          project_id: { type: 'string', 'x-soat-ref': 'projects' },
+          project_id: { type: 'string', 'x-naturali-engine-ref': 'projects' },
         },
       },
       Workflow: {
@@ -492,7 +492,7 @@ export const testSpec: OpenApiSpec = {
         properties: {
           id: { type: 'string' },
           name: { type: 'string' },
-          project_id: { type: 'string', 'x-soat-ref': 'projects' },
+          project_id: { type: 'string', 'x-naturali-engine-ref': 'projects' },
           states: {
             type: 'array',
             items: { type: 'object' },
@@ -507,7 +507,7 @@ export const testSpec: OpenApiSpec = {
         type: 'object',
         properties: {
           id: { type: 'string' },
-          workflow_id: { type: 'string', 'x-soat-ref': 'workflows' },
+          workflow_id: { type: 'string', 'x-naturali-engine-ref': 'workflows' },
           title: { type: 'string' },
           state: { type: 'string' },
           status: { type: 'string' },

@@ -62,7 +62,7 @@ export const loadMergedOpenApiSpec = (): MergedSpec => {
   const specDir = getSpecDir();
   const merged: MergedSpec = {
     openapi: '3.0.3',
-    info: { title: 'SOAT API', version: '1.0.0' },
+    info: { title: 'naturali engine API', version: '1.0.0' },
     paths: {},
     components: { schemas: {}, securitySchemes: {}, parameters: {} },
   };

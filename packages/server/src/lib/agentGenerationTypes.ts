@@ -244,7 +244,7 @@ export type GenerationResult = {
   status: 'completed' | 'requires_action';
   /**
    * The AI provider that served `output.model`. A model string alone is not
-   * translatable back to whatever public name a gateway in front of SOAT
+   * translatable back to whatever public name a gateway in front of naturali engine
    * presents: two providers in one project can serve byte-identical strings,
    * so the value is only safe to rewrite once the provider behind it is known.
    * Null when the route that ran named no serving target.

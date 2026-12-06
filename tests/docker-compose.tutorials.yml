@@ -8,13 +8,13 @@ services:
     image: pgvector/pgvector:0.8.2-pg18-trixie
     stop_grace_period: 2s
     environment:
-      POSTGRES_DB: soat_tutorials
-      POSTGRES_USER: soat_user
-      POSTGRES_PASSWORD: soat_password
+      POSTGRES_DB: naturali_engine_tutorials
+      POSTGRES_USER: naturali_engine_user
+      POSTGRES_PASSWORD: naturali_engine_password
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U soat_user -d soat_tutorials']
+      test: ['CMD-SHELL', 'pg_isready -U naturali_engine_user -d naturali_engine_tutorials']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -150,12 +150,12 @@ services:
       PORT: 5047
       DATABASE_HOST: database
       DATABASE_PORT: '5432'
-      DATABASE_NAME: soat_tutorials
-      DATABASE_USER: soat_user
-      DATABASE_PASSWORD: soat_password
+      DATABASE_NAME: naturali_engine_tutorials
+      DATABASE_USER: naturali_engine_user
+      DATABASE_PASSWORD: naturali_engine_password
       # Tool egress is default-deny for non-public destinations (see
       # packages/server/src/lib/toolEgress.ts), so these sibling containers are
-      # exactly the case an operator has to declare: `server` for soat self-call
+      # exactly the case an operator has to declare: `server` for naturali-engine self-call
       # tools, `tutorials:8788` for the echo listener, `tutorials:8789` for the
       # eval scorer service, `tutorials:8787` for the
       # webhook listener a delivery is sent to, and `mock-providers` for the
@@ -172,7 +172,7 @@ services:
       EMBEDDING_DIMENSIONS: '1024'
       OLLAMA_BASE_URL: http://ollama-tool-choice:11434
       NODE_OPTIONS: '--max-old-space-size=768'
-      DEBUG: 'soat:*'
+      DEBUG: 'naturali-engine:*'
     healthcheck:
       test:
         - CMD
@@ -203,16 +203,16 @@ services:
       mock-providers:
         condition: service_healthy
     environment:
-      SOAT_BASE_URL: 'http://server:5047'
-      SOAT_WEBHOOK_BASE_URL: 'http://tutorials:8787'
+      NATURALI_ENGINE_BASE_URL: 'http://server:5047'
+      NATURALI_ENGINE_WEBHOOK_BASE_URL: 'http://tutorials:8787'
       # Tutorials run in parallel inside this one container, so a listener port
       # can only belong to one of them. 8787 is the webhook listener
       # (chat-with-llm); 8788 is the tool-context tutorial's header-echo
       # endpoint; 8789 is the structured-output tutorial's scorer service. A
       # tutorial that needs its own listener takes the next port and its own
       # variable rather than sharing one of these.
-      SOAT_TOOL_ECHO_BASE_URL: 'http://tutorials:8788'
-      SOAT_SCORER_BASE_URL: 'http://tutorials:8789'
+      NATURALI_ENGINE_TOOL_ECHO_BASE_URL: 'http://tutorials:8788'
+      NATURALI_ENGINE_SCORER_BASE_URL: 'http://tutorials:8789'
       TUTORIAL_ID: '${TUTORIAL_ID:-}'
       TUTORIAL_SHARD: '${TUTORIAL_SHARD:-}'
       VERBOSE: '0'

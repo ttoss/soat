@@ -25,7 +25,7 @@ import type {
 } from './orchestrations';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 const MAX_ITERATIONS = 100;
 

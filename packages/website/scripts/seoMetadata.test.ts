@@ -21,10 +21,10 @@ const WEBSITE_DIR = path.resolve(__dirname, '..');
 const page = (args: { path: string; title?: string; description?: string }) => {
   return {
     path: args.path,
-    title: args.title ?? `${args.path} page | SOAT`,
+    title: args.title ?? `${args.path} page | naturali engine`,
     description:
       args.description ??
-      `The ${args.path} page of the SOAT documentation, long enough to count.`,
+      `The ${args.path} page of the naturali engine documentation, long enough to count.`,
   };
 };
 
@@ -69,12 +69,12 @@ test('fitDescription cuts a single overlong sentence at a word', () => {
 test('fitDescription completes a short text with its context', () => {
   const fitted = fitDescription({
     text: 'Deletes a chat by ID.',
-    context: 'DELETE /api/v1/chats/{chat_id} in the SOAT REST API.',
+    context: 'DELETE /api/v1/chats/{chat_id} in the naturali engine REST API.',
   });
 
   assert.equal(
     fitted,
-    'Deletes a chat by ID. DELETE /api/v1/chats/{chat_id} in the SOAT REST API.'
+    'Deletes a chat by ID. DELETE /api/v1/chats/{chat_id} in the naturali engine REST API.'
   );
   assert.ok(fitted.length >= DESCRIPTION_MIN);
 });
@@ -89,9 +89,9 @@ test('metadataViolations passes distinct, well-sized metadata', () => {
 test('metadataViolations names each defect and the pages it sits on', () => {
   const violations = metadataViolations({
     pages: [
-      page({ path: '/a', title: 'Actors | SOAT' }),
-      page({ path: '/b', title: 'Actors | SOAT' }),
-      page({ path: '/c', title: `${'x'.repeat(TITLE_MAX)} | SOAT` }),
+      page({ path: '/a', title: 'Actors | naturali engine' }),
+      page({ path: '/b', title: 'Actors | naturali engine' }),
+      page({ path: '/c', title: `${'x'.repeat(TITLE_MAX)} | naturali engine` }),
       page({ path: '/d', description: '' }),
       page({ path: '/e', description: 'Blog' }),
       page({ path: '/f', description: 'y'.repeat(DESCRIPTION_MAX + 1) }),
@@ -107,7 +107,7 @@ test('metadataViolations names each defect and the pages it sits on', () => {
   });
 
   assert.deepEqual(violations, [
-    'duplicate title "Actors | SOAT": /a, /b',
+    'duplicate title "Actors | naturali engine": /a, /b',
     `title over ${TITLE_MAX} characters: /c`,
     'no description: /d',
     `description under ${DESCRIPTION_MIN} characters: /e`,
@@ -155,8 +155,12 @@ test('every handwritten page states a description a search result can show whole
   assert.deepEqual(offenders, []);
 });
 
-test('the homepage title names SOAT once, and its description fits a snippet', () => {
-  assert.equal(HOME_META.title.split('SOAT').length - 1, 1, HOME_META.title);
+test('the homepage title names naturali engine once, and its description fits a snippet', () => {
+  assert.equal(
+    HOME_META.title.split('naturali engine').length - 1,
+    1,
+    HOME_META.title
+  );
   assert.ok(HOME_META.title.length <= TITLE_MAX, HOME_META.title);
   assert.ok(
     HOME_META.description.length >= DESCRIPTION_MIN &&

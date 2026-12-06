@@ -20,7 +20,7 @@ import { rowSrn } from './srnNames';
 import { isUniqueViolation } from './uniqueViolation';
 import { assertWriterHolds, startsOfRow, type Writer } from './writerRule';
 
-const log = createDebug('soat:ingestionRules');
+const log = createDebug('naturali-engine:ingestionRules');
 
 export type {
   FileDelivery,

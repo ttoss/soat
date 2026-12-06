@@ -10,7 +10,7 @@ import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { readSecretsEncryptionKey } from './secretsEncryptionKey';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:secrets');
+const log = createDebug('naturali-engine:secrets');
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;

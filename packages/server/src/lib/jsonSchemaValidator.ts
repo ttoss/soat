@@ -3,7 +3,7 @@ import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:schema');
+const log = createDebug('naturali-engine:schema');
 
 /**
  * `strict: false` because these schemas are author-written and routinely carry

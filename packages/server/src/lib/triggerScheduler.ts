@@ -12,7 +12,7 @@ import {
 import { recordRefusedFiring } from './triggerFirings';
 import { computeNextFireAt } from './triggerValidation';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 /**
  * Finds active schedule triggers whose fire is due (`type='schedule'`,
@@ -114,8 +114,8 @@ export const fireDueTriggers = createSweep({
 const scheduler = createScheduler({
   log,
   defaultIntervalMs: 30000,
-  envVar: 'SOAT_TRIGGER_SCHEDULER_INTERVAL_MS',
-  disabledEnvVar: 'SOAT_TRIGGER_SCHEDULER_DISABLED',
+  envVar: 'NATURALI_ENGINE_TRIGGER_SCHEDULER_INTERVAL_MS',
+  disabledEnvVar: 'NATURALI_ENGINE_TRIGGER_SCHEDULER_DISABLED',
   sweeps: [fireDueTriggers, sweepDueEventFirings, failExhaustedEventFirings],
 });
 
@@ -123,8 +123,8 @@ const scheduler = createScheduler({
  * Starts the background trigger scheduler loop. Called once from `server.ts` at
  * startup; unit tests never import the server entrypoint, so the timer is not
  * created during tests (they drive {@link fireDueTriggers} directly). Disabled
- * with `SOAT_TRIGGER_SCHEDULER_DISABLED=true`; interval from
- * `SOAT_TRIGGER_SCHEDULER_INTERVAL_MS` (default 30s). The timer is unref'd so it
+ * with `NATURALI_ENGINE_TRIGGER_SCHEDULER_DISABLED=true`; interval from
+ * `NATURALI_ENGINE_TRIGGER_SCHEDULER_INTERVAL_MS` (default 30s). The timer is unref'd so it
  * never keeps the process alive, and repeated calls are a no-op.
  */
 export const startTriggerScheduler = scheduler.start;

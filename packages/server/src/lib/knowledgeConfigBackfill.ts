@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:knowledge');
+const log = createDebug('naturali-engine:knowledge');
 
 /**
  * One-time normalization of stored `knowledge_config` bags to snake_case.

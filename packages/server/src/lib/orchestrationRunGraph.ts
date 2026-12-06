@@ -5,7 +5,7 @@ import { parseOrchestrationGraph } from './orchestrationGraphWire';
 import type { OrchestrationEdge, OrchestrationNode } from './orchestrations';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * Resolves the graph a run executes.

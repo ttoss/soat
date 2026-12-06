@@ -18,9 +18,9 @@ Validate every tutorial end-to-end against a live dev server via the CLI
   [Key Concepts](/docs/getting-started/concepts),
   [Configuration](/docs/self-hosting/configuration) and any third-party tooling;
   no install or bootstrap steps (the dev `.env` already defines the admin).
-- Env block: `export SOAT_BASE_URL=http://localhost:5047` for CLI and curl;
-  `new SoatClient({ baseUrl: 'http://localhost:5047', token })` for the SDK.
-  Never append `/api/v1`; never `SOAT_URL`.
+- Env block: `export NATURALI_ENGINE_BASE_URL=http://localhost:5047` for CLI and curl;
+  `new NaturaliEngineClient({ baseUrl: 'http://localhost:5047', token })` for the SDK.
+  Never append `/api/v1`; never `NATURALI_ENGINE_URL`.
 - Numbered `## Step N`; sub-steps `### 3a` only for variants.
 - Prose between blocks follows `website.md` **Prose**: one or two sentences
   saying what the step does, linking its doc; comment on output only for fields
@@ -38,7 +38,7 @@ Validate every tutorial end-to-end against a live dev server via the CLI
   `packages/server/src/rest/v1/<resource>.ts`.
 - CLI flags are kebab-case of spec names (`project_id` → `--project-id`);
   confirm in `packages/cli/src/generated/routes.ts`.
-- SDK: `soat.<module>.<operation>({ path, body })`, snake_case throughout.
+- SDK: `naturali-engine.<module>.<operation>({ path, body })`, snake_case throughout.
 
 ## Shell quoting (the runner replays CLI blocks)
 
@@ -52,10 +52,10 @@ strings are not handled.
 
 ## SRN format
 
-- `soat:<projectId>:<resourceType>:<resourceId>`: exactly 4 colon-separated
-  segments (`/^soat:[^:]+:[^:]+:[^:]+$/`), singular type (`document`, not
+- `naturali-engine:<projectId>:<resourceType>:<resourceId>`: exactly 4 colon-separated
+  segments (`/^naturali-engine:[^:]+:[^:]+:[^:]+$/`), singular type (`document`, not
   `documents`), id or path (`/notes/public/*`), `*` wildcards.
-- In CLI JSON: `"soat:'"$PROJECT_ID"':document:/notes/public/*"`.
+- In CLI JSON: `"naturali-engine:'"$PROJECT_ID"':document:/notes/public/*"`.
 - Always include `resource` in project-scoped examples; omitting it means
   `["*"]`.
 
@@ -64,9 +64,9 @@ strings are not handled.
 ```bash
 # packages/server
 pnpm run db-dev:start && pnpm run dev      # until /health → {"status":"ok"}; admin / Admin1234!
-export SOAT_BASE_URL=http://localhost:5047
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 # run every CLI snippet top to bottom in one shell
 
 TUTORIAL_ID=<name> bash tests/compose-test.sh tests/docker-compose.tutorials.yml tutorials \
@@ -76,10 +76,10 @@ cd packages/website && pnpm run build      # no warnings or errors
 ```
 
 Local rendered docs: `packages/website/build/docs/` after the build; index in
-`packages/website/build/llms.txt` (drop the `https://soat.ttoss.dev/` prefix).
+`packages/website/build/llms.txt` (drop the `https://naturali.ai/engine/` prefix).
 
 On a failing command (a spec, handler, SDK or CLI bug): fix the source (rebuild
-the CLI with `pnpm turbo run build --filter @soat/cli`), add a regression test
+the CLI with `pnpm turbo run build --filter @naturali/engine-cli`), add a regression test
 (`tests/unit/tests/rest/permissionsFlow.test.ts` or the module file), then
 update the tutorial.
 
@@ -100,7 +100,7 @@ update the tutorial.
 - [ ] Every CLI command ran against a live server; output ids are real
 - [ ] Step numbering consistent; every step links a doc
 - [ ] CLI, SDK, curl tabs present
-- [ ] `SOAT_BASE_URL` without `/api/v1`; SDK `baseUrl` is the host only
+- [ ] `NATURALI_ENGINE_BASE_URL` without `/api/v1`; SDK `baseUrl` is the host only
 - [ ] Single-quoted JSON with `'"$VAR"'`; SRNs have 4 segments
 - [ ] Action names match the handler
 - [ ] Tutorial runner exits 0; `pnpm run build` clean

@@ -17,7 +17,7 @@ import { SCORER_USAGE_SOURCE } from './evaluationToolScorer';
 import { isPlainObject } from './plainObject';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /** What an item's decider scorers need from the run grading it. */
 export type DeciderScoring = {

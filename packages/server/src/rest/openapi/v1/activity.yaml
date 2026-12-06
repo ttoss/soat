@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Activity API
+  title: naturali engine Activity API
   version: 1.0.0
   description: >-
     API for the activity feed — "what did agents do today," one entry per
@@ -11,14 +11,14 @@ info:
     resolution, exception filing, schedule firing, tool execution). Paged by
     cursor, like every list.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Activity
@@ -166,7 +166,7 @@ paths:
       # Not a tool: the response is a stream with no JSON projection, and an
       # export is deliberately unbounded, so the callable form of "read the
       # activity feed" is `listActivity`, which is paged.
-      x-soat-mcp-exclude: true
+      x-naturali-engine-mcp-exclude: true
       parameters:
         - name: project_id
           in: query
@@ -265,7 +265,7 @@ components:
           type: string
           example: acte_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         kind:
           type: string

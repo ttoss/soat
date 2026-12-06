@@ -253,9 +253,9 @@ describe('Shared agents', () => {
       await generate(sharedAgentId);
 
       expect(toolHits.length).toBe(before + 1);
-      expect(toolHits.at(-1)?.['x-soat-context-calling_project_id']).toBe(
-        granteeId
-      );
+      expect(
+        toolHits.at(-1)?.['x-naturali-engine-context-calling_project_id']
+      ).toBe(granteeId);
     });
 
     test('the turn is metered in the grantee, naming the publisher and its provider', async () => {

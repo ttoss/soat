@@ -30,7 +30,7 @@ describe('Converter ingestion', () => {
   let stubServer: Server;
   let stubBaseUrl: string;
   const received: ConverterRequest[] = [];
-  const originalSoatBaseUrl = process.env.SOAT_BASE_URL;
+  const originalNaturaliEngineBaseUrl = process.env.NATURALI_ENGINE_BASE_URL;
 
   const asAdmin = () => {
     return authenticatedTestClient(adminToken);
@@ -146,7 +146,8 @@ describe('Converter ingestion', () => {
   beforeAll(async () => {
     // The callback block is only offered to a converter when the server
     // knows its own public URL.
-    process.env.SOAT_BASE_URL = 'https://soat.example.test';
+    process.env.NATURALI_ENGINE_BASE_URL =
+      'https://naturaliEngine.example.test';
 
     stubServer = createServer((req, res) => {
       let raw = '';
@@ -202,10 +203,10 @@ describe('Converter ingestion', () => {
 
   afterAll(async () => {
     fs.rmSync(storageDir, { recursive: true, force: true });
-    if (originalSoatBaseUrl === undefined) {
-      delete process.env.SOAT_BASE_URL;
+    if (originalNaturaliEngineBaseUrl === undefined) {
+      delete process.env.NATURALI_ENGINE_BASE_URL;
     } else {
-      process.env.SOAT_BASE_URL = originalSoatBaseUrl;
+      process.env.NATURALI_ENGINE_BASE_URL = originalNaturaliEngineBaseUrl;
     }
     await new Promise<void>((resolve) => {
       stubServer.close(() => {

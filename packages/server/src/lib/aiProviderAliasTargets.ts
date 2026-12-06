@@ -8,7 +8,7 @@ import {
 } from './aiProviderModelAliases';
 import { aiProviderReferences } from './resourceReferences';
 
-const log = createDebug('soat:aiProviderAliasTargets');
+const log = createDebug('naturali-engine:aiProviderAliasTargets');
 
 const refuse = (message: string): never => {
   throw new DomainError('VALIDATION_FAILED', message, {

@@ -1,7 +1,7 @@
 import {
   hashMemoryContent,
   hashNormalizedMemoryContent,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
@@ -9,7 +9,7 @@ import { getEmbedding } from 'src/lib/embedding';
 import { askEmbeddingWrite } from 'src/lib/embeddingAdmission';
 import type { RequestPrincipal } from 'src/lib/principals';
 
-const log = createDebug('soat:memories');
+const log = createDebug('naturali-engine:memories');
 
 const embedOrNull = async (args: {
   content: string;

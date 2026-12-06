@@ -3,6 +3,7 @@ import { db } from 'src/db';
 
 import { DomainError, notFound } from '../errors';
 import { emitResourceEvent, resolveProjectPublicId } from './eventBus';
+import type { NaturaliEngineEventTypeFor } from './naturaliEngineEvents';
 import { type Page, paginatedList } from './pagination';
 import { isPlainObject } from './plainObject';
 import {
@@ -13,11 +14,10 @@ import {
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { camelToSnakeKey, convertKeys } from './resource-inputs/normalizers';
 import { makeResourceAccessor } from './resourceAccessor';
-import type { SoatEventTypeFor } from './soatEvents';
 import { rowSrn } from './srnNames';
 import { isUniqueViolation } from './uniqueViolation';
 
-const log = createDebug('soat:exceptions');
+const log = createDebug('naturali-engine:exceptions');
 
 /**
  * Event type names emitted by the exceptions module. Webhook subscriptions
@@ -149,7 +149,7 @@ export const mapException = (instance: ExceptionInstance) => {
 export type MappedException = ReturnType<typeof mapException>;
 
 const emitExceptionEvent = async (args: {
-  type: SoatEventTypeFor<'exception'>;
+  type: NaturaliEngineEventTypeFor<'exception'>;
   item: MappedException;
   projectId: number;
 }): Promise<void> => {

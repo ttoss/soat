@@ -6,10 +6,10 @@ import {
   type AssertionAuthority,
   openAssertionAuthority,
 } from './assertionAuthority';
-import { soatHeader } from './headerPrefix';
+import { naturaliEngineHeader } from './headerPrefix';
 import { verifyOwnToolAssertion } from './toolAssertion';
 
-const log = createDebug('soat:onBehalfOf');
+const log = createDebug('naturali-engine:onBehalfOf');
 
 /**
  * The tool call a request writes on behalf of, as recorded beside the
@@ -25,9 +25,9 @@ export type OnBehalfOf = {
   actor_id: string | null;
 };
 
-/** `<SOAT_HEADER_PREFIX>On-Behalf-Of`. */
+/** `<NATURALI_ENGINE_HEADER_PREFIX>On-Behalf-Of`. */
 export const onBehalfOfHeaderName = (): string => {
-  return soatHeader('On-Behalf-Of');
+  return naturaliEngineHeader('On-Behalf-Of');
 };
 
 const claim = (claims: Record<string, unknown>, key: string) => {

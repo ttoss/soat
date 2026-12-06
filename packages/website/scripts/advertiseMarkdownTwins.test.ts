@@ -16,7 +16,7 @@ test('a page directory maps to the Markdown twin the llms plugin emits', () => {
     markdownTwinOf({ htmlRelativePath: 'docs/introduction/index.html' }),
     {
       markdownRelativePath: 'docs/introduction.md',
-      href: '/docs/introduction.md',
+      href: '/engine/docs/introduction.md',
     }
   );
 
@@ -26,7 +26,7 @@ test('a page directory maps to the Markdown twin the llms plugin emits', () => {
     }),
     {
       markdownRelativePath: 'docs/api/agents/create-agent.md',
-      href: '/docs/api/agents/create-agent.md',
+      href: '/engine/docs/api/agents/create-agent.md',
     }
   );
 });
@@ -42,7 +42,7 @@ test('the 404 page is advertised against the generated recovery map', () => {
   // dead URL has no other way to ask for the Markdown recovery body.
   assert.deepEqual(markdownTwinOf({ htmlRelativePath: '404.html' }), {
     markdownRelativePath: '404.md',
-    href: '/404.md',
+    href: '/engine/404.md',
   });
 });
 

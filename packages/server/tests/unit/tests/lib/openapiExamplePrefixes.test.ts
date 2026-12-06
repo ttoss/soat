@@ -1,7 +1,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { API_KEY_RAW_PREFIX, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  API_KEY_RAW_PREFIX,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { load } from 'js-yaml';
 
 /**

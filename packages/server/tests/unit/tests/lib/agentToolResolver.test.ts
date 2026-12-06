@@ -4,10 +4,10 @@ import {
   resolveBodyParamInterpolations,
   resolveUrlPathParams,
 } from 'src/lib/agentToolResolver';
-import { resolveSoatTools } from 'src/lib/agentToolResolverExternalTools';
-import { buildSoatRequestBody } from 'src/lib/agentToolResolverSoatBody';
+import { resolveNaturaliEngineTools } from 'src/lib/agentToolResolverExternalTools';
+import { buildNaturaliEngineRequestBody } from 'src/lib/agentToolResolverNaturaliEngineBody';
 import { withCallTimeout } from 'src/lib/inProcessApi';
-import { soatTools } from 'src/lib/soatTools';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 import {
   assertValidToolContext,
   buildContextHeaders,
@@ -69,7 +69,7 @@ describe('buildContextHeaders', () => {
     expect(buildContextHeaders({})).toEqual({});
   });
 
-  test('prefixes toolContext keys with X-Soat-Context- and nothing else', () => {
+  test('prefixes toolContext keys with X-Naturali-Engine-Context- and nothing else', () => {
     const result = buildContextHeaders({
       toolContext: {
         environment: 'production',
@@ -78,8 +78,8 @@ describe('buildContextHeaders', () => {
     });
 
     expect(result).toEqual({
-      'X-Soat-Context-environment': 'production',
-      'X-Soat-Context-tenantId': 'abc-123',
+      'X-Naturali-Engine-Context-environment': 'production',
+      'X-Naturali-Engine-Context-tenantId': 'abc-123',
     });
   });
 
@@ -88,7 +88,7 @@ describe('buildContextHeaders', () => {
       toolContext: { region: 'us-east-1' },
     });
 
-    expect(result['X-Soat-Context-region']).toBe('us-east-1');
+    expect(result['X-Naturali-Engine-Context-region']).toBe('us-east-1');
   });
 
   test('handles multiple context entries', () => {
@@ -101,9 +101,9 @@ describe('buildContextHeaders', () => {
     });
 
     expect(Object.keys(result)).toHaveLength(3);
-    expect(result['X-Soat-Context-a']).toBe('1');
-    expect(result['X-Soat-Context-b']).toBe('2');
-    expect(result['X-Soat-Context-c']).toBe('3');
+    expect(result['X-Naturali-Engine-Context-a']).toBe('1');
+    expect(result['X-Naturali-Engine-Context-b']).toBe('2');
+    expect(result['X-Naturali-Engine-Context-c']).toBe('3');
   });
 
   // `contextKeys` is the per-tool allowlist. `undefined`/`null`
@@ -112,14 +112,14 @@ describe('buildContextHeaders', () => {
     const toolContext = { a: '1', b: '2' };
 
     expect(buildContextHeaders({ toolContext, contextKeys: null })).toEqual({
-      'X-Soat-Context-a': '1',
-      'X-Soat-Context-b': '2',
+      'X-Naturali-Engine-Context-a': '1',
+      'X-Naturali-Engine-Context-b': '2',
     });
     expect(
       buildContextHeaders({ toolContext, contextKeys: undefined })
     ).toEqual({
-      'X-Soat-Context-a': '1',
-      'X-Soat-Context-b': '2',
+      'X-Naturali-Engine-Context-a': '1',
+      'X-Naturali-Engine-Context-b': '2',
     });
   });
 
@@ -130,8 +130,8 @@ describe('buildContextHeaders', () => {
         contextKeys: ['a', 'c'],
       })
     ).toEqual({
-      'X-Soat-Context-a': '1',
-      'X-Soat-Context-c': '3',
+      'X-Naturali-Engine-Context-a': '1',
+      'X-Naturali-Engine-Context-c': '3',
     });
   });
 
@@ -153,7 +153,7 @@ describe('buildContextHeaders', () => {
         toolContext: { ocaToken: 'tok', tenant: 'acme' },
         contextKeys: ['OCATOKEN'],
       })
-    ).toEqual({ 'X-Soat-Context-ocaToken': 'tok' });
+    ).toEqual({ 'X-Naturali-Engine-Context-ocaToken': 'tok' });
   });
 
   test('a listed key that the bag does not carry adds no header', () => {
@@ -162,7 +162,7 @@ describe('buildContextHeaders', () => {
         toolContext: { a: '1' },
         contextKeys: ['a', 'absent'],
       })
-    ).toEqual({ 'X-Soat-Context-a': '1' });
+    ).toEqual({ 'X-Naturali-Engine-Context-a': '1' });
   });
 
   test('always forwards the server-pinned identity keys', () => {
@@ -177,9 +177,9 @@ describe('buildContextHeaders', () => {
         contextKeys: [],
       })
     ).toEqual({
-      'X-Soat-Context-session_id': 'ses_1',
-      'X-Soat-Context-actor_id': 'act_1',
-      'X-Soat-Context-actor_external_id': 'ext_1',
+      'X-Naturali-Engine-Context-session_id': 'ses_1',
+      'X-Naturali-Engine-Context-actor_id': 'act_1',
+      'X-Naturali-Engine-Context-actor_external_id': 'ext_1',
     });
   });
 
@@ -199,22 +199,22 @@ describe('buildContextHeaders', () => {
         },
       })
     ).toEqual({
-      'X-Soat-Context-tenant_external_id': 'snake',
-      'X-Soat-Context-tenant-external-id': 'kebab',
-      'X-Soat-Context-tenantExternalId': 'camel',
-      'X-Soat-Context-TenantExternalId': 'pascal',
-      'X-Soat-Context-tenant.external.id': 'dotted',
+      'X-Naturali-Engine-Context-tenant_external_id': 'snake',
+      'X-Naturali-Engine-Context-tenant-external-id': 'kebab',
+      'X-Naturali-Engine-Context-tenantExternalId': 'camel',
+      'X-Naturali-Engine-Context-TenantExternalId': 'pascal',
+      'X-Naturali-Engine-Context-tenant.external.id': 'dotted',
     });
   });
 
-  // The header name is exactly `X-Soat-Context-` + the key, so a caller can
+  // The header name is exactly `X-Naturali-Engine-Context-` + the key, so a caller can
   // compute it with string concatenation and no knowledge of any rule.
   test.each([
-    ['userId', 'X-Soat-Context-userId'],
-    ['user_id', 'X-Soat-Context-user_id'],
-    ['env', 'X-Soat-Context-env'],
-    ['ENV', 'X-Soat-Context-ENV'],
-    ['session_id', 'X-Soat-Context-session_id'],
+    ['userId', 'X-Naturali-Engine-Context-userId'],
+    ['user_id', 'X-Naturali-Engine-Context-user_id'],
+    ['env', 'X-Naturali-Engine-Context-env'],
+    ['ENV', 'X-Naturali-Engine-Context-ENV'],
+    ['session_id', 'X-Naturali-Engine-Context-session_id'],
   ])('key %s maps to %s', (key, header) => {
     expect(buildContextHeaders({ toolContext: { [key]: 'v' } })).toEqual({
       [header]: 'v',
@@ -324,8 +324,8 @@ describe('assertValidToolContext', () => {
       throw new Error('expected assertValidToolContext to throw');
     } catch (error) {
       const err = error as { message?: string; meta?: Record<string, unknown> };
-      expect(err.message).toMatch(/X-Soat-Context-TenantId/);
-      expect(err.meta?.header).toBe('X-Soat-Context-TenantId');
+      expect(err.message).toMatch(/X-Naturali-Engine-Context-TenantId/);
+      expect(err.meta?.header).toBe('X-Naturali-Engine-Context-TenantId');
       expect(err.meta?.keys).toEqual(['tenantId', 'TenantId']);
     }
   });
@@ -460,8 +460,8 @@ describe('resolveBodyParamInterpolations', () => {
   });
 });
 
-const soatDef = (name: string) => {
-  const def = soatTools.find((t) => {
+const naturaliEngineDef = (name: string) => {
+  const def = naturaliEngineTools.find((t) => {
     return t.name === name;
   });
   expect(def).toBeDefined();
@@ -486,16 +486,18 @@ describe('withCallTimeout', () => {
       withCallTimeout({
         promise: new Promise<never>(() => {}),
         ms: 5,
-        label: "SOAT action 'list-tools'",
+        label: "naturali engine action 'list-tools'",
       })
-    ).rejects.toThrow(/SOAT action 'list-tools' timed out after 5ms/);
+    ).rejects.toThrow(
+      /naturali engine action 'list-tools' timed out after 5ms/
+    );
   });
 });
 
-describe('buildSoatRequestBody - trace field injection scoping', () => {
+describe('buildNaturaliEngineRequestBody - trace field injection scoping', () => {
   test('does not inject parent_trace_id/root_trace_id/max_call_depth for actions whose schema does not declare them', () => {
-    const body = buildSoatRequestBody({
-      def: soatDef('search-knowledge'),
+    const body = buildNaturaliEngineRequestBody({
+      def: naturaliEngineDef('search-knowledge'),
       rawArgs: { query: 'hello' },
       traceId: 'trc_123',
       rootTraceId: 'trc_root',
@@ -508,8 +510,8 @@ describe('buildSoatRequestBody - trace field injection scoping', () => {
   });
 
   test('still injects parent_trace_id/root_trace_id/max_call_depth for create-agent-generation', () => {
-    const body = buildSoatRequestBody({
-      def: soatDef('create-agent-generation'),
+    const body = buildNaturaliEngineRequestBody({
+      def: naturaliEngineDef('create-agent-generation'),
       rawArgs: { agent_id: 'agt_1', messages: [] },
       toolContext: { env: 'test' },
       traceId: 'trc_123',
@@ -526,8 +528,8 @@ describe('buildSoatRequestBody - trace field injection scoping', () => {
   });
 
   test('roots the lineage at the current trace when no root was carried in', () => {
-    const body = buildSoatRequestBody({
-      def: soatDef('create-agent-generation'),
+    const body = buildNaturaliEngineRequestBody({
+      def: naturaliEngineDef('create-agent-generation'),
       rawArgs: { agent_id: 'agt_1', messages: [] },
       traceId: 'trc_123',
       rootTraceId: null,
@@ -545,8 +547,8 @@ describe('buildSoatRequestBody - trace field injection scoping', () => {
   // credential excluded from the tool's own headers still reaches every tool of
   // the nested generation.
   test('filters the propagated tool_context through the tool context_keys', () => {
-    const body = buildSoatRequestBody({
-      def: soatDef('create-agent-generation'),
+    const body = buildNaturaliEngineRequestBody({
+      def: naturaliEngineDef('create-agent-generation'),
       rawArgs: { agent_id: 'agt_1', messages: [] },
       toolContext: { env: 'test', ocaToken: 'tok_abc', session_id: 'ses_1' },
       contextKeys: ['env'],
@@ -563,8 +565,8 @@ describe('buildSoatRequestBody - trace field injection scoping', () => {
   });
 
   test('omits tool_context entirely when the allowlist leaves nothing', () => {
-    const body = buildSoatRequestBody({
-      def: soatDef('create-agent-generation'),
+    const body = buildNaturaliEngineRequestBody({
+      def: naturaliEngineDef('create-agent-generation'),
       rawArgs: { agent_id: 'agt_1', messages: [] },
       toolContext: { ocaToken: 'tok_abc' },
       contextKeys: [],
@@ -576,9 +578,9 @@ describe('buildSoatRequestBody - trace field injection scoping', () => {
 
 // No write path stores an action the registry does not know, but a row written
 // under an earlier registry still names whatever it named then.
-describe('resolveSoatTools', () => {
+describe('resolveNaturaliEngineTools', () => {
   test('skips a stored action the registry no longer knows', () => {
-    const result = resolveSoatTools({
+    const result = resolveNaturaliEngineTools({
       authority: null,
       meter: {
         projectId: 0,

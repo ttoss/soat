@@ -1,5 +1,5 @@
 /**
- * Resolving a `builtin` (SOAT platform action) tool binding, and calling one.
+ * Resolving a `builtin` (naturali engine platform action) tool binding, and calling one.
  *
  * The `mcp` half lives in `agentToolResolverMcp.ts`; the two share only
  * `externalToolCall.ts`.
@@ -10,7 +10,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 import type { AgentAuthority } from './agentAuthority';
-import { buildSoatRequestBody } from './agentToolResolverSoatBody';
+import { buildNaturaliEngineRequestBody } from './agentToolResolverNaturaliEngineBody';
 import {
   builtinActionToolName,
   findBuiltinAction,
@@ -18,8 +18,11 @@ import {
 import { type LogToolCallingError } from './externalToolCall';
 import { type HandoffCall, handoffFor } from './generationHandoff';
 import { dispatchApiRequestOrThrow } from './inProcessApi';
-import { withoutAgentExcludedActions } from './soatAgentActions';
-import { buildSoatActionTarget, type ToolDefinition } from './soatTools';
+import { withoutAgentExcludedActions } from './naturaliEngineAgentActions';
+import {
+  buildNaturaliEngineActionTarget,
+  type ToolDefinition,
+} from './naturaliEngineTools';
 import { readToolErrorEnvelope, toolCallError } from './toolErrorRelay';
 import {
   GATE_PRESETS,
@@ -39,7 +42,7 @@ import {
 } from './usageToolRecording';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:tools');
+const log = createDebug('naturali-engine:tools');
 
 /** A non-2xx answer with no error envelope (a redirect, an unmatched route). */
 const unansweredActionError = (args: {
@@ -58,7 +61,7 @@ const unansweredActionError = (args: {
   );
 };
 
-type SoatToolCall = {
+type NaturaliEngineToolCall = {
   toolName: string;
   def: ToolDefinition;
   rawArgs: Record<string, unknown>;
@@ -81,7 +84,7 @@ type SoatToolCall = {
 };
 
 /**
- * Invokes a SOAT platform action on behalf of a `builtin` tool.
+ * Invokes a naturali engine platform action on behalf of a `builtin` tool.
  *
  * Served in-process via `dispatchApiRequest` rather than over loopback:
  * the app's real middleware chain still runs, so permission checks, validation,
@@ -92,13 +95,15 @@ type SoatToolCall = {
  * `abortSignal` is checked before dispatch and travels with the request, so a
  * route that starts long work stops it when the segment is abandoned.
  */
-export const executeSoatTool = async (args: SoatToolCall) => {
+export const executeNaturaliEngineTool = async (
+  args: NaturaliEngineToolCall
+) => {
   args.abortSignal?.throwIfAborted();
   const handoff = handoffFor(args);
   // The template until the target is built: building refuses a call missing a
   // path argument, and that refusal is logged like any other failed call.
   let path = args.def.pathTemplate;
-  const body = buildSoatRequestBody({
+  const body = buildNaturaliEngineRequestBody({
     def: args.def,
     rawArgs: args.rawArgs,
     toolContext: args.toolContext,
@@ -112,7 +117,10 @@ export const executeSoatTool = async (args: SoatToolCall) => {
     // Path *and* query string: `def.path(...)` alone substitutes path
     // parameters only, discarding every `in: query` parameter the action
     // advertises.
-    path = buildSoatActionTarget({ def: args.def, args: args.rawArgs });
+    path = buildNaturaliEngineActionTarget({
+      def: args.def,
+      args: args.rawArgs,
+    });
     log('builtin tool execute: %s %s %s', toolId, args.def.method, path);
     // The non-2xx rule is `dispatchApiRequestOrThrow`'s, shared with the MCP
     // surface; the error is relayed as REST answers it, so `isRetriableError`
@@ -183,7 +191,7 @@ const pinnedProjectParameters = (
   return projectPublicId ? { project_id: projectPublicId } : {};
 };
 
-const buildSoatActionTool = (args: {
+const buildNaturaliEngineActionTool = (args: {
   toolName: string;
   toolDescription: string | null;
   def: ToolDefinition;
@@ -229,7 +237,7 @@ const buildSoatActionTool = (args: {
         },
         input: toolArgs,
       });
-      return executeSoatTool({
+      return executeNaturaliEngineTool({
         toolName: args.toolName,
         def: args.def,
         rawArgs,
@@ -264,7 +272,7 @@ const buildSoatActionTool = (args: {
 };
 
 /** The native actions of a `builtin` tool; `resolveAddedBuiltinActions` resolves the added ones. */
-export const resolveSoatTools = (args: {
+export const resolveNaturaliEngineTools = (args: {
   typedTool: {
     name: string;
     description: string | null;
@@ -308,7 +316,7 @@ export const resolveSoatTools = (args: {
       toolName: args.typedTool.name,
       action,
     });
-    result[resolvedToolName] = buildSoatActionTool({
+    result[resolvedToolName] = buildNaturaliEngineActionTool({
       toolName: args.typedTool.name,
       toolDescription: args.typedTool.description,
       def,

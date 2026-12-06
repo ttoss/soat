@@ -13,7 +13,7 @@ describe('Tools', () => {
   let projectId: string;
   let noPermToken: string;
   let toolId: string;
-  let soatToolId: string;
+  let naturaliEngineToolId: string;
   let clientToolId: string;
 
   beforeAll(async () => {
@@ -35,17 +35,17 @@ describe('Tools', () => {
     projectId = setup.projectId;
     noPermToken = setup.noPermToken as string;
 
-    // Create a SOAT tool for call tests
-    const soatToolRes = await authenticatedTestClient(adminToken)
+    // Create a naturali engine tool for call tests
+    const naturaliEngineToolRes = await authenticatedTestClient(adminToken)
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-tools-list',
+        name: 'naturali-engine-tools-list',
         type: 'builtin',
-        description: 'Lists tools via SOAT',
+        description: 'Lists tools via naturali engine',
         actions: ['list-tools'],
       });
-    soatToolId = soatToolRes.body.id;
+    naturaliEngineToolId = naturaliEngineToolRes.body.id;
 
     // Create a client tool for call tests
     const clientToolRes = await authenticatedTestClient(adminToken)
@@ -620,7 +620,7 @@ describe('Tools', () => {
   describe('POST /api/v1/tools/:tool_id/call', () => {
     test('unauthenticated request returns 401', async () => {
       const response = await testClient
-        .post(`/api/v1/tools/${soatToolId}/call`)
+        .post(`/api/v1/tools/${naturaliEngineToolId}/call`)
         .send({ action: 'list-tools' });
       expect(response.status).toBe(401);
     });
@@ -629,7 +629,7 @@ describe('Tools', () => {
     // `requireProjectAccess` answers 403 where the read path 404s.
     test('user without permission returns 404', async () => {
       const response = await authenticatedTestClient(noPermToken)
-        .post(`/api/v1/tools/${soatToolId}/call`)
+        .post(`/api/v1/tools/${naturaliEngineToolId}/call`)
         .send({ action: 'list-tools' });
       expect(response.status).toBe(404);
     });
@@ -644,7 +644,7 @@ describe('Tools', () => {
     test('project-scoped API key without CallTool permission returns 403', async () => {
       const rawKey = await createRestrictedApiKey('tools:CallTool');
       const response = await authenticatedTestClient(rawKey)
-        .post(`/api/v1/tools/${soatToolId}/call`)
+        .post(`/api/v1/tools/${naturaliEngineToolId}/call`)
         .send({ action: 'list-tools' });
       expect(response.status).toBe(403);
     });
@@ -679,24 +679,24 @@ describe('Tools', () => {
       expect(response.status).toBe(422);
     });
 
-    test('an unsupported `soat` tool type is rejected at write time', async () => {
+    test('an unsupported tool type is rejected at write time', async () => {
       const response = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'retired-soat-type',
-          type: 'soat',
+          name: 'unsupported-type',
+          type: 'platform',
           actions: ['listAgents'],
         });
       expect(response.status).toBe(400);
       expect(response.body.error.message).toMatch(
-        /`type` must be one of: .* \(got "soat"\)/
+        /`type` must be one of: .* \(got "platform"\)/
       );
     });
 
     test('calling a builtin tool without action names the request field `action`', async () => {
       const response = await authenticatedTestClient(userToken)
-        .post(`/api/v1/tools/${soatToolId}/call`)
+        .post(`/api/v1/tools/${naturaliEngineToolId}/call`)
         .send({});
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_FAILED');
@@ -711,9 +711,9 @@ describe('Tools', () => {
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-preset-action-tool',
+          name: 'naturali-engine-preset-action-tool',
           type: 'builtin',
-          description: 'SOAT tool with preset action',
+          description: 'naturali engine tool with preset action',
           actions: ['list-tools'],
           preset_parameters: { action: 'list-tools' },
         });
@@ -790,13 +790,13 @@ describe('Tools', () => {
             steps: [
               {
                 id: 'first',
-                tool_id: soatToolId,
+                tool_id: naturaliEngineToolId,
                 action: 'list-tools',
                 input: {},
               },
               {
                 id: 'second',
-                tool_id: soatToolId,
+                tool_id: naturaliEngineToolId,
                 action: 'list-tools',
                 input: { note: { var: 'steps.first' } },
               },
@@ -810,7 +810,7 @@ describe('Tools', () => {
       expect(res.body.type).toBe('pipeline');
       expect(res.body.pipeline).toBeDefined();
       expect(res.body.pipeline.steps).toHaveLength(2);
-      expect(res.body.pipeline.steps[0].tool_id).toBe(soatToolId);
+      expect(res.body.pipeline.steps[0].tool_id).toBe(naturaliEngineToolId);
       pipelineToolId = res.body.id;
     });
 
@@ -975,10 +975,10 @@ describe('Tools', () => {
             steps: [
               {
                 id: 'a',
-                tool_id: soatToolId,
+                tool_id: naturaliEngineToolId,
                 input: { x: { var: 'steps.b.v' } },
               },
-              { id: 'b', tool_id: soatToolId },
+              { id: 'b', tool_id: naturaliEngineToolId },
             ],
           },
         });
@@ -995,8 +995,8 @@ describe('Tools', () => {
           type: 'pipeline',
           pipeline: {
             steps: [
-              { id: 'a', tool_id: soatToolId },
-              { id: 'a', tool_id: soatToolId },
+              { id: 'a', tool_id: naturaliEngineToolId },
+              { id: 'a', tool_id: naturaliEngineToolId },
             ],
           },
         });
@@ -1052,7 +1052,7 @@ describe('Tools', () => {
 
       // Same scheduling-dependent self-call pattern as the tool_id-based
       // pipeline test above — proves dispatch reaches the ephemeral step's
-      // execution whether the SOAT self-call is refused (422) or reaches a
+      // execution whether the naturali engine self-call is refused (422) or reaches a
       // concurrently-bound server (200).
       const callRes = await authenticatedTestClient(adminToken)
         .post(`/api/v1/tools/${res.body.id}/call`)
@@ -1085,7 +1085,7 @@ describe('Tools', () => {
             steps: [
               {
                 id: 'a',
-                tool_id: soatToolId,
+                tool_id: naturaliEngineToolId,
                 tool: { name: 'inline' },
               },
             ],
@@ -2437,7 +2437,7 @@ describe('Tools', () => {
 
     test('calling a builtin tool with an action not on the tool returns 400', async () => {
       const callRes = await authenticatedTestClient(adminToken)
-        .post(`/api/v1/tools/${soatToolId}/call`)
+        .post(`/api/v1/tools/${naturaliEngineToolId}/call`)
         .send({ action: 'delete-everything' });
 
       expect(callRes.status).toBe(400);
@@ -2445,19 +2445,21 @@ describe('Tools', () => {
       expect(callRes.body.error.message).toMatch(/not available on this tool/i);
     });
 
-    test('creating a builtin tool with an action unknown to the SOAT registry returns 400', async () => {
+    test('creating a builtin tool with an action unknown to the naturali engine registry returns 400', async () => {
       const createRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'unknown-soat-action-tool',
+          name: 'unknown-naturali-engine-action-tool',
           type: 'builtin',
-          actions: ['not-a-real-soat-action'],
+          actions: ['not-a-real-naturali-engine-action'],
         });
 
       expect(createRes.status).toBe(400);
       expect(createRes.body.error.code).toBe('VALIDATION_FAILED');
-      expect(createRes.body.error.message).toMatch(/not-a-real-soat-action/);
+      expect(createRes.body.error.message).toMatch(
+        /not-a-real-naturali-engine-action/
+      );
     });
 
     // An agent's builtin tool runs under the caller's bearer with an LLM
@@ -2495,7 +2497,7 @@ describe('Tools', () => {
 
     test('updating a builtin tool onto an excluded action returns 400', async () => {
       const updateRes = await authenticatedTestClient(adminToken)
-        .patch(`/api/v1/tools/${soatToolId}`)
+        .patch(`/api/v1/tools/${naturaliEngineToolId}`)
         .send({ actions: ['approve-approval'] });
 
       expect(updateRes.status).toBe(400);
@@ -2537,14 +2539,16 @@ describe('Tools', () => {
       expect(createRes.body.error.message).toMatch(/search-knowledge/);
     });
 
-    test('updating a builtin tool with an action unknown to the SOAT registry returns 400', async () => {
+    test('updating a builtin tool with an action unknown to the naturali engine registry returns 400', async () => {
       const updateRes = await authenticatedTestClient(adminToken)
-        .patch(`/api/v1/tools/${soatToolId}`)
-        .send({ actions: ['not-a-real-soat-action'] });
+        .patch(`/api/v1/tools/${naturaliEngineToolId}`)
+        .send({ actions: ['not-a-real-naturali-engine-action'] });
 
       expect(updateRes.status).toBe(400);
       expect(updateRes.body.error.code).toBe('VALIDATION_FAILED');
-      expect(updateRes.body.error.message).toMatch(/not-a-real-soat-action/);
+      expect(updateRes.body.error.message).toMatch(
+        /not-a-real-naturali-engine-action/
+      );
     });
 
     test('calling an mcp tool without an action returns 400', async () => {
@@ -3031,7 +3035,7 @@ describe('Tools', () => {
   });
 
   // An http tool forwards its input as the request body verbatim. The keys a
-  // caller authors (snake_case, matching SOAT's own external contract) must
+  // caller authors (snake_case, matching naturali engine's own external contract) must
   // reach the target API unchanged — the caseTransform middleware must not
   // camelCase a tool's `input` payload the way it does a resource's own fields.
   describe('http tool body case preservation', () => {
@@ -3311,10 +3315,12 @@ describe('Tools', () => {
 
       expect(res.status).toBe(200);
       // Header names arrive lowercased (RFC 9110 §5.1).
-      expect(lastCtxRequest.headers['x-soat-context-ocatoken']).toBe(
+      expect(lastCtxRequest.headers['x-naturali-engine-context-ocatoken']).toBe(
         'tok-abc123'
       );
-      expect(lastCtxRequest.headers['x-soat-context-tenant']).toBe('acme');
+      expect(lastCtxRequest.headers['x-naturali-engine-context-tenant']).toBe(
+        'acme'
+      );
     });
 
     test('a {{context:...}} tool called with no bag still fails with MISSING_TOOL_CONTEXT_KEY', async () => {
@@ -3349,13 +3355,15 @@ describe('Tools', () => {
 
       expect(res.status).toBe(200);
       expect(
-        lastCtxRequest.headers['x-soat-context-session_id']
+        lastCtxRequest.headers['x-naturali-engine-context-session_id']
       ).toBeUndefined();
-      expect(lastCtxRequest.headers['x-soat-context-actor_id']).toBeUndefined();
       expect(
-        lastCtxRequest.headers['x-soat-context-actor_external_id']
+        lastCtxRequest.headers['x-naturali-engine-context-actor_id']
       ).toBeUndefined();
-      expect(lastCtxRequest.headers['x-soat-context-ocatoken']).toBe(
+      expect(
+        lastCtxRequest.headers['x-naturali-engine-context-actor_external_id']
+      ).toBeUndefined();
+      expect(lastCtxRequest.headers['x-naturali-engine-context-ocatoken']).toBe(
         'tok-abc123'
       );
     });
@@ -3374,7 +3382,7 @@ describe('Tools', () => {
 
       expect(res.status).toBe(200);
       expect(
-        lastCtxRequest.headers['x-soat-context-session_id']
+        lastCtxRequest.headers['x-naturali-engine-context-session_id']
       ).toBeUndefined();
     });
 
@@ -3415,10 +3423,12 @@ describe('Tools', () => {
         });
 
       expect(res.status).toBe(200);
-      expect(lastCtxRequest.headers['x-soat-context-ocatoken']).toBe(
+      expect(lastCtxRequest.headers['x-naturali-engine-context-ocatoken']).toBe(
         'tok-abc123'
       );
-      expect(lastCtxRequest.headers['x-soat-context-tenant']).toBeUndefined();
+      expect(
+        lastCtxRequest.headers['x-naturali-engine-context-tenant']
+      ).toBeUndefined();
     });
 
     // `preset_parameters` is a place `{{context:}}` is resolved, so the bag

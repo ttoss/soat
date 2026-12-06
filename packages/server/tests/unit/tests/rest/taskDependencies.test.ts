@@ -1,5 +1,5 @@
 import { db } from 'src/db';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import {
   createScopedPrincipal,
@@ -93,15 +93,15 @@ const fire = (taskId: string, transition: string) => {
 
 /** The `tasks.unblocked` events `action` emits before it answers. */
 const unblockedEventsDuring = async (action: () => Promise<unknown>) => {
-  const seen: SoatEvent[] = [];
-  const handler = (event: SoatEvent) => {
+  const seen: NaturaliEngineEvent[] = [];
+  const handler = (event: NaturaliEngineEvent) => {
     if (event.type === 'tasks.unblocked') seen.push(event);
   };
-  eventBus.on('soat:event', handler);
+  eventBus.on('naturali-engine:event', handler);
   try {
     await action();
   } finally {
-    eventBus.off('soat:event', handler);
+    eventBus.off('naturali-engine:event', handler);
   }
   return seen;
 };

@@ -260,7 +260,7 @@ describe('file message parts', () => {
       expect(sent).toContain(
         `data:image/png;base64,${IMAGE_BYTES.toString('base64')}`
       );
-      expect(sent).not.toContain('soat-file:');
+      expect(sent).not.toContain('naturali-engine-file:');
     });
 
     test('sends the file to a model that declares nothing', async () => {

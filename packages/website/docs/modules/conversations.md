@@ -1,5 +1,5 @@
 ---
-description: "Multi-party dialogues that group ordered, role-tagged messages with optional actor authorship within a SOAT project."
+description: "Multi-party dialogues that group ordered, role-tagged messages with optional actor authorship within a naturali engine project."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -194,7 +194,7 @@ Flow (with `?wait=true`):
    <TabItem value="cli" label="CLI" default>
 
    ```bash
-   soat generate-conversation-message \
+   naturali-engine generate-conversation-message \
      --conversation-id conv_01 \
      --agent-id agent_01 \
      --wait true
@@ -204,7 +204,7 @@ Flow (with `?wait=true`):
    <TabItem value="sdk" label="SDK">
 
    ```ts
-   const { data, error } = await soat.conversations.generateConversationMessage({
+   const { data, error } = await naturaliEngine.conversations.generateConversationMessage({
      path: { conversation_id: 'conv_01' },
      query: { wait: true },
      body: { agent_id: 'agent_01' },
@@ -259,8 +259,8 @@ Nothing serializes generate calls on one conversation. Each turn reads the histo
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-conversation --project-id proj_ABC --name "Support Thread"
-soat add-conversation-message \
+naturali-engine create-conversation --project-id proj_ABC --name "Support Thread"
+naturali-engine add-conversation-message \
   --conversation-id conv_01 \
   --message "Hello, I need help." \
   --role user
@@ -271,17 +271,17 @@ soat add-conversation-message \
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data: conv } = await soat.conversations.createConversation({
+const { data: conv } = await naturaliEngine.conversations.createConversation({
   body: { project_id: 'proj_ABC', name: 'Support Thread' },
 });
 
-const { data: msg } = await soat.conversations.addConversationMessage({
+const { data: msg } = await naturaliEngine.conversations.addConversationMessage({
   path: { conversation_id: conv.id },
   body: { message: 'Hello, I need help.', role: 'user' },
 });
@@ -311,7 +311,7 @@ curl -X POST https://api.example.com/api/v1/conversations/conv_01/messages \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat generate-conversation-message --wait true \
+naturali-engine generate-conversation-message --wait true \
   --conversation-id conv_01 \
   --agent-id agent_01
 ```
@@ -321,7 +321,7 @@ soat generate-conversation-message --wait true \
 
 ```ts
 // SDK
-const { data: reply } = await soat.conversations.generateConversationMessage({
+const { data: reply } = await naturaliEngine.conversations.generateConversationMessage({
   path: { conversation_id: 'conv_01' },
   query: { wait: true },
   body: { agent_id: 'agent_01' },

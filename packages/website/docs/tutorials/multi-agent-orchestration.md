@@ -18,8 +18,8 @@ A **nested-agent** pipeline: an orchestrator agent delegates each stanza of a so
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Configuration](/docs/self-hosting/configuration) for production hardening.
 - [Ollama](https://ollama.com) running locally with a chat model.
@@ -28,14 +28,14 @@ A **nested-agent** pipeline: an orchestrator agent delegates each stanza of a so
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { createConfig, SoatClient } from '@soat/sdk';
+import { createConfig, NaturaliEngineClient } from '@naturali/engine-sdk';
 
 const config = createConfig({
   baseUrl: 'http://localhost:5047',
@@ -47,7 +47,7 @@ const config = createConfig({
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -63,21 +63,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -87,7 +87,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -105,7 +105,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Sonnet Workshop" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Sonnet Workshop" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -113,7 +113,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Sonnet Workshop' },
 });
 const PROJECT_ID = project.id;
@@ -123,7 +123,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Sonnet Workshop"}' | jq -r '.id')
@@ -143,7 +143,7 @@ Create a local Ollama [AI provider](/docs/modules/ai-providers#examples). For xA
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
@@ -155,7 +155,7 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -170,7 +170,7 @@ const AI_PROVIDER_ID = aiProvider.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" \
@@ -191,7 +191,7 @@ Create the [document](/docs/modules/documents#examples) each stanza agent reads 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POEM_DOC_ID=$(soat create-document \
+POEM_DOC_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --content "(empty - will be overwritten by stanza agents)" \
   --path "/poems/sonnet.txt" | jq -r '.id')
@@ -202,7 +202,7 @@ echo "POEM_DOC_ID: $POEM_DOC_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: poemDoc } = await adminSoat.documents.createDocument({
+const { data: poemDoc } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     content: '(empty - will be overwritten by stanza agents)',
@@ -216,7 +216,7 @@ const POEM_DOC_ID = poemDoc.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-POEM_DOC_ID=$(curl -s -X POST "$SOAT_URL/api/v1/documents" \
+POEM_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"content\":\"(empty - will be overwritten by stanza agents)\",\"path\":\"/poems/sonnet.txt\"}" \
@@ -240,7 +240,7 @@ Two [builtin tools](/docs/modules/tools#builtin) with `preset_parameters.documen
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-READ_POEM_TOOL_ID=$(soat create-tool \
+READ_POEM_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "poem-read" \
   --type "builtin" \
@@ -249,7 +249,7 @@ READ_POEM_TOOL_ID=$(soat create-tool \
   --preset-parameters '{"document_id": "'"$POEM_DOC_ID"'"}' | jq -r '.id')
 echo "READ_POEM_TOOL_ID: $READ_POEM_TOOL_ID"
 
-WRITE_STANZA_TOOL_ID=$(soat create-tool \
+WRITE_STANZA_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "poem-write" \
   --type "builtin" \
@@ -263,7 +263,7 @@ echo "WRITE_STANZA_TOOL_ID: $WRITE_STANZA_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: readPoemTool } = await adminSoat.tools.createTool({
+const { data: readPoemTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'poem-read',
@@ -275,7 +275,7 @@ const { data: readPoemTool } = await adminSoat.tools.createTool({
 });
 const READ_POEM_TOOL_ID = readPoemTool.id;
 
-const { data: writeStanzaTool } = await adminSoat.tools.createTool({
+const { data: writeStanzaTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'poem-write',
@@ -292,17 +292,17 @@ const WRITE_STANZA_TOOL_ID = writeStanzaTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-READ_POEM_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+READ_POEM_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"poem-read\",\"type\":\"soat\",\"description\":\"Read the shared poem document\",\"actions\":[\"get-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" \
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"poem-read\",\"type\":\"builtin\",\"description\":\"Read the shared poem document\",\"actions\":[\"get-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" \
   | jq -r '.id')
 echo "READ_POEM_TOOL_ID: $READ_POEM_TOOL_ID"
 
-WRITE_STANZA_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+WRITE_STANZA_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"poem-write\",\"type\":\"soat\",\"description\":\"Update the shared poem document\",\"actions\":[\"update-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" \
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"poem-write\",\"type\":\"builtin\",\"description\":\"Update the shared poem document\",\"actions\":[\"update-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" \
   | jq -r '.id')
 echo "WRITE_STANZA_TOOL_ID: $WRITE_STANZA_TOOL_ID"
 ```
@@ -325,7 +325,7 @@ A [`stop_conditions`](/docs/modules/agents#stop-conditions) `has_tool_call` on `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STANZA1_AGENT_ID=$(soat create-agent \
+STANZA1_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Stanza 1 - First Quatrain" \
@@ -336,7 +336,7 @@ STANZA1_AGENT_ID=$(soat create-agent \
   --max-steps 5 | jq -r '.id')
 echo "STANZA1_AGENT_ID: $STANZA1_AGENT_ID"
 
-STANZA2_AGENT_ID=$(soat create-agent \
+STANZA2_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Stanza 2 - Second Quatrain" \
@@ -347,7 +347,7 @@ STANZA2_AGENT_ID=$(soat create-agent \
   --max-steps 5 | jq -r '.id')
 echo "STANZA2_AGENT_ID: $STANZA2_AGENT_ID"
 
-STANZA3_AGENT_ID=$(soat create-agent \
+STANZA3_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Stanza 3 - Third Quatrain" \
@@ -358,7 +358,7 @@ STANZA3_AGENT_ID=$(soat create-agent \
   --max-steps 5 | jq -r '.id')
 echo "STANZA3_AGENT_ID: $STANZA3_AGENT_ID"
 
-STANZA4_AGENT_ID=$(soat create-agent \
+STANZA4_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Stanza 4 - Final Couplet" \
@@ -399,7 +399,7 @@ const stanzaConfigs = [
 
 const stanzaAgentIds: string[] = [];
 for (const config of stanzaConfigs) {
-  const { data: agent } = await adminSoat.agents.createAgent({
+  const { data: agent } = await adminNaturaliEngine.agents.createAgent({
     body: {
       project_id: PROJECT_ID,
       ai_provider_id: AI_PROVIDER_ID,
@@ -436,28 +436,28 @@ const [STANZA1_AGENT_ID, STANZA2_AGENT_ID, STANZA3_AGENT_ID, STANZA4_AGENT_ID] =
 <TabItem value="curl" label="curl">
 
 ```bash
-STANZA1_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA1_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Stanza 1 - First Quatrain\",\"instructions\":\"You are deterministic stanza worker 1. Do exactly two tool calls: first poem-read, then poem-write. Never ask follow-up questions. Write the poem title on the first line, add a blank line, then write the FIRST quatrain (4 lines) using ABAB. In poem-write, set content to the full poem-so-far including your stanza.\",\"tool_bindings\":[{ \"tool_id\": \"$READ_POEM_TOOL_ID\" }, { \"tool_id\": \"$WRITE_STANZA_TOOL_ID\" }],\"step_rules\":[{\"step\":1,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-read_get-document\"}},{\"step\":2,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-write_update-document\"}}],\"stop_conditions\":[{\"type\":\"has_tool_call\",\"tool_name\":\"poem-write_update-document\"}],\"max_steps\":5}" \
   | jq -r '.id')
 echo "STANZA1_AGENT_ID: $STANZA1_AGENT_ID"
 
-STANZA2_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA2_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Stanza 2 - Second Quatrain\",\"instructions\":\"You are deterministic stanza worker 2. Do exactly two tool calls: first poem-read, then poem-write. Never ask follow-up questions. Write the SECOND quatrain (4 lines) using CDCD. In poem-write, set content to the full poem-so-far including your stanza.\",\"tool_bindings\":[{ \"tool_id\": \"$READ_POEM_TOOL_ID\" }, { \"tool_id\": \"$WRITE_STANZA_TOOL_ID\" }],\"step_rules\":[{\"step\":1,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-read_get-document\"}},{\"step\":2,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-write_update-document\"}}],\"stop_conditions\":[{\"type\":\"has_tool_call\",\"tool_name\":\"poem-write_update-document\"}],\"max_steps\":5}" \
   | jq -r '.id')
 echo "STANZA2_AGENT_ID: $STANZA2_AGENT_ID"
 
-STANZA3_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA3_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Stanza 3 - Third Quatrain\",\"instructions\":\"You are deterministic stanza worker 3. Do exactly two tool calls: first poem-read, then poem-write. Never ask follow-up questions. Write the THIRD quatrain (4 lines) using EFEF. In poem-write, set content to the full poem-so-far including your stanza.\",\"tool_bindings\":[{ \"tool_id\": \"$READ_POEM_TOOL_ID\" }, { \"tool_id\": \"$WRITE_STANZA_TOOL_ID\" }],\"step_rules\":[{\"step\":1,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-read_get-document\"}},{\"step\":2,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-write_update-document\"}}],\"stop_conditions\":[{\"type\":\"has_tool_call\",\"tool_name\":\"poem-write_update-document\"}],\"max_steps\":5}" \
   | jq -r '.id')
 echo "STANZA3_AGENT_ID: $STANZA3_AGENT_ID"
 
-STANZA4_AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+STANZA4_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Stanza 4 - Final Couplet\",\"instructions\":\"You are deterministic stanza worker 4. Do exactly two tool calls: first poem-read, then poem-write. Never ask follow-up questions. Write the FINAL couplet (2 lines) using GG. In poem-write, set content to the full poem-so-far including your couplet.\",\"tool_bindings\":[{ \"tool_id\": \"$READ_POEM_TOOL_ID\" }, { \"tool_id\": \"$WRITE_STANZA_TOOL_ID\" }],\"step_rules\":[{\"step\":1,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-read_get-document\"}},{\"step\":2,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"poem-write_update-document\"}}],\"stop_conditions\":[{\"type\":\"has_tool_call\",\"tool_name\":\"poem-write_update-document\"}],\"max_steps\":5}" \
@@ -478,7 +478,7 @@ One tool per stanza with fixed `preset_parameters.agentId`, so the orchestrator 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CALL_STANZA1_TOOL_ID=$(soat create-tool \
+CALL_STANZA1_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "call-stanza-1" \
   --type "builtin" \
@@ -486,7 +486,7 @@ CALL_STANZA1_TOOL_ID=$(soat create-tool \
   --actions '["create-agent-generation"]' \
   --preset-parameters '{"agent_id": "'"$STANZA1_AGENT_ID"'", "messages": [{"role": "user", "content": "Theme: artificial intelligence. Write stanza 1 with title + first quatrain."}]}' | jq -r '.id')
 
-CALL_STANZA2_TOOL_ID=$(soat create-tool \
+CALL_STANZA2_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "call-stanza-2" \
   --type "builtin" \
@@ -494,7 +494,7 @@ CALL_STANZA2_TOOL_ID=$(soat create-tool \
   --actions '["create-agent-generation"]' \
   --preset-parameters '{"agent_id": "'"$STANZA2_AGENT_ID"'", "messages": [{"role": "user", "content": "Theme: artificial intelligence. Write stanza 2 (second quatrain)."}]}' | jq -r '.id')
 
-CALL_STANZA3_TOOL_ID=$(soat create-tool \
+CALL_STANZA3_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "call-stanza-3" \
   --type "builtin" \
@@ -502,7 +502,7 @@ CALL_STANZA3_TOOL_ID=$(soat create-tool \
   --actions '["create-agent-generation"]' \
   --preset-parameters '{"agent_id": "'"$STANZA3_AGENT_ID"'", "messages": [{"role": "user", "content": "Theme: artificial intelligence. Write stanza 3 (third quatrain)."}]}' | jq -r '.id')
 
-CALL_STANZA4_TOOL_ID=$(soat create-tool \
+CALL_STANZA4_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "call-stanza-4" \
   --type "builtin" \
@@ -510,7 +510,7 @@ CALL_STANZA4_TOOL_ID=$(soat create-tool \
   --actions '["create-agent-generation"]' \
   --preset-parameters '{"agent_id": "'"$STANZA4_AGENT_ID"'", "messages": [{"role": "user", "content": "Theme: artificial intelligence. Write stanza 4 (final couplet)."}]}' | jq -r '.id')
 
-READ_FINAL_POEM_TOOL_ID=$(soat create-tool \
+READ_FINAL_POEM_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "read-final-poem" \
   --type "builtin" \
@@ -529,7 +529,7 @@ echo "READ_FINAL_POEM_TOOL_ID: $READ_FINAL_POEM_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: callStanza1Tool } = await adminSoat.tools.createTool({
+const { data: callStanza1Tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'call-stanza-1',
@@ -550,7 +550,7 @@ const { data: callStanza1Tool } = await adminSoat.tools.createTool({
 });
 const CALL_STANZA1_TOOL_ID = callStanza1Tool.id;
 
-const { data: callStanza2Tool } = await adminSoat.tools.createTool({
+const { data: callStanza2Tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'call-stanza-2',
@@ -571,7 +571,7 @@ const { data: callStanza2Tool } = await adminSoat.tools.createTool({
 });
 const CALL_STANZA2_TOOL_ID = callStanza2Tool.id;
 
-const { data: callStanza3Tool } = await adminSoat.tools.createTool({
+const { data: callStanza3Tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'call-stanza-3',
@@ -592,7 +592,7 @@ const { data: callStanza3Tool } = await adminSoat.tools.createTool({
 });
 const CALL_STANZA3_TOOL_ID = callStanza3Tool.id;
 
-const { data: callStanza4Tool } = await adminSoat.tools.createTool({
+const { data: callStanza4Tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'call-stanza-4',
@@ -613,7 +613,7 @@ const { data: callStanza4Tool } = await adminSoat.tools.createTool({
 });
 const CALL_STANZA4_TOOL_ID = callStanza4Tool.id;
 
-const { data: readFinalPoemTool } = await adminSoat.tools.createTool({
+const { data: readFinalPoemTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'read-final-poem',
@@ -630,30 +630,30 @@ const READ_FINAL_POEM_TOOL_ID = readFinalPoemTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-CALL_STANZA1_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+CALL_STANZA1_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-1\",\"type\":\"soat\",\"description\":\"Call stanza 1 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA1_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 1 with title + first quatrain.\"}]}}" | jq -r '.id')
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-1\",\"type\":\"builtin\",\"description\":\"Call stanza 1 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA1_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 1 with title + first quatrain.\"}]}}" | jq -r '.id')
 
-CALL_STANZA2_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+CALL_STANZA2_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-2\",\"type\":\"soat\",\"description\":\"Call stanza 2 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA2_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 2 (second quatrain).\"}]}}" | jq -r '.id')
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-2\",\"type\":\"builtin\",\"description\":\"Call stanza 2 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA2_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 2 (second quatrain).\"}]}}" | jq -r '.id')
 
-CALL_STANZA3_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+CALL_STANZA3_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-3\",\"type\":\"soat\",\"description\":\"Call stanza 3 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA3_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 3 (third quatrain).\"}]}}" | jq -r '.id')
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-3\",\"type\":\"builtin\",\"description\":\"Call stanza 3 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA3_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 3 (third quatrain).\"}]}}" | jq -r '.id')
 
-CALL_STANZA4_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+CALL_STANZA4_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-4\",\"type\":\"soat\",\"description\":\"Call stanza 4 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA4_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 4 (final couplet).\"}]}}" | jq -r '.id')
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"call-stanza-4\",\"type\":\"builtin\",\"description\":\"Call stanza 4 agent\",\"actions\":[\"create-agent-generation\"],\"preset_parameters\":{\"agentId\":\"$STANZA4_AGENT_ID\",\"messages\":[{\"role\":\"user\",\"content\":\"Theme: artificial intelligence. Write stanza 4 (final couplet).\"}]}}" | jq -r '.id')
 
-READ_FINAL_POEM_TOOL_ID=$(curl -s -X POST "$SOAT_URL/api/v1/tools" \
+READ_FINAL_POEM_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"read-final-poem\",\"type\":\"soat\",\"description\":\"Read the final poem from the shared document\",\"actions\":[\"get-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" | jq -r '.id')
+  -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"read-final-poem\",\"type\":\"builtin\",\"description\":\"Read the final poem from the shared document\",\"actions\":[\"get-document\"],\"preset_parameters\":{\"documentId\":\"$POEM_DOC_ID\"}}" | jq -r '.id')
 
 echo "CALL_STANZA1_TOOL_ID: $CALL_STANZA1_TOOL_ID"
 echo "CALL_STANZA2_TOOL_ID: $CALL_STANZA2_TOOL_ID"
@@ -675,7 +675,7 @@ The orchestrator carries only the four fixed agent-call tools and the final read
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ORCHESTRATOR_ID=$(soat create-agent \
+ORCHESTRATOR_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Sonnet Orchestrator" \
@@ -690,7 +690,7 @@ echo "ORCHESTRATOR_ID: $ORCHESTRATOR_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: orchestrator } = await adminSoat.agents.createAgent({
+const { data: orchestrator } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -751,7 +751,7 @@ const ORCHESTRATOR_ID = orchestrator.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCHESTRATOR_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+ORCHESTRATOR_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Sonnet Orchestrator\",\"instructions\":\"Call tools in this exact order: call-stanza-1, call-stanza-2, call-stanza-3, call-stanza-4, then read-final-poem. Do not ask follow-up questions. Return ONLY the poem text.\",\"tool_bindings\":[{ \"tool_id\": \"$CALL_STANZA1_TOOL_ID\" }, { \"tool_id\": \"$CALL_STANZA2_TOOL_ID\" }, { \"tool_id\": \"$CALL_STANZA3_TOOL_ID\" }, { \"tool_id\": \"$CALL_STANZA4_TOOL_ID\" }, { \"tool_id\": \"$READ_FINAL_POEM_TOOL_ID\" }],\"step_rules\":[{\"step\":1,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"call-stanza-1_create-agent-generation\"}},{\"step\":2,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"call-stanza-2_create-agent-generation\"}},{\"step\":3,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"call-stanza-3_create-agent-generation\"}},{\"step\":4,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"call-stanza-4_create-agent-generation\"}},{\"step\":5,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"read-final-poem_get-document\"}}],\"max_steps\":6}" \
@@ -772,7 +772,7 @@ Run the orchestrator with the theme "artificial intelligence"; the final output 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RESULT=$(soat create-agent-generation --wait true \
+RESULT=$(naturali-engine create-agent-generation --wait true \
   --agent-id "$ORCHESTRATOR_ID" \
   --messages '[{"role":"user","content":"Write a sonnet about the theme: artificial intelligence"}]')
 
@@ -821,7 +821,7 @@ Not human, though it bears a mask.
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: result } = await adminSoat.agents.createAgentGeneration({
+const { data: result } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: ORCHESTRATOR_ID },
   query: { wait: true },
   body: {
@@ -847,7 +847,7 @@ const TRACE_ID = result.trace_id;
 <TabItem value="curl" label="curl">
 
 ```bash
-RESULT=$(curl -s -X POST "$SOAT_URL/api/v1/agents/$ORCHESTRATOR_ID/generate?wait=true" \
+RESULT=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$ORCHESTRATOR_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Write a sonnet about the theme: artificial intelligence"}]}')
@@ -871,7 +871,7 @@ Retrieve the shared [document](/docs/modules/documents#examples) to verify persi
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-document --document-id "$POEM_DOC_ID" | jq -r '.content'
+naturali-engine get-document --document-id "$POEM_DOC_ID" | jq -r '.content'
 ```
 
 Example output (the start of the poem):
@@ -891,7 +891,7 @@ Workers run sequentially and each overwrites the document with the full accumula
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: poem } = await adminSoat.documents.getDocument({
+const { data: poem } = await adminNaturaliEngine.documents.getDocument({
   path: { document_id: POEM_DOC_ID },
 });
 console.log(poem.content);
@@ -901,7 +901,7 @@ console.log(poem.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/documents/$POEM_DOC_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/documents/$POEM_DOC_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.content'
 ```
 
@@ -918,9 +918,9 @@ The [trace](/docs/modules/traces#examples) endpoint returns **metadata only**; e
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TRACE=$(soat get-trace --trace-id "$TRACE_ID")
+TRACE=$(naturali-engine get-trace --trace-id "$TRACE_ID")
 printf '%s\n' "$TRACE" | jq '.'
-FILE_ID=$(soat list-files --project-id "$PROJECT_ID" \
+FILE_ID=$(naturali-engine list-files --project-id "$PROJECT_ID" \
   --path-prefix "/.system/traces/$TRACE_ID/" | jq -r '.data[0].id')
 echo "FILE_ID: $FILE_ID"
 ```
@@ -942,7 +942,7 @@ Expected metadata output:
 Download a step file for its full content (model call, tool invocations, tool results):
 
 ```bash
-soat download-file --file-id "$FILE_ID" | jq '.'
+naturali-engine download-file --file-id "$FILE_ID" | jq '.'
 ```
 
 The file is one step object (tool name, inputs, outputs). Each nested agent call creates its **own trace** (Step 13); the parent's step references the child's `trace_id` in the tool call result.
@@ -951,12 +951,12 @@ The file is one step object (tool name, inputs, outputs). Each nested agent call
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: trace } = await adminSoat.traces.getTrace({
+const { data: trace } = await adminNaturaliEngine.traces.getTrace({
   path: { trace_id: TRACE_ID },
 });
 console.log(JSON.stringify(trace, null, 2));
 console.log('Total steps:', trace.step_count);
-const { data: stepFiles } = await adminSoat.files.listFiles({
+const { data: stepFiles } = await adminNaturaliEngine.files.listFiles({
   query: { project_id: PROJECT_ID, path_prefix: `/.system/traces/${TRACE_ID}/` },
 });
 const FILE_ID = stepFiles.data[0].id;
@@ -966,16 +966,16 @@ const FILE_ID = stepFiles.data[0].id;
 <TabItem value="curl" label="curl">
 
 ```bash
-TRACE=$(curl -s "$SOAT_URL/api/v1/traces/$TRACE_ID" \
+TRACE=$(curl -s "$NATURALI_ENGINE_URL/api/v1/traces/$TRACE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 printf '%s\n' "$TRACE" | jq '.'
-FILE_ID=$(curl -s -G "$SOAT_URL/api/v1/files" \
+FILE_ID=$(curl -s -G "$NATURALI_ENGINE_URL/api/v1/files" \
   --data-urlencode "project_id=$PROJECT_ID" \
   --data-urlencode "path_prefix=/.system/traces/$TRACE_ID/" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
 
 # Download the first step
-curl -s "$SOAT_URL/api/v1/files/$FILE_ID/download" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/files/$FILE_ID/download" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.'
 ```
 
@@ -992,7 +992,7 @@ curl -s "$SOAT_URL/api/v1/files/$FILE_ID/download" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-trace-tree --trace-id "$TRACE_ID" | jq '.'
+naturali-engine get-trace-tree --trace-id "$TRACE_ID" | jq '.'
 ```
 
 Expected output structure:
@@ -1023,7 +1023,7 @@ Each `children` entry is a stanza worker invoked via `call-stanza-N_create-agent
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: tree } = await adminSoat.traces.getTraceTree({
+const { data: tree } = await adminNaturaliEngine.traces.getTraceTree({
   path: { trace_id: TRACE_ID },
 });
 console.log(JSON.stringify(tree, null, 2));
@@ -1035,7 +1035,7 @@ console.log('Nested agent traces:', tree.children?.length ?? 0);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/traces/$TRACE_ID/tree" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/traces/$TRACE_ID/tree" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.'
 ```
 
@@ -1052,7 +1052,7 @@ List the project's [traces](/docs/modules/traces#examples): the orchestrator and
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-traces --project-id "$PROJECT_ID" | jq '.data[] | {id, agent_id, step_count, parent_trace_id}'
+naturali-engine list-traces --project-id "$PROJECT_ID" | jq '.data[] | {id, agent_id, step_count, parent_trace_id}'
 ```
 
 Expected output (one entry per agent that ran):
@@ -1068,7 +1068,7 @@ First entry: the orchestrator (`parent_trace_id: null`); second: the stanza-1 wo
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: traces } = await adminSoat.traces.listTraces({
+const { data: traces } = await adminNaturaliEngine.traces.listTraces({
   query: { project_id: PROJECT_ID },
 });
 for (const t of traces.data ?? []) {
@@ -1082,7 +1082,7 @@ for (const t of traces.data ?? []) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/traces?project_id=$PROJECT_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/traces?project_id=$PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[] | {id, agent_id, step_count, parent_trace_id}'
 ```
 
@@ -1094,5 +1094,5 @@ curl -s "$SOAT_URL/api/v1/traces?project_id=$PROJECT_ID" \
 ## Next Steps
 
 - [Orchestrate a Sonnet](/docs/tutorials/orchestrate-a-sonnet) — the same workflow via the Orchestrations module
-- [Tools — SOAT](/docs/modules/tools#builtin) — agent-to-agent calls and preset parameters
+- [Tools — naturali engine](/docs/modules/tools#builtin) — agent-to-agent calls and preset parameters
 - [Traces](/docs/modules/traces) — trace ancestry and the `/tree` endpoint

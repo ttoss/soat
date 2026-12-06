@@ -8,7 +8,7 @@ import { mapMemory, memories } from 'src/lib/memoryMapper';
 import { validMemoryWhere } from 'src/lib/memoryValidity';
 import { versionConflict } from 'src/lib/writePrecondition';
 
-const log = createDebug('soat:memories');
+const log = createDebug('naturali-engine:memories');
 
 /**
  * Retracting a fact: the memory stops holding, and nothing takes its place.

@@ -8,7 +8,7 @@ import { DomainError } from 'src/errors';
  * the `actor_id` pin on every by-id route, is `rest/v1/resourcePins.ts`.
  */
 
-const log = createDebug('soat:actorOwnership');
+const log = createDebug('naturali-engine:actorOwnership');
 
 /** No actor row carries it, so an owner filter naming an unknown actor matches nothing. */
 const NO_ACTOR = -1;

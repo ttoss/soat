@@ -160,7 +160,7 @@ Use it for rules about the call's target entity, which `runtime.*` does not key 
 ```
 
 - **`call.args` are model output.** The tool runs under the calling agent's credentials (same project scoping and secret resolution); validate the arguments before using them in a lookup. Its result never enters the model context.
-- **Bind it to the tools it governs**, not to a whole agent: every gated call pays one tool call and a fail-closed timeout risk (`SOAT_GUARDRAIL_CONTEXT_TIMEOUT_MS`, default 5000 ms), and a read-heavy agent makes dozens of reads per turn.
+- **Bind it to the tools it governs**, not to a whole agent: every gated call pays one tool call and a fail-closed timeout risk (`NATURALI_ENGINE_GUARDRAIL_CONTEXT_TIMEOUT_MS`, default 5000 ms), and a read-heavy agent makes dozens of reads per turn.
 - **Fail-closed.** An inaccessible tool, an error, a timeout or a non-object result contributes no `context.*` keys.
 
 The `runtime.*` catalog is a grammar, leaves only:
@@ -238,7 +238,7 @@ Give the ceiling itself as `guardrail_context` (or a context tool) so one guardr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-guardrail \
+naturali-engine create-guardrail \
   --name "Per-run token ceiling" \
   --document '{
     "class": "B",
@@ -255,7 +255,7 @@ soat create-guardrail \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.guardrails.createGuardrail({
+const { data, error } = await naturaliEngine.guardrails.createGuardrail({
   body: {
     name: 'Per-run token ceiling',
     document: {
@@ -460,7 +460,7 @@ Class **B** below 500, **C** at or above; executes autonomously only while 24h s
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-guardrail \
+naturali-engine create-guardrail \
   --name "Budget Update Guardrail" \
   --document '{
     "default_class": "C",
@@ -473,13 +473,13 @@ soat create-guardrail \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.guardrails.createGuardrail({
+const { data, error } = await naturaliEngine.guardrails.createGuardrail({
   body: {
     name: 'Budget Update Guardrail',
     document: {
@@ -520,7 +520,7 @@ Preview the decision the guardrail above would make; nothing executes or is file
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat evaluate-guardrail \
+naturali-engine evaluate-guardrail \
   --guardrail-id guard_V1StGXR8Z5jdHi6B \
   --args '{"amount": 450}'
 ```
@@ -529,7 +529,7 @@ soat evaluate-guardrail \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.guardrails.evaluateGuardrail({
+const { data, error } = await naturaliEngine.guardrails.evaluateGuardrail({
   path: { guardrail_id: 'guard_V1StGXR8Z5jdHi6B' },
   body: { args: { amount: 450 } },
 });
@@ -566,13 +566,13 @@ The response is the would-be [evaluation record](#evaluation-audit-record): clas
 
 ### Attach a guardrail
 
-Attach to a tool (below), to an agent (`soat update-agent --agent-id agent_01 --guardrail-ids …`) or to a project (`soat update-project --project-id proj_01 --guardrail-ids …`); see [Attachment](#attachment).
+Attach to a tool (below), to an agent (`naturali-engine update-agent --agent-id agent_01 --guardrail-ids …`) or to a project (`naturali-engine update-project --project-id proj_01 --guardrail-ids …`); see [Attachment](#attachment).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-tool \
+naturali-engine update-tool \
   --tool-id tool_01 \
   --guardrail-ids guard_V1StGXR8Z5jdHi6B guard_9f3Kd2Lm0PqRsT4u
 ```
@@ -581,7 +581,7 @@ soat update-tool \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tools.updateTool({
+const { data, error } = await naturaliEngine.tools.updateTool({
   path: { tool_id: 'tool_01' },
   body: { guardrail_ids: ['guard_V1StGXR8Z5jdHi6B', 'guard_9f3Kd2Lm0PqRsT4u'] },
 });
@@ -609,7 +609,7 @@ The application supplies the `context.*` values; a `context_tool_id`'s output is
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id agent_01 \
   --messages '[{"role":"user","content":"Raise the campaign budget to 450"}]' \
   --guardrail-context '{"max_daily_budget": 500, "cost_ceiling": 1000}'
@@ -619,7 +619,7 @@ soat create-agent-generation --wait true \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.createAgentGeneration({
+const { data, error } = await naturaliEngine.agents.createAgentGeneration({
   path: { agent_id: 'agent_01' },
   query: { wait: true },
   body: {
@@ -652,14 +652,14 @@ curl -X POST https://api.example.com/api/v1/agents/agent_01/generate?wait=true \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-guardrail-versions --guardrail-id guard_V1StGXR8Z5jdHi6B
+naturali-engine list-guardrail-versions --guardrail-id guard_V1StGXR8Z5jdHi6B
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.guardrails.listGuardrailVersions({
+const { data, error } = await naturaliEngine.guardrails.listGuardrailVersions({
   path: { guardrail_id: 'guard_V1StGXR8Z5jdHi6B' },
 });
 if (error) throw new Error(JSON.stringify(error));

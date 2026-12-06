@@ -13,7 +13,7 @@ import type { SrnLink } from './srnEvaluation';
 import { srnChain } from './srnNames';
 import { findSrnType } from './srnRegistry';
 
-const log = createDebug('soat:shareLinks');
+const log = createDebug('naturali-engine:shareLinks');
 
 /**
  * The owner project of each id `projectId` uses through an accepted,

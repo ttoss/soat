@@ -256,7 +256,9 @@ describe('Playbook case nodes run as the case actor', () => {
       });
 
       const [request] = target.requestsAt(`/${toolName}`).slice(-1);
-      expect(request.headers['x-soat-context-actor_id']).toBe(actorA);
+      expect(request.headers['x-naturali-engine-context-actor_id']).toBe(
+        actorA
+      );
     });
 
     test('an agent node of a case with no actor reads only memories of no actor', async () => {

@@ -136,7 +136,7 @@ const hasValidDownloadToken = (ctx: Context): boolean => {
 };
 
 /**
- * A valid signed download token authorizes this one file without a SOAT
+ * A valid signed download token authorizes this one file without a naturali engine
  * session — used by ingestion-rule converters (see fileDownloadToken.ts).
  * Otherwise falls back to the normal authenticated + policy-checked path.
  */

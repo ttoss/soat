@@ -374,7 +374,7 @@ Memories carry their own `tags` (and optional `metadata`), independent of the st
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id mstore_01 \
   --content "Reject refunds above $500 for the traffic-manager role" \
   --tags '{"role": "traffic-manager", "source": "rejected_approval"}' \
@@ -385,7 +385,7 @@ soat create-memory \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.memories.createMemory({
+const { data, error } = await naturaliEngine.memories.createMemory({
   body: {
     memory_store_id: 'mstore_01',
     content: 'Reject refunds above $500 for the traffic-manager role',
@@ -584,7 +584,7 @@ See [Agent with Persistent Memory - Step 11 (Add a memory rule)](/docs/tutorials
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory-store \
+naturali-engine create-memory-store \
   --project-id proj_ABC \
   --name "Customer Preferences" \
   --tags '{"domain": "customer", "system": "crm"}'
@@ -594,10 +594,10 @@ soat create-memory-store \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.memoryStores.createMemoryStore({
+const { data, error } = await naturaliEngine.memoryStores.createMemoryStore({
   body: {
     project_id: 'proj_ABC',
     name: 'Customer Preferences',
@@ -630,7 +630,7 @@ curl -X POST https://api.example.com/api/v1/memory-stores \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id mstore_01 \
   --content "Customer prefers email over phone calls"
 ```
@@ -639,7 +639,7 @@ soat create-memory \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.memories.createMemory({
+const { data, error } = await naturaliEngine.memories.createMemory({
   body: { memory_store_id: 'mstore_01', content: 'Customer prefers email over phone calls' },
 });
 if (error) throw new Error(JSON.stringify(error));

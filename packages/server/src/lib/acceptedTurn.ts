@@ -4,7 +4,7 @@ import type { GenerationIds } from './agentGenerationTypes';
 import { outliveCaller } from './callerSignal';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:accepted-turn');
+const log = createDebug('naturali-engine:accepted-turn');
 
 /**
  * Starts a turn in the background, outliving its caller, and answers once its

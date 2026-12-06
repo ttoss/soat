@@ -11,7 +11,7 @@ import {
 } from './resourceVersions';
 import type { Writer } from './writerRule';
 
-const log = createDebug('soat:playbooks');
+const log = createDebug('naturali-engine:playbooks');
 
 /**
  * A playbook's definition history. Versions are archived by the write path in

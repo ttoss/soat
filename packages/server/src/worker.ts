@@ -17,7 +17,7 @@ import {
 } from './lib/orchestrationWorker';
 import { prepareSchemaOrExit } from './schema';
 
-const log = createDebug('soat:worker');
+const log = createDebug('naturali-engine:worker');
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 const SHUTDOWN_POLL_MS = 50;

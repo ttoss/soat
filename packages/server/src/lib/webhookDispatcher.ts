@@ -4,11 +4,11 @@ import { db } from 'src/db';
 
 import { DomainError } from '../errors';
 import { readCappedBody } from './cappedBody';
-import type { SoatEvent } from './eventBus';
+import type { NaturaliEngineEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
 import { buildEventEnvelope, envelopeEventId } from './eventEnvelope';
 import { subscriberReceivesEvent } from './eventMatching';
-import { soatHeader } from './headerPrefix';
+import { naturaliEngineHeader } from './headerPrefix';
 import { signatureHeader, timestampedSignature } from './hmacSignature';
 import { loggableError } from './loggableError';
 import { createScheduler, createSweep } from './scheduler';
@@ -17,7 +17,7 @@ import { fetchWithEgressGuard } from './toolEgress';
 import { retryTransient } from './transientRetry';
 import { decryptWebhookSecret } from './webhooks';
 
-const log = createDebug('soat:webhooks');
+const log = createDebug('naturali-engine:webhooks');
 
 const MAX_ATTEMPTS = 3;
 const DELIVERY_TIMEOUT_MS = 10_000;
@@ -265,9 +265,9 @@ const attemptDelivery = async (args: { delivery: DeliveryRow }) => {
       headers: {
         'Content-Type': 'application/json',
         ...headers,
-        [soatHeader('Event')]: delivery.eventType,
-        [soatHeader('Delivery')]: delivery.publicId,
-        ...(eventId ? { [soatHeader('Event-Id')]: eventId } : {}),
+        [naturaliEngineHeader('Event')]: delivery.eventType,
+        [naturaliEngineHeader('Delivery')]: delivery.publicId,
+        ...(eventId ? { [naturaliEngineHeader('Event-Id')]: eventId } : {}),
       },
       body: payload,
       signal: controller.signal,
@@ -345,7 +345,7 @@ const attemptDelivery = async (args: { delivery: DeliveryRow }) => {
  */
 const enqueueDelivery = async (args: {
   webhook: InstanceType<(typeof db)['Webhook']>;
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
 }) => {
   const now = new Date();
 
@@ -360,7 +360,7 @@ const enqueueDelivery = async (args: {
   });
 };
 
-const handleEvent = async (event: SoatEvent) => {
+const handleEvent = async (event: NaturaliEngineEvent) => {
   let webhooks;
   try {
     webhooks = await retryTransient({

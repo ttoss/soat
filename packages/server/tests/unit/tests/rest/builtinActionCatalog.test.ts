@@ -20,7 +20,7 @@ import { authenticatedTestClient, testClient } from '../../testClient';
  * name exactly those two, whatever path writes it.
  */
 const NOTE_PATH = '/notes-mcp';
-const ASSERTION_HEADER = 'x-soat-tool-assertion';
+const ASSERTION_HEADER = 'x-naturali-engine-tool-assertion';
 const SEND_NOTE_SCHEMA = {
   type: 'object',
   properties: { text: { type: 'string' } },

@@ -22,7 +22,7 @@ import type {
   RunTaskKind,
 } from './types';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // SQS caps a single ReceiveMessage at 10 messages and a delay at 15 minutes.
 const SQS_MAX_RECEIVE = 10;

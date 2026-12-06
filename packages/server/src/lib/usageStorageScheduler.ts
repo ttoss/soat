@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { createScheduler } from './scheduler';
 import { runStorageSnapshot } from './usageStorage';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 const DAILY_MS = 24 * 60 * 60 * 1000;
 

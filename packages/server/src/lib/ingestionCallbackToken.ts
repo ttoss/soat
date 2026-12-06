@@ -1,6 +1,6 @@
 import { signToken, verifyToken } from './signedTokens';
 
-// Lets an external converter deliver an async result without being a SOAT user.
+// Lets an external converter deliver an async result without being a naturali engine user.
 // Scoped to one document + attempt, so a superseded attempt or a replay is
 // rejected.
 
@@ -51,7 +51,7 @@ export const verifyIngestionCallbackToken = (args: {
 
 /**
  * The `callback` block injected into a tool converter's input (see
- * converterInvocation.ts). Returns `null` when `SOAT_BASE_URL` is unset —
+ * converterInvocation.ts). Returns `null` when `NATURALI_ENGINE_BASE_URL` is unset —
  * unlike `file_delivery: download_url`, a missing base URL here does not fail
  * the rule; it just means a tool that wants to defer has nowhere to call back
  * and must respond synchronously instead.
@@ -60,7 +60,7 @@ export const buildIngestionCallbackBlock = (args: {
   documentId: string;
   attemptId: string;
 }): { url: string; token: string } | null => {
-  const base = process.env.SOAT_BASE_URL;
+  const base = process.env.NATURALI_ENGINE_BASE_URL;
   if (!base) return null;
 
   const token = signIngestionCallbackToken({

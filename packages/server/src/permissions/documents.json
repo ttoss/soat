@@ -99,20 +99,20 @@
   ],
   "srnPatterns": [
     {
-      "pattern": "soat:{project_id}:document:{id}",
+      "pattern": "srn:project/{project_id}/document/{document_id}",
       "description": "Specific document by ID"
     },
     {
-      "pattern": "soat:{project_id}:document:{path}",
+      "pattern": "srn:project/{project_id}/path/{path}",
       "description": "Document at a logical path"
     },
     {
-      "pattern": "soat:{project_id}:document:/prefix/*",
+      "pattern": "srn:project/{project_id}/path/prefix/*",
       "description": "All documents under a path prefix"
     },
     {
-      "pattern": "soat:{project_id}:document:*",
-      "description": "All documents in a project"
+      "pattern": "srn:project/{project_id}/document",
+      "description": "All documents in a project (id wildcard)"
     }
   ]
 }

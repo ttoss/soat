@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import * as auditLog from './auditLog';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:audit');
+const log = createDebug('naturali-engine:audit');
 
 type AuditWriteArgs = Parameters<typeof auditLog.writeAuditEntry>[0];
 

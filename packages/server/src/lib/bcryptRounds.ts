@@ -1,4 +1,4 @@
-const ENV = 'SOAT_BCRYPT_ROUNDS';
+const ENV = 'NATURALI_ENGINE_BCRYPT_ROUNDS';
 
 /** bcrypt's own bounds on the cost factor. */
 const MIN_ROUNDS = 4;

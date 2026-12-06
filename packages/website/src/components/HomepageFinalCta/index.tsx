@@ -15,8 +15,8 @@ const HomepageFinalCta = (): React.ReactNode => {
           Stop rebuilding agent infrastructure.
         </Heading>
         <p className={styles.lead}>
-          Self-host SOAT and ship agents that can reach what they need, prove
-          they did the job, and improve on evidence.
+          Self-host naturali engine and ship agents that can reach what they
+          need, prove they did the job, and improve on evidence.
         </p>
         <div className={styles.actions}>
           <PrimaryAction />

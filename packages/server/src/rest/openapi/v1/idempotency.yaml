@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Idempotency
+  title: naturali engine Idempotency
   version: 1.0.0
   description: >-
     Shared components for the deduplication key every idempotent operation
@@ -8,8 +8,8 @@ info:
     `idempotency_key` in its body references the header here, so both
     spellings of the key ship together.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   parameters:

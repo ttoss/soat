@@ -1,5 +1,5 @@
 ---
-description: 'Give a SOAT agent long-term memory that persists across sessions.'
+description: 'Give a naturali engine agent long-term memory that persists across sessions.'
 keywords:
   - AI agent memory
   - long-term memory
@@ -22,7 +22,7 @@ ingests finished turns, and query the knowledge layer directly.
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [CLI](/docs/cli) or [SDK](/docs/sdk).
 - [Ollama](https://ollama.com) with a chat model.
 
@@ -30,29 +30,29 @@ ingests finished turns, and query the knowledge layer directly.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
-SDK snippets use the `SoatClient` from Step 1; memory and knowledge operations use the static classes `MemoryStores` and `Memories` from `@soat/sdk`.
+SDK snippets use the `NaturaliEngineClient` from Step 1; memory and knowledge operations use the static classes `MemoryStores` and `Memories` from `@naturali/engine-sdk`.
 
 ```ts
 import {
-  SoatClient,
+  NaturaliEngineClient,
   createClient,
   createConfig,
   MemoryStores,
   Memories,
-} from '@soat/sdk';
+} from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -68,24 +68,24 @@ See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 const ADMIN_TOKEN = login.token;
 
-// Standard resources (projects, agents, AI providers) via SoatClient
-const adminSoat = new SoatClient({
+// Standard resources (projects, agents, AI providers) via NaturaliEngineClient
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: ADMIN_TOKEN,
 });
@@ -103,7 +103,7 @@ const authClient = createClient(
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -121,7 +121,7 @@ A [project](/docs/modules/projects#examples) holds the memory store and agent.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Support Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Support Demo" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -129,7 +129,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Support Demo' },
 });
 const PROJECT_ID = project.id;
@@ -139,7 +139,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Support Demo"}' | jq -r '.id')
@@ -159,7 +159,7 @@ A local Ollama [AI provider](/docs/modules/ai-providers#examples). For xAI, Open
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
@@ -171,7 +171,7 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -186,7 +186,7 @@ const AI_PROVIDER_ID = aiProvider.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" \
@@ -207,7 +207,7 @@ A [memory store](/docs/modules/memories#key-concepts) is a named container of me
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-MEMORY_STORE_ID=$(soat create-memory-store \
+MEMORY_STORE_ID=$(naturali-engine create-memory-store \
   --project-id "$PROJECT_ID" \
   --name "Alice Profile" \
   --description "Facts about customer Alice gathered during support interactions" \
@@ -236,7 +236,7 @@ const MEMORY_STORE_ID = memoryStore.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-MEMORY_STORE_ID=$(curl -s -X POST "$SOAT_URL/api/v1/memory-stores" \
+MEMORY_STORE_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memory-stores" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Alice Profile\",\"description\":\"Facts about customer Alice gathered during support interactions\",\"tags\":{\"customer\":\"alice\",\"kind\":\"profile\"}}" \
@@ -267,7 +267,7 @@ No similar memory exists, so it is stored.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id "$MEMORY_STORE_ID" \
   --content "Alice prefers email over phone calls for all support communication"
 # → { "action": "created", ... }
@@ -292,7 +292,7 @@ console.log(e1.action); // "created"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/memories" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memories" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"memory_store_id":"'"$MEMORY_STORE_ID"'","content":"Alice prefers email over phone calls for all support communication"}' | jq .
@@ -310,7 +310,7 @@ Near-identical to 5a; ignored.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id "$MEMORY_STORE_ID" \
   --content "Alice prefers email over phone calls"
 # → { "action": "skipped", ... }
@@ -334,7 +334,7 @@ console.log(e2.action); // "skipped"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/memories" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memories" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"memory_store_id":"'"$MEMORY_STORE_ID"'","content":"Alice prefers email over phone calls"}' | jq .
@@ -353,7 +353,7 @@ richer statement is stored as its own atomic memory.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id "$MEMORY_STORE_ID" \
   --content "Alice prefers email, especially for billing inquiries; she checks it twice a day"
 # → { "action": "created", ... }
@@ -378,7 +378,7 @@ console.log(e3.action); // "created"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/memories" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memories" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"memory_store_id":"'"$MEMORY_STORE_ID"'","content":"Alice prefers email, especially for billing inquiries; she checks it twice a day"}' | jq .
@@ -396,7 +396,7 @@ Unrelated; stored as a new memory.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id "$MEMORY_STORE_ID" \
   --content "The Alice Corp fiscal year ends in March; she starts renewal discussions in January"
 # → { "action": "created", ... }
@@ -421,7 +421,7 @@ console.log(e4.action); // "created"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/memories" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memories" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"memory_store_id":"'"$MEMORY_STORE_ID"'","content":"The Alice Corp fiscal year ends in March; she starts renewal discussions in January"}' | jq .
@@ -440,7 +440,7 @@ which produced no memory at all. Newest first:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-memory-store-assertions --memory-store-id "$MEMORY_STORE_ID" \
+naturali-engine list-memory-store-assertions --memory-store-id "$MEMORY_STORE_ID" \
   | jq '[.data[] | {outcome, mechanism, principal_type, content}]'
 ```
 
@@ -461,7 +461,7 @@ console.log(
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/memory-stores/$MEMORY_STORE_ID/assertions" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/memory-stores/$MEMORY_STORE_ID/assertions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {outcome, mechanism, principal_type, content}]'
 ```
@@ -483,7 +483,7 @@ Three memories remain; only 5b was discarded ([Memories examples](/docs/modules/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-memories --memory-store-id "$MEMORY_STORE_ID" | jq '[.data[] | .content]'
+naturali-engine list-memories --memory-store-id "$MEMORY_STORE_ID" | jq '[.data[] | .content]'
 # [
 #   "Alice prefers email over phone calls for all support communication",
 #   "Alice prefers email, especially for billing inquiries; she checks it twice a day",
@@ -506,7 +506,7 @@ console.log(page.data.map((e) => e.content));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '[.data[] | .content]'
 ```
 
@@ -524,7 +524,7 @@ Store the support policy as a [Document](/docs/modules/documents#examples). The 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DOC_ID=$(soat create-document \
+DOC_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path "/alice/support-policy.txt" \
   --content "Alice Corp Support Policy: All priority-1 incidents must receive an initial response within 2 hours. Priority-2 incidents within 8 hours. Refunds are approved automatically for outages exceeding 4 hours. Alice Corp is entitled to a dedicated support engineer during business hours (9 AM–6 PM EST)." \
@@ -536,7 +536,7 @@ echo "DOC_ID: $DOC_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: doc } = await adminSoat.documents.createDocument({
+const { data: doc } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     path: '/alice/support-policy.txt',
@@ -551,7 +551,7 @@ const DOC_ID = doc.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-DOC_ID=$(curl -s -X POST "$SOAT_URL/api/v1/documents" \
+DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/alice/support-policy.txt\",\"content\":\"Alice Corp Support Policy: All priority-1 incidents must receive an initial response within 2 hours. Priority-2 incidents within 8 hours. Refunds are approved automatically for outages exceeding 4 hours. Alice Corp is entitled to a dedicated support engineer during business hours (9 AM-6 PM EST).\"}" \
@@ -572,7 +572,7 @@ echo "DOC_ID: $DOC_ID"
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Support Agent" \
@@ -586,7 +586,7 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -608,7 +608,7 @@ const AGENT_ID = agent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Support Agent\",\"instructions\":\"You are a helpful customer support assistant. Use the provided knowledge context to answer questions accurately and concisely. When you learn new facts about a customer, use the write_memory tool to persist them.\",\"knowledge_config\":{\"memory_store_ids\":[\"$MEMORY_STORE_ID\"],\"document_paths\":[\"/alice/\"],\"limit\":5,\"write_memory_store_id\":\"$MEMORY_STORE_ID\"}}" \
@@ -629,7 +629,7 @@ A message needing both customer facts (memory) and the support policy (document)
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"Alice has a P1 outage since 3 hours ago. How should we handle it and how do we best reach her?"}]' \
   | jq '{status: .status, output: .output.content}'
@@ -650,7 +650,7 @@ The reply combines memory (email preference) and the document (2-hour P1 respons
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: generation } = await adminSoat.agents.createAgentGeneration({
+const { data: generation } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: AGENT_ID },
   query: { wait: true },
   body: {
@@ -673,7 +673,7 @@ console.log(generation.output.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Alice has a P1 outage since 3 hours ago. How should we handle it and how do we best reach her?"}]}' \
@@ -696,7 +696,7 @@ with a new fact:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"Just so you know, Alice moved to the West Coast and is now in the PT timezone."}]' \
   | jq '{status: .status, output: .output.content}'
@@ -706,7 +706,7 @@ soat create-agent-generation --wait true \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: gen2 } = await adminSoat.agents.createAgentGeneration({
+const { data: gen2 } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: AGENT_ID },
   query: { wait: true },
   body: {
@@ -726,7 +726,7 @@ console.log(gen2.status); // "completed"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Just so you know, Alice moved to the West Coast and is now in the PT timezone."}]}' \
@@ -742,7 +742,7 @@ List the store's memories and look for the timezone fact. A `write_memory` call 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-memories --memory-store-id "$MEMORY_STORE_ID" \
+naturali-engine list-memories --memory-store-id "$MEMORY_STORE_ID" \
   | jq '[.data[] | {content, source_type, source_id}]'
 ```
 
@@ -761,7 +761,7 @@ console.log(page.data.map((e) => [e.content, e.source_type, e.source_id]));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {content, source_type, source_id}]'
 ```
@@ -777,7 +777,7 @@ instead — the door, the agent, and the turn:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-memory-store-assertions --memory-store-id "$MEMORY_STORE_ID" --mechanism tool \
+naturali-engine list-memory-store-assertions --memory-store-id "$MEMORY_STORE_ID" --mechanism tool \
   | jq '[.data[] | {outcome, principal_id, generation_id, content}]'
 ```
 
@@ -797,7 +797,7 @@ console.log(toolWrites.data.map((a) => [a.principal_id, a.generation_id]));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/memory-stores/$MEMORY_STORE_ID/assertions?mechanism=tool" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/memory-stores/$MEMORY_STORE_ID/assertions?mechanism=tool" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {outcome, principal_id, generation_id, content}]'
 ```
@@ -822,11 +822,11 @@ memories and nothing else:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RULE_POLICY_ID=$(soat create-policy \
+RULE_POLICY_ID=$(naturali-engine create-policy \
   --name "memory-rule-grant" \
   --document '{"statement":[{"effect":"Allow","action":["memories:CreateMemory"]}]}' | jq -r '.id')
 
-MEMORY_RULE_ID=$(soat create-memory-rule \
+MEMORY_RULE_ID=$(naturali-engine create-memory-rule \
   --memory-store-id "$MEMORY_STORE_ID" \
   --policy-ids '["'"$RULE_POLICY_ID"'"]' \
   --on generations.completed \
@@ -839,7 +839,7 @@ echo "$MEMORY_RULE_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: rulePolicy } = await adminSoat.policies.createPolicy({
+const { data: rulePolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'memory-rule-grant',
     document: {
@@ -848,7 +848,7 @@ const { data: rulePolicy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: rule } = await adminSoat.memoryRules.createMemoryRule({
+const { data: rule } = await adminNaturaliEngine.memoryRules.createMemoryRule({
   body: {
     memory_store_id: MEMORY_STORE_ID,
     policy_ids: [rulePolicy.id],
@@ -863,12 +863,12 @@ const MEMORY_RULE_ID = rule.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-RULE_POLICY_ID=$(curl -s -X POST "$SOAT_URL/api/v1/policies" \
+RULE_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"memory-rule-grant","document":{"statement":[{"effect":"Allow","action":["memories:CreateMemory"]}]}}' | jq -r '.id')
 
-MEMORY_RULE_ID=$(curl -s -X POST "$SOAT_URL/api/v1/memory-rules" \
+MEMORY_RULE_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memory-rules" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"memory_store_id\":\"$MEMORY_STORE_ID\",\"policy_ids\":[\"$RULE_POLICY_ID\"],\"on\":\"generations.completed\",\"source_agent_ids\":[\"$AGENT_ID\"]}" \
@@ -891,7 +891,7 @@ Send a message revealing a new fact without asking the agent to remember it:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"By the way, Alice signed a 2-year contract renewal last week."}]' \
   | jq '{status: .status}'
@@ -901,7 +901,7 @@ The rule fires asynchronously after the turn completes; wait a few seconds, then
 
 ```bash
 sleep 5
-soat list-memories --memory-store-id "$MEMORY_STORE_ID" \
+naturali-engine list-memories --memory-store-id "$MEMORY_STORE_ID" \
   | jq '[.data[] | {content, source_type, source_id}]'
 ```
 
@@ -909,7 +909,7 @@ soat list-memories --memory-store-id "$MEMORY_STORE_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.agents.createAgentGeneration({
+await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: AGENT_ID },
   query: { wait: true },
   body: {
@@ -937,14 +937,14 @@ console.log(page.data.map((e) => [e.content, e.source_type, e.source_id]));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"By the way, Alice signed a 2-year contract renewal last week."}]}' \
   | jq '{status: .status}'
 
 sleep 5
-curl -s "$SOAT_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {content, source_type, source_id}]'
 ```
@@ -964,7 +964,7 @@ The [Knowledge](/docs/modules/knowledge#examples) endpoint is the search layer t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id "$PROJECT_ID" \
   --query "P1 outage response and how to reach Alice" \
   --memory-store-ids '["'"$MEMORY_STORE_ID"'"]' \
@@ -1015,7 +1015,7 @@ results.forEach((r) =>
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/knowledge/search" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/knowledge/search" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"query\":\"P1 outage response and how to reach Alice\",\"memory_store_ids\":[\"$MEMORY_STORE_ID\"],\"document_paths\":[\"/alice/\"]}" \
@@ -1039,10 +1039,10 @@ pair becomes traceable.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CONVERSATION_ID=$(soat create-conversation \
+CONVERSATION_ID=$(naturali-engine create-conversation \
   --project_id "$PROJECT_ID" --name alice-renewal-call | jq -r '.id')
 
-soat create-memory \
+naturali-engine create-memory \
   --memory-store-id "$MEMORY_STORE_ID" \
   --content "Alice's account manager is Priya" \
   --source_type conversation \
@@ -1061,13 +1061,13 @@ soat create-memory \
 Read the whole store to see the two shapes side by side, then follow the id back:
 
 ```bash
-soat list-memories --memory-store-id "$MEMORY_STORE_ID" \
+naturali-engine list-memories --memory-store-id "$MEMORY_STORE_ID" \
   | jq '[.data[] | {source_type, source_id}]'
 
-SRC_ID=$(soat list-memories --memory-store-id "$MEMORY_STORE_ID" \
+SRC_ID=$(naturali-engine list-memories --memory-store-id "$MEMORY_STORE_ID" \
   | jq -r '[.data[] | select(.source_type == "conversation")][0].source_id')
 
-soat get-conversation --conversation-id "$SRC_ID" | jq '{id, name}'
+naturali-engine get-conversation --conversation-id "$SRC_ID" | jq '{id, name}'
 ```
 
 A [memory rule](/docs/modules/memories#memory-rules) fills the same pair on its own: a turn
@@ -1078,7 +1078,7 @@ writes `manual`, because there is nothing to name.
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: conversation } = await adminSoat.conversations.createConversation({
+const { data: conversation } = await adminNaturaliEngine.conversations.createConversation({
   body: { project_id: PROJECT_ID, name: 'alice-renewal-call' },
 });
 
@@ -1101,7 +1101,7 @@ page.data.forEach((e) => console.log(e.source_type, e.source_id));
 
 const traced = page.data.find((e) => e.source_type === 'conversation');
 if (traced?.source_id) {
-  const { data: source } = await adminSoat.conversations.getConversation({
+  const { data: source } = await adminNaturaliEngine.conversations.getConversation({
     path: { conversation_id: traced.source_id },
   });
   console.log(source.id, source.name);
@@ -1112,27 +1112,27 @@ if (traced?.source_id) {
 <TabItem value="curl" label="curl">
 
 ```bash
-CONVERSATION_ID=$(curl -s -X POST "$SOAT_URL/api/v1/conversations" \
+CONVERSATION_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/conversations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"alice-renewal-call\"}" \
   | jq -r '.id')
 
-curl -s -X POST "$SOAT_URL/api/v1/memories" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/memories" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"memory_store_id\":\"$MEMORY_STORE_ID\",\"content\":\"Alice's account manager is Priya\",\"source_type\":\"conversation\",\"source_id\":\"$CONVERSATION_ID\"}" \
   | jq '{content, source_type, source_id}'
 
-curl -s "$SOAT_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {source_type, source_id}]'
 
-SRC_ID=$(curl -s "$SOAT_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
+SRC_ID=$(curl -s "$NATURALI_ENGINE_URL/api/v1/memories?memory_store_id=$MEMORY_STORE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq -r '[.data[] | select(.source_type == "conversation")][0].source_id')
 
-curl -s "$SOAT_URL/api/v1/conversations/$SRC_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/conversations/$SRC_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, name}'
 ```
 

@@ -45,7 +45,10 @@ describe('the claim verdict has one home', () => {
   test('the speaking runs of a version are picked in SQL, one per eval', () => {
     const source = readFileSync(`${LIB}agentVersionClaims.ts`, 'utf-8');
     assert.match(source, /DISTINCT ON \(r\."eval_id"\)/);
-    assert.doesNotMatch(source, /EvalRun\.findAll\(\{\s*where: \{\s*agentPublicId/);
+    assert.doesNotMatch(
+      source,
+      /EvalRun\.findAll\(\{\s*where: \{\s*agentPublicId/
+    );
   });
 });
 

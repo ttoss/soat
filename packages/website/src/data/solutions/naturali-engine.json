@@ -1,0 +1,84 @@
+{
+  "name": "naturali engine",
+  "slug": "naturali-engine",
+  "archetype": "infrastructure",
+  "summary": "The self-hosted backend for AI applications. Ship the product, not the plumbing. IAM, storage, knowledge, memory, orchestration, guardrails, and traces from one self-hosted Node.js server backed by PostgreSQL.",
+  "website": "https://naturali.ai/engine",
+  "license": "Apache-2.0",
+  "deployment": ["self-hosted"],
+  "last_verified": "2026-08-14",
+  "capabilities": {
+    "agent-runtime": {
+      "rating": "native",
+      "note": "Agents, sessions, chats, and generations with full lifecycle tracking.",
+      "evidence": "https://naturali.ai/engine/docs/modules/agents"
+    },
+    "orchestration": {
+      "rating": "native",
+      "note": "DAG orchestrations, workflow state machines, durable tasks, and triggers (manual, webhook, schedule).",
+      "evidence": "https://naturali.ai/engine/docs/modules/orchestrations"
+    },
+    "knowledge-memory": {
+      "rating": "native",
+      "note": "Documents with per-chunk embeddings, named memories, unified semantic search, and ingestion rules for PDFs, images, and audio.",
+      "evidence": "https://naturali.ai/engine/docs/modules/knowledge"
+    },
+    "tools-integration": {
+      "rating": "native",
+      "note": "HTTP, MCP, client, and agent-to-agent tools; model routes with failover; webhooks; any LLM provider.",
+      "evidence": "https://naturali.ai/engine/docs/modules/tools"
+    },
+    "identity-governance": {
+      "rating": "native",
+      "note": "AWS-inspired IAM, actors, scoped API keys, guardrails, human approvals, quotas, and an append-only audit log.",
+      "evidence": "https://naturali.ai/engine/docs/modules/iam"
+    },
+    "observability": {
+      "rating": "native",
+      "note": "Traces of every tool call and model response, activity feed, usage/cost tracking, and an exceptions queue.",
+      "evidence": "https://naturali.ai/engine/docs/modules/traces"
+    },
+    "data-secrets": {
+      "rating": "native",
+      "note": "File storage over local/S3/GCS backends and encrypted secrets storage.",
+      "evidence": "https://naturali.ai/engine/docs/modules/files"
+    },
+    "evaluation": {
+      "rating": "native",
+      "note": "Datasets, scorers, and scored runs; eval-gated promotion of agent versions.",
+      "evidence": "https://naturali.ai/engine/docs/modules/evaluations"
+    },
+    "channels": {
+      "rating": "absent",
+      "note": "Surfaces are REST, MCP, CLI, and SDK — no built-in gateways to messaging platforms like Slack, WhatsApp, or Telegram."
+    },
+    "code-execution": {
+      "rating": "absent",
+      "note": "Tool types are HTTP, MCP, client, and agent-to-agent — no built-in sandboxed code or terminal runtime."
+    },
+    "human-in-loop": {
+      "rating": "native",
+      "note": "Approvals are a first-class human-decision queue with frozen evidence, and guardrails classify each tool call so risky actions pause for a decision.",
+      "evidence": "https://naturali.ai/engine/docs/modules/approvals"
+    },
+    "multi-tenancy": {
+      "rating": "native",
+      "note": "Projects are multi-tenant namespaces scoping every resource, with IAM policies and quotas enforced per project.",
+      "evidence": "https://naturali.ai/engine/docs/modules/projects"
+    },
+    "declarative-deployment": {
+      "rating": "native",
+      "note": "Formations provision providers, memories, tools, agents, orchestrations, and webhooks from one template, resolving refs into a dependency graph with tracked operations.",
+      "evidence": "https://naturali.ai/engine/docs/modules/formations"
+    },
+    "agent-versioning": {
+      "rating": "native",
+      "note": "Every config change is archived as an append-only agent version, with canary rollout to a slice of traffic and eval-gated promotion.",
+      "evidence": "https://naturali.ai/engine/docs/tutorials/agent-versioning-and-canary-rollout"
+    },
+    "skill-learning": {
+      "rating": "absent",
+      "note": "Memories and knowledge store retrievable context, but agents do not author or refine reusable skills from their own experience."
+    }
+  }
+}

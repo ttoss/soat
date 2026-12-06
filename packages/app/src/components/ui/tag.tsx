@@ -3,7 +3,7 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * SOAT Tag — small outlined token chip for tech tags, filters, or resource
+ * naturali engine Tag — small outlined token chip for tech tags, filters, or resource
  * identifiers (project keys, model names). Lower emphasis than Badge. Set
  * `mono` for code-like values.
  */

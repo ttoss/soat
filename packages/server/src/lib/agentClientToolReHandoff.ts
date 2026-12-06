@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { actingAgentOf } from './agentAuthority';
@@ -11,7 +14,7 @@ import { createGenerationRecord } from './generations';
 import { toolReferences } from './resourceReferences';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:approvals');
+const log = createDebug('naturali-engine:approvals');
 
 // The message the resumed agent sees once the client returns the approved call's
 // result — enough context for it to finish the turn it proposed.

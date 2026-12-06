@@ -16,7 +16,7 @@ const { load } = createRequire(path.join(serverRoot, 'package.json'))(
 /**
  * A tool call is one request returning one result: a `202` it cannot poll
  * leaves an agent step or an orchestration `tool` node holding a record with
- * no answer in it. So every `wait` either carries `x-soat-tool-forced: true`
+ * no answer in it. So every `wait` either carries `x-naturali-engine-tool-forced: true`
  * or is named here, with the reason polling it is the point of the call
  * (`.claude/rules/sync-async.md`).
  */
@@ -140,7 +140,7 @@ const toolNamesIn = (sentence) => {
 };
 
 const isPinned = (field) => {
-  return field['x-soat-tool-forced'] !== undefined;
+  return field['x-naturali-engine-tool-forced'] !== undefined;
 };
 
 describe('wait on the tool surface', () => {
@@ -165,7 +165,7 @@ describe('wait on the tool surface', () => {
   test('a pinned wait is pinned to true', () => {
     const wrong = fields
       .filter(({ field }) => {
-        const pin = field['x-soat-tool-forced'];
+        const pin = field['x-naturali-engine-tool-forced'];
         return pin !== undefined && pin !== true;
       })
       .map(({ owner }) => {
@@ -266,7 +266,7 @@ describe('stream on the tool surface', () => {
     assert.ok(fields.length > 0);
     const exposed = fields
       .filter(([, field]) => {
-        return field['x-soat-tool-unsupported'] !== true;
+        return field['x-naturali-engine-tool-unsupported'] !== true;
       })
       .map(([owner]) => {
         return owner;

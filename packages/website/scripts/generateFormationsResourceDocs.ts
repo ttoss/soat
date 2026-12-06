@@ -324,7 +324,7 @@ const renderResourcePage = (args: {
 
   const metaDescription = fitDescription({
     text: plainText({ markdown: schema.description ?? '' }),
-    context: `The ${resourceType} resource type in a SOAT formation template.`,
+    context: `The ${resourceType} resource type in a naturali engine formation template.`,
   });
 
   const lines: string[] = [
@@ -397,7 +397,7 @@ const renderIndexPage = (
 ): string => {
   const lines: string[] = [
     '---',
-    'description: "Every resource type a SOAT formation template can declare, with the properties each one takes."',
+    'description: "Every resource type a naturali engine formation template can declare, with the properties each one takes."',
     'sidebar_label: Resource Types',
     'sidebar_position: 1',
     // Slash-less route, so the canonical matches the URL every link uses.

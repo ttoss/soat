@@ -15,7 +15,7 @@ import {
   verifyIngestionCallbackToken,
 } from './ingestionCallbackToken';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 // Past this with no progress a document is considered abandoned and marked
 // `failed` on the next read, so callers can recover.
@@ -148,7 +148,7 @@ const claimConversionAttempt = async (args: {
 /**
  * Completes an async conversion delivered by an external converter to
  * `POST /documents/:id/ingestion-callback`. Token-authed rather than
- * IAM-gated (the converter is not a SOAT principal — see
+ * IAM-gated (the converter is not a naturali engine principal — see
  * ingestionCallbackToken.ts). Accepted only while the document is still
  * `processing` for the exact attempt the token was minted for; the atomic
  * compare-and-set claim means a replay, a callback for a superseded attempt

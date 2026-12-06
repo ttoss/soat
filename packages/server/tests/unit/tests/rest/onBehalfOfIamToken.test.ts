@@ -17,7 +17,7 @@ import { authenticatedTestClient, workRequest } from '../../testClient';
  * key ∩ the token's bound ∩ the assertion's authority.
  */
 
-const HEADER = 'X-Soat-On-Behalf-Of';
+const HEADER = 'X-Naturali-Engine-On-Behalf-Of';
 
 describe('On-Behalf-Of on an IAM token', () => {
   let turn: AgentToolTurn;
@@ -53,7 +53,7 @@ describe('On-Behalf-Of on an IAM token', () => {
     const calls = turn.target.requestsAt(mcpPath).filter((request) => {
       return request.body.method === 'tools/call';
     });
-    return calls.at(-1)!.headers['x-soat-tool-assertion'] as string;
+    return calls.at(-1)!.headers['x-naturali-engine-tool-assertion'] as string;
   };
 
   const readDocument = (credential: string, assertion?: string) => {

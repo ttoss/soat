@@ -18,8 +18,8 @@ An **agent squad** is a team of agents plus the flow that coordinates them, depl
 
 ## Prerequisites
 
-- SOAT running locally. Follow the [Quick Start](/docs/getting-started) guide to bring the stack up with Docker Compose.
-- New to SOAT? Read [Key Concepts](/docs/getting-started/concepts) to understand projects, agents, and orchestrations before diving in.
+- naturali engine running locally. Follow the [Quick Start](/docs/getting-started) guide to bring the stack up with Docker Compose.
+- New to naturali engine? Read [Key Concepts](/docs/getting-started/concepts) to understand projects, agents, and orchestrations before diving in.
 - CLI installed and configured, or SDK set up. See [CLI](/docs/cli) or [SDK](/docs/sdk).
 - For production hardening (secrets, env vars), see [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) running locally with `qwen2.5:0.5b` pulled (`ollama pull qwen2.5:0.5b`).
@@ -29,24 +29,24 @@ An **agent squad** is a team of agents plus the flow that coordinates them, depl
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { createConfig, SoatClient } from '@soat/sdk';
+import { createConfig, NaturaliEngineClient } from '@naturali/engine-sdk';
 
 const config = createConfig({ baseUrl: 'http://localhost:5047', auth: '' });
-const adminSoat = new SoatClient(config);
+const adminNaturaliEngine = new NaturaliEngineClient(config);
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -62,18 +62,18 @@ Admin is the built-in superuser. See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: session } = await adminSoat.users.loginUser({
+const { data: session } = await adminNaturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
-const authClient = new SoatClient(
+const authClient = new NaturaliEngineClient(
   createConfig({ baseUrl: 'http://localhost:5047', auth: session.token })
 );
 ```
@@ -82,7 +82,7 @@ const authClient = new SoatClient(
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -100,7 +100,7 @@ All resources are scoped to a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name 'Content Squad' | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name 'Content Squad' | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -118,7 +118,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Content Squad"}' | jq -r '.id')
@@ -148,7 +148,7 @@ The squad has three [agents](/docs/modules/agents) plus a human checkpoint, wire
 
 ## Step 4 — Write the formation template
 
-A [formation template](/docs/modules/formations#formation-template) is a JSON object with a `resources` map and an `outputs` map. `ContentSquad`'s nodes reference `Researcher`, `Writer`, and `Reviewer` with `{ "ref": "LogicalId" }`; SOAT resolves each to its physical `agent_...` ID in dependency order. See [Ref Expressions](/docs/modules/formations#ref-expressions).
+A [formation template](/docs/modules/formations#formation-template) is a JSON object with a `resources` map and an `outputs` map. `ContentSquad`'s nodes reference `Researcher`, `Writer`, and `Reviewer` with `{ "ref": "LogicalId" }`; naturali engine resolves each to its physical `agent_...` ID in dependency order. See [Ref Expressions](/docs/modules/formations#ref-expressions).
 
 This tutorial uses a local Ollama provider. To connect xAI, OpenAI, Anthropic, or Amazon Bedrock instead, see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
 
@@ -473,7 +473,7 @@ Validate the template's structure, then preview what will be created. See [Forma
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat validate-formation --template "$TEMPLATE"
+naturali-engine validate-formation --template "$TEMPLATE"
 ```
 
 Expected output:
@@ -483,7 +483,7 @@ Expected output:
 ```
 
 ```bash
-soat plan-formation --project-id "$PROJECT_ID" --template "$TEMPLATE" | jq '.'
+naturali-engine plan-formation --project-id "$PROJECT_ID" --template "$TEMPLATE" | jq '.'
 ```
 
 Expected output — 5 resources all marked as `create`:
@@ -519,12 +519,12 @@ for (const change of plan) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/formations/validate" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/formations/validate" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"template\": $TEMPLATE}" | jq '.'
 
-curl -s -X POST "$SOAT_URL/api/v1/formations/plan" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/formations/plan" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\": \"$PROJECT_ID\", \"template\": $TEMPLATE}" | jq '.'
@@ -537,13 +537,13 @@ curl -s -X POST "$SOAT_URL/api/v1/formations/plan" \
 
 ## Step 6 — Deploy the squad
 
-SOAT provisions the provider, the three agents, and the orchestration in dependency order, resolving every `ref`. See [Formations — Examples](/docs/modules/formations#examples).
+naturali engine provisions the provider, the three agents, and the orchestration in dependency order, resolving every `ref`. See [Formations — Examples](/docs/modules/formations#examples).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-FORMATION=$(soat create-formation \
+FORMATION=$(naturali-engine create-formation \
   --project-id "$PROJECT_ID" \
   --name "content-squad" \
   --template "$TEMPLATE")
@@ -570,7 +570,7 @@ const SQUAD_ID = formation.outputs?.squad_id as string;
 <TabItem value="curl" label="curl">
 
 ```bash
-FORMATION=$(curl -s -X POST "$SOAT_URL/api/v1/formations" \
+FORMATION=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/formations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\": \"$PROJECT_ID\", \"name\": \"content-squad\", \"template\": $TEMPLATE}")
@@ -592,7 +592,7 @@ Start a run against the `squad_id` output, passing `{ "topic": "..." }` as [`inp
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUN=$(soat start-orchestration-run \
+RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$SQUAD_ID" \
   --input '{"topic": "the launch of a new project management app"}' \
   --wait)
@@ -636,7 +636,7 @@ console.log('Required action:', run.required_action);
 <TabItem value="curl" label="curl">
 
 ```bash
-RUN=$(curl -s -X POST "$SOAT_URL/api/v1/orchestration-runs" \
+RUN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"orchestration_id": "'"$SQUAD_ID"'", "input": {"topic": "the launch of a new project management app"}, "wait": true}')
@@ -658,7 +658,7 @@ Submit the human reviewer's decision with [`submit-human-input`](/docs/modules/o
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RESULT=$(soat submit-human-input \
+RESULT=$(naturali-engine submit-human-input \
   --orchestration-run-id "$RUN_ID" \
   --node-id "approve" \
   --output '{"approved": true}')
@@ -697,7 +697,7 @@ console.log('Published:', resumed.state.published);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/orchestration-runs/$RUN_ID/human-input" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/orchestration-runs/$RUN_ID/human-input" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"node_id": "approve", "output": {"approved": true}}' | jq '{status, state}'
@@ -712,7 +712,7 @@ Inspect the [per-node executions](/docs/modules/orchestrations#node-executions) 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-orchestration-run-node-executions --orchestration-run-id "$RUN_ID" | jq '.data[] | {node_id, node_type, status}'
+naturali-engine list-orchestration-run-node-executions --orchestration-run-id "$RUN_ID" | jq '.data[] | {node_id, node_type, status}'
 ```
 
 </TabItem>
@@ -732,7 +732,7 @@ for (const exec of executions.data) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[] | {node_id, node_type, status}'
 ```
 
@@ -743,7 +743,7 @@ curl -s "$SOAT_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
 
 ## Step 9 — Add a squad member and redeploy
 
-Add a `Proofreader` agent running in parallel with `write` and `review`, feeding the same `approve` fan-in. Update `resources` and the `approve` node's edges, then redeploy; SOAT diffs the template against the stack and applies only the changes. See [Formations — Update a formation](/docs/modules/formations#update-a-formation).
+Add a `Proofreader` agent running in parallel with `write` and `review`, feeding the same `approve` fan-in. Update `resources` and the `approve` node's edges, then redeploy; naturali engine diffs the template against the stack and applies only the changes. See [Formations — Update a formation](/docs/modules/formations#update-a-formation).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -772,9 +772,9 @@ UPDATED_TEMPLATE=$(printf '%s' "$TEMPLATE" | jq '
   ]
 ')
 
-soat plan-formation --formation-id "$FORMATION_ID" --template "$UPDATED_TEMPLATE" | jq '.'
+naturali-engine plan-formation --formation-id "$FORMATION_ID" --template "$UPDATED_TEMPLATE" | jq '.'
 
-soat update-formation \
+naturali-engine update-formation \
   --formation-id "$FORMATION_ID" \
   --template "$UPDATED_TEMPLATE" | jq '{id, status}'
 ```
@@ -849,7 +849,7 @@ UPDATED_TEMPLATE=$(printf '%s' "$TEMPLATE" | jq '
   ]
 ')
 
-curl -s -X PUT "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
+curl -s -X PUT "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"template\": $UPDATED_TEMPLATE}" | jq '{id, status}'
@@ -869,9 +869,9 @@ Deleting a formation removes managed resources in reverse dependency order, exce
 
 ```bash
 # → expect-fail
-soat delete-formation --formation-id "$FORMATION_ID"
+naturali-engine delete-formation --formation-id "$FORMATION_ID"
 
-soat get-formation --formation-id "$FORMATION_ID" | jq '{id, status}'
+naturali-engine get-formation --formation-id "$FORMATION_ID" | jq '{id, status}'
 ```
 
 </TabItem>
@@ -892,7 +892,7 @@ try {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X DELETE "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
+curl -s -X DELETE "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.error.meta.failures'
 ```
 
@@ -900,7 +900,7 @@ curl -s -X DELETE "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
 </Tabs>
 
 To finish, discard each agent's history explicitly
-(`soat delete-agent --agent-id "$AGENT_ID" --force true`) and delete the formation
+(`naturali-engine delete-agent --agent-id "$AGENT_ID" --force true`) and delete the formation
 again, or declare the agents with `deletion_policy: retain`.
 
 ---

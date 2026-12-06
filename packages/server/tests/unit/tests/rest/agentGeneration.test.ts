@@ -1787,7 +1787,7 @@ describe('Agent Generation Routes', () => {
       };
       expect(payload.error.code).toBe('AI_PROVIDER_ERROR');
       // The provider's own status is what separates "this model is not
-      // available here" from "SOAT is broken".
+      // available here" from "naturali engine is broken".
       expect(payload.error.message).toContain('Provider returned 404');
       expect(payload.error.meta.generation_id).toMatch(/^gen_/);
     });

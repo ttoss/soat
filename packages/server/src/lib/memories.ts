@@ -1,4 +1,4 @@
-import type { MemorySource } from '@soat/postgresdb';
+import type { MemorySource } from '@naturali/engine-postgresdb';
 import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { db } from 'src/db';
 import { ownerActorWhere, resolveOwnerActorDbId } from 'src/lib/actorOwnership';

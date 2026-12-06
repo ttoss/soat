@@ -70,7 +70,7 @@ export class Trigger extends Model {
   @Column({ type: DataType.STRING, allowNull: false })
   declare targetId: string;
 
-  // Tool targets only — the action for soat/mcp tools.
+  // Tool targets only — the action for naturali-engine/mcp tools.
   @Column({ type: DataType.STRING, allowNull: true })
   declare action: string | null;
 

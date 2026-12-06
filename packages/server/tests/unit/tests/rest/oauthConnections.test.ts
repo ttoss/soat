@@ -235,11 +235,12 @@ describe('OAuth connections', () => {
 
   describe('default redirect_uri', () => {
     afterEach(() => {
-      delete process.env.SOAT_BASE_URL;
+      delete process.env.NATURALI_ENGINE_BASE_URL;
     });
 
-    test("is this server's callback under SOAT_BASE_URL", async () => {
-      process.env.SOAT_BASE_URL = 'https://soat.example.com/';
+    test("is this server's callback under NATURALI_ENGINE_BASE_URL", async () => {
+      process.env.NATURALI_ENGINE_BASE_URL =
+        'https://naturaliEngine.example.com/';
       const id = await createClient({ redirect_uri: null });
       const actorId = await createActor();
 
@@ -250,10 +251,12 @@ describe('OAuth connections', () => {
       expect(res.status).toBe(201);
       expect(
         new URL(res.body.authorize_url).searchParams.get('redirect_uri')
-      ).toBe('https://soat.example.com/api/v1/oauth-connections/callback');
+      ).toBe(
+        'https://naturaliEngine.example.com/api/v1/oauth-connections/callback'
+      );
     });
 
-    test('without SOAT_BASE_URL starting is 400', async () => {
+    test('without NATURALI_ENGINE_BASE_URL starting is 400', async () => {
       const id = await createClient({ redirect_uri: null });
       const actorId = await createActor();
 

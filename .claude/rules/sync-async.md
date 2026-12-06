@@ -34,7 +34,7 @@ The toggle is always `wait`; never `async`, `sync`, `blocking`, `background`.
 
 - `stream: true` with `wait=false` → `400 VALIDATION_FAILED`.
 - Where the result is the point and the work is bounded (a generation, a
-  decision), mark `wait` `x-soat-tool-forced: true` (query or body): a `soat`
+  decision), mark `wait` `x-naturali-engine-tool-forced: true` (query or body): a builtin
   tool call always waits, pinned server-side and hidden from the tool schema.
   A run that can pause or run long leaves `wait` to the tool caller.
 

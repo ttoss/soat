@@ -12,7 +12,7 @@ test('the pinned solution sorts first, the rest alphabetically by name', () => {
   const ordered = orderSolutions([
     asSolution('Zeta', 'zeta'),
     asSolution('LangChain', 'langchain'),
-    asSolution('SOAT', PINNED_SLUG),
+    asSolution('naturali engine', PINNED_SLUG),
     asSolution('Alpha', 'alpha'),
   ]);
 
@@ -20,7 +20,7 @@ test('the pinned solution sorts first, the rest alphabetically by name', () => {
     ordered.map((solution) => {
       return solution.name;
     }),
-    ['SOAT', 'Alpha', 'LangChain', 'Zeta']
+    ['naturali engine', 'Alpha', 'LangChain', 'Zeta']
   );
 });
 
@@ -44,7 +44,7 @@ test('ordering does not mutate the input array', () => {
   assert.equal(input[0].name, 'Zeta');
 });
 
-test('the real dataset lists SOAT first and the rest alphabetically', () => {
+test('the real dataset lists naturali engine first and the rest alphabetically', () => {
   const ordered = orderSolutions(solutions);
   assert.equal(ordered[0].slug, PINNED_SLUG);
 

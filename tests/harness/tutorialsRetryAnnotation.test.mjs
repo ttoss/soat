@@ -14,7 +14,7 @@ const RUNNER = fileURLToPath(new URL('../tutorials-tests.sh', import.meta.url));
 let workDir;
 
 before(async () => {
-  workDir = await mkdtemp(path.join(tmpdir(), 'soat-tutorials-'));
+  workDir = await mkdtemp(path.join(tmpdir(), 'naturali-engine-tutorials-'));
 });
 
 after(async () => {
@@ -45,7 +45,7 @@ const runTutorial = (file) => {
     const child = spawn('bash', [RUNNER, file], {
       env: {
         ...process.env,
-        SOAT_BASE_URL: 'http://127.0.0.1:1',
+        NATURALI_ENGINE_BASE_URL: 'http://127.0.0.1:1',
         HOME: workDir,
       },
     });

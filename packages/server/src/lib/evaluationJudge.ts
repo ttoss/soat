@@ -21,7 +21,7 @@ import { isPlainObject } from './plainObject';
 import { resolveProjectScopedModel } from './projectScopedModel';
 import { assertProjectSpendWithinQuota } from './quotaEnforcement';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /**
  * Usage attribution for a judge's own completion. Distinct from `eval` (the

@@ -1,5 +1,5 @@
 ---
-description: "Generate numeric vector representations of text using SOAT's configured embedding model."
+description: "Generate numeric vector representations of text using naturali engine's configured embedding model."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -121,7 +121,7 @@ Without `EMBEDDING_PROVIDER` or `EMBEDDING_MODEL`, the server returns `503 EMBED
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-embeddings --project-id "proj_V1StGXR8Z5jdHi6B" \
+naturali-engine create-embeddings --project-id "proj_V1StGXR8Z5jdHi6B" \
   --input "The quick brown fox jumps over the lazy dog."
 ```
 
@@ -129,7 +129,7 @@ soat create-embeddings --project-id "proj_V1StGXR8Z5jdHi6B" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { Embeddings, createClient, createConfig } from '@soat/sdk';
+import { Embeddings, createClient, createConfig } from '@naturali/engine-sdk';
 
 const client = createClient(
   createConfig({
@@ -153,7 +153,7 @@ console.log(data.embedding.length); // 1024 (depends on EMBEDDING_DIMENSIONS)
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/embeddings" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"proj_V1StGXR8Z5jdHi6B","input":"The quick brown fox jumps over the lazy dog."}' \
@@ -169,7 +169,7 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-embeddings --project-id "proj_V1StGXR8Z5jdHi6B" \
+naturali-engine create-embeddings --project-id "proj_V1StGXR8Z5jdHi6B" \
   --inputs '["First sentence.", "Second sentence.", "Third sentence."]'
 ```
 
@@ -192,7 +192,7 @@ console.log(data.embeddings.length); // 3
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/embeddings" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/embeddings" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"proj_V1StGXR8Z5jdHi6B","inputs":["First sentence.","Second sentence.","Third sentence."]}' \

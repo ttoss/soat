@@ -2,7 +2,7 @@
  * A deployment's own hints, replacing the runtime's per code: advice that names
  * a route the deployment does not serve or a flow it runs differently; and the
  * `meta` keys it omits per code, those counting what it does not serve. Loaded
- * from the JSON file `SOAT_ERROR_HINTS_CONFIG` names, `{ "hints": { CODE:
+ * from the JSON file `NATURALI_ENGINE_ERROR_HINTS_CONFIG` names, `{ "hints": { CODE:
  * text }, "omit_meta": { CODE: [key] } }`; text may carry route tokens
  * (`hintRoutes.ts`).
  */
@@ -13,9 +13,9 @@ import createDebug from 'debug';
 
 import { ERROR_CODES } from './codes';
 
-const log = createDebug('soat:errors');
+const log = createDebug('naturali-engine:errors');
 
-export const ERROR_HINTS_CONFIG_ENV = 'SOAT_ERROR_HINTS_CONFIG';
+export const ERROR_HINTS_CONFIG_ENV = 'NATURALI_ENGINE_ERROR_HINTS_CONFIG';
 
 type ErrorOverrides = {
   hints: ReadonlyMap<string, string>;

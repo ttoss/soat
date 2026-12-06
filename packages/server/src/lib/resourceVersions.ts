@@ -6,7 +6,7 @@ import { type RequestPrincipal, servedPrincipal } from './principals';
 import type { VersionStore } from './resourceVersionStore';
 import type { Writer } from './writerRule';
 
-const log = createDebug('soat:versions');
+const log = createDebug('naturali-engine:versions');
 
 /**
  * The shared resource-versioning engine, layer 1.

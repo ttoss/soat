@@ -1,4 +1,4 @@
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import { SETTLE_WINDOW_MS } from './poll';
 
@@ -14,18 +14,18 @@ const WAIT_MS = 5000;
  */
 export const captureEvents = async (args: {
   type: string;
-  where: (event: SoatEvent) => boolean;
+  where: (event: NaturaliEngineEvent) => boolean;
   action: () => Promise<unknown>;
   count?: number;
   settle?: boolean;
-}): Promise<SoatEvent[]> => {
+}): Promise<NaturaliEngineEvent[]> => {
   const wanted = args.count ?? 1;
-  const seen: SoatEvent[] = [];
+  const seen: NaturaliEngineEvent[] = [];
   let arrived: () => void = () => {};
   const done = new Promise<void>((resolve) => {
     arrived = resolve;
   });
-  const handler = (event: SoatEvent) => {
+  const handler = (event: NaturaliEngineEvent) => {
     if (event.type !== args.type) return;
     if (!args.where(event)) return;
     seen.push(event);
@@ -34,7 +34,7 @@ export const captureEvents = async (args: {
   if (wanted === 0) arrived();
 
   let timer: NodeJS.Timeout | undefined;
-  eventBus.on('soat:event', handler);
+  eventBus.on('naturali-engine:event', handler);
   try {
     await args.action();
     await Promise.race([
@@ -50,7 +50,7 @@ export const captureEvents = async (args: {
     }
   } finally {
     clearTimeout(timer);
-    eventBus.off('soat:event', handler);
+    eventBus.off('naturali-engine:event', handler);
   }
   return seen;
 };

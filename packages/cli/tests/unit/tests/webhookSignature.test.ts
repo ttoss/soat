@@ -4,7 +4,7 @@ import { inspectDeliverySignature } from '../../../src/webhookSignature';
 
 /**
  * Every sender, webhook delivery and trigger alike, signs `<t>.<body>` as
- * `X-Soat-Signature: t=<unix>,v1=<hex>`; any other value is invalid.
+ * `X-Naturali-Engine-Signature: t=<unix>,v1=<hex>`; any other value is invalid.
  */
 
 const SECRET = 'whsec_test_secret';
@@ -31,7 +31,7 @@ describe('inspectDeliverySignature', () => {
     const result = inspectDeliverySignature({
       secret: SECRET,
       payload: BODY,
-      headers: { 'x-soat-signature': timestampedHeader({}) },
+      headers: { 'x-naturali-engine-signature': timestampedHeader({}) },
     });
 
     expect(result).toEqual({ signature: timestampedHeader({}), valid: true });
@@ -42,7 +42,9 @@ describe('inspectDeliverySignature', () => {
       secret: SECRET,
       payload: BODY,
       headers: {
-        'x-soat-signature': timestampedHeader({ secret: 'wrong-secret' }),
+        'x-naturali-engine-signature': timestampedHeader({
+          secret: 'wrong-secret',
+        }),
       },
     });
 
@@ -58,7 +60,7 @@ describe('inspectDeliverySignature', () => {
     const result = inspectDeliverySignature({
       secret: SECRET,
       payload: BODY,
-      headers: { 'x-soat-signature': tampered },
+      headers: { 'x-naturali-engine-signature': tampered },
     });
 
     expect(result.valid).toBe(false);
@@ -68,7 +70,7 @@ describe('inspectDeliverySignature', () => {
     const result = inspectDeliverySignature({
       secret: SECRET,
       payload: BODY,
-      headers: { 'x-soat-signature': 't=1769865600' },
+      headers: { 'x-naturali-engine-signature': 't=1769865600' },
     });
 
     expect(result.valid).toBe(false);
@@ -81,7 +83,7 @@ describe('inspectDeliverySignature', () => {
     const result = inspectDeliverySignature({
       secret: SECRET,
       payload: BODY,
-      headers: { 'x-soat-signature': header },
+      headers: { 'x-naturali-engine-signature': header },
     });
 
     expect(result).toEqual({ signature: header, valid: false });
@@ -90,7 +92,7 @@ describe('inspectDeliverySignature', () => {
   test('reports nothing verified when no secret is supplied', () => {
     const result = inspectDeliverySignature({
       payload: BODY,
-      headers: { 'x-soat-signature': timestampedHeader({}) },
+      headers: { 'x-naturali-engine-signature': timestampedHeader({}) },
     });
 
     expect(result.valid).toBeNull();

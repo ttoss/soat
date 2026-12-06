@@ -22,7 +22,7 @@ import { claimLatencySnapshot } from '../src/lib/orchestrationQueueMetrics';
  *
  * ```bash
  * SOAK_BACKLOG=5000 SOAK_WORKERS=8 SOAK_DURATION_MS=60000 \
- *   pnpm --filter @soat/server queue-soak
+ *   pnpm --filter @naturali/engine-server queue-soak
  * ```
  *
  * | Variable            | Default | Meaning                                        |

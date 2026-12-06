@@ -238,7 +238,7 @@ describe('Resource prices', () => {
         rows: [
           {
             meter_type: 'tool_execution',
-            provider: 'soat',
+            provider: 'naturali-engine',
             model: 'tool-call',
             component: 'tool_call',
             unit: 'tool_call',

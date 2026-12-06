@@ -304,14 +304,14 @@ was asked, each model step with its tool calls and results, and how it ended.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-generation-transcript --generation-id gen_abc
+naturali-engine get-generation-transcript --generation-id gen_abc
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.generations.getGenerationTranscript({
+const { data, error } = await naturaliEngine.generations.getGenerationTranscript({
   path: { generation_id: 'gen_abc' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -416,14 +416,14 @@ parent may read the child.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-generation-events --generation-id gen_abc --after-seq 3
+naturali-engine list-generation-events --generation-id gen_abc --after-seq 3
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.generations.listGenerationEvents({
+const { data, error } = await naturaliEngine.generations.listGenerationEvents({
   path: { generation_id: 'gen_abc' },
   query: { after_seq: 3 },
 });
@@ -453,7 +453,7 @@ Two different figures, deliberately kept apart.
 
 `usage` is what the provider **reported and was billed for** — token counts and `cost_usd`, in the [shape every usage surface uses](./usage.md#one-shape-at-every-altitude). Present on the single-generation read, omitted from the listing (it is a query per row), and `null` until the turn is metered.
 
-`tool_surface` is what SOAT **sent**: how many tool definitions the turn carried and how large they were.
+`tool_surface` is what naturali engine **sent**: how many tool definitions the turn carried and how large they were.
 
 | Field              | Meaning                                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -510,10 +510,10 @@ An [orchestration](./orchestrations.md) run's [node executions](./orchestrations
 
 ```bash
 # every generation the run produced
-soat list-generations --orchestration-run-id run_abc123
+naturali-engine list-generations --orchestration-run-id run_abc123
 
 # just one node's — one row per attempt if the node was retried
-soat list-generations --orchestration-run-id run_abc123 --node-id summarize
+naturali-engine list-generations --orchestration-run-id run_abc123 --node-id summarize
 ```
 
 </TabItem>
@@ -521,13 +521,13 @@ soat list-generations --orchestration-run-id run_abc123 --node-id summarize
 
 ```ts
 // every generation the run produced
-const all = await soat.generations.listGenerations({
+const all = await naturaliEngine.generations.listGenerations({
   query: { orchestration_run_id: 'run_abc123' },
 });
 if (all.error) throw new Error(JSON.stringify(all.error));
 
 // just one node's — one row per attempt if the node was retried
-const node = await soat.generations.listGenerations({
+const node = await naturaliEngine.generations.listGenerations({
   query: { orchestration_run_id: 'run_abc123', node_id: 'summarize' },
 });
 if (node.error) throw new Error(JSON.stringify(node.error));
@@ -559,20 +559,20 @@ From a generation reached this way, the rest of the graph is reachable: `trace_i
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-generations --session-id sess_abc123
-soat list-generations --actor-id actor_abc123
+naturali-engine list-generations --session-id sess_abc123
+naturali-engine list-generations --actor-id actor_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const bySession = await soat.generations.listGenerations({
+const bySession = await naturaliEngine.generations.listGenerations({
   query: { session_id: 'sess_abc123' },
 });
 if (bySession.error) throw new Error(JSON.stringify(bySession.error));
 
-const byActor = await soat.generations.listGenerations({
+const byActor = await naturaliEngine.generations.listGenerations({
   query: { actor_id: 'actor_abc123' },
 });
 if (byActor.error) throw new Error(JSON.stringify(byActor.error));
@@ -601,14 +601,14 @@ An id naming nothing in scope yields an empty page, never an unfiltered one.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-generations --origin-session-id sess_abc123
+naturali-engine list-generations --origin-session-id sess_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const started = await soat.generations.listGenerations({
+const started = await naturaliEngine.generations.listGenerations({
   query: { origin_session_id: 'sess_abc123' },
 });
 if (started.error) throw new Error(JSON.stringify(started.error));
@@ -627,7 +627,7 @@ curl "https://api.example.com/api/v1/generations?origin_session_id=sess_abc123" 
 
 ### Tool context
 
-The generation-creation endpoints ([`POST /agents/{agent_id}/generate`](/docs/api/agents/create-agent-generation), and the session and conversation generate endpoints) accept an optional `tool_context` object. Its entries are forwarded as `X-Soat-Context-*` request headers on every `http`, `mcp` and `builtin` tool call the generation makes; an invalid key is rejected with `400 INVALID_TOOL_CONTEXT_KEY` before the provider is called. It is not persisted on the Generation record. See the [Tool Context reference](../advanced/tool-context.md).
+The generation-creation endpoints ([`POST /agents/{agent_id}/generate`](/docs/api/agents/create-agent-generation), and the session and conversation generate endpoints) accept an optional `tool_context` object. Its entries are forwarded as `X-Naturali-Engine-Context-*` request headers on every `http`, `mcp` and `builtin` tool call the generation makes; an invalid key is rejected with `400 INVALID_TOOL_CONTEXT_KEY` before the provider is called. It is not persisted on the Generation record. See the [Tool Context reference](../advanced/tool-context.md).
 
 ### Who may act on a generation
 
@@ -664,20 +664,20 @@ Filter by `agent_id`, `trace_id`, `initiator_generation_id`, `origin_session_id`
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-generations --trace-id trace_abc123 --status failed
+naturali-engine list-generations --trace-id trace_abc123 --status failed
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.generations.listGenerations({
+const { data, error } = await naturaliEngine.generations.listGenerations({
   query: { trace_id: 'trace_abc123', status: ['failed'] },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -700,14 +700,14 @@ curl "https://api.example.com/api/v1/generations?trace_id=trace_abc123&status=fa
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-generation --generation-id gen_abc123
+naturali-engine get-generation --generation-id gen_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.generations.getGeneration({
+const { data, error } = await naturaliEngine.generations.getGeneration({
   path: { generation_id: 'gen_abc123' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -731,14 +731,14 @@ curl https://api.example.com/api/v1/generations/gen_abc123 \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-generation-memory-assertions --generation-id gen_abc123
+naturali-engine list-generation-memory-assertions --generation-id gen_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.generations.listGenerationMemoryAssertions({
+const { data, error } = await naturaliEngine.generations.listGenerationMemoryAssertions({
   path: { generation_id: 'gen_abc123' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -764,7 +764,7 @@ Merge caller-supplied metadata onto a generation for per-run audit attribution.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-generation --generation-id gen_abc123 \
+naturali-engine update-generation --generation-id gen_abc123 \
   --metadata '{"team":"payments","ticket_id":"OPS-4821"}'
 ```
 
@@ -772,7 +772,7 @@ soat update-generation --generation-id gen_abc123 \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.generations.updateGeneration({
+const { data, error } = await naturaliEngine.generations.updateGeneration({
   path: { generation_id: 'gen_abc123' },
   body: { metadata: { team: 'payments', ticket_id: 'OPS-4821' } },
 });

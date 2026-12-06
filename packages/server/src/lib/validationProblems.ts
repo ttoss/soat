@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 
-const log = createDebug('soat:validation');
+const log = createDebug('naturali-engine:validation');
 
 /** One reason a definition was refused, as `meta.problems` lists it. */
 export type ValidationProblem = {

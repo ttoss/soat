@@ -106,8 +106,8 @@ A record holds external I/O only (resolved input, returned artifact) and no gene
 
 | Type           | Description                                                                                                                         |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `agent`        | Invokes a SOAT [Agent](./agents.md) with a prompt. Uses `agent_id` and `prompt`.                                                    |
-| `tool`         | Calls a SOAT [Tool](./tools.md). Uses `tool_id` and `input_mapping`. Its artifact is the tool's own result object — see [Node artifacts](#node-artifacts). Gated by [Guardrails](./guardrails.md) at dispatch — see [Guardrail interception](#guardrail-interception-on-tool-nodes).                     |
+| `agent`        | Invokes a naturali engine [Agent](./agents.md) with a prompt. Uses `agent_id` and `prompt`.                                                    |
+| `tool`         | Calls a naturali engine [Tool](./tools.md). Uses `tool_id` and `input_mapping`. Its artifact is the tool's own result object — see [Node artifacts](#node-artifacts). Gated by [Guardrails](./guardrails.md) at dispatch — see [Guardrail interception](#guardrail-interception-on-tool-nodes).                     |
 | `transform`    | Evaluates a [JSON Logic](https://jsonlogic.com) rule against the current state. Uses `expression`.                                  |
 | `knowledge`    | Searches a knowledge source via the [Knowledge](./knowledge.md) module. Uses `input_mapping` with `query` and optional `memoryStoreIds`. |
 | `condition`    | Evaluates a JSON Logic rule and emits a string label. Downstream edges use `condition: "<label>"` to select the active branch.      |
@@ -147,7 +147,7 @@ On a `tool` node returning a JSON object, `{"var": "output.result"}` resolves to
 
 An `agent` node's artifact has the same two keys either way, so `{"var": "output.content"}` reads a node whether or not a schema is in play and `{"var": "output.object.<field>"}` reads the structured answer.
 
-`object` is filled from the provider's structured output whenever there is one — the [agent's own `output_schema`](./agents.md) produces it wherever that agent generates, and the node needs to declare nothing. Declaring `output_schema` on the node covers the agent that carries none: the raw text is then parsed as JSON, after stripping one markdown code fence, and `object` is `null` when it does not parse (a `soat:orchestrations` debug log records why). A node declaring no schema never re-reads the text, so prose that happens to be JSON stays prose.
+`object` is filled from the provider's structured output whenever there is one — the [agent's own `output_schema`](./agents.md) produces it wherever that agent generates, and the node needs to declare nothing. Declaring `output_schema` on the node covers the agent that carries none: the raw text is then parsed as JSON, after stripping one markdown code fence, and `object` is `null` when it does not parse (a `naturali-engine:orchestrations` debug log records why). A node declaring no schema never re-reads the text, so prose that happens to be JSON stays prose.
 
 A mismatch never fails the run. The node-level schema is a parsing aid, not a validation gate: a parsed object is accepted whether or not it satisfies the schema, and one differing from the agent's is not forwarded to the model.
 
@@ -392,7 +392,7 @@ Starting a run spends model tokens, so an ambiguous network failure on [`POST /a
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-orchestration-run \
+naturali-engine start-orchestration-run \
   --orchestration-id "$ORCH_ID" \
   --idempotency-key "dispatch-2026-09-18-activation-42"
 ```
@@ -401,7 +401,7 @@ soat start-orchestration-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.startOrchestrationRun({
+const { data, error } = await naturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     idempotency_key: 'dispatch-2026-09-18-activation-42',
@@ -658,7 +658,7 @@ An unwritten `input_mapping` reference is an **error** only under a declared `in
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat validate-orchestration \
+naturali-engine validate-orchestration \
   --nodes '[{"id":"a","type":"transform","expression":1,"state_mapping": { "state.step1": { "var": "output.result" } }},
             {"id":"b","type":"transform","expression":1,"input_mapping":{"val":{"var":"step1"}}}]' \
   --edges '[{"from":"a","to":"b"}]'
@@ -669,7 +669,7 @@ soat validate-orchestration \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.validateOrchestration({
+const { data, error } = await naturaliEngine.orchestrations.validateOrchestration({
   body: {
     nodes: [
       { id: 'a', type: 'transform', expression: 1, state_mapping: { 'state.step1': { var: 'output.result' } } },
@@ -712,23 +712,23 @@ A write may name the version it is changing (`expected_version`, or an `If-Match
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-orchestration-run --orchestration-run-id "$RUN_ID"
+naturali-engine get-orchestration-run --orchestration-run-id "$RUN_ID"
 # → { "orchestration_version": 3, ... }
 
-soat get-orchestration-version --orchestration-id "$ORCH_ID" --version 3
+naturali-engine get-orchestration-version --orchestration-id "$ORCH_ID" --version 3
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const run = await soat.orchestrations.getOrchestrationRun({
+const run = await naturaliEngine.orchestrations.getOrchestrationRun({
   path: { orchestration_run_id: RUN_ID },
 });
 if (run.error) throw new Error(JSON.stringify(run.error));
 // → { orchestration_version: 3, ... }
 
-const { data, error } = await soat.orchestrations.getOrchestrationVersion({
+const { data, error } = await naturaliEngine.orchestrations.getOrchestrationVersion({
   path: { orchestration_id: ORCH_ID, version: 3 },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -797,10 +797,10 @@ An `agent` node's [node execution](#node-executions) artifact is the final answe
 
 ```bash
 # every generation this run's agent nodes produced
-soat list-generations --orchestration-run-id run_abc123
+naturali-engine list-generations --orchestration-run-id run_abc123
 
 # one node's — one row per attempt if a retry policy re-ran it
-soat list-generations --orchestration-run-id run_abc123 --node-id summarize
+naturali-engine list-generations --orchestration-run-id run_abc123 --node-id summarize
 ```
 
 </TabItem>
@@ -808,13 +808,13 @@ soat list-generations --orchestration-run-id run_abc123 --node-id summarize
 
 ```ts
 // every generation this run's agent nodes produced
-const all = await soat.generations.listGenerations({
+const all = await naturaliEngine.generations.listGenerations({
   query: { orchestration_run_id: 'run_abc123' },
 });
 if (all.error) throw new Error(JSON.stringify(all.error));
 
 // one node's — one row per attempt if a retry policy re-ran it
-const { data, error } = await soat.generations.listGenerations({
+const { data, error } = await naturaliEngine.generations.listGenerations({
   query: { orchestration_run_id: 'run_abc123', node_id: 'summarize' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -852,7 +852,7 @@ It is stored **on the run** and re-read at every step (queued start, scheduler w
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-orchestration-run \
+naturali-engine start-orchestration-run \
   --orchestration-id "$ORCH_ID" \
   --tool-context '{"ocaToken":"eyJhbGciOiJIUzI1NiJ9.abc"}' \
   --input '{"question":"what is my balance?"}'
@@ -862,7 +862,7 @@ soat start-orchestration-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.startOrchestrationRun({
+const { data, error } = await naturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     tool_context: { ocaToken: 'eyJhbGciOiJIUzI1NiJ9.abc' },
@@ -917,7 +917,7 @@ It survives every drive (queued start, scheduler wake, human or approval resume,
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-orchestration-run \
+naturali-engine start-orchestration-run \
   --orchestration-id "$ORCH_ID" \
   --metadata '{"tenant_account_id":"42","dispatch_batch":"nightly-2026-08-25"}'
 ```
@@ -926,7 +926,7 @@ soat start-orchestration-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.startOrchestrationRun({
+const { data, error } = await naturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     metadata: { tenant_account_id: '42', dispatch_batch: 'nightly-2026-08-25' },
@@ -1055,7 +1055,7 @@ Refusals keep the shapes [IAM](./iam.md#what-a-denial-looks-like) defines: a rea
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-orchestration \
+naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "fetch-and-summarize" \
   --nodes '[
@@ -1069,10 +1069,10 @@ soat create-orchestration \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.orchestrations.createOrchestration({
+const { data, error } = await naturaliEngine.orchestrations.createOrchestration({
   body: {
     project_id: 'proj_ABC',
     name: 'fetch-and-summarize',
@@ -1138,12 +1138,12 @@ Returns `status: "queued"`; `wait: true` (`--wait`) blocks until the run settles
 
 ```bash
 # Background (default): returns a queued run immediately
-soat start-orchestration-run \
+naturali-engine start-orchestration-run \
   --orchestration-id orch_01 \
   --input '{"query": "summarize Q1 revenue"}'
 
 # Synchronous: block until the run completes or pauses
-soat start-orchestration-run \
+naturali-engine start-orchestration-run \
   --orchestration-id orch_01 \
   --input '{"query": "summarize Q1 revenue"}' \
   --wait
@@ -1153,7 +1153,7 @@ soat start-orchestration-run \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.startOrchestrationRun({
+const { data, error } = await naturaliEngine.orchestrations.startOrchestrationRun({
   // omit `wait` (or pass false) for background execution
   body: { orchestration_id: 'orch_01', input: { query: 'summarize Q1 revenue' }, wait: true },
 });
@@ -1179,14 +1179,14 @@ curl -X POST https://api.example.com/api/v1/orchestration-runs \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-orchestration-run-node-executions --orchestration-run-id run_abc123
+naturali-engine list-orchestration-run-node-executions --orchestration-run-id run_abc123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.listOrchestrationRunNodeExecutions({
+const { data, error } = await naturaliEngine.orchestrations.listOrchestrationRunNodeExecutions({
   path: { orchestration_run_id: 'run_abc123' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -1212,24 +1212,24 @@ See [Pausing a run](#pausing-a-run).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat pause-orchestration-run \
+naturali-engine pause-orchestration-run \
   --orchestration-run-id orch_run_01 \
   --reason "credit balance went negative"
 
-soat resume-orchestration-run --orchestration-run-id orch_run_01
+naturali-engine resume-orchestration-run --orchestration-run-id orch_run_01
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.orchestrations.pauseOrchestrationRun({
+const { data, error } = await naturaliEngine.orchestrations.pauseOrchestrationRun({
   path: { orchestration_run_id: 'orch_run_01' },
   body: { reason: 'credit balance went negative' },
 });
 if (error) throw new Error(JSON.stringify(error));
 
-await soat.orchestrations.resumeOrchestrationRun({
+await naturaliEngine.orchestrations.resumeOrchestrationRun({
   path: { orchestration_run_id: 'orch_run_01' },
 });
 ```

@@ -96,7 +96,7 @@ const renderSignature = (args: {
     argLines.push('  body,');
   }
 
-  const call = `soat.${accessor}.${entry.operationId}`;
+  const call = `naturali-engine.${accessor}.${entry.operationId}`;
   const body =
     argLines.length > 0 ? `${call}({\n${argLines.join('\n')}\n})` : `${call}()`;
 
@@ -115,7 +115,7 @@ const renderMethodSection = (args: {
   const restLink = `/docs/api/${mod.file}/${restPageSlug(entry.operationId)}`;
 
   return [
-    `### \`soat.${accessor}.${entry.operationId}()\``,
+    `### \`naturali-engine.${accessor}.${entry.operationId}()\``,
     '',
     description,
     '',
@@ -138,7 +138,7 @@ const writeModulePage = (args: {
     '---',
     `title: ${mod.label} SDK Methods`,
     `sidebar_label: ${mod.label}`,
-    `description: "The soat.${mod.accessor} methods of the SOAT TypeScript SDK for the ${mod.label} module, each linked to its REST operation."`,
+    `description: "The naturali-engine.${mod.accessor} methods of the naturali engine TypeScript SDK for the ${mod.label} module, each linked to its REST operation."`,
     // Explicit slug (relative to the `/docs` base) for deterministic routing,
     // matching the MCP tools pages.
     `slug: /sdk/services/${mod.file}`,
@@ -146,7 +146,7 @@ const writeModulePage = (args: {
     '',
     `# ${mod.label}`,
     '',
-    `SDK methods for the ${mod.label} module, accessed via \`soat.${mod.accessor}\`. See the [${mod.label} module docs](/docs/modules/${mod.docFile}) for permissions and data model, and each method's REST page for the full request/response schema.`,
+    `SDK methods for the ${mod.label} module, accessed via \`naturali-engine.${mod.accessor}\`. See the [${mod.label} module docs](/docs/modules/${mod.docFile}) for permissions and data model, and each method's REST page for the full request/response schema.`,
   ];
 
   for (const entry of entries) {
@@ -184,7 +184,7 @@ const main = (): void => {
     // Absolute site paths for consistency with the MCP index and to avoid any
     // trailing-slash relative-link ambiguity on the index page.
     moduleLinks.push(
-      `- [${mod.label}](/docs/sdk/services/${mod.file}) — \`soat.${mod.accessor}\` (${
+      `- [${mod.label}](/docs/sdk/services/${mod.file}) — \`naturali-engine.${mod.accessor}\` (${
         entries.length
       } method${entries.length === 1 ? '' : 's'})`
     );
@@ -193,14 +193,14 @@ const main = (): void => {
   const sections: string[] = [
     '---',
     'sidebar_position: 3',
-    'description: "Every service and method of the SOAT TypeScript SDK, grouped by module, each method mapped to one REST endpoint."',
+    'description: "Every service and method of the naturali engine TypeScript SDK, grouped by module, each method mapped to one REST endpoint."',
     '---',
     '',
     '# Services Reference',
     '',
-    'Every SDK service and method, grouped by module. Each service is reached from the client as `soat.<service>`, and each method corresponds to one REST endpoint.',
+    'Every SDK service and method, grouped by module. Each service is reached from the client as `naturali-engine.<service>`, and each method corresponds to one REST endpoint.',
     '',
-    "Method arguments are passed as `{ path, query, body }`. Field shapes are fully typed by `@soat/sdk`; follow each method's **Request & response schema** link for the complete REST reference.",
+    "Method arguments are passed as `{ path, query, body }`. Field shapes are fully typed by `@naturali/engine-sdk`; follow each method's **Request & response schema** link for the complete REST reference.",
     '',
     '## Modules',
     '',

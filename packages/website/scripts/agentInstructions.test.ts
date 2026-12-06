@@ -25,7 +25,7 @@ test('every use case names a job and the call that does it', () => {
   }
 });
 
-test('the guidance says when not to use SOAT, not only when to', () => {
+test('the guidance says when not to use naturali engine, not only when to', () => {
   assert.ok(NOT_FOR.length >= 2);
 
   for (const entry of NOT_FOR) {
@@ -51,13 +51,13 @@ test('the calling rules cover what a first call needs', () => {
 
 test('the base-URL rule says the docs domain serves no API', () => {
   // The single most expensive mistake an agent can make here is to send calls
-  // at soat.ttoss.dev, which is a static site. Saying so is the guidance.
+  // at naturali.ai/engine, which is a static site. Saying so is the guidance.
   const rule = CALLING_RULES.find((entry) => {
     return entry.topic === 'Base URL';
   });
 
   assert.ok(rule);
-  assert.match(rule.rule, /soat\.ttoss\.dev/);
+  assert.match(rule.rule, /naturali\.ai\/engine/);
   assert.match(rule.rule, /documentation only|no API/);
 });
 
@@ -81,10 +81,10 @@ test('the instruction file carries every section an agent needs', () => {
   const markdown = buildAgentInstructionsMarkdown();
 
   for (const heading of [
-    '# SOAT — instructions for agents',
-    '## When to use SOAT',
-    '## When not to use SOAT',
-    '## How an agent should call SOAT',
+    '# naturali engine — instructions for agents',
+    '## When to use naturali engine',
+    '## When not to use naturali engine',
+    '## How an agent should call naturali engine',
     '## Getting access',
     '## Machine-readable surfaces',
   ]) {
@@ -110,7 +110,7 @@ test('every use case and onboarding step reaches the instruction file', () => {
 test('the llms.txt preamble carries the same guidance and links the file', () => {
   const preamble = buildLlmsRootContent();
 
-  assert.ok(preamble.includes('## When to use SOAT'));
+  assert.ok(preamble.includes('## When to use naturali engine'));
   assert.ok(preamble.includes('## Getting access'));
-  assert.ok(preamble.includes('https://soat.ttoss.dev/agents.md'));
+  assert.ok(preamble.includes('https://naturali.ai/engine/agents.md'));
 });

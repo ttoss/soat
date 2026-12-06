@@ -7,7 +7,7 @@ import { lockForTransaction } from './advisoryLocks';
 import type { Transaction } from './dbTransaction';
 import type { WorkflowState } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * A state's `max_tasks`: the open tasks of the workflow in that state, across

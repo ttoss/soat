@@ -19,7 +19,7 @@ import { authenticatedTestClient, testClient } from '../../testClient';
  */
 
 const JWKS_PATH = '/.well-known/tool-assertion-jwks.json';
-const DEFAULT_HEADER = 'x-soat-tool-assertion';
+const DEFAULT_HEADER = 'x-naturali-engine-tool-assertion';
 
 type Jwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
 
@@ -62,7 +62,7 @@ describe('Tool assertions', () => {
   let publicJwk: JsonWebKey;
   const savedEnv = {
     key: process.env.TOOL_ASSERTION_PRIVATE_KEY,
-    prefix: process.env.SOAT_HEADER_PREFIX,
+    prefix: process.env.NATURALI_ENGINE_HEADER_PREFIX,
   };
 
   const rpc = (body: Record<string, unknown>, result: object) => {
@@ -111,16 +111,17 @@ describe('Tool assertions', () => {
 
   beforeEach(() => {
     process.env.TOOL_ASSERTION_PRIVATE_KEY = privateKeyPem;
-    delete process.env.SOAT_HEADER_PREFIX;
+    delete process.env.NATURALI_ENGINE_HEADER_PREFIX;
     turn.target.reset();
   });
 
   afterAll(async () => {
     process.env.TOOL_ASSERTION_PRIVATE_KEY = savedEnv.key;
-    process.env.SOAT_HEADER_PREFIX = savedEnv.prefix;
+    process.env.NATURALI_ENGINE_HEADER_PREFIX = savedEnv.prefix;
     if (savedEnv.key === undefined)
       delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
-    if (savedEnv.prefix === undefined) delete process.env.SOAT_HEADER_PREFIX;
+    if (savedEnv.prefix === undefined)
+      delete process.env.NATURALI_ENGINE_HEADER_PREFIX;
     await turn.close();
   });
 
@@ -239,7 +240,7 @@ describe('Tool assertions', () => {
       const tool = await mcpTool({
         mcp: {
           url: `${turn.target.baseUrl}/forged`,
-          headers: { 'x-SOAT-tool-assertion': 'forged.token.value' },
+          headers: { 'x-NATURALI-ENGINE-tool-assertion': 'forged.token.value' },
         },
       });
       turn.target.reply('/forged', (body) => {
@@ -283,8 +284,8 @@ describe('Tool assertions', () => {
       }
     });
 
-    test('SOAT_HEADER_PREFIX renames the header', async () => {
-      process.env.SOAT_HEADER_PREFIX = 'X-Acme-';
+    test('NATURALI_ENGINE_HEADER_PREFIX renames the header', async () => {
+      process.env.NATURALI_ENGINE_HEADER_PREFIX = 'X-Acme-';
       const tool = await mcpTool();
 
       await callEcho(tool.id);
@@ -294,8 +295,8 @@ describe('Tool assertions', () => {
       expect(assertionOf(listing, 'x-acme-tool-assertion')).toBeDefined();
     });
 
-    test('an invalid SOAT_HEADER_PREFIX fails the call before anything is sent', async () => {
-      process.env.SOAT_HEADER_PREFIX = 'Bad Prefix-';
+    test('an invalid NATURALI_ENGINE_HEADER_PREFIX fails the call before anything is sent', async () => {
+      process.env.NATURALI_ENGINE_HEADER_PREFIX = 'Bad Prefix-';
       const tool = await mcpTool();
 
       const res = await callEcho(tool.id);

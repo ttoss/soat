@@ -133,7 +133,10 @@ describe('stored work authority', () => {
       const fired = await testClient
         .post(`/hooks/triggers/${trigger.body.id}`)
         .set('Content-Type', 'application/json')
-        .set('X-Soat-Signature', sign({ secret: trigger.body.secret, body }))
+        .set(
+          'X-Naturali-Engine-Signature',
+          sign({ secret: trigger.body.secret, body })
+        )
         .send(body);
       expect(fired.status).toBe(202);
       const firing = await pollFiring(fired.body.firing_id);

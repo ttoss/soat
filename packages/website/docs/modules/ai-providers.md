@@ -1,5 +1,5 @@
 ---
-description: "Register and manage LLM provider configurations — model, base URL, and API-key secret — per project in SOAT."
+description: "Register and manage LLM provider configurations — model, base URL, and API-key secret — per project in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -151,9 +151,9 @@ As with `bedrock`, the authentication mode is determined by the shape of the lin
 
 Those are the deployment's credentials, so this mode is available only where the operator set [`AI_PROVIDER_ALLOW_AMBIENT_CREDENTIALS`](../self-hosting/configuration.md#provider-credentials). Without it, a `vertex` record that links no secret is refused at create and update with `400 VALIDATION_FAILED`, and with `400 AI_PROVIDER_MISCONFIGURED` when such a record is used. A record that links a secret holding neither an API key nor a complete service-account key file (`client_email` and `private_key`) never reaches ADC: it is `400 AI_PROVIDER_MISCONFIGURED` at create, update, generation and model listing. It is a setting for a single-tenant deployment: on any other, it lets one project's record generate on the account the server runs as.
 
-#### Federating an AWS identity (SOAT on ECS or EC2)
+#### Federating an AWS identity (naturali engine on ECS or EC2)
 
-ADC also covers SOAT running on **AWS** reaching Vertex through [workload identity federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds): point `GOOGLE_APPLICATION_CREDENTIALS` at the configuration `gcloud iam workload-identity-pools create-cred-config --aws` writes (it holds no secret material) and SOAT exchanges the task's own AWS identity for a Google access token. SOAT supplies the AWS half from the **AWS default credential chain** rather than the file's `credential_source`, so an ECS task role (delivered on the container credentials endpoint, which `google-auth-library` cannot read) works and is not replaced by the EC2 instance role.
+ADC also covers naturali engine running on **AWS** reaching Vertex through [workload identity federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds): point `GOOGLE_APPLICATION_CREDENTIALS` at the configuration `gcloud iam workload-identity-pools create-cred-config --aws` writes (it holds no secret material) and naturali engine exchanges the task's own AWS identity for a Google access token. naturali engine supplies the AWS half from the **AWS default credential chain** rather than the file's `credential_source`, so an ECS task role (delivered on the container credentials endpoint, which `google-auth-library` cannot read) works and is not replaced by the EC2 instance role.
 
 Requirements: `AWS_REGION` (or `AWS_DEFAULT_REGION`) must be set on the server process (otherwise generations fail with `AI_PROVIDER_MISCONFIGURED`), and the pool provider's attribute condition must admit whichever role the credential chain resolves to (on ECS, the task role). Applies only to the ADC path with an AWS-sourced `external_account` configuration.
 
@@ -176,7 +176,7 @@ A provider's credential is its linked secret alone, for every `provider`. `confi
 
 ### Anthropic authentication
 
-An `anthropic` record authenticates with the API key in its linked secret. A record that links no secret and sets no `base_url` signs with the **deployment's** Anthropic identity through [workload identity federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation): SOAT exchanges an OIDC token for a short-lived Anthropic access token, caches it until shortly before it expires, and sends it as `Authorization: Bearer` on generation and model listing. No key material is stored.
+An `anthropic` record authenticates with the API key in its linked secret. A record that links no secret and sets no `base_url` signs with the **deployment's** Anthropic identity through [workload identity federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation): naturali engine exchanges an OIDC token for a short-lived Anthropic access token, caches it until shortly before it expires, and sends it as `Authorization: Bearer` on generation and model listing. No key material is stored.
 
 The OIDC token is read from `ANTHROPIC_IDENTITY_TOKEN_FILE` when set (a Kubernetes projected token, for example); otherwise AWS STS `GetWebIdentityToken` signs one for the identity the AWS default credential chain resolves to (on ECS, the task role), with audience `https://api.anthropic.com`. That needs outbound web identity federation enabled on the AWS account, `sts:GetWebIdentityToken` on the role, and `AWS_REGION` on the process. The federation itself is configured by [environment variables](../self-hosting/configuration.md#provider-credentials).
 
@@ -216,21 +216,21 @@ On a deployment that set [`AI_PROVIDER_ALLOW_AMBIENT_CREDENTIALS`](../self-hosti
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-ai-provider \
+naturali-engine create-ai-provider \
   --project-id proj_ABC \
   --name "Bedrock Catalog" \
   --provider bedrock \
   --default-model anthropic.claude-3-5-sonnet-20241022-v2:0 \
   --config '{"region":"us-east-1"}'
 
-soat list-ai-provider-models --ai-provider-id aip_01
+naturali-engine list-ai-provider-models --ai-provider-id aip_01
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const created = await soat.aiProviders.createAiProvider({
+const created = await naturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: 'proj_ABC',
     name: 'Bedrock Catalog',
@@ -241,7 +241,7 @@ const created = await soat.aiProviders.createAiProvider({
 });
 if (created.error) throw new Error(JSON.stringify(created.error));
 
-const models = await soat.aiProviders.listAiProviderModels({
+const models = await naturaliEngine.aiProviders.listAiProviderModels({
   path: { ai_provider_id: 'aip_01' },
 });
 if (models.error) throw new Error(JSON.stringify(models.error));
@@ -411,7 +411,7 @@ A delete with no dependents (or `force=true` and only soft dependents) returns `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-ai-provider \
+naturali-engine create-ai-provider \
   --project-id proj_ABC \
   --name "OpenAI GPT-4o" \
   --provider openai \
@@ -424,13 +424,13 @@ soat create-ai-provider \
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.aiProviders.createAiProvider({
+const { data, error } = await naturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: 'proj_ABC',
     name: 'OpenAI GPT-4o',
@@ -467,7 +467,7 @@ curl -X POST https://api.example.com/api/v1/ai-providers \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-ai-providers --project-id proj_ABC
+naturali-engine list-ai-providers --project-id proj_ABC
 ```
 
 </TabItem>
@@ -475,7 +475,7 @@ soat list-ai-providers --project-id proj_ABC
 
 ```ts
 // SDK
-const { data, error } = await soat.aiProviders.listAiProviders({
+const { data, error } = await naturaliEngine.aiProviders.listAiProviders({
   query: { project_id: 'proj_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -498,7 +498,7 @@ curl https://api.example.com/api/v1/ai-providers?project_id=proj_ABC \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-ai-provider-prices \
+naturali-engine update-ai-provider-prices \
   --ai-provider-id aip_ABC \
   --prices '[{"model":"gpt-4o","input_price_per_m":5,"output_price_per_m":15,"effective_from":"2099-01-01T00:00:00.000Z"}]'
 ```
@@ -507,7 +507,7 @@ soat update-ai-provider-prices \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.aiProviders.updateAiProviderPrices({
+const { data, error } = await naturaliEngine.aiProviders.updateAiProviderPrices({
   path: { ai_provider_id: 'aip_ABC' },
   body: {
     prices: [

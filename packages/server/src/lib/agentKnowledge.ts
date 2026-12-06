@@ -40,7 +40,7 @@ import {
 } from './usageToolRecording';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:knowledge');
+const log = createDebug('naturali-engine:knowledge');
 
 /**
  * The conversation a runtime-written message document belongs to, read back out

@@ -5,7 +5,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 
-const log = createDebug('soat:pagination');
+const log = createDebug('naturali-engine:pagination');
 
 /** A list's page: its size when the caller names none, and its ceiling. */
 export type PageBounds = { defaultLimit: number; maxLimit: number };

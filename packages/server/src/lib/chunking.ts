@@ -5,7 +5,7 @@ import { getEmbedding, projectEmbeddingBilling } from './embedding';
 import type { EmbeddingWriteAsk } from './embeddingAdmission';
 import type { GenerationEndUser } from './generationAttribution';
 
-const log = createDebug('soat:chunking');
+const log = createDebug('naturali-engine:chunking');
 
 /**
  * How a document's source text is split into embeddable chunks.

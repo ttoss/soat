@@ -14,9 +14,9 @@ A decider is a named, versioned question set. Evaluated against an input, it pro
 Getting a machine-readable judgment out of an agent otherwise means configuring an `output_schema` and remembering, at every call site, which schema and which prompt produced the answer. A decider makes the judgment a resource: the questions are stored and versioned, the caller supplies only the input, and every decision names the version it was answered under.
 
 - **The questions come from the decider**, never from the request, so no call site can widen what is judged. A one-off judgment sends its own questions instead; see [Inline questions](#inline-questions).
-- **Every answer is confined** to its question's answer space: SOAT compiles the questions to the schema the answer must satisfy and refuses anything outside it.
+- **Every answer is confined** to its question's answer space: naturali engine compiles the questions to the schema the answer must satisfy and refuses anything outside it.
 - **A decision is append-only**: its `answers` are written once, when it settles, and never rewritten.
-- **Two backends answer**: a tool-less agent, which SOAT prompts, or a tool, which receives the questions and answers them — a classifier, a calibrated model or any endpoint of your own.
+- **Two backends answer**: a tool-less agent, which naturali engine prompts, or a tool, which receives the questions and answers them — a classifier, a calibrated model or any endpoint of your own.
 - **The shapes are OpenAI's Decisions API**: questions, input and answers are those of its request and response, so a tool that forwards to `https://api.openai.com/v1/decisions`, with `model` as a preset parameter, answers a decider unchanged.
 
 How authority is formed, stored and narrowed: [The Permission Model](../advanced/permission-model.md).
@@ -91,13 +91,13 @@ A `name` is unique within the set, starts with a letter or underscore and holds 
 | `choice`    | `{ "type": "choice", "name", "choice", "probabilities"?, "confidence"? }` — `choice` is a `value` |
 | `score`     | `{ "type": "score", "name", "score", "probabilities"?, "confidence"? }` — `score` is in 0 to levels − 1 |
 
-`probabilities` is a distribution over the answer space: `[{ "value": "billing", "probability": 0.8 }]` for a choice, `[{ "value": 1, "label": "Workaround exists", "probability": 0.7 }]` for a score, `value` being the level index and `label` the decider's. `probabilities` and `confidence` come only from a [tool backend](#the-tool-backend); SOAT carries them as supplied and does not vouch for their meaning. An agent answers a predicate `true` or `false`, recorded as `probability` 1 or 0, and a score with a level index.
+`probabilities` is a distribution over the answer space: `[{ "value": "billing", "probability": 0.8 }]` for a choice, `[{ "value": 1, "label": "Workaround exists", "probability": 0.7 }]` for a score, `value` being the level index and `label` the decider's. `probabilities` and `confidence` come only from a [tool backend](#the-tool-backend); naturali engine carries them as supplied and does not vouch for their meaning. An agent answers a predicate `true` or `false`, recorded as `probability` 1 or 0, and a score with a level index.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-decider \
+naturali-engine create-decider \
   --project-id proj_… \
   --name support-triage \
   --policy-ids '["pol_…"]' \
@@ -134,7 +134,7 @@ soat create-decider \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.deciders.createDecider({
+const { data, error } = await naturaliEngine.deciders.createDecider({
   body: {
     project_id: 'proj_…',
     name: 'support-triage',
@@ -229,11 +229,11 @@ A decider's agent may carry no tool surface: no binding left active by `active_t
 
 The rule is checked when a decider is written and again when a decision is requested, since an agent is editable after a decider names it. Either refusal is `400 DECIDER_AGENT_NOT_TOOL_LESS`. A decider also keeps its agent from being deleted: [`DELETE /api/v1/agents/{agent_id}`](/docs/api/agents/delete-agent) answers `409 AGENT_HAS_DEPENDENTS` with `meta.decider_count`, even with `force=true`.
 
-The agent stays thin: a model, a provider and, optionally, domain `instructions`. SOAT supplies the rest per decision, so one agent can back many deciders.
+The agent stays thin: a model, a provider and, optionally, domain `instructions`. naturali engine supplies the rest per decision, so one agent can back many deciders.
 
 ### What the agent receives
 
-For each decision SOAT builds two things from the questions:
+For each decision naturali engine builds two things from the questions:
 
 - **The output schema**: an object with one property per question name, all required — a boolean for a `predicate`, one of the `value`s for a `choice`, an integer from 0 to levels − 1 for a `score`. It replaces the agent's own `output_schema` for that generation.
 - **The frame**: the input message, holding the questions with their instructions, choices and levels, then the input. The agent's `instructions` remain the system prompt.
@@ -271,7 +271,7 @@ I was charged twice.
 </input>
 ```
 
-The frame is kept in the generation's transcript, so every decision's generation shows exactly what the model was given. Its wording belongs to SOAT, not to the decider: `decider_version` tracks the questions, so a release that rewords the frame can move answers on an unchanged decider.
+The frame is kept in the generation's transcript, so every decision's generation shows exactly what the model was given. Its wording belongs to naturali engine, not to the decider: `decider_version` tracks the questions, so a release that rewords the frame can move answers on an unchanged decider.
 
 ### Input
 
@@ -287,7 +287,7 @@ An array whose every entry carries `role` is read as messages and held to that s
 
 ### The tool backend
 
-A decider can point at a [tool](./tools.md) instead of an agent. SOAT calls it as it calls any tool — with its [egress](./tools.md#where-a-tool-may-reach-egress) rules, [preset parameters](./tools.md#preset-parameters), [output mapping](./tools.md#output-mapping) and guardrails — and reads its answer against the questions.
+A decider can point at a [tool](./tools.md) instead of an agent. naturali engine calls it as it calls any tool — with its [egress](./tools.md#where-a-tool-may-reach-egress) rules, [preset parameters](./tools.md#preset-parameters), [output mapping](./tools.md#output-mapping) and guardrails — and reads its answer against the questions.
 
 A decider's tool runs server-side with no `action`. A `client` tool has no caller to hand the call to, and an `mcp` tool, or a `builtin` tool whose `preset_parameters` name no `action`, needs one a decider does not carry: wrap it in a [`pipeline`](./tools.md#pipeline) step, which names one. A tool whose `preset_parameters` pin `input` or `questions` is refused as well, since presets are merged over what the decider sends. Each is `400 DECIDER_TOOL_NOT_CALLABLE`, checked when the decider is written and again when a decision is requested. A decider keeps its tool from being deleted: [`DELETE /api/v1/tools/{tool_id}`](/docs/api/tools/delete-tool) answers `409 TOOL_HAS_DEPENDENTS` with `meta.decider_count`.
 
@@ -404,7 +404,7 @@ Every create, update, restore and formation apply needs the backend's start acti
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-decision \
+naturali-engine create-decision \
   --decider-id dcd_… \
   --input 'I was charged twice for the same order.' \
   --metadata '{ "ticket_id": "ZD-48213" }' \
@@ -415,7 +415,7 @@ soat create-decision \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.deciders.createDecision({
+const { data, error } = await naturaliEngine.deciders.createDecision({
   path: { decider_id: 'dcd_…' },
   body: {
     input: 'I was charged twice for the same order.',
@@ -484,7 +484,7 @@ No version names the questions, so the decision stores them in `questions`, with
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-inline-decision \
+naturali-engine create-inline-decision \
   --project-id proj_… \
   --agent-id agent_… \
   --questions '[
@@ -511,7 +511,7 @@ soat create-inline-decision \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.deciders.createInlineDecision({
+const { data, error } = await naturaliEngine.deciders.createInlineDecision({
   body: {
     project_id: 'proj_…',
     agent_id: 'agent_…',

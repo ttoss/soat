@@ -32,7 +32,7 @@ By the end you will have:
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
 - An embedding model configured (`EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`); documents and memories are embedded on write. See [Generating Embeddings](./embeddings.md).
 - `jq` on your `PATH`.
 - [Key Concepts](/docs/getting-started/concepts) for projects, documents and the admin credential.
@@ -41,21 +41,21 @@ By the end you will have:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -71,10 +71,10 @@ Every record in this tutorial belongs to one [project](/docs/modules/projects): 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 
-PROJECT_ID=$(soat create-project --name "Shared Reports" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Shared Reports" | jq -r '.id')
 echo "project: $PROJECT_ID"
 ```
 
@@ -82,21 +82,21 @@ echo "project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login, error: loginErr } = await soat.users.loginUser({
+const { data: login, error: loginErr } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 if (loginErr) throw new Error(JSON.stringify(loginErr));
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
 
 const { data: project, error: projectErr } =
-  await adminSoat.projects.createProject({ body: { name: 'Shared Reports' } });
+  await adminNaturaliEngine.projects.createProject({ body: { name: 'Shared Reports' } });
 
 if (projectErr) throw new Error(JSON.stringify(projectErr));
 
@@ -107,11 +107,11 @@ const PROJECT_ID = project.id; // proj_…
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Shared Reports"}' | jq -r '.id')
@@ -132,19 +132,19 @@ echo "project: $PROJECT_ID"
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-Q1_ID=$(soat create-document \
+Q1_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/q1.txt \
   --content "Q1 revenue grew 12% quarter over quarter." | jq -r '.id')
 
-soat get-document --document-id "$Q1_ID" | jq '{id, path, version}'
+naturali-engine get-document --document-id "$Q1_ID" | jq '{id, path, version}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: q1, error: q1Err } = await adminSoat.documents.createDocument({
+const { data: q1, error: q1Err } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     path: '/reports/q1.txt',
@@ -162,13 +162,13 @@ console.log(q1.version); // 1
 <TabItem value="curl" label="curl">
 
 ```bash
-Q1_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+Q1_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q1.txt\",\"content\":\"Q1 revenue grew 12% quarter over quarter.\"}" \
   | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/documents/$Q1_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, path, version}'
 ```
 
@@ -185,7 +185,7 @@ A write may name the version it is changing with `expected_version` in the body,
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-document \
+naturali-engine update-document \
   --document-id "$Q1_ID" \
   --expected-version 1 \
   --content "Q1 revenue grew 12% quarter over quarter. Churn fell to 2.1%." \
@@ -197,7 +197,7 @@ soat update-document \
 
 ```ts
 const { data: first, error: firstErr } =
-  await adminSoat.documents.updateDocument({
+  await adminNaturaliEngine.documents.updateDocument({
     path: { document_id: Q1_ID },
     body: {
       expected_version: 1,
@@ -214,7 +214,7 @@ console.log(first.version); // 2
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/documents/$Q1_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "If-Match: 1" \
   -H "Content-Type: application/json" \
@@ -236,14 +236,14 @@ The second writer still holds version 1. Its write is refused whole with `409 VE
 
 ```bash
 # → 409
-soat update-document \
+naturali-engine update-document \
   --document-id "$Q1_ID" \
   --expected-version 1 \
   --content "Q1 revenue grew 12% quarter over quarter. Headcount reached 48."
 
-CURRENT=$(soat get-document --document-id "$Q1_ID" | jq -r '.version')
+CURRENT=$(naturali-engine get-document --document-id "$Q1_ID" | jq -r '.version')
 
-soat update-document \
+naturali-engine update-document \
   --document-id "$Q1_ID" \
   --expected-version "$CURRENT" \
   --content "Q1 revenue grew 12% quarter over quarter. Churn fell to 2.1%. Headcount reached 48." \
@@ -254,7 +254,7 @@ soat update-document \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error: stale } = await adminSoat.documents.updateDocument({
+const { error: stale } = await adminNaturaliEngine.documents.updateDocument({
   path: { document_id: Q1_ID },
   body: {
     expected_version: 1,
@@ -264,12 +264,12 @@ const { error: stale } = await adminSoat.documents.updateDocument({
 
 console.log(stale?.error.code, stale?.error.meta); // VERSION_CONFLICT { expected_version: 1, current_version: 2 }
 
-const { data: current } = await adminSoat.documents.getDocument({
+const { data: current } = await adminNaturaliEngine.documents.getDocument({
   path: { document_id: Q1_ID },
 });
 
 const { data: second, error: secondErr } =
-  await adminSoat.documents.updateDocument({
+  await adminNaturaliEngine.documents.updateDocument({
     path: { document_id: Q1_ID },
     body: {
       expected_version: current!.version,
@@ -287,17 +287,17 @@ console.log(second.version); // 3
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/documents/$Q1_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "If-Match: 1" \
   -H "Content-Type: application/json" \
   -d '{"content":"Q1 revenue grew 12% quarter over quarter. Headcount reached 48."}' \
   | jq '.error | {code, meta}'
 
-CURRENT=$(curl -s "$SOAT_BASE_URL/api/v1/documents/$Q1_ID" \
+CURRENT=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.version')
 
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/documents/$Q1_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "If-Match: $CURRENT" \
   -H "Content-Type: application/json" \
@@ -329,31 +329,31 @@ A write that states no version is still serialized against a concurrent one: the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-document-versions --document-id "$Q1_ID" | jq '[.data[] | .version]'
+naturali-engine list-document-versions --document-id "$Q1_ID" | jq '[.data[] | .version]'
 
-soat get-document-version --document-id "$Q1_ID" --version 1 | jq '.config.content'
+naturali-engine get-document-version --document-id "$Q1_ID" --version 1 | jq '.config.content'
 
-soat restore-document-version --document-id "$Q1_ID" --version 1 | jq '{version, status}'
+naturali-engine restore-document-version --document-id "$Q1_ID" --version 1 | jq '{version, status}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: versions } = await adminSoat.documents.listDocumentVersions({
+const { data: versions } = await adminNaturaliEngine.documents.listDocumentVersions({
   path: { document_id: Q1_ID },
 });
 
 console.log(versions!.data.map((v) => v.version)); // [3, 2, 1]
 
-const { data: v1 } = await adminSoat.documents.getDocumentVersion({
+const { data: v1 } = await adminNaturaliEngine.documents.getDocumentVersion({
   path: { document_id: Q1_ID, version: 1 },
 });
 
 console.log(v1!.config.content); // Q1 revenue grew 12% quarter over quarter.
 
 const { data: restored, error: restoreErr } =
-  await adminSoat.documents.restoreDocumentVersion({
+  await adminNaturaliEngine.documents.restoreDocumentVersion({
     path: { document_id: Q1_ID, version: 1 },
   });
 
@@ -366,13 +366,13 @@ console.log(restored.version); // 4
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/documents/$Q1_ID/versions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID/versions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '[.data[] | .version]'
 
-curl -s "$SOAT_BASE_URL/api/v1/documents/$Q1_ID/versions/1" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID/versions/1" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.config.content'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents/$Q1_ID/versions/1/restore" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID/versions/1/restore" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{version, status}'
 ```
 
@@ -393,14 +393,14 @@ Restoring any content version brings it back. The tombstone itself holds no cont
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat withdraw-document --document-id "$Q1_ID" | jq '{id, status, version}'
+naturali-engine withdraw-document --document-id "$Q1_ID" | jq '{id, status, version}'
 
-soat list-documents --project-id "$PROJECT_ID" --path-prefix /reports | jq '.data | length'
+naturali-engine list-documents --project-id "$PROJECT_ID" --path-prefix /reports | jq '.data | length'
 
-soat list-documents --project-id "$PROJECT_ID" --path-prefix /reports --include-withdrawn true \
+naturali-engine list-documents --project-id "$PROJECT_ID" --path-prefix /reports --include-withdrawn true \
   | jq '[.data[] | {path, status}]'
 
-soat restore-document-version --document-id "$Q1_ID" --version 3 | jq '{status, version}'
+naturali-engine restore-document-version --document-id "$Q1_ID" --version 3 | jq '{status, version}'
 ```
 
 </TabItem>
@@ -408,7 +408,7 @@ soat restore-document-version --document-id "$Q1_ID" --version 3 | jq '{status, 
 
 ```ts
 const { data: withdrawn, error: withdrawErr } =
-  await adminSoat.documents.withdrawDocument({
+  await adminNaturaliEngine.documents.withdrawDocument({
     path: { document_id: Q1_ID },
     body: {},
   });
@@ -417,13 +417,13 @@ if (withdrawErr) throw new Error(JSON.stringify(withdrawErr));
 
 console.log(withdrawn.status, withdrawn.version); // withdrawn 5
 
-const { data: live } = await adminSoat.documents.listDocuments({
+const { data: live } = await adminNaturaliEngine.documents.listDocuments({
   query: { project_id: PROJECT_ID, path_prefix: '/reports' },
 });
 
 console.log(live!.data.length); // 0
 
-const { data: all } = await adminSoat.documents.listDocuments({
+const { data: all } = await adminNaturaliEngine.documents.listDocuments({
   query: {
     project_id: PROJECT_ID,
     path_prefix: '/reports',
@@ -434,7 +434,7 @@ const { data: all } = await adminSoat.documents.listDocuments({
 console.log(all!.data.map((d) => d.status)); // ['withdrawn']
 
 const { data: back, error: backErr } =
-  await adminSoat.documents.restoreDocumentVersion({
+  await adminNaturaliEngine.documents.restoreDocumentVersion({
     path: { document_id: Q1_ID, version: 3 },
   });
 
@@ -447,16 +447,16 @@ console.log(back.status, back.version); // ready 6
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents/$Q1_ID/withdraw" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID/withdraw" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, status, version}'
 
-curl -s "$SOAT_BASE_URL/api/v1/documents?project_id=$PROJECT_ID&path_prefix=/reports" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents?project_id=$PROJECT_ID&path_prefix=/reports" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | length'
 
-curl -s "$SOAT_BASE_URL/api/v1/documents?project_id=$PROJECT_ID&path_prefix=/reports&include_withdrawn=true" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents?project_id=$PROJECT_ID&path_prefix=/reports&include_withdrawn=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '[.data[] | {path, status}]'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents/$Q1_ID/versions/3/restore" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$Q1_ID/versions/3/restore" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, version}'
 ```
 
@@ -473,19 +473,19 @@ A second agent writes a summary of the report. [`POST /api/v1/documents/{documen
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SUMMARY_ID=$(soat create-document \
+SUMMARY_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/q1-summary.txt \
   --content "Q1: revenue up 12%, churn down, headcount 48." | jq -r '.id')
 
-soat create-document-relation \
+naturali-engine create-document-relation \
   --document-id "$SUMMARY_ID" \
   --type derived_from \
   --to-document-id "$Q1_ID" | jq '{type, from_document_id, to_document_id}'
 
-soat list-documents --project-id "$PROJECT_ID" --related-to "$Q1_ID" | jq '[.data[] | .path]'
+naturali-engine list-documents --project-id "$PROJECT_ID" --related-to "$Q1_ID" | jq '[.data[] | .path]'
 
-soat list-document-relations --document-id "$SUMMARY_ID" | jq '.data'
+naturali-engine list-document-relations --document-id "$SUMMARY_ID" | jq '.data'
 ```
 
 </TabItem>
@@ -493,7 +493,7 @@ soat list-document-relations --document-id "$SUMMARY_ID" | jq '.data'
 
 ```ts
 const { data: summary, error: summaryErr } =
-  await adminSoat.documents.createDocument({
+  await adminNaturaliEngine.documents.createDocument({
     body: {
       project_id: PROJECT_ID,
       path: '/reports/q1-summary.txt',
@@ -505,14 +505,14 @@ if (summaryErr) throw new Error(JSON.stringify(summaryErr));
 
 const SUMMARY_ID = summary.id;
 
-const { error: edgeErr } = await adminSoat.documents.createDocumentRelation({
+const { error: edgeErr } = await adminNaturaliEngine.documents.createDocumentRelation({
   path: { document_id: SUMMARY_ID },
   body: { type: 'derived_from', to_document_id: Q1_ID },
 });
 
 if (edgeErr) throw new Error(JSON.stringify(edgeErr));
 
-const { data: neighbours } = await adminSoat.documents.listDocuments({
+const { data: neighbours } = await adminNaturaliEngine.documents.listDocuments({
   query: { project_id: PROJECT_ID, related_to: Q1_ID },
 });
 
@@ -523,19 +523,19 @@ console.log(neighbours!.data.map((d) => d.path)); // ['/reports/q1-summary.txt']
 <TabItem value="curl" label="curl">
 
 ```bash
-SUMMARY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+SUMMARY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q1-summary.txt\",\"content\":\"Q1: revenue up 12%, churn down, headcount 48.\"}" \
   | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents/$SUMMARY_ID/relations" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$SUMMARY_ID/relations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"type\":\"derived_from\",\"to_document_id\":\"$Q1_ID\"}" \
   | jq '{type, from_document_id, to_document_id}'
 
-curl -s "$SOAT_BASE_URL/api/v1/documents?project_id=$PROJECT_ID&related_to=$Q1_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents?project_id=$PROJECT_ID&related_to=$Q1_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '[.data[] | .path]'
 ```
 
@@ -556,20 +556,20 @@ The retraction claims the memory's `version` like any other write, so it takes `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STORE_ID=$(soat create-memory-store --project-id "$PROJECT_ID" --name "report-facts" | jq -r '.id')
+STORE_ID=$(naturali-engine create-memory-store --project-id "$PROJECT_ID" --name "report-facts" | jq -r '.id')
 
-FACT_ID=$(soat create-memory \
+FACT_ID=$(naturali-engine create-memory \
   --memory-store-id "$STORE_ID" \
   --content "The Q1 report is final and approved for the board." | jq -r '.id')
 
-soat retract-memory --memory-id "$FACT_ID" --expected-version 1 \
+naturali-engine retract-memory --memory-id "$FACT_ID" --expected-version 1 \
   | jq '{id, invalidated_at, superseded_by_memory_id, version}'
 
-soat list-memories --memory-store-id "$STORE_ID" | jq '.data | length'
+naturali-engine list-memories --memory-store-id "$STORE_ID" | jq '.data | length'
 
-soat list-memories --memory-store-id "$STORE_ID" --include-invalidated true | jq '.data | length'
+naturali-engine list-memories --memory-store-id "$STORE_ID" --include-invalidated true | jq '.data | length'
 
-soat list-memory-assertions --memory-id "$FACT_ID" | jq '[.data[] | {outcome, mechanism, principal_type}]'
+naturali-engine list-memory-assertions --memory-id "$FACT_ID" | jq '[.data[] | {outcome, mechanism, principal_type}]'
 ```
 
 </TabItem>
@@ -577,7 +577,7 @@ soat list-memory-assertions --memory-id "$FACT_ID" | jq '[.data[] | {outcome, me
 
 ```ts
 const { data: store, error: storeErr } =
-  await adminSoat.memoryStores.createMemoryStore({
+  await adminNaturaliEngine.memoryStores.createMemoryStore({
     body: { project_id: PROJECT_ID, name: 'report-facts' },
   });
 
@@ -585,7 +585,7 @@ if (storeErr) throw new Error(JSON.stringify(storeErr));
 
 const STORE_ID = store.id;
 
-const { data: fact, error: factErr } = await adminSoat.memories.createMemory({
+const { data: fact, error: factErr } = await adminNaturaliEngine.memories.createMemory({
   body: {
     memory_store_id: STORE_ID,
     content: 'The Q1 report is final and approved for the board.',
@@ -597,7 +597,7 @@ if (factErr) throw new Error(JSON.stringify(factErr));
 const FACT_ID = fact.id;
 
 const { data: retracted, error: retractErr } =
-  await adminSoat.memories.retractMemory({
+  await adminNaturaliEngine.memories.retractMemory({
     path: { memory_id: FACT_ID },
     body: { expected_version: 1 },
   });
@@ -606,7 +606,7 @@ if (retractErr) throw new Error(JSON.stringify(retractErr));
 
 console.log(retracted.invalidated_at, retracted.superseded_by_memory_id); // <timestamp> null
 
-const { data: assertions } = await adminSoat.memories.listMemoryAssertions({
+const { data: assertions } = await adminNaturaliEngine.memories.listMemoryAssertions({
   path: { memory_id: FACT_ID },
 });
 
@@ -617,22 +617,22 @@ console.log(assertions!.data.map((a) => a.outcome)); // ['created', 'retracted']
 <TabItem value="curl" label="curl">
 
 ```bash
-STORE_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/memory-stores" \
+STORE_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/memory-stores" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"report-facts\"}" | jq -r '.id')
 
-FACT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/memories" \
+FACT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/memories" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"memory_store_id\":\"$STORE_ID\",\"content\":\"The Q1 report is final and approved for the board.\"}" \
   | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/memories/$FACT_ID/retract" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/memories/$FACT_ID/retract" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "If-Match: 1" | jq '{id, invalidated_at, superseded_by_memory_id, version}'
 
-curl -s "$SOAT_BASE_URL/api/v1/memories/$FACT_ID/assertions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/memories/$FACT_ID/assertions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '[.data[] | {outcome, mechanism, principal_type}]'
 ```
 
@@ -651,10 +651,10 @@ Restating the fact later lands as a new memory: dedup only ever matches a valid 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat export-documents --project-id "$PROJECT_ID" > reports.ndjson
+naturali-engine export-documents --project-id "$PROJECT_ID" > reports.ndjson
 jq -c '{path, version}' reports.ndjson
 
-soat export-memories --memory-store-id "$STORE_ID" --include-invalidated true > facts.ndjson
+naturali-engine export-memories --memory-store-id "$STORE_ID" --include-invalidated true > facts.ndjson
 jq -c '{content, invalidated_at}' facts.ndjson
 ```
 
@@ -663,7 +663,7 @@ jq -c '{content, invalidated_at}' facts.ndjson
 
 ```ts
 const { data: reports, error: reportsErr } =
-  await adminSoat.documents.exportDocuments({
+  await adminNaturaliEngine.documents.exportDocuments({
     query: { project_id: PROJECT_ID },
   });
 
@@ -672,7 +672,7 @@ if (reportsErr) throw new Error(JSON.stringify(reportsErr));
 // `reports` is the raw NDJSON body — one document per line.
 console.log(String(reports).trim().split('\n').length); // 2
 
-const { data: facts } = await adminSoat.memoryStores.exportMemories({
+const { data: facts } = await adminNaturaliEngine.memoryStores.exportMemories({
   path: { memory_store_id: STORE_ID },
   query: { include_invalidated: true },
 });
@@ -684,11 +684,11 @@ console.log(String(facts).trim().split('\n').length); // 1
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/documents/export?project_id=$PROJECT_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/export?project_id=$PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" > reports.ndjson
 jq -c '{path, version}' reports.ndjson
 
-curl -s "$SOAT_BASE_URL/api/v1/memory-stores/$STORE_ID/export?include_invalidated=true" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/memory-stores/$STORE_ID/export?include_invalidated=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" > facts.ndjson
 jq -c '{content, invalidated_at}' facts.ndjson
 ```
