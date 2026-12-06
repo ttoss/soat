@@ -3,7 +3,6 @@
  * type: a row passes exactly when evaluation allows the action on it
  * (`@ttoss/iam`'s `compileRowFilter`, rendered by `@ttoss/iam-postgresdb`).
  */
-import { createRowFilterCompiler } from '@ttoss/iam';
 import {
   type ColumnSpec,
   compilePolicyWhere,
@@ -13,8 +12,7 @@ import {
 import { Op } from '@ttoss/postgresdb';
 
 import type { PolicySets } from './iam';
-import { IAM_CONDITIONS, IAM_EVALUATOR } from './iamEngine';
-import { SRN_NAMES } from './srn';
+import { IAM } from './iamEngine';
 import type { SrnLink } from './srnEvaluation';
 import { findSrnType } from './srnRegistry';
 
@@ -39,12 +37,6 @@ export type ResourceFieldMap = {
   tagsColumn?: ColumnSpec;
   parentTagsColumn?: ColumnSpec;
 };
-
-const ROW_FILTERS = createRowFilterCompiler({
-  names: SRN_NAMES,
-  conditions: IAM_CONDITIONS,
-  evaluator: IAM_EVALUATOR,
-});
 
 const registeredMaps = new Map<string, ResourceFieldMap>();
 
@@ -114,7 +106,7 @@ export const compilePolicy = (args: {
   assertListable(map, args.parent);
   const { parentType } = map;
   const compiled = compilePolicyWhere({
-    iam: ROW_FILTERS,
+    iam: IAM,
     policies: args.policies,
     action: args.action,
     list: {

@@ -10,11 +10,14 @@ import { deploymentModules } from './iamRegistrations';
 import { SRN_NAMES } from './srn';
 import { findSrnType } from './srnRegistry';
 
+/** The variable a condition value names for the calling actor. */
+export const ACTOR_ID_VARIABLE = 'iam:ActorId';
+
 export const IAM = createIam({
   prefix: SRN_NAMES.prefix,
   pathAliasRootType: SRN_NAMES.pathAliasRootType,
   namespace: 'iam',
-  variables: ['iam:ActorId'],
+  variables: [ACTOR_ID_VARIABLE],
   modules: () => {
     return deploymentModules();
   },
