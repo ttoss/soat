@@ -3,9 +3,9 @@ import { defineMigration, type MigrationContext } from '@ttoss/postgresdb';
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
 
 /** The slug platform price rows were filed under before the engine's name. */
-const PREVIOUS_PROVIDER = 'soat';
+export const PREVIOUS_PROVIDER = 'soat';
 
-const PLATFORM_PROVIDER = 'naturali-engine';
+export const PLATFORM_PROVIDER = 'naturali-engine';
 
 /** Columns a copy takes verbatim: all but its identity and its provider. */
 const copiedColumns = async (context: MigrationContext): Promise<string[]> => {
@@ -42,6 +42,32 @@ const pendingIds = async (context: MigrationContext): Promise<string[]> => {
   });
 };
 
+/** Copies every platform row that has no copy under the engine's slug. */
+export const copyPlatformPriceRows = async (
+  context: MigrationContext
+): Promise<void> => {
+  const ids = await pendingIds(context);
+  context.say(`copying ${ids.length} platform price rows`);
+  if (ids.length === 0) return;
+  const columns = (await copiedColumns(context)).join(', ');
+  const input = ids.map((id) => {
+    return { id, public_id: generatePublicId(PUBLIC_ID_PREFIXES.price) };
+  });
+  // One statement, so no platform row is left priced under one slug only.
+  await context.run({
+    sql: `INSERT INTO price_books (public_id, provider, ${columns})
+            SELECT i.public_id, $2, ${columns
+              .split(', ')
+              .map((column) => {
+                return `p.${column}`;
+              })
+              .join(', ')}
+              FROM jsonb_to_recordset($1::jsonb) AS i(id text, public_id text)
+              JOIN price_books p ON p.id::text = i.id`,
+    values: [JSON.stringify(input), PLATFORM_PROVIDER],
+  });
+};
+
 /**
  * Every platform price row gains a copy filed under `naturali-engine`, the
  * slug the server prices platform meters and resource rows against. The
@@ -54,26 +80,5 @@ export const platformPriceRows = defineMigration({
   isApplied: async (context) => {
     return (await pendingIds(context)).length === 0;
   },
-  up: async (context) => {
-    const ids = await pendingIds(context);
-    context.say(`copying ${ids.length} platform price rows`);
-    if (ids.length === 0) return;
-    const columns = (await copiedColumns(context)).join(', ');
-    const input = ids.map((id) => {
-      return { id, public_id: generatePublicId(PUBLIC_ID_PREFIXES.price) };
-    });
-    // One statement, so no platform row is left priced under one slug only.
-    await context.run({
-      sql: `INSERT INTO price_books (public_id, provider, ${columns})
-            SELECT i.public_id, $2, ${columns
-              .split(', ')
-              .map((column) => {
-                return `p.${column}`;
-              })
-              .join(', ')}
-              FROM jsonb_to_recordset($1::jsonb) AS i(id text, public_id text)
-              JOIN price_books p ON p.id::text = i.id`,
-      values: [JSON.stringify(input), PLATFORM_PROVIDER],
-    });
-  },
+  up: copyPlatformPriceRows,
 });
