@@ -12,11 +12,4 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [
-  {
-    expand: '2026-12-06-platform-price-rows',
-    oldShape:
-      "price_books rows and usage_events.provider values under the platform SKU vendor 'soat'",
-    shims: [],
-  },
-];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [];
