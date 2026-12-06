@@ -1,25 +1,11 @@
-import { validatePolicyActions } from 'src/lib/iam';
+import { validatePolicyDocument } from 'src/lib/iam';
 import { soatTools } from 'src/lib/soatTools';
 
 /**
  * Every `builtin` tool action must resolve to an IAM action a policy author is
- * allowed to write.
- *
- * an agent's `policy_ids` are evaluated at runtime against `def.iamAction ?? def.name`
- * (`buildSoatActionTool` in `agentToolResolverExternalTools`), while
- * `validatePolicyActions` rejects any action that is not a real
- * `module:Operation` from the permission catalog. When those two disagree the
- * boundary silently cannot express the action, and the failure has a direction:
- *
- * - an `Allow` boundary over-denies — annoying, but safe;
- * - a `Deny` boundary matches nothing at all — **fail-open**, which is exactly
- *   what `collectUnknownActionErrors` claims authoring-time validation prevents.
- *
- * Before the catalog fallback landed, only 9 of 267 operations declared
- * `x-iam-action`, so 258 evaluated against a kebab-case tool name
- * (`update-document`) that no author could put in a policy. This test is the
- * ratchet: a new operation that reaches the tool surface without a resolvable
- * IAM action fails here rather than silently widening a boundary.
+ * allowed to write. An agent's `policy_ids` are evaluated against
+ * `def.iamAction ?? def.name`; a string no policy may name leaves a `Deny`
+ * boundary matching nothing, a fail-open.
  */
 
 /**
@@ -60,7 +46,7 @@ describe('soatTools IAM action contract (real OpenAPI specs)', () => {
         const iamAction = tool.iamAction ?? tool.name;
         // The same gate policy authoring uses. If a boundary cannot legally
         // contain this string, the runtime must not be evaluating against it.
-        return !validatePolicyActions({
+        return !validatePolicyDocument({
           statement: [{ effect: 'Allow', action: [iamAction] }],
         }).valid;
       })

@@ -10,11 +10,9 @@ import { authenticatedTestClient } from '../../testClient';
 /**
  * The boot backfill that rewrites stored usage names.
  *
- * Every stored document here is written **directly**, because the authoring
- * validator (`isKnownAction`) rejects the older
- * spellings — which is the point: they run at authoring time only, so a stored
- * document keeps whatever strings it was written with and nothing rewrites
- * them on a read. The backfill has no entry point of its own, so it is
+ * Every stored document here is written directly, because the policy validator
+ * refuses the older spellings when a policy is written; a stored document keeps
+ * whatever strings it was written with and nothing rewrites them on a read. The backfill has no entry point of its own, so it is
  * exercised here and its effect asserted through the REST surface it repairs.
  */
 describe('usage rename backfill', () => {

@@ -60,6 +60,10 @@ export const declareDenialCodes = (args: {
   declared = args.codes;
 };
 
+export const listDeclaredDenialCodes = (): string[] => {
+  return [...declared.keys()];
+};
+
 export const isDeclaredDenialCode = (code: string): boolean => {
   return declared.has(code);
 };

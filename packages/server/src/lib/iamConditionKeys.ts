@@ -2,10 +2,6 @@ import { IAM_CONDITIONS } from './iamEngine';
 
 export const RESOURCE_TYPE_KEY = IAM_CONDITIONS.resourceTypeKey;
 
-export const RESOURCE_TAG_KEY_PREFIX = IAM_CONDITIONS.resourceTagKeyPrefix;
-
-export const REQUEST_TAG_KEY_PREFIX = IAM_CONDITIONS.requestTagKeyPrefix;
-
 export const ACTOR_ID_VARIABLE = 'iam:ActorId';
 
 /** A key outside the `iam:` namespace is an action key (`tasks:Transition`). */

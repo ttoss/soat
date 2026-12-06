@@ -406,6 +406,17 @@ export const listGroupActionCheckedTypes = (action: string): string[] => {
   });
 };
 
+/** Every built-in organization action. */
+export const listBuiltInGroupActions = (): string[] => {
+  return [
+    ...new Set(
+      Object.values(BUILT_IN_SRN_TYPES).flatMap((definition) => {
+        return definition.groupActions ?? [];
+      })
+    ),
+  ];
+};
+
 /** Every type a built-in organization action is checked on below the organization itself. */
 export const listBuiltInGroupTypes = (): string[] => {
   return Object.entries(BUILT_IN_SRN_TYPES)

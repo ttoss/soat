@@ -2,6 +2,7 @@ export { ERROR_CODES, type ErrorCode } from './codes';
 export {
   declareDenialCodes,
   isDeclaredDenialCode,
+  listDeclaredDenialCodes,
   parseDenialCodes,
 } from './denialCodes';
 export { docsBaseUrl } from './docsBaseUrl';

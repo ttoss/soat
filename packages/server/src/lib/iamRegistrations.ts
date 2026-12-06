@@ -11,6 +11,11 @@
  */
 import * as fs from 'node:fs';
 
+import {
+  type CatalogAction,
+  createPermissionCatalog,
+  type PermissionCatalog,
+} from '@ttoss/iam';
 import createDebug from 'debug';
 
 import { declareDenialCodes, parseDenialCodes } from '../errors';
@@ -18,9 +23,10 @@ import {
   type IamRegistrations,
   parseIamRegistrationConfig,
 } from './iamRegistrationConfig';
-import { listAllActions } from './permissionCatalog';
+import { listAllActions, listBuiltInCatalogModules } from './permissionCatalog';
 import {
   declareSrnTypeActions,
+  listBuiltInGroupActions,
   listGroupActionCheckedTypes,
   listModuleCheckedTypes,
   PLATFORM,
@@ -48,6 +54,42 @@ const registered = new Map<
   { actions: ReadonlySet<string>; organizationActions: ReadonlySet<string> }
 >();
 
+let deployment: PermissionCatalog | null = null;
+
+/**
+ * Every action a policy may name: the built-in modules, the built-in
+ * organization actions and every registered module's actions.
+ */
+export const deploymentCatalog = (): PermissionCatalog => {
+  if (deployment) return deployment;
+  const modules = new Map<string, CatalogAction[]>();
+  const add = (action: string): CatalogAction[] => {
+    const module = action.split(':')[0];
+    const actions = modules.get(module) ?? [];
+    modules.set(module, actions);
+    return actions;
+  };
+  for (const builtIn of listBuiltInCatalogModules()) {
+    modules.set(builtIn.module, [...builtIn.actions]);
+  }
+  for (const action of listBuiltInGroupActions()) add(action).push({ action });
+  for (const [module, registration] of registered) {
+    if (!modules.has(module)) modules.set(module, []);
+    for (const action of [
+      ...registration.actions,
+      ...registration.organizationActions,
+    ]) {
+      add(action).push({ action });
+    }
+  }
+  deployment = createPermissionCatalog({
+    modules: [...modules].map(([module, actions]) => {
+      return { module, actions };
+    }),
+  });
+  return deployment;
+};
+
 /**
  * Registers the file's types in the SRN registry, whose collision rule refuses
  * one naming a built-in or registered type, then each module's actions on
@@ -73,6 +115,7 @@ export const registerIamRegistrations = (args: {
       organizationActions: new Set(registration.organizationActions.keys()),
     });
   }
+  deployment = null;
 };
 
 /** Exists for tests, which must not leak a registry mutation into another file. */
@@ -83,10 +126,7 @@ export const unregisterIamRegistrations = (args: {
   retractSrnTypeActions({ modules: args.modules });
   for (const module of args.modules) registered.delete(module);
   unregisterSrnTypes({ types: args.types });
-};
-
-export const isRegisteredIamModule = (module: string): boolean => {
-  return registered.has(module);
+  deployment = null;
 };
 
 /** Whether a registered module declares `action` exactly, on a project. */

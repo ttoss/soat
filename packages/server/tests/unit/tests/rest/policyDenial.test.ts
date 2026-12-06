@@ -281,7 +281,7 @@ describe('a policy denial', () => {
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
       expect(res.body.error.meta.details).toEqual([
-        'statement[0].denial.code: "NOT_DECLARED" is not a denial code this deployment declares',
+        'statement[0].denial.code: "NOT_DECLARED" is not a declared denial code',
       ]);
     });
 

@@ -13,6 +13,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as url from 'node:url';
 
+import {
+  type CatalogModule as LibraryCatalogModule,
+  createPermissionCatalog,
+  type PermissionCatalog as LibraryCatalog,
+} from '@ttoss/iam';
 import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
@@ -112,44 +117,75 @@ const readPermissionFiles = (): PermissionFile[] => {
   return parsed;
 };
 
-let cached: PermissionCatalog | null = null;
+let builtIn: LibraryCatalog | null = null;
+let builtInModules: LibraryCatalogModule[] | null = null;
 
-export const getPermissionCatalog = (): PermissionCatalog => {
-  if (cached) return cached;
-
-  const modules: CatalogModule[] = [];
-
-  for (const raw of readPermissionFiles()) {
-    const seen = new Set<string>();
-    const actions: CatalogAction[] = [];
-    for (const op of raw.operations) {
-      if (seen.has(op.action)) continue;
-      seen.add(op.action);
-      actions.push({ action: op.action, description: op.description ?? '' });
+/**
+ * The built-in modules, each holding the actions its name prefixes whichever
+ * file declares them, one entry per operation so each operation maps to its
+ * action; an action's description is its first operation's.
+ */
+export const listBuiltInCatalogModules = (): LibraryCatalogModule[] => {
+  if (builtInModules) return builtInModules;
+  const modules = new Map<string, LibraryCatalogModule['actions'][number][]>();
+  const described = new Set<string>();
+  for (const file of readPermissionFiles()) {
+    for (const op of file.operations) {
+      const module = op.action.split(':')[0];
+      const first = !described.has(op.action);
+      described.add(op.action);
+      modules.set(module, [
+        ...(modules.get(module) ?? []),
+        {
+          action: op.action,
+          operationId: op.operationId,
+          ...(first ? { description: op.description ?? '' } : {}),
+          conditionKeys: Object.keys(op.condition_keys ?? {}),
+        },
+      ]);
     }
-
-    modules.push({ module: raw.module, actions });
   }
-
-  modules.sort((a, b) => {
-    return a.module.localeCompare(b.module);
+  builtInModules = [...modules].map(([module, actions]) => {
+    return { module, actions };
   });
-  log('getPermissionCatalog: loaded modules=%d', modules.length);
-
-  cached = { modules };
-  return cached;
+  return builtInModules;
 };
 
-let operationActions: Map<string, string> | null = null;
+/** The actions the built-in modules enforce. */
+const builtInCatalog = (): LibraryCatalog => {
+  if (builtIn) return builtIn;
+  builtIn = createPermissionCatalog({ modules: listBuiltInCatalogModules() });
+  log('builtInCatalog: modules=%d', builtIn.listModules().length);
+  return builtIn;
+};
+
+export const getPermissionCatalog = (): PermissionCatalog => {
+  const catalog = builtInCatalog();
+  const actions = catalog.listActions();
+  return {
+    modules: catalog.listModules().map((module) => {
+      return {
+        module,
+        actions: actions
+          .filter((action) => {
+            return action.startsWith(`${module}:`);
+          })
+          .map((action) => {
+            return {
+              action,
+              description: catalog.describeAction(action)?.description ?? '',
+            };
+          }),
+      };
+    }),
+  };
+};
 
 /**
  * The IAM action an operation is enforced with, keyed by its OpenAPI
- * `operationId` — the same mapping the route handlers pass to `isAllowed`.
- *
- * This is what lets the `builtin` tool surface evaluate `policy_ids` against
- * the action an author can actually write (`documents:UpdateDocument`) rather
- * than the tool's own kebab-case name (`update-document`), which
- * `validatePolicyActions` rejects, so a `Deny` boundary would match nothing.
+ * `operationId` — the same mapping the route handlers pass to `isAllowed`, so
+ * the `builtin` tool surface evaluates `policy_ids` against the action an
+ * author writes (`documents:UpdateDocument`), not the tool's kebab-case name.
  * Each spec's `x-iam-action` mirrors this mapping
  * (`tests/harness/iamActionExtension.test.mjs`).
  *
@@ -159,57 +195,23 @@ let operationActions: Map<string, string> | null = null;
 export const getActionForOperation = (
   operationId: string
 ): string | undefined => {
-  if (!operationActions) {
-    operationActions = new Map();
-    for (const file of readPermissionFiles()) {
-      for (const op of file.operations) {
-        operationActions.set(op.operationId, op.action);
-      }
-    }
-    log('getActionForOperation: indexed operations=%d', operationActions.size);
-  }
-  return operationActions.get(operationId);
+  return builtInCatalog().actionForOperation(operationId);
 };
-
-let actionKeys: Map<string, ReadonlySet<string>> | null = null;
 
 /**
  * The action keys `action` supplies to a condition (`tasks:Transition`), as its
  * permission file declares them; empty for an action declaring none.
  */
 export const conditionKeysOf = (action: string): ReadonlySet<string> => {
-  if (!actionKeys) {
-    actionKeys = new Map();
-    for (const file of readPermissionFiles()) {
-      for (const op of file.operations) {
-        const keys = Object.keys(op.condition_keys ?? {});
-        if (keys.length === 0) continue;
-        actionKeys.set(
-          op.action,
-          new Set([...(actionKeys.get(op.action) ?? []), ...keys])
-        );
-      }
-    }
-  }
-  return actionKeys.get(action) ?? new Set();
+  return builtInCatalog().conditionKeysOf(action);
 };
 
 export const listAllActions = (): Set<string> => {
-  const actions = new Set<string>();
-  for (const mod of getPermissionCatalog().modules) {
-    for (const action of mod.actions) {
-      actions.add(action.action);
-    }
-  }
-  return actions;
+  return new Set(builtInCatalog().listActions());
 };
 
 export const listModuleNames = (): Set<string> => {
-  return new Set(
-    getPermissionCatalog().modules.map((m) => {
-      return m.module;
-    })
-  );
+  return new Set(builtInCatalog().listModules());
 };
 
 /**
