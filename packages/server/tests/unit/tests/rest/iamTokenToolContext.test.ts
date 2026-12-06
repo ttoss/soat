@@ -26,7 +26,7 @@ const BOUND = {
   statement: [
     {
       effect: 'Allow',
-      action: ['agents:*', 'tools:*', 'sessions:*'],
+      action: ['agents:*', 'tools:*'],
     },
   ],
 };
