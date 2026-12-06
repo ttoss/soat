@@ -11,7 +11,8 @@ import { Client } from 'pg';
  * are guaranteed to share — rather than through module scope.
  */
 declare global {
-  var soatTestPostgresContainer: StartedPostgreSqlContainer | undefined;
+  var naturaliEngineTestPostgresContainer:
+    StartedPostgreSqlContainer | undefined;
 }
 
 export type TestDatabaseConnection = {
@@ -28,7 +29,7 @@ export type TestDatabaseConnection = {
  * sharing a `TEST_DB_HOST` never drop each other's template.
  */
 export const createTemplateDatabaseName = () => {
-  return `soat_test_template_${randomUUID().replaceAll('-', '')}`;
+  return `naturali_engine_test_template_${randomUUID().replaceAll('-', '')}`;
 };
 
 /** Maintenance database used for `CREATE`/`DROP DATABASE`, which cannot run
@@ -109,37 +110,37 @@ export const publishTestDatabaseConnection = (args: {
   connection: TestDatabaseConnection;
   template: string;
 }) => {
-  process.env.SOAT_TEST_DB_TEMPLATE = args.template;
-  process.env.SOAT_TEST_DB_HOST = args.connection.host;
-  process.env.SOAT_TEST_DB_PORT = String(args.connection.port);
-  process.env.SOAT_TEST_DB_USERNAME = args.connection.username;
-  process.env.SOAT_TEST_DB_PASSWORD = args.connection.password;
+  process.env.NATURALI_ENGINE_TEST_DB_TEMPLATE = args.template;
+  process.env.NATURALI_ENGINE_TEST_DB_HOST = args.connection.host;
+  process.env.NATURALI_ENGINE_TEST_DB_PORT = String(args.connection.port);
+  process.env.NATURALI_ENGINE_TEST_DB_USERNAME = args.connection.username;
+  process.env.NATURALI_ENGINE_TEST_DB_PASSWORD = args.connection.password;
 };
 
 export const readTestDatabaseConnection = (): TestDatabaseConnection => {
-  const host = process.env.SOAT_TEST_DB_HOST;
+  const host = process.env.NATURALI_ENGINE_TEST_DB_HOST;
 
   if (!host) {
     throw new Error(
-      'SOAT_TEST_DB_HOST is unset — the test database was never published. ' +
+      'NATURALI_ENGINE_TEST_DB_HOST is unset — the test database was never published. ' +
         'Run the suite through its Jest config so globalSetup executes.'
     );
   }
 
   return {
     host,
-    port: Number(process.env.SOAT_TEST_DB_PORT),
-    username: process.env.SOAT_TEST_DB_USERNAME ?? 'postgres',
-    password: process.env.SOAT_TEST_DB_PASSWORD ?? '',
+    port: Number(process.env.NATURALI_ENGINE_TEST_DB_PORT),
+    username: process.env.NATURALI_ENGINE_TEST_DB_USERNAME ?? 'postgres',
+    password: process.env.NATURALI_ENGINE_TEST_DB_PASSWORD ?? '',
   };
 };
 
 export const readTemplateDatabase = (): string => {
-  const template = process.env.SOAT_TEST_DB_TEMPLATE;
+  const template = process.env.NATURALI_ENGINE_TEST_DB_TEMPLATE;
 
   if (!template) {
     throw new Error(
-      'SOAT_TEST_DB_TEMPLATE is unset — the template database was never ' +
+      'NATURALI_ENGINE_TEST_DB_TEMPLATE is unset — the template database was never ' +
         'published. Run the suite through its Jest config so globalSetup executes.'
     );
   }
@@ -160,7 +161,7 @@ export const createTestDatabase = async (args: {
   connection: TestDatabaseConnection;
   template: string;
 }): Promise<string> => {
-  const database = `soat_test_${randomUUID().replaceAll('-', '')}`;
+  const database = `naturali_engine_test_${randomUUID().replaceAll('-', '')}`;
 
   await withAdminClient({
     connection: args.connection,

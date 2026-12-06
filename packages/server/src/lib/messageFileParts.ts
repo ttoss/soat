@@ -10,7 +10,7 @@ import { fileReferenceUrl } from './modelInputBoundary';
 import { assertAllowedUnder, callerNamedAuthority } from './turnAuthority';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:message-file-parts');
+const log = createDebug('naturali-engine:message-file-parts');
 
 export type FileMessageContentPart = { type: 'file'; file_id: string };
 

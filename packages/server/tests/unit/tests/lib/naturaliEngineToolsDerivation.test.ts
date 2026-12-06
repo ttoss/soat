@@ -1,4 +1,4 @@
-import { deriveToolDefinitions } from 'src/lib/soatToolsDerivation';
+import { deriveToolDefinitions } from 'src/lib/naturaliEngineToolsDerivation';
 
 const operation = (operationId: string) => {
   return { post: { operationId, responses: {} } };

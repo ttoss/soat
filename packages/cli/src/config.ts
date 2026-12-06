@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import { createClient, createConfig } from '@soat/sdk';
+import { createClient, createConfig } from '@naturali/engine-sdk';
 
 export interface Profile {
   baseUrl: string;
@@ -11,7 +11,7 @@ export interface Profile {
 
 export type Config = Record<string, Profile>;
 
-const CONFIG_FILE = path.join(os.homedir(), '.soat', 'config.json');
+const CONFIG_FILE = path.join(os.homedir(), '.naturali-engine', 'config.json');
 
 export const readConfig = (): Config => {
   try {
@@ -31,8 +31,8 @@ export const writeProfile = (name: string, profile: Profile): void => {
 export const resolveClient = (
   profileName?: string
 ): ReturnType<typeof createClient> => {
-  const envBaseUrl = process.env['SOAT_BASE_URL'];
-  const envToken = process.env['SOAT_TOKEN'];
+  const envBaseUrl = process.env['NATURALI_ENGINE_BASE_URL'];
+  const envToken = process.env['NATURALI_ENGINE_TOKEN'];
 
   // 1. Both env vars set — use them directly, no profile needed.
   if (envBaseUrl && envToken) {
@@ -44,9 +44,10 @@ export const resolveClient = (
     );
   }
 
-  // 2. Try profile (arg → SOAT_PROFILE env → 'default').
-  //    SOAT_BASE_URL overrides the profile's stored baseUrl when present.
-  const name = profileName ?? process.env['SOAT_PROFILE'] ?? 'default';
+  // 2. Try profile (arg → NATURALI_ENGINE_PROFILE env → 'default').
+  //    NATURALI_ENGINE_BASE_URL overrides the profile's stored baseUrl when present.
+  const name =
+    profileName ?? process.env['NATURALI_ENGINE_PROFILE'] ?? 'default';
   const config = readConfig();
   const profile = config[name];
 
@@ -59,7 +60,7 @@ export const resolveClient = (
     );
   }
 
-  // 3. No profile found — if SOAT_BASE_URL is set, create an unauthenticated
+  // 3. No profile found — if NATURALI_ENGINE_BASE_URL is set, create an unauthenticated
   //    client (useful for public endpoints like /health).
   if (envBaseUrl) {
     return createClient(createConfig({ baseUrl: envBaseUrl }));
@@ -67,7 +68,7 @@ export const resolveClient = (
 
   // eslint-disable-next-line no-console
   console.error(
-    `Profile "${name}" not found. Run: soat configure${name !== 'default' ? ` --profile ${name}` : ''}`
+    `Profile "${name}" not found. Run: naturali-engine configure${name !== 'default' ? ` --profile ${name}` : ''}`
   );
   process.exit(1);
 };

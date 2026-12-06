@@ -4,7 +4,7 @@ import { db } from '../db';
 import type { WorkflowState, WorkflowTransition } from './workflowsValidation';
 import { workflowCollectionToCamel } from './workflowsWire';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Resolves the state machine a task lives in.

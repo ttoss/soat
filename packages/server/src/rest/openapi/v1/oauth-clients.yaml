@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT OAuth Clients API
+  title: naturali engine OAuth Clients API
   version: 1.0.0
   description: >-
     A project's own OAuth 2.0 apps at third-party providers. Actors connect
     through one with OAuth connections, and an `http` tool with
     `auth.type: oauth_connection` calls the provider as the actor.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Oauth Clients
@@ -96,7 +96,7 @@ paths:
               required: [name, authorize_url, token_url, client_id, scopes]
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID (required if not using project key auth)
                   example: proj_V1StGXR8Z5jdHi6B
@@ -356,7 +356,7 @@ components:
         The callback the provider redirects to, as registered with the
         provider. Absent on create, or `null`, it is the deployment's
         `OAUTH_DEFAULT_REDIRECT_URI` when set, else stored `null`: this
-        server's own `{SOAT_BASE_URL}/api/v1/oauth-connections/callback`. A
+        server's own `{NATURALI_ENGINE_BASE_URL}/api/v1/oauth-connections/callback`. A
         front end that receives the redirect itself forwards `code` and
         `state` there.
       example: https://app.example.com/oauth/callback
@@ -381,7 +381,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         name:

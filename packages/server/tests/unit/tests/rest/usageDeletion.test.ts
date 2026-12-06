@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { USAGE_EVENT_DURABLE_IDS } from '@soat/postgresdb';
+import { USAGE_EVENT_DURABLE_IDS } from '@naturali/engine-postgresdb';
 import {
   DISTINCT_COUNT_COLUMNS,
   USAGE_GROUP_BY,

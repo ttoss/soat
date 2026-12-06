@@ -24,7 +24,7 @@ import {
 import type { WorkAuthority } from './workAuthority';
 import type { OnEnter, WorkflowDispatch } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 const buildTaskContext = async (task: TaskWithWorkflow) => {
   return {

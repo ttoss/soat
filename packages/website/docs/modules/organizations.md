@@ -86,7 +86,7 @@ The owner writes policies owned by the organization, which name only its own res
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-organization \
+naturali-engine create-organization \
   --name "Acme" \
   --owner-id user_V1StGXR8Z5jdHi6B \
   --control-policy-ids pol_V1StGXR8Z5jdHi6C
@@ -96,13 +96,13 @@ soat create-organization \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: '<admin-jwt>',
 });
 
-const { data, error } = await soat.organizations.createOrganization({
+const { data, error } = await naturaliEngine.organizations.createOrganization({
   body: {
     name: 'Acme',
     owner_id: 'user_V1StGXR8Z5jdHi6B',
@@ -135,7 +135,7 @@ curl -X POST https://api.example.com/api/v1/organizations \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat check-iam-permission \
+naturali-engine check-iam-permission \
   --action organizations:CreateApiKey \
   --resource "srn:organization/org_V1StGXR8Z5jdHi6B/api_key"
 ```
@@ -144,7 +144,7 @@ soat check-iam-permission \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.iam.checkIamPermission({
+const { data, error } = await naturaliEngine.iam.checkIamPermission({
   body: {
     action: 'organizations:CreateApiKey',
     resource: 'srn:organization/org_V1StGXR8Z5jdHi6B/api_key',

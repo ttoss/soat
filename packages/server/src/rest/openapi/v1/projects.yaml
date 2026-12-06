@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Projects API
+  title: naturali engine Projects API
   version: 1.0.0
   description: API for managing projects (Projects resource)
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Projects
@@ -249,14 +249,14 @@ paths:
                   type: string
                   example: Renamed Project
                 guardrail_ids:
-                  x-soat-ref: guardrails
+                  x-naturali-engine-ref: guardrails
                   type: array
                   nullable: true
                   items:
                     type: string
                   description: Guardrails attached at the project scope.
                 agent_policy_ids:
-                  x-soat-ref: policies
+                  x-naturali-engine-ref: policies
                   type: array
                   nullable: true
                   items:
@@ -330,7 +330,7 @@ paths:
                     the floor was set keeps firing until its next update. `null`
                     clears the floor. Writable by an admin only, else `403`.
                 default_model_route_id:
-                  x-soat-ref: model-routes
+                  x-naturali-engine-ref: model-routes
                   type: string
                   nullable: true
                   example: route_V1StGXR8Z5jdHi6B
@@ -801,7 +801,7 @@ paths:
         - WORKFLOW_VALIDATION_FAILED
         - WORK_AUTHORITY_MISSING
       x-iam-action: projects:ResumeProject
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: project_id
           in: path
@@ -928,7 +928,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
       x-iam-action: projects:ManageProjectPrices
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: project_id
           in: path
@@ -1006,7 +1006,7 @@ components:
           type: string
           example: My Project
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -1016,7 +1016,7 @@ components:
             every tool call by every agent in the project.
           example: []
         agent_policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           nullable: true
           items:
@@ -1077,7 +1077,7 @@ components:
             means no floor (the default).
           example: null
         default_model_route_id:
-          x-soat-ref: model-routes
+          x-naturali-engine-ref: model-routes
           type: string
           nullable: true
           description: >-
@@ -1190,7 +1190,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: The project this price is scoped to
           example: proj_V1StGXR8Z5jdHi6B

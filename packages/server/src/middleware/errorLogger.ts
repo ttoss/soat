@@ -9,7 +9,7 @@ import { loggableError } from '../lib/loggableError';
 type Next = () => Promise<void>;
 
 const isErrorLoggingEnabled = () => {
-  const value = process.env.SOAT_ERROR_LOGS_ENABLED;
+  const value = process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
   if (value === undefined) {
     return true;

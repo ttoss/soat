@@ -24,7 +24,7 @@ const normalizeIngestionCallbackOutput = (body: unknown): unknown => {
 
 /**
  * Token-authed callback for an async converter — not IAM-gated, since the
- * external converter is not a SOAT principal (see ingestionCallbackToken.ts).
+ * external converter is not a naturali engine principal (see ingestionCallbackToken.ts).
  * Split out of documents.ts to keep that file under the line-count limit.
  */
 export const registerIngestionCallbackRoute = (args: {

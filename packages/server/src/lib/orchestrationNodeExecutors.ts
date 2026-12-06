@@ -21,7 +21,7 @@ import { isStringRecord } from './tags';
 import { callTool } from './tools';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * Writes `value` at a dotted `path` inside `target`, building nested objects:

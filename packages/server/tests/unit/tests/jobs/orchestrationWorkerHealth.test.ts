@@ -20,7 +20,9 @@ describe('orchestration worker heartbeat', () => {
   let file: string;
 
   beforeEach(async () => {
-    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'soat-worker-hb-'));
+    dir = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'naturali-engine-worker-hb-')
+    );
     file = path.join(dir, 'nested', 'worker.heartbeat');
     process.env.ORCHESTRATION_WORKER_HEARTBEAT_FILE = file;
   });

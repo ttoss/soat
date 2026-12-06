@@ -13,7 +13,7 @@ An Ingestion Rule routes a file `content_type` to a converter [Tool](./tools.md)
 
 Native [file ingestion](./documents.md#file-ingestion-and-chunking) extracts text only from PDFs (text layer), `text/plain`, and `text/markdown`; anything else fails with `FILE_PARSE_FAILED`. An Ingestion Rule maps a `content_type` glob (`image/*`, `audio/mpeg`, `application/pdf`) to a **converter**: a [Tool](./tools.md) (`http`/`mcp`/`builtin`/`pipeline`) calling an external OCR, speech-to-text or vision service, or an [Agent](./agents.md) with a multimodal model. When [`POST /documents/ingest`](/docs/api/documents/ingest-document) receives a file with no native extractor, or a PDF whose native extraction yields no text, the best-matching rule's converter produces the document text; chunking and embedding are unchanged.
 
-Rules are per-project. SOAT performs no OCR or transcription itself. In the [engine & algorithms pattern](../advanced/engines-and-algorithms.md), the [converter contract](#converter-tool-contract) is the knowledge engine's bring-your-own-algorithm seam.
+Rules are per-project. naturali engine performs no OCR or transcription itself. In the [engine & algorithms pattern](../advanced/engines-and-algorithms.md), the [converter contract](#converter-tool-contract) is the knowledge engine's bring-your-own-algorithm seam.
 
 The same shape applied to turns instead of files is a [memory rule](./memories.md#memory-rules): a selector and a pluggable handler, owned by the memory store the facts land in.
 
@@ -201,7 +201,7 @@ Listing ingestion rules stays project-scoped: [`GET /api/v1/ingestion-rules`](/d
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-ingestion-rule \
+naturali-engine create-ingestion-rule \
   --project-id proj_ABC \
   --content-type-glob "image/*" \
   --tool-id tool_ocr \
@@ -214,10 +214,10 @@ soat create-ingestion-rule \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.ingestionRules.createIngestionRule({
+const { data, error } = await naturaliEngine.ingestionRules.createIngestionRule({
   body: {
     project_id: 'proj_ABC',
     content_type_glob: 'image/*',
@@ -258,14 +258,14 @@ For an agent converter pass `--agent-id` instead of `--tool-id`. [`POST /documen
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-ingestion-rules --project-id proj_ABC
+naturali-engine list-ingestion-rules --project-id proj_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.ingestionRules.listIngestionRules({
+const { data, error } = await naturaliEngine.ingestionRules.listIngestionRules({
   params: { query: { project_id: 'proj_ABC' } },
 });
 if (error) throw new Error(JSON.stringify(error));

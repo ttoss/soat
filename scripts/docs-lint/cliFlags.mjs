@@ -27,7 +27,7 @@ const assertManifest = () => {
     console.error(
       'docs-lint: the CLI route manifest is missing, so documented flags cannot be checked.\n' +
         `  expected: ${CLI_MANIFEST.slice(ROOT.length)}\n` +
-        '  generate it with: pnpm --filter @soat/cli generate\n' +
+        '  generate it with: pnpm --filter @naturali/engine-cli generate\n' +
         '  (or run the whole check via: pnpm run docs-lint)'
     );
     process.exit(1);
@@ -109,10 +109,13 @@ const NATIVE_COMMANDS = new Set([
 /**
  * Join shell line-continuations so a multi-line invocation is checked as one
  * command, and only start one at a command position (line start, `$(`, `|`,
- * `&&`) so prose mentioning `soat` is not parsed as an invocation.
+ * `&&`) so prose mentioning `naturali-engine` is not parsed as an invocation.
  */
 const collectInvocations = (lines) => {
-  return joinContinuations(lines, /(^|\$\(|\|\s*|&&\s*)\s*soat\s+[a-z0-9-]+/);
+  return joinContinuations(
+    lines,
+    /(^|\$\(|\|\s*|&&\s*)\s*naturali-engine\s+[a-z0-9-]+/
+  );
 };
 
 export const checkCliFlags = (files, commandFlags) => {
@@ -125,7 +128,7 @@ export const checkCliFlags = (files, commandFlags) => {
     for (const { text, line } of collectInvocations(lines)) {
       // Skip any global flag sitting before the command name.
       const m = text.match(
-        /soat\s+(?:--[a-zA-Z0-9_-]+(?:[ =]\S+)?\s+)*([a-z][a-z0-9-]*)/
+        /naturali-engine\s+(?:--[a-zA-Z0-9_-]+(?:[ =]\S+)?\s+)*([a-z][a-z0-9-]*)/
       );
       if (!m) continue;
       const command = m[1];
@@ -133,17 +136,19 @@ export const checkCliFlags = (files, commandFlags) => {
 
       const allowed = commandFlags.get(command);
       if (!allowed) {
-        found.push(`${rel}:${line}  [unknown CLI command]  soat ${command}`);
+        found.push(
+          `${rel}:${line}  [unknown CLI command]  naturali-engine ${command}`
+        );
         continue;
       }
 
-      // Stop at a pipe: `| jq -r --arg t ...` belongs to jq, not to soat.
+      // Stop at a pipe: `| jq -r --arg t ...` belongs to jq, not to naturali-engine.
       const ownArgs = text.split('|')[0];
       for (const f of ownArgs.matchAll(/\s--([a-zA-Z0-9_-]+)/g)) {
         const flag = canonical(f[1]);
         if (GLOBAL_FLAGS.has(flag) || allowed.has(flag)) continue;
         found.push(
-          `${rel}:${line}  [unknown CLI flag]  soat ${command} --${f[1]}`
+          `${rel}:${line}  [unknown CLI flag]  naturali-engine ${command} --${f[1]}`
         );
       }
     }

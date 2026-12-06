@@ -17,7 +17,7 @@ export default jestUnitConfig({
   },
   transformIgnorePatterns: getTransformIgnorePatterns({
     esmModules: [
-      '@soat/sdk',
+      '@naturali/engine-sdk',
       '@inquirer/input',
       '@inquirer/password',
       'commander',

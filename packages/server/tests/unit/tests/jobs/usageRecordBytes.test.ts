@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
 
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import { runStorageSnapshot } from 'src/lib/usageStorage';
 
@@ -216,7 +219,7 @@ describe('Usage — what the storage snapshot counts as records of work', () => 
           publicId: generatePublicId(PUBLIC_ID_PREFIXES.usageEvent),
           projectId: project.projectId,
           meterType: 'compute_execution',
-          provider: 'soat',
+          provider: 'naturali-engine',
           model: 'compute-second',
           costUsd: null,
           idempotencyKey: text(USAGE_KEY_CHARS),

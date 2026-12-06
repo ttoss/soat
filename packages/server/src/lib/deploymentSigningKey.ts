@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 import createDebug from 'debug';
 
-const log = createDebug('soat:deploymentSigningKey');
+const log = createDebug('naturali-engine:deploymentSigningKey');
 
 /**
  * The deployment's Ed25519 key (`TOOL_ASSERTION_PRIVATE_KEY`): it signs tool

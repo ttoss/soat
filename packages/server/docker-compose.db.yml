@@ -1,11 +1,11 @@
 services:
   database:
     image: pgvector/pgvector:0.8.2-pg18-trixie
-    container_name: soat-database-dev
+    container_name: naturali-engine-database-dev
     environment:
-      POSTGRES_DB: ${DATABASE_NAME:-soat_dev}
-      POSTGRES_USER: ${DATABASE_USER:-soat_user}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-soat_password}
+      POSTGRES_DB: ${DATABASE_NAME:-naturali_engine_dev}
+      POSTGRES_USER: ${DATABASE_USER:-naturali_engine_user}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-naturali_engine_password}
     ports:
       - '5432:5432'
     volumes:
@@ -14,7 +14,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'pg_isready -U ${DATABASE_USER:-soat_user} -d ${DATABASE_NAME:-soat_dev}',
+          'pg_isready -U ${DATABASE_USER:-naturali_engine_user} -d ${DATABASE_NAME:-naturali_engine_dev}',
         ]
       interval: 10s
       timeout: 5s

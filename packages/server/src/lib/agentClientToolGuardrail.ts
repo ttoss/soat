@@ -7,7 +7,7 @@ import {
   type GatedClientTool,
 } from './agentToolGuardrail';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 /** A client tool call the model proposed but the server did not execute. */
 export type PendingClientToolCall = {

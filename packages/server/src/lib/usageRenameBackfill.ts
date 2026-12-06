@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 /**
  * One-time rewrite of the stored policy documents that carry a usage action

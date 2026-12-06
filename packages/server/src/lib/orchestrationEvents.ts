@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { emitResourceEvent, resolveProjectPublicId } from './eventBus';
 import type { MappedOrchestrationRun } from './orchestrations';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * Run lifecycle event types emitted through the webhooks module so callers can

@@ -16,7 +16,7 @@ import {
 import { runDispatch } from './tasksDispatch';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:playbookExports');
+const log = createDebug('naturali-engine:playbookExports');
 
 type ExportRow = InstanceType<(typeof db)['PlaybookExport']>;
 

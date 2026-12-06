@@ -22,7 +22,7 @@ import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:permission-catalog');
+const log = createDebug('naturali-engine:permission-catalog');
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 

@@ -12,14 +12,14 @@ import {
 import { loggableError } from './loggableError';
 import type {
   EventResourceType,
+  NaturaliEngineEventName,
+  NaturaliEngineEventType,
+  NaturaliEngineEventTypeFor,
+  NaturaliEngineResourceType,
   RegisteredEventName,
   RegisteredResourceType,
-  SoatEventName,
-  SoatEventType,
-  SoatEventTypeFor,
-  SoatResourceType,
-} from './soatEvents';
-import { asCustomEventName } from './soatEvents';
+} from './naturaliEngineEvents';
+import { asCustomEventName } from './naturaliEngineEvents';
 import { retryTransient } from './transientRetry';
 
 /**
@@ -29,11 +29,11 @@ import { retryTransient } from './transientRetry';
 export type {
   CustomEventName,
   EventResourceType,
-  SoatEventName,
-  SoatEventType,
-  SoatEventTypeFor,
-  SoatResourceType,
-} from './soatEvents';
+  NaturaliEngineEventName,
+  NaturaliEngineEventType,
+  NaturaliEngineEventTypeFor,
+  NaturaliEngineResourceType,
+} from './naturaliEngineEvents';
 
 /**
  * The points between a committed domain write and a durable delivery row where
@@ -97,7 +97,7 @@ export const droppedEventCount = (args: { stage: EventDropStage }): number => {
 export const retryOrRecordDrop = (args: {
   stage: EventDropStage;
   label: string;
-  event: Pick<SoatEvent, 'type' | 'resourceId'>;
+  event: Pick<NaturaliEngineEvent, 'type' | 'resourceId'>;
   operation: () => Promise<unknown>;
 }): void => {
   void retryTransient({ label: args.label, operation: args.operation }).catch(
@@ -112,7 +112,7 @@ export const retryOrRecordDrop = (args: {
   );
 };
 
-export interface SoatEvent {
+export interface NaturaliEngineEvent {
   /**
    * This emission's identity, minted once at the emit site.
    *
@@ -125,9 +125,9 @@ export interface SoatEvent {
   /**
    * A platform event name, a deployment-registered one (`eventCatalog.ts`),
    * or — for an orchestration `emit_event` node — the name the template
-   * author wrote. See `soatEvents.ts`.
+   * author wrote. See `naturaliEngineEvents.ts`.
    */
-  type: SoatEventName;
+  type: NaturaliEngineEventName;
   projectId: number;
   projectPublicId: string;
   resourceType: EventResourceType;
@@ -174,14 +174,14 @@ export const resolveProjectPublicId = async (args: {
   return project?.publicId ?? '';
 };
 
-class SoatEventBus extends EventEmitter {}
+class NaturaliEngineEventBus extends EventEmitter {}
 
-const eventBus = new SoatEventBus();
+const eventBus = new NaturaliEngineEventBus();
 
 /** Subscribers' work outlives the emitter: it starts outside its caller. */
-export const emitEvent = (event: SoatEvent) => {
+export const emitEvent = (event: NaturaliEngineEvent) => {
   outliveCaller(() => {
-    return eventBus.emit('soat:event', event);
+    return eventBus.emit('naturali-engine:event', event);
   });
 };
 
@@ -197,19 +197,19 @@ export const emitEvent = (event: SoatEvent) => {
  * `types` and says so.
  */
 export const onEvent = (args: {
-  types?: readonly SoatEventType[];
-  handler: (event: SoatEvent) => void;
+  types?: readonly NaturaliEngineEventType[];
+  handler: (event: NaturaliEngineEvent) => void;
 }) => {
   const { types, handler } = args;
 
   if (!types) {
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     return;
   }
 
   const wanted = new Set<string>(types);
 
-  eventBus.on('soat:event', (event: SoatEvent) => {
+  eventBus.on('naturali-engine:event', (event: NaturaliEngineEvent) => {
     if (wanted.has(event.type)) handler(event);
   });
 };
@@ -227,10 +227,10 @@ export const onEvent = (args: {
  * (`case-convention.md`).
  */
 const emitEnvelope = (args: {
-  type: SoatEventName;
+  type: NaturaliEngineEventName;
   projectId: number;
   projectPublicId?: string;
-  resourceType: SoatResourceType;
+  resourceType: NaturaliEngineResourceType;
   resourceId: string;
   parentId?: string;
   path?: string | null;
@@ -331,14 +331,14 @@ const emitEnvelope = (args: {
  * parent and a path-addressed resource's path are required the same way
  * ({@link EventPlacement}).
  */
-export const emitResourceEvent = <R extends SoatResourceType>(
+export const emitResourceEvent = <R extends NaturaliEngineResourceType>(
   args: EmitResourceEventArgs<R>
 ): void => {
   emitEnvelope(args);
 };
 
-export type EmitResourceEventArgs<R extends SoatResourceType> = {
-  type: SoatEventTypeFor<R>;
+export type EmitResourceEventArgs<R extends NaturaliEngineResourceType> = {
+  type: NaturaliEngineEventTypeFor<R>;
   projectId: number;
   /** Pass when already loaded, to skip the lookup. */
   projectPublicId?: string;
@@ -347,12 +347,12 @@ export type EmitResourceEventArgs<R extends SoatResourceType> = {
   data: object;
   /** Pass when the event's moment is not the emit's; see {@link emitEnvelope}. */
   timestamp?: string;
-  /** See {@link SoatEvent.assistantContent}. */
+  /** See {@link NaturaliEngineEvent.assistantContent}. */
   assistantContent?: string;
 } & EventPlacement<R>;
 
 /**
- * Emits an event whose name SOAT does not own: an orchestration `emit_event`
+ * Emits an event whose name naturali engine does not own: an orchestration `emit_event`
  * node emits whatever the template author wrote, and a webhook subscribed to
  * that name delivers it. That name cannot be a registered literal, so this is
  * the deliberate escape hatch from {@link emitResourceEvent}'s union.
@@ -362,7 +362,7 @@ export type EmitResourceEventArgs<R extends SoatResourceType> = {
  * row in the generated webhook reference, so
  * `tests/unit/tests/lib/eventTypeContract.test.ts` pins the single call site.
  */
-export const emitCustomEvent = <R extends SoatResourceType>(
+export const emitCustomEvent = <R extends NaturaliEngineResourceType>(
   args: {
     type: string;
     projectId: number;
@@ -387,8 +387,8 @@ export const emitRegisteredEvent = (args: {
   resourceType: RegisteredResourceType;
   resourceId: string;
   data: Record<string, unknown>;
-}): SoatEvent => {
-  const event: SoatEvent = {
+}): NaturaliEngineEvent => {
+  const event: NaturaliEngineEvent = {
     id: randomUUID(),
     type: args.type,
     projectId: args.projectId,

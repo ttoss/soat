@@ -16,7 +16,7 @@ import type { PolicyDocument } from './iam';
 import { listAllActions, listModuleNames } from './permissionCatalog';
 import { projectSrn } from './srnNames';
 
-const log = createDebug('soat:oauth-consent');
+const log = createDebug('naturali-engine:oauth-consent');
 
 export type ConsentSelection =
   | { kind: 'all' }

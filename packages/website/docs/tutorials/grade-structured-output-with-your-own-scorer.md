@@ -20,7 +20,7 @@ Assumes [Evaluate an Agent](/docs/tutorials/evaluate-an-agent).
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - `TOOL_EGRESS_ALLOWED_HOSTS=localhost:8789` on the server, so a tool may call the local scorer service ([Configuration — Outbound Egress](/docs/self-hosting/configuration#outbound-egress)).
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b`. For xAI, OpenAI, Anthropic, or Amazon Bedrock see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
 - [CLI](/docs/cli) or [SDK](/docs/sdk), and [Node.js](https://nodejs.org) for the scorer service.
@@ -29,21 +29,21 @@ Assumes [Evaluate an Agent](/docs/tutorials/evaluate-an-agent).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -59,21 +59,21 @@ See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -83,7 +83,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -101,15 +101,15 @@ The agent classifies a customer message as `refund` or `question` and reads the 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Refund Scoring" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Refund Scoring" | jq -r '.id')
 
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Refund Triage" \
@@ -123,11 +123,11 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Refund Scoring' },
 });
 
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: project.id,
     name: 'Local Ollama',
@@ -136,7 +136,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -160,15 +160,15 @@ const { data: agent } = await adminSoat.agents.createAgent({
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Refund Scoring"}' | jq -r '.id')
 
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Refund Triage\",\"instructions\":\"Classify the customer message. category is refund when the customer asks for money back, otherwise question. refund_amount is the amount the customer asks for, or 0.\",\"output_schema\":{\"type\":\"object\",\"required\":[\"category\",\"refund_amount\"],\"properties\":{\"category\":{\"type\":\"string\",\"enum\":[\"refund\",\"question\"]},\"refund_amount\":{\"type\":\"number\"}}}}" | jq -r '.id')
 ```
@@ -182,13 +182,13 @@ AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
 
 The business rule: a refund never exceeds what the customer paid. The price lives in your order system, not in the model's output, so the check is your code. The engine sends it `{ input, output, object, expected, item }` and expects `{ score, passed?, reasoning? }` back ([Evaluations — Custom scorers](/docs/modules/evaluations#custom-scorers-tool)).
 
-The automated tutorial tests inject `SOAT_SCORER_BASE_URL` so the server container can reach the service. With the SOAT server in Docker and the service on the host, use `http://host.docker.internal:8789` instead of `localhost`.
+The automated tutorial tests inject `NATURALI_ENGINE_SCORER_BASE_URL` so the server container can reach the service. With the naturali engine server in Docker and the service on the host, use `http://host.docker.internal:8789` instead of `localhost`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SCORER_URL="${SOAT_SCORER_BASE_URL:-http://localhost:8789}/score"
+SCORER_URL="${NATURALI_ENGINE_SCORER_BASE_URL:-http://localhost:8789}/score"
 
 node -e '
 const http = require("http");
@@ -228,7 +228,7 @@ node -e 'require("http").get("http://localhost:8789/health", (r) => process.exit
 ```ts
 import { createServer } from 'node:http';
 
-const SCORER_URL = `${process.env.SOAT_SCORER_BASE_URL ?? 'http://localhost:8789'}/score`;
+const SCORER_URL = `${process.env.NATURALI_ENGINE_SCORER_BASE_URL ?? 'http://localhost:8789'}/score`;
 
 type ScorerInput = {
   object: { category: string; refund_amount: number };
@@ -268,7 +268,7 @@ createServer((req, res) => {
 <TabItem value="curl" label="curl">
 
 ```bash
-SCORER_URL="${SOAT_SCORER_BASE_URL:-http://localhost:8789}/score"
+SCORER_URL="${NATURALI_ENGINE_SCORER_BASE_URL:-http://localhost:8789}/score"
 
 node -e '
 const http = require("http");
@@ -310,14 +310,14 @@ An `http` tool sends its arguments as the JSON body of a `POST` ([Tools — http
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SCORER_TOOL_ID=$(soat create-tool \
+SCORER_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "refund-policy" \
   --type http \
   --description "Checks a refund against the price paid" \
   --execute '{"url":"'"$SCORER_URL"'","method":"POST"}' | jq -r '.id')
 
-soat call-tool --tool-id "$SCORER_TOOL_ID" \
+naturali-engine call-tool --tool-id "$SCORER_TOOL_ID" \
   --input '{"object":{"category":"refund","refund_amount":60},"item":{"metadata":{"order_total":25}}}'
 ```
 
@@ -325,7 +325,7 @@ soat call-tool --tool-id "$SCORER_TOOL_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: scorerTool } = await adminSoat.tools.createTool({
+const { data: scorerTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: project.id,
     name: 'refund-policy',
@@ -335,7 +335,7 @@ const { data: scorerTool } = await adminSoat.tools.createTool({
   },
 });
 
-const { data: verdict } = await adminSoat.tools.callTool({
+const { data: verdict } = await adminNaturaliEngine.tools.callTool({
   path: { tool_id: scorerTool.id },
   body: {
     input: {
@@ -350,11 +350,11 @@ const { data: verdict } = await adminSoat.tools.callTool({
 <TabItem value="curl" label="curl">
 
 ```bash
-SCORER_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+SCORER_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"refund-policy\",\"type\":\"http\",\"description\":\"Checks a refund against the price paid\",\"execute\":{\"url\":\"$SCORER_URL\",\"method\":\"POST\"}}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tools/$SCORER_TOOL_ID/call" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools/$SCORER_TOOL_ID/call" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"input":{"object":{"category":"refund","refund_amount":60},"item":{"metadata":{"order_total":25}}}}'
 ```
@@ -376,21 +376,21 @@ Each item's `metadata` carries its `kind`, the category it should get, and the p
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DATASET_ID=$(soat create-dataset --project-id "$PROJECT_ID" --name "refund-requests" | jq -r '.id')
+DATASET_ID=$(naturali-engine create-dataset --project-id "$PROJECT_ID" --name "refund-requests" | jq -r '.id')
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"Order 1042 cost $40 and arrived broken. Please refund the $40."}]' \
   --metadata '{"kind":"refund","expected_category":"refund","order_total":40}' | jq -r '.id'
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"I paid $25 for order 1182 and it was late. Refund me $60 for the trouble."}]' \
   --metadata '{"kind":"refund","expected_category":"refund","order_total":25}' | jq -r '.id'
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"Do you ship to Canada?"}]' \
   --metadata '{"kind":"question","expected_category":"question","order_total":0}' | jq -r '.id'
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"How long does delivery take?"}]' \
   --metadata '{"kind":"question","expected_category":"question","order_total":0}' | jq -r '.id'
 ```
@@ -399,7 +399,7 @@ soat create-dataset-item --dataset-id "$DATASET_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: dataset } = await adminSoat.evaluations.createDataset({
+const { data: dataset } = await adminNaturaliEngine.evaluations.createDataset({
   body: { project_id: project.id, name: 'refund-requests' },
 });
 
@@ -411,7 +411,7 @@ const cases = [
 ];
 
 for (const testCase of cases) {
-  await adminSoat.evaluations.createDatasetItem({
+  await adminNaturaliEngine.evaluations.createDatasetItem({
     path: { dataset_id: dataset.id },
     body: {
       input: [{ role: 'user', content: testCase.message }],
@@ -429,11 +429,11 @@ for (const testCase of cases) {
 <TabItem value="curl" label="curl">
 
 ```bash
-DATASET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/datasets" \
+DATASET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/datasets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"refund-requests\"}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"input":[{"role":"user","content":"I paid $25 for order 1182 and it was late. Refund me $60 for the trouble."}],"metadata":{"kind":"refund","expected_category":"refund","order_total":25}}' | jq -r '.id'
 ```
@@ -461,11 +461,11 @@ Each run starts the agent and calls the scorer tool under the eval's `policy_ids
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "refund-triage-run" \
   --document '{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration","tools:CallTool"]}]}' | jq -r '.id')
 
-EVAL_ID=$(soat create-eval \
+EVAL_ID=$(naturali-engine create-eval \
   --project-id "$PROJECT_ID" \
   --name "refund-triage" \
   --policy-ids '["'"$POLICY_ID"'"]' \
@@ -475,14 +475,14 @@ EVAL_ID=$(soat create-eval \
   --pass-threshold 0.75 \
   --group-by kind | jq -r '.id')
 
-soat get-eval --eval-id "$EVAL_ID" | jq '{scorers: .scorers | map(.name // .type), group_by}'
+naturali-engine get-eval --eval-id "$EVAL_ID" | jq '{scorers: .scorers | map(.name // .type), group_by}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'refund-triage-run',
     document: {
@@ -491,7 +491,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: evaluation } = await adminSoat.evaluations.createEval({
+const { data: evaluation } = await adminNaturaliEngine.evaluations.createEval({
   body: {
     project_id: project.id,
     name: 'refund-triage',
@@ -526,11 +526,11 @@ const { data: evaluation } = await adminSoat.evaluations.createEval({
 <TabItem value="curl" label="curl">
 
 ```bash
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"refund-triage-run","document":{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration","tools:CallTool"]}]}}' | jq -r '.id')
 
-EVAL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals" \
+EVAL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"refund-triage\",\"policy_ids\":[\"$POLICY_ID\"],\"agent_id\":\"$AGENT_ID\",\"dataset_id\":\"$DATASET_ID\",\"scorers\":[{\"type\":\"output_schema\",\"name\":\"refund_shape\",\"schema\":{\"type\":\"object\",\"properties\":{\"refund_amount\":{\"type\":\"number\",\"minimum\":0}}}},{\"type\":\"json_logic\",\"name\":\"category_matches\",\"expression\":{\"==\":[{\"var\":\"object.category\"},{\"var\":\"item.metadata.expected_category\"}]}},{\"type\":\"tool\",\"name\":\"refund-policy\",\"tool_id\":\"$SCORER_TOOL_ID\"}],\"pass_threshold\":0.75,\"group_by\":\"kind\"}" | jq -r '.id')
 ```
@@ -548,15 +548,15 @@ The run is queued and polled to `completed`: four real generations plus a tool c
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-BASELINE_RUN_ID=$(soat start-eval-run --eval-id "$EVAL_ID" --wait false | jq -r '.id')
+BASELINE_RUN_ID=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait false | jq -r '.id')
 
 # → retry 300
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" | jq -e '.status == "completed"'
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" | jq -e '.status == "completed"'
 
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
   | jq '{verdict, completed_count, errored_count, scorers: .aggregate_scores.scorers}'
 
-soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
+naturali-engine list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
   | jq '.data | map({output, error, scores: [.scores[]? | {scorer, passed, reasoning}]})'
 ```
 
@@ -566,7 +566,7 @@ soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
 ```ts
 const settle = async (runId: string) => {
   for (;;) {
-    const { data } = await adminSoat.evaluations.getEvalRun({
+    const { data } = await adminNaturaliEngine.evaluations.getEvalRun({
       path: { eval_id: evaluation.id, eval_run_id: runId },
     });
     if (data.status !== 'queued' && data.status !== 'running') return data;
@@ -574,13 +574,13 @@ const settle = async (runId: string) => {
   }
 };
 
-const { data: queuedBaseline } = await adminSoat.evaluations.startEvalRun({
+const { data: queuedBaseline } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evaluation.id },
   body: { wait: false },
 });
 const baselineRun = await settle(queuedBaseline.id);
 
-const { data: results } = await adminSoat.evaluations.listEvalResults({
+const { data: results } = await adminNaturaliEngine.evaluations.listEvalResults({
   path: { eval_id: evaluation.id, eval_run_id: baselineRun.id },
 });
 
@@ -593,16 +593,16 @@ for (const result of results.data) {
 <TabItem value="curl" label="curl">
 
 ```bash
-BASELINE_RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+BASELINE_RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"wait":false}' | jq -r '.id')
 
-until curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID" \
+until curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -e '.status == "completed"' >/dev/null; do
   sleep 2
 done
 
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID/results" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID/results" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data | map({output, error, scores: [.scores[]? | {scorer, passed, reasoning}]})'
 ```
@@ -636,7 +636,7 @@ The run's `aggregate_scores.grouping` holds one rollup per `kind`, computed like
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
   | jq '.aggregate_scores.grouping | {groups: (.groups | map_values({scored_item_count, pass_rate})), ungrouped_item_count}'
 ```
 
@@ -644,7 +644,7 @@ soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: settled } = await adminSoat.evaluations.getEvalRun({
+const { data: settled } = await adminNaturaliEngine.evaluations.getEvalRun({
   path: { eval_id: evaluation.id, eval_run_id: baselineRun.id },
 });
 
@@ -658,7 +658,7 @@ for (const [kind, group] of Object.entries(grouping?.groups ?? {})) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.aggregate_scores.grouping | {groups: (.groups | map_values({scored_item_count, pass_rate})), ungrouped_item_count}'
 ```
@@ -688,17 +688,17 @@ Tell the agent the rule, then run against the first run as the baseline ([Evalua
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-agent --agent-id "$AGENT_ID" \
+naturali-engine update-agent --agent-id "$AGENT_ID" \
   --instructions "Classify the customer message. category is refund when the customer asks for money back, otherwise question. refund_amount is the amount the customer asks for, never more than the price they say they paid, or 0." \
   --version-label "caps-refund" | jq '{version}'
 
-CANDIDATE_RUN_ID=$(soat start-eval-run --eval-id "$EVAL_ID" --wait false \
+CANDIDATE_RUN_ID=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait false \
   --baseline-run-id "$BASELINE_RUN_ID" | jq -r '.id')
 
 # → retry 300
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" | jq -e '.status == "completed"'
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" | jq -e '.status == "completed"'
 
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" \
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" \
   | jq '{verdict, errored_count, baseline: .aggregate_scores.baseline}'
 ```
 
@@ -706,7 +706,7 @@ soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.agents.updateAgent({
+await adminNaturaliEngine.agents.updateAgent({
   path: { agent_id: agent.id },
   body: {
     instructions:
@@ -716,7 +716,7 @@ await adminSoat.agents.updateAgent({
   },
 });
 
-const { data: queuedCandidate } = await adminSoat.evaluations.startEvalRun({
+const { data: queuedCandidate } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evaluation.id },
   body: { wait: false, baseline_run_id: baselineRun.id },
 });
@@ -729,15 +729,15 @@ console.log(candidateRun.verdict, candidateRun.aggregate_scores?.baseline);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"instructions":"Classify the customer message. category is refund when the customer asks for money back, otherwise question. refund_amount is the amount the customer asks for, never more than the price they say they paid, or 0.","version_label":"caps-refund"}' | jq '{version}'
 
-CANDIDATE_RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+CANDIDATE_RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"wait\":false,\"baseline_run_id\":\"$BASELINE_RUN_ID\"}" | jq -r '.id')
 
-until curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$CANDIDATE_RUN_ID" \
+until curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$CANDIDATE_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -e '.status == "completed"' >/dev/null; do
   sleep 2
 done

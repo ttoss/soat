@@ -7,7 +7,7 @@ import { createVertex } from '@ai-sdk/google-vertex';
 import { createGroq } from '@ai-sdk/groq';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createXai } from '@ai-sdk/xai';
-import type { AiProviderSlug } from '@soat/postgresdb';
+import type { AiProviderSlug } from '@naturali/engine-postgresdb';
 import type { LanguageModel } from 'ai';
 import { wrapLanguageModel } from 'ai';
 

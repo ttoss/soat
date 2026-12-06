@@ -1,5 +1,5 @@
 ---
-description: 'Store documents with per-chunk embedding vectors for semantic search across project content in SOAT.'
+description: 'Store documents with per-chunk embedding vectors for semantic search across project content in naturali engine.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -26,7 +26,7 @@ See the [Permissions Reference](../permissions.md) for the IAM action strings fo
 
 ## Related Tutorials
 
-- [Agent SOAT Tools and Preset Parameters - Step 4 (Create documents)](/docs/tutorials/agent-soat-tools#step-4--create-documents)
+- [Agent Builtin Tools and Preset Parameters - Step 4 (Create documents)](/docs/tutorials/agent-builtin-tools#step-4--create-documents)
 - [Multi-Agent Sonnet with Nested Agent Calls - Step 4 (Create a shared document)](/docs/tutorials/multi-agent-orchestration#step-4--create-a-shared-document-for-the-poem)
 - [Orchestrate a Sonnet - Step 4 (Create the poem document)](/docs/tutorials/orchestrate-a-sonnet#step-4--create-the-poem-document-and-a-fixed-write-tool)
 - [Single Source of Truth - Step 4 (A stale write is refused)](/docs/tutorials/single-source-of-truth#step-4--the-second-writer-is-refused-re-reads-and-lands)
@@ -103,14 +103,14 @@ actor, agent and role a row came from, and are the platform's to write
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-documents --project-id proj_ABC --path-prefix /reports/
+naturali-engine list-documents --project-id proj_ABC --path-prefix /reports/
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.documents.listDocuments({
+const { data, error } = await naturaliEngine.documents.listDocuments({
   query: { project_id: 'proj_ABC', path_prefix: '/reports/' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -177,7 +177,7 @@ A [builtin tool](./tools.md) presetting `path_prefix` confines an agent to that 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-document --path-prefix /people/actor_V1StGXR8Z5jdHi6B/ \
+naturali-engine create-document --path-prefix /people/actor_V1StGXR8Z5jdHi6B/ \
   --project-id proj_ABC --path /people/actor_V1StGXR8Z5jdHi6B/notes.txt --content "..."
 ```
 
@@ -185,7 +185,7 @@ soat create-document --path-prefix /people/actor_V1StGXR8Z5jdHi6B/ \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.documents.createDocument({
+const { data, error } = await naturaliEngine.documents.createDocument({
   query: { path_prefix: '/people/actor_V1StGXR8Z5jdHi6B/' },
   body: {
     project_id: 'proj_ABC',
@@ -414,7 +414,7 @@ The last-used `chunk_strategy` / `chunk_size` / `chunk_overlap` are persisted on
 
 ### Path-Based SRNs
 
-Policies can target documents by `path`; the server evaluates **both** the id-based and path-based SRN. Worked example: [Agent SOAT Tools and Preset Parameters — Step 4 (Create documents)](/docs/tutorials/agent-soat-tools#step-4--create-documents):
+Policies can target documents by `path`; the server evaluates **both** the id-based and path-based SRN. Worked example: [Agent Builtin Tools and Preset Parameters — Step 4 (Create documents)](/docs/tutorials/agent-builtin-tools#step-4--create-documents):
 
 | SRN form                                     | Matches                                      |
 | -------------------------------------------- | -------------------------------------------- |
@@ -466,7 +466,7 @@ Ollama setup: `ollama pull qwen3-embedding:0.6b`, then set `EMBEDDING_PROVIDER=o
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-document \
+naturali-engine create-document \
   --project-id proj_ABC \
   --filename q1-report.txt \
   --path /reports/q1-report.txt \
@@ -478,13 +478,13 @@ soat create-document \
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.documents.createDocument({
+const { data, error } = await naturaliEngine.documents.createDocument({
   body: {
     project_id: 'proj_ABC',
     filename: 'q1-report.txt',
@@ -524,14 +524,14 @@ Upload via [`POST /api/v1/files/upload`](/docs/api/files/upload-file), then call
 # Step 1: upload the file (PDF, .txt, or .md). The CLI sends the bytes
 # base64-encoded; for a large file, use the presigned-token flow instead
 # (see the Files module).
-FILE_ID=$(soat upload-file-base64 \
+FILE_ID=$(naturali-engine upload-file-base64 \
   --project-id proj_ABC \
   --content "$(base64 -w0 ./report.pdf)" \
   --filename report.pdf \
   --content-type application/pdf | jq -r '.id')
 
 # Step 2: ingest — one chunk per page (default)
-soat ingest-document \
+naturali-engine ingest-document \
   --project-id proj_ABC \
   --file-id "$FILE_ID" \
   --path-prefix /reports/
@@ -541,8 +541,8 @@ soat ingest-document \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
@@ -551,13 +551,13 @@ const soat = new SoatClient({
 const formData = new FormData();
 formData.append('file', pdfBlob, 'report.pdf');
 formData.append('project_id', 'proj_ABC');
-const { data: file, error: uploadErr } = await soat.files.uploadFile({
+const { data: file, error: uploadErr } = await naturaliEngine.files.uploadFile({
   body: formData,
 });
 if (uploadErr) throw new Error(JSON.stringify(uploadErr));
 
 // Step 2: ingest (returns 202 immediately)
-const { data, error } = await soat.documents.ingestDocument({
+const { data, error } = await naturaliEngine.documents.ingestDocument({
   body: {
     file_id: file.id,
     project_id: 'proj_ABC',
@@ -571,7 +571,7 @@ console.log(`Enqueued document ${data.id}, status=${data.status}`);
 let status = data;
 while (status.status === 'pending' || status.status === 'processing') {
   await new Promise((r) => setTimeout(r, 500));
-  const { data: polled } = await soat.documents.getDocumentStatus({
+  const { data: polled } = await naturaliEngine.documents.getDocumentStatus({
     path: { document_id: data.id },
   });
   status = polled!;
@@ -614,7 +614,7 @@ curl -X POST https://api.example.com/api/v1/documents/ingest \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-documents \
+naturali-engine list-documents \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --metadata '{"quarter":"Q1","revision":{"gte":3}}'
 ```
@@ -623,7 +623,7 @@ soat list-documents \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.documents.listDocuments({
+const { data } = await naturaliEngine.documents.listDocuments({
   query: {
     project_id: 'proj_V1StGXR8Z5jdHi6B',
     metadata: JSON.stringify({ quarter: 'Q1', revision: { gte: 3 } }),
@@ -635,8 +635,8 @@ const { data } = await soat.documents.listDocuments({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -G "$SOAT_BASE_URL/api/v1/documents" \
-  -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -G "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   --data-urlencode "project_id=proj_V1StGXR8Z5jdHi6B" \
   --data-urlencode 'metadata={"quarter":"Q1","revision":{"gte":3}}'
 ```

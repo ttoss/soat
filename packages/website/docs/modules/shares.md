@@ -1,5 +1,5 @@
 ---
-description: 'Grant another project actions on one of your tools or agents, with per-consumer acceptance, suspension and revocation in SOAT.'
+description: 'Grant another project actions on one of your tools or agents, with per-consumer acceptance, suspension and revocation in naturali engine.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -79,7 +79,7 @@ An accepted share makes the grantee project an ancestor of the shared resource i
 
 `grantee` is a project id, or `*` for a **public share**. A public share is an offer: each consuming project still accepts it, so the publisher can list and revoke consumers one by one. `*` is `403 PUBLIC_SHARES_DISABLED` unless the deployment sets `SHARES_ALLOW_PUBLIC=true`.
 
-[`POST /api/v1/shares/{share_id}/accept`](/docs/api/shares/accept-share) is idempotent. A grantee reads a share addressed to it, or a public one by id, before accepting. There is no cross-project listing of offers: [`GET /api/v1/shares`](/docs/api/shares/list-shares) with `role=grantee` lists what is addressed to the project and the public shares it already accepted. Discovering public shares is the job of the platform built on SOAT.
+[`POST /api/v1/shares/{share_id}/accept`](/docs/api/shares/accept-share) is idempotent. A grantee reads a share addressed to it, or a public one by id, before accepting. There is no cross-project listing of offers: [`GET /api/v1/shares`](/docs/api/shares/list-shares) with `role=grantee` lists what is addressed to the project and the public shares it already accepted. Discovering public shares is the job of the platform built on naturali engine.
 
 ### Which side a call acts for
 
@@ -232,7 +232,7 @@ Deleting a consumer project removes its acceptances; deleting the publisher proj
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-share \
+naturali-engine create-share \
   --project-id proj_P \
   --resource "srn:project/proj_P/tool/tool_OCR" \
   --grantee proj_Q
@@ -242,13 +242,13 @@ soat create-share \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.shares.createShare({
+const { data, error } = await naturaliEngine.shares.createShare({
   body: {
     project_id: 'proj_P',
     resource: 'srn:project/proj_P/tool/tool_OCR',
@@ -277,14 +277,14 @@ curl -X POST https://api.example.com/api/v1/shares \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat accept-share --share-id shr_ABC --project-id proj_Q
+naturali-engine accept-share --share-id shr_ABC --project-id proj_Q
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.shares.acceptShare({
+const { data, error } = await naturaliEngine.shares.acceptShare({
   path: { share_id: 'shr_ABC' },
   body: { project_id: 'proj_Q' },
 });
@@ -310,20 +310,20 @@ curl -X POST https://api.example.com/api/v1/shares/shr_ABC/accept \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-share-acceptances --share-id shr_ABC --status active
-soat revoke-share-acceptance --share-id shr_ABC --acceptance-id shr_acc_XYZ
+naturali-engine list-share-acceptances --share-id shr_ABC --status active
+naturali-engine revoke-share-acceptance --share-id shr_ABC --acceptance-id shr_acc_XYZ
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: acceptances } = await soat.shares.listShareAcceptances({
+const { data: acceptances } = await naturaliEngine.shares.listShareAcceptances({
   path: { share_id: 'shr_ABC' },
   query: { status: ['active'] },
 });
 
-const { data, error } = await soat.shares.revokeShareAcceptance({
+const { data, error } = await naturaliEngine.shares.revokeShareAcceptance({
   path: { share_id: 'shr_ABC', acceptance_id: 'shr_acc_XYZ' },
 });
 if (error) throw new Error(JSON.stringify(error));

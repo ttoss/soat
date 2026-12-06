@@ -1,5 +1,5 @@
 ---
-description: 'Ordered provider+model failover for SOAT completions: a named route with retry, per-target timeouts, and a circuit breaker, recorded on the generation.'
+description: 'Ordered provider+model failover for completions: a named route with retry, per-target timeouts, and a circuit breaker, recorded on the generation.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -48,7 +48,7 @@ Routing is opt-in: a consumer pinning `ai_provider_id` resolves as before. A con
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-model-route \
+naturali-engine create-model-route \
   --project_id proj_… \
   --name primary-with-fallback \
   --targets '[
@@ -61,7 +61,7 @@ soat create-model-route \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.modelRoutes.createModelRoute({
+const { data, error } = await naturaliEngine.modelRoutes.createModelRoute({
   body: {
     project_id: 'proj_…',
     name: 'primary-with-fallback',
@@ -119,14 +119,14 @@ To switch a pinned agent to a route, clear the pin in the same request:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-agent --agent_id agent_… --model_route_id route_… --ai_provider_id null
+naturali-engine update-agent --agent_id agent_… --model_route_id route_… --ai_provider_id null
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.updateAgent({
+const { data, error } = await naturaliEngine.agents.updateAgent({
   path: { agent_id: 'agent_…' },
   body: { model_route_id: 'route_…', ai_provider_id: null },
 });
@@ -154,14 +154,14 @@ curl -X PUT https://api.example.com/api/v1/agents/agent_… \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id proj_… --default_model_route_id route_…
+naturali-engine update-project --project-id proj_… --default_model_route_id route_…
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.projects.updateProject({
+const { data, error } = await naturaliEngine.projects.updateProject({
   path: { project_id: 'proj_…' },
   body: { default_model_route_id: 'route_…' },
 });
@@ -194,7 +194,7 @@ The route must belong to the project (`400`). The field is on the project update
 
 A route resolves to a **composite language model**, one inner model per target; failover wraps the *individual LLM call*, not the whole generation.
 
-Agent generation is a multi-step loop whose tools have side effects (HTTP, MCP, SOAT actions, `write_memory`). Retrying the whole generation would re-execute succeeded tool calls; failing over one call keeps steps 1…n−1 in the message history.
+Agent generation is a multi-step loop whose tools have side effects (HTTP, MCP, naturali engine actions, `write_memory`). Retrying the whole generation would re-execute succeeded tool calls; failing over one call keeps steps 1…n−1 in the message history.
 
 ### Input modalities
 

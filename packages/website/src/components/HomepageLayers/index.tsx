@@ -91,9 +91,9 @@ const HomepageLayers = (): React.ReactNode => {
           </div>
           <p className={shared.lead}>
             An agent system decomposes into four layers, and the investment
-            order is not equal. SOAT is built around that order: every module
-            owns one layer, so when a layer is the one failing you know which
-            part of the platform to reach for.{' '}
+            order is not equal. naturali engine is built around that order:
+            every module owns one layer, so when a layer is the one failing you
+            know which part of the platform to reach for.{' '}
             <Link to="/docs/agent-system-layers">Read the framing</Link>.
           </p>
         </div>

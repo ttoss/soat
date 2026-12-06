@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Principals
+  title: naturali engine Principals
   version: 1.0.0
   description: >-
     Shared components for naming who did something. This file declares no
@@ -10,8 +10,8 @@ info:
     here, and serves whom that principal acted for beside it
     (`<verb>_by_acts_for`, or a bare `acts_for`).
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

@@ -25,7 +25,7 @@ import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 import type { SrnStep } from './srn';
 import { isTimeoutError } from './timeoutError';
 
-const log = createDebug('soat:admission');
+const log = createDebug('naturali-engine:admission');
 
 /** What an unanswered ask about internal work comes to; REST, `builtin` and formations always refuse. */
 export type OnUnavailable = 'refuse' | 'allow';

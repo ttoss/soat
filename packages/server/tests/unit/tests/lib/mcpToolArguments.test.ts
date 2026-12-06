@@ -193,11 +193,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
-/** Markers that keep a body field out of the tool schema (`soatToolsDerivation.ts`). */
+/** Markers that keep a body field out of the tool schema (`naturaliEngineToolsDerivation.ts`). */
 const TOOL_HIDDEN_MARKERS = [
-  'x-soat-server-managed',
-  'x-soat-tool-unsupported',
-  'x-soat-tool-forced',
+  'x-naturali-engine-server-managed',
+  'x-naturali-engine-tool-unsupported',
+  'x-naturali-engine-tool-forced',
 ];
 
 /** Body fields a tool deliberately omits; an example sending one is not the tool's to accept. */

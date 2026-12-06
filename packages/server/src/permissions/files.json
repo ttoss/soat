@@ -69,20 +69,20 @@
   ],
   "srnPatterns": [
     {
-      "pattern": "soat:{project_id}:file:{id}",
+      "pattern": "srn:project/{project_id}/file/{file_id}",
       "description": "Specific file by ID"
     },
     {
-      "pattern": "soat:{project_id}:file:/path/to/file.ext",
+      "pattern": "srn:project/{project_id}/path/path/to/file.ext",
       "description": "File at an exact logical path"
     },
     {
-      "pattern": "soat:{project_id}:file:/prefix/*",
+      "pattern": "srn:project/{project_id}/path/prefix/*",
       "description": "All files under a path prefix"
     },
     {
-      "pattern": "soat:{project_id}:file:*",
-      "description": "All files in a project"
+      "pattern": "srn:project/{project_id}/file",
+      "description": "All files in a project (id wildcard)"
     }
   ]
 }

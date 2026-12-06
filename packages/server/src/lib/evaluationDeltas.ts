@@ -14,7 +14,7 @@ import type { BaselineGrouping } from './evaluationGrouping';
 import type { ScorerOutcome } from './evaluationScorers';
 import { exactMcNemarPValue } from './evaluationStatistics';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /** One run's per-item outcome, as the delta computation needs it. */
 export type ComparableResult = {

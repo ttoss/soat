@@ -3,7 +3,7 @@ import * as path from 'node:path';
 
 import { operationIdToToolName } from '@ttoss/http-server-mcp-openapi';
 import { load } from 'js-yaml';
-import { soatTools } from 'src/lib/soatTools';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 
 /**
  * The generated client surfaces — MCP tools, the SDK, the CLI — wrap the REST
@@ -15,7 +15,7 @@ import { soatTools } from 'src/lib/soatTools';
  * client can *find* the flow, and wrapping them would be wrong rather
  * than merely useless: `/authorize` is a browser redirect with no response body
  * to return, and `/token` takes a form-encoded body that a JSON-shaped
- * generated caller cannot send. An agent handed a `soat`-namespaced tool for
+ * generated caller cannot send. An agent handed a `naturali-engine`-namespaced tool for
  * either would be handed a broken one.
  *
  * So the rule is the path prefix, and it is checked rather than remembered —
@@ -23,7 +23,7 @@ import { soatTools } from 'src/lib/soatTools';
  */
 describe('generated tool surface covers the REST API only', () => {
   test('every tool targets a path under /api/v1', () => {
-    const offenders = soatTools
+    const offenders = naturaliEngineTools
       .filter((tool) => {
         return !tool.pathTemplate.startsWith('/api/v1/');
       })
@@ -35,7 +35,7 @@ describe('generated tool surface covers the REST API only', () => {
   });
 
   test('no tool is generated for the OAuth protocol endpoints', () => {
-    const names = soatTools.map((tool) => {
+    const names = naturaliEngineTools.map((tool) => {
       return tool.name;
     });
 
@@ -131,7 +131,7 @@ describe('shared parameters reach the tools that reference them', () => {
     expect(referenced.length).toBeGreaterThan(0);
 
     const missing = referenced.filter(({ operationId, parameter }) => {
-      const tool = soatTools.find((candidate) => {
+      const tool = naturaliEngineTools.find((candidate) => {
         return candidate.name === operationIdToToolName(operationId);
       });
       return (

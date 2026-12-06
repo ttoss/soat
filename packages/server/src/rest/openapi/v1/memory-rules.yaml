@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Memory Rules API
+  title: naturali engine Memory Rules API
   version: 1.0.0
   description: >-
     API for managing memory rules — a memory store's ingestion policy. A rule
@@ -8,14 +8,14 @@ info:
     agent, or a tool) and writes what it proposes through the store's own write
     algorithm.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Memory Rules
@@ -141,7 +141,7 @@ paths:
                   allOf:
                     - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
                 memory_store_id:
-                  x-soat-ref: memory-stores
+                  x-naturali-engine-ref: memory-stores
                   type: string
                   description: The destination store, and the rule's owning scope
                   example: mstore_V1StGXR8Z5jdHi6B
@@ -154,16 +154,16 @@ paths:
                     Agents whose turns this rule reads. Omit or send `null` for
                     every agent in the store's project.
                   items:
-                    x-soat-ref: agents
+                    x-naturali-engine-ref: agents
                     type: string
                   example: ['agent_V1StGXR8Z5jdHi6B']
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   nullable: true
                   description: Handler agent (mutually exclusive with tool_id)
                 tool_id:
-                  x-soat-ref: tools
+                  x-naturali-engine-ref: tools
                   type: string
                   nullable: true
                   description: Handler tool (mutually exclusive with agent_id)
@@ -185,7 +185,7 @@ paths:
                     JSON response contract and the transcript are always
                     appended. Not valid with a handler.
                 ai_provider_id:
-                  x-soat-ref: ai-providers
+                  x-naturali-engine-ref: ai-providers
                   type: string
                   nullable: true
                   description: >-
@@ -352,14 +352,14 @@ paths:
                   nullable: true
                   description: Send `null` to widen the rule to every agent in the project
                   items:
-                    x-soat-ref: agents
+                    x-naturali-engine-ref: agents
                     type: string
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   nullable: true
                 tool_id:
-                  x-soat-ref: tools
+                  x-naturali-engine-ref: tools
                   type: string
                   nullable: true
                 action:
@@ -372,7 +372,7 @@ paths:
                   type: string
                   nullable: true
                 ai_provider_id:
-                  x-soat-ref: ai-providers
+                  x-naturali-engine-ref: ai-providers
                   type: string
                   nullable: true
                 model:
@@ -506,7 +506,7 @@ components:
             until a write gives it one.
           type: array
           items:
-            x-soat-ref: policies
+            x-naturali-engine-ref: policies
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
         id:
@@ -515,10 +515,10 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         'on':
           $ref: '#/components/schemas/MemoryRuleEvent'
@@ -526,14 +526,14 @@ components:
           type: array
           nullable: true
           items:
-            x-soat-ref: agents
+            x-naturali-engine-ref: agents
             type: string
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
         action:
@@ -546,7 +546,7 @@ components:
           type: string
           nullable: true
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
         model:

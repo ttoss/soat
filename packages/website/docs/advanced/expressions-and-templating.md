@@ -1,10 +1,10 @@
 ---
-description: "Complete reference for SOAT's six expression and templating pattern families and how each resolves at a different time so they compose without escaping."
+description: "Reference for naturali engine's six expression and templating pattern families and how each resolves at a different time so they compose without escaping."
 ---
 
 # Expressions & Templating
 
-Every place SOAT maps, transforms, or interpolates values uses one of six pattern families. Each has a distinct syntax because each resolves at a **different time**, which lets them compose in one string without escaping rules.
+Every place naturali engine maps, transforms, or interpolates values uses one of six pattern families. Each has a distinct syntax because each resolves at a **different time**, which lets them compose in one string without escaping rules.
 
 ## Quick Reference
 
@@ -99,7 +99,7 @@ Plain dotted strings appear where a value is an **address**, not an expression:
 
 :::note[Mapping keys are stored verbatim]
 
-The keys of an `input_mapping`, `state_mapping`, or approval-node `arguments` leave SOAT exactly as written — as a sub-tool's request-body key, an `emit_event` node's `data` key, or a line in the prompt an agent node builds. They are never case-converted: a key written `cost_center` arrives as `cost_center`, and any `{"var": ...}` that reads it keeps the same spelling.
+The keys of an `input_mapping`, `state_mapping`, or approval-node `arguments` leave naturali engine exactly as written — as a sub-tool's request-body key, an `emit_event` node's `data` key, or a line in the prompt an agent node builds. They are never case-converted: a key written `cost_center` arrives as `cost_center`, and any `{"var": ...}` that reads it keeps the same spelling.
 
 :::
 
@@ -141,7 +141,7 @@ A `{{context:<key>}}` token reads one key of the caller's [`tool_context`](./too
 { "preset_parameters": { "adAccountId": "{{context:ocaAdAccountId}}" } }
 ```
 
-`tool_context` on its own only produces headers under the deployment's context prefix (`X-Soat-Context-` by default), so a caller-named header can never overwrite the tool's own credential; the token lets the tool declare where the value goes.
+`tool_context` on its own only produces headers under the deployment's context prefix (`X-Naturali-Engine-Context-` by default), so a caller-named header can never overwrite the tool's own credential; the token lets the tool declare where the value goes.
 
 - Valid in **`execute.headers`, `mcp.headers` and `preset_parameters` only** — never `execute.url`, `mcp.url`, `execute.auth`, or a model-supplied argument. Elsewhere it is rejected at write time with `400 INVALID_TEMPLATE_TOKEN`.
 - In a preset the pin wins over anything the model supplies; the string value is retyped to the parameter's declared schema type. `{{secret:...}}` is **not** resolved in a preset; it stays literal.
@@ -197,12 +197,12 @@ The same phase rule covers `${body.x}`: `sub` leaves it alone at apply time so t
 
 ## Mostly not templating: request context
 
-No `tool_context` value is interpolated into a URL, a body, or a JSON Logic expression. The server injects the generation's `tool_context` as `X-Soat-Context-*` **request headers** on every `http` and `mcp` tool call, alongside the tool's own `execute.headers` ([Tool Context reference](./tool-context.md)). The exceptions are declared by the tool itself: [`{{context:<key>}}`](#context-references-context) in its own `headers` and `preset_parameters`.
+No `tool_context` value is interpolated into a URL, a body, or a JSON Logic expression. The server injects the generation's `tool_context` as `X-Naturali-Engine-Context-*` **request headers** on every `http` and `mcp` tool call, alongside the tool's own `execute.headers` ([Tool Context reference](./tool-context.md)). The exceptions are declared by the tool itself: [`{{context:<key>}}`](#context-references-context) in its own `headers` and `preset_parameters`.
 
 ## Common mistakes
 
 - **`{{param}}` in a tool URL** — double braces are secrets-only; use `{param}`. Rejected at write time with `400 INVALID_TEMPLATE_TOKEN`.
-- **A `{{context:...}}` token outside `headers` or `preset_parameters`** — in a URL or an `execute.auth` block it is rejected with `400 INVALID_TEMPLATE_TOKEN`. Context always arrives as `X-Soat-Context-*` headers regardless. See [Tool Context](./tool-context.md).
+- **A `{{context:...}}` token outside `headers` or `preset_parameters`** — in a URL or an `execute.auth` block it is rejected with `400 INVALID_TEMPLATE_TOKEN`. Context always arrives as `X-Naturali-Engine-Context-*` headers regardless. See [Tool Context](./tool-context.md).
 - **camelCase `var` paths for run input** — run-input keys round-trip verbatim: an input sent as `cycle_task` is read as `{"var": "input.cycle_task"}`, not `cycleTask`.
 - **Bare string as a state read** — in an `input_mapping`, a bare string is a literal. `"state.key"` does not read state; use `{"var": "key"}`.
 - **Forward references** — a pipeline step may only read `steps.<id>` of an *earlier* step; formations reject circular `ref`/`sub` dependencies.

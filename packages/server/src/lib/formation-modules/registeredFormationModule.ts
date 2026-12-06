@@ -442,7 +442,7 @@ export const buildRegisteredFormationModule = (args: {
 }): FormationModule => {
   const { registration } = args;
   const resourceType = registration.name;
-  const log = createDebug(`soat:formations:${resourceType}`);
+  const log = createDebug(`naturali-engine:formations:${resourceType}`);
   const validate = buildValidator({ registration });
 
   const assertValid: AssertValid = (assertArgs) => {

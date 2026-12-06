@@ -5,7 +5,7 @@ sidebar_label: Debugging a Run
 
 # Debugging a Run
 
-SOAT records what happened on several surfaces, each documented on its own module page. This page routes a symptom to a surface, draws the id graph joining them, and names the cases where a surface is empty by design.
+naturali engine records what happened on several surfaces, each documented on its own module page. This page routes a symptom to a surface, draws the id graph joining them, and names the cases where a surface is empty by design.
 
 For the field-level contrast between activity, the audit log and traces, see [Activity vs. the audit log vs. traces](../modules/activity.md#activity-vs-the-audit-log-vs-traces).
 
@@ -50,11 +50,11 @@ flowchart LR
 
 Three of these are one call rather than a walk:
 
-- **The whole tree from any node.** [`GET /traces/{trace_id}/tree`](/docs/api/traces/get-trace-tree) resolves the root itself; no climb up `parent_trace_id`. Nodes carry no generations; read each node's with `soat list-generations --trace-id <trace_id>` (next bullet).
+- **The whole tree from any node.** [`GET /traces/{trace_id}/tree`](/docs/api/traces/get-trace-tree) resolves the root itself; no climb up `parent_trace_id`. Nodes carry no generations; read each node's with `naturali-engine list-generations --trace-id <trace_id>` (next bullet).
 - **Every turn of one run.** [`GET /generations?trace_id=`](/docs/api/generations/list-generations) returns all generations on a trace; `chain_id`, `orchestration_run_id` and `node_id` slice the same list other ways.
 - **A run's work from its orchestration.** A node execution record carries no generation id; the pointer runs from the generation's attribution columns. See [Finding an orchestration run's generations](../modules/generations.md#finding-an-orchestration-runs-generations).
 
-**The one join SOAT does not keep is `session_id`.** A trace record has no session field, so capture `(session_id, generation_id, trace_id)` at your own boundary when the generation is created; it cannot be reconstructed later. [Debug Session, Generation, and Trace History](../tutorials/debug-session-generation-trace-history.md) walks the full mapping.
+**The one join naturali engine does not keep is `session_id`.** A trace record has no session field, so capture `(session_id, generation_id, trace_id)` at your own boundary when the generation is created; it cannot be reconstructed later. [Debug Session, Generation, and Trace History](../tutorials/debug-session-generation-trace-history.md) walks the full mapping.
 
 ## When a surface is empty
 

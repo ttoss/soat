@@ -2,7 +2,10 @@ import type http from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import { emitApproval } from 'src/lib/approvals';
 import { createGenerationRecord } from 'src/lib/generations';
@@ -260,8 +263,12 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     expect(res.body.status).toBe('approved');
 
     const [approved, continued] = await waitForToolRequests(2);
-    expect(approved?.['x-soat-context-turn_token']).toBe('fresh-123');
-    expect(continued?.['x-soat-context-turn_token']).toBe('fresh-123');
+    expect(approved?.['x-naturali-engine-context-turn_token']).toBe(
+      'fresh-123'
+    );
+    expect(continued?.['x-naturali-engine-context-turn_token']).toBe(
+      'fresh-123'
+    );
   });
 
   test('the approver cannot assert a server-pinned identity key', async () => {
@@ -279,9 +286,11 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     expect(res.status).toBe(200);
 
     const [approved] = await waitForToolRequests(2);
-    expect(approved?.['x-soat-context-turn_token']).toBe('fresh-789');
-    expect(approved?.['x-soat-context-session_id']).toBeUndefined();
-    expect(approved?.['x-soat-context-actor_id']).toBeUndefined();
+    expect(approved?.['x-naturali-engine-context-turn_token']).toBe(
+      'fresh-789'
+    );
+    expect(approved?.['x-naturali-engine-context-session_id']).toBeUndefined();
+    expect(approved?.['x-naturali-engine-context-actor_id']).toBeUndefined();
   });
 
   test('the bag is never stored on the item', async () => {
@@ -307,7 +316,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     expect(res.status).toBe(200);
 
     const [approved] = await waitForToolRequests(2);
-    expect(approved?.['x-soat-context-turn_token']).toBeUndefined();
+    expect(approved?.['x-naturali-engine-context-turn_token']).toBeUndefined();
   });
 
   test('a key that cannot be a header name is refused and nothing is resolved', async () => {
@@ -328,8 +337,9 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
 
   test('a key under the reserved prefix is refused and nothing is resolved', async () => {
     const item = await seed();
-    const previousPrefix = process.env.SOAT_RESERVED_TOOL_CONTEXT_PREFIX;
-    process.env.SOAT_RESERVED_TOOL_CONTEXT_PREFIX = 'plat_';
+    const previousPrefix =
+      process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX;
+    process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX = 'plat_';
     try {
       const res = await authenticatedTestClient(adminToken)
         .post(`/api/v1/approvals/${item.id}/approve`)
@@ -338,9 +348,10 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
       expect(res.body.error.code).toBe('INVALID_TOOL_CONTEXT_KEY');
     } finally {
       if (previousPrefix === undefined) {
-        delete process.env.SOAT_RESERVED_TOOL_CONTEXT_PREFIX;
+        delete process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX;
       } else {
-        process.env.SOAT_RESERVED_TOOL_CONTEXT_PREFIX = previousPrefix;
+        process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX =
+          previousPrefix;
       }
     }
 

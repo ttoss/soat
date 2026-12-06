@@ -18,7 +18,7 @@ import {
 import { assertSecretUseAllowed } from './secretUse';
 import { type StartableType, startTarget } from './startActions';
 
-const log = createDebug('soat:writerRule');
+const log = createDebug('naturali-engine:writerRule');
 
 /** Whoever creates or edits a carrier: the request's or the deployer's credential. */
 export type Writer = { isAllowed: IsAllowedFn; getPolicies: GetWriterPolicies };

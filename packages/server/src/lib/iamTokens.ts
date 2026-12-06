@@ -12,7 +12,7 @@ import { type PrincipalBound, serializeBound } from './principalBound';
 import { signToken } from './signedTokens';
 import { parseToolContextLayer } from './toolContextLayer';
 
-const log = createDebug('soat:iamTokens');
+const log = createDebug('naturali-engine:iamTokens');
 
 /** Seconds an IAM token lives: `ttl_seconds` is held to this range. */
 export const IAM_TOKEN_TTL = { min: 30, max: 900, default: 300 } as const;

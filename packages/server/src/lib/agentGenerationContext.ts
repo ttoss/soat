@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import type { LanguageModel, Tool } from 'ai';
 import createDebug from 'debug';
 import type { AuthUser } from 'src/Context';
@@ -59,7 +62,7 @@ import {
 } from './turnSystemPrompt';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 export type GenerationContext = {
   typedAgent: TypedAgent;

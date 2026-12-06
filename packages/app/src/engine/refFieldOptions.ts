@@ -27,14 +27,14 @@ export const useRefFieldOptions = ({
       ([, fieldSchema]) => {
         // Both scalar refs (single-select) and array refs (multi-select chips)
         // need their referenced resource's options fetched.
-        return Boolean(fieldSchema['x-soat-ref']);
+        return Boolean(fieldSchema['x-naturali-engine-ref']);
       }
     );
     if (refFields.length === 0) return;
 
     Promise.all(
       refFields.map(async ([name, fieldSchema]) => {
-        const ref = fieldSchema['x-soat-ref']!;
+        const ref = fieldSchema['x-naturali-engine-ref']!;
         const result = await apiFetch<unknown>({
           url: `/api/v1/${ref}`,
           token,

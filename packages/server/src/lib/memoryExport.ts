@@ -11,7 +11,7 @@ import {
 } from 'src/lib/ndjsonExport';
 import { applyTagFilter } from 'src/lib/tags';
 
-const log = createDebug('soat:memories');
+const log = createDebug('naturali-engine:memories');
 
 /**
  * Streams one store's memories as NDJSON, in the read shape the listing

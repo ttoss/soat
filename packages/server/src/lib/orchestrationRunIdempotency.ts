@@ -11,7 +11,7 @@ import { idempotencyKeyReused } from './idempotencyClaim';
 import { mapRunWithIncludes } from './orchestrationRunHelpers';
 import type { MappedOrchestrationRun } from './orchestrations';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * A started run, plus the marker the route reads to tell a fresh start (`201`)

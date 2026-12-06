@@ -10,10 +10,10 @@ import { testClient } from '../../testClient';
 let distDir: string;
 
 beforeAll(() => {
-  distDir = mkdtempSync(join(tmpdir(), 'soat-app-test-'));
+  distDir = mkdtempSync(join(tmpdir(), 'naturali-engine-app-test-'));
   writeFileSync(
     join(distDir, 'index.html'),
-    '<!doctype html><html><body>SOAT</body></html>'
+    '<!doctype html><html><body>naturali engine</body></html>'
   );
   mkdirSync(join(distDir, 'assets'));
   writeFileSync(join(distDir, 'assets', 'main.js'), 'console.log("main")');
@@ -31,7 +31,7 @@ describe('SPA static serving at /app', () => {
     const res = await testClient.get('/app');
     expect(res.status).toBe(200);
     expect(res.type).toMatch(/html/);
-    expect(res.text).toContain('SOAT');
+    expect(res.text).toContain('naturali engine');
   });
 
   test('GET /app/ serves index.html', async () => {
@@ -44,7 +44,7 @@ describe('SPA static serving at /app', () => {
     const res = await testClient.get('/app/some/nested/route');
     expect(res.status).toBe(200);
     expect(res.type).toMatch(/html/);
-    expect(res.text).toContain('SOAT');
+    expect(res.text).toContain('naturali engine');
   });
 
   test('GET /app/assets/main.js serves the asset file', async () => {
@@ -82,7 +82,7 @@ describe('SPA static serving at /app', () => {
 
   test('GET /app returns 404 when dist dir does not exist', async () => {
     const saved = process.env.APP_DIST_PATH;
-    process.env.APP_DIST_PATH = '/tmp/soat-nonexistent-dist-xyz';
+    process.env.APP_DIST_PATH = '/tmp/naturali-engine-nonexistent-dist-xyz';
     const res = await testClient.get('/app');
     process.env.APP_DIST_PATH = saved;
     expect(res.status).toBe(404);

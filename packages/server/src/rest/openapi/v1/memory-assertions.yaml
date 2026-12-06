@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Memory Assertions
+  title: naturali engine Memory Assertions
   version: 1.0.0
   description: >-
     Shared components for the append-only record of memory writes. This file
@@ -8,8 +8,8 @@ info:
     a memory's own history, a store's write ledger, and the generation that
     made the writes — and the shape is defined once rather than three times.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:
@@ -24,7 +24,7 @@ components:
           type: string
           example: massert_V1StGXR8Z5jdHi6B
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           example: mstore_V1StGXR8Z5jdHi6B
         memory_id:
@@ -67,7 +67,7 @@ components:
             unknown values.
           example: tool
         rule_id:
-          x-soat-ref: memory-rules
+          x-naturali-engine-ref: memory-rules
           type: string
           nullable: true
           description: >-
@@ -77,7 +77,7 @@ components:
             assertions written before memory rules shipped.
           example: mrule_V1StGXR8Z5jdHi6B
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
           description: >-

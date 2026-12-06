@@ -1,13 +1,13 @@
 import type * as NodeFs from 'node:fs';
 
-import type { ToolDefinition } from 'src/lib/soatTools';
+import type { ToolDefinition } from 'src/lib/naturaliEngineTools';
 
-// `soatTools` loads OpenAPI specs from disk at import time. Only the external
+// `naturaliEngineTools` loads OpenAPI specs from disk at import time. Only the external
 // I/O it depends on — the three `node:fs` calls and `js-yaml` — is mocked here;
 // the real derivation runs against the fake specs, so the assertions exercise
 // genuine tool derivation (no internal-module mock).
 
-describe('soatTools', () => {
+describe('naturaliEngineTools', () => {
   beforeEach(() => {
     jest.resetModules();
   });
@@ -19,11 +19,13 @@ describe('soatTools', () => {
     jest.unmock('js-yaml');
   });
 
-  const loadSoatTools = (): ToolDefinition[] => {
-    const { soatTools } = jest.requireActual('src/lib/soatTools') as {
-      soatTools: ToolDefinition[];
+  const loadNaturaliEngineTools = (): ToolDefinition[] => {
+    const { naturaliEngineTools } = jest.requireActual(
+      'src/lib/naturaliEngineTools'
+    ) as {
+      naturaliEngineTools: ToolDefinition[];
     };
-    return soatTools;
+    return naturaliEngineTools;
   };
 
   test('returns empty list when OpenAPI spec directory does not exist', async () => {
@@ -38,7 +40,7 @@ describe('soatTools', () => {
       };
     });
 
-    expect(loadSoatTools()).toEqual([]);
+    expect(loadNaturaliEngineTools()).toEqual([]);
   });
 
   test('loads only yaml files, sorts filenames, and flattens path tools', async () => {
@@ -79,7 +81,7 @@ describe('soatTools', () => {
     // The real derivation turns each operation into
     // a tool named after its operationId (camelCase → kebab-case). `ignore.json`
     // is not a `.yaml` file, so it is never read; `a.yaml` sorts before `b.yaml`.
-    const names = loadSoatTools().map((tool) => {
+    const names = loadNaturaliEngineTools().map((tool) => {
       return tool.name;
     });
     expect(names).toEqual(['get-a-thing', 'create-b-thing']);
@@ -114,7 +116,7 @@ describe('soatTools', () => {
       };
     });
 
-    const names = loadSoatTools().map((tool) => {
+    const names = loadNaturaliEngineTools().map((tool) => {
       return tool.name;
     });
     expect(names).toEqual(['get-ok']);

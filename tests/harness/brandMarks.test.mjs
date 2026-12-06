@@ -7,7 +7,7 @@ import * as url from 'node:url';
 import { parseRules } from './cssRules.mjs';
 
 /**
- * The SOAT mark is the core held between two brackets: an outlined
+ * The naturali engine mark is the core held between two brackets: an outlined
  * `S[•]AT` wordmark and the `[•]` symbol, one SVG master per theme in
  * `packages/website/static/img/brand/`. Every surface draws the mark from
  * those masters, so the colours they paint are the `--process-boundary` and
@@ -231,9 +231,12 @@ describe('device icons', () => {
 
     assert.match(
       head,
-      /rel: 'apple-touch-icon',\s*href: '\/apple-touch-icon\.png'/
+      /rel: 'apple-touch-icon',\s*href: `\$\{BASE_URL\}apple-touch-icon\.png`/
     );
-    assert.match(head, /rel: 'manifest',\s*href: '\/site\.webmanifest'/);
+    assert.match(
+      head,
+      /rel: 'manifest',\s*href: `\$\{BASE_URL\}site\.webmanifest`/
+    );
     for (const [scheme, page] of [
       ['light', THEMES.light.page],
       ['dark', THEMES.dark.page],

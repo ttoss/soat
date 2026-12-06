@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
  * names, `nullable` handling, `$ref` resolution, request builders — is
  * `@ttoss/http-server-mcp-openapi`'s job. A second implementation here drifts
  * from it, and the drift shows up as a tool that advertises one contract while
- * the API enforces another. SOAT adds only its own metadata (`soatTools.ts`).
+ * the API enforces another. naturali engine adds only its own metadata (`naturaliEngineTools.ts`).
  */
 
 const serverSrc = fileURLToPath(
@@ -50,10 +50,10 @@ describe('MCP tool derivation', () => {
       return fs.readFileSync(path.join(serverSrc, file), 'utf8');
     };
     assert.match(
-      read('lib/soatToolsDerivation.ts'),
+      read('lib/naturaliEngineToolsDerivation.ts'),
       /openApiToToolDefinitions\(/
     );
-    assert.match(read('lib/soatTools.ts'), /deriveToolDefinitions\(/);
+    assert.match(read('lib/naturaliEngineTools.ts'), /deriveToolDefinitions\(/);
   });
 
   test('the MCP tools reference reads the same derivation', () => {

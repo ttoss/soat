@@ -10,7 +10,7 @@ import {
 // The same "not checkable at this level" rule the inbound walk applies.
 import { isOpenOrAmbiguous } from '../lib/openapiUnknownFields';
 
-const log = createDebug('soat:responseContract');
+const log = createDebug('naturali-engine:responseContract');
 
 type Next = () => Promise<void>;
 

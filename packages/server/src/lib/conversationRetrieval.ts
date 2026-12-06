@@ -4,7 +4,7 @@ import { db } from '../db';
 import { getEmbedding, projectEmbeddingBilling } from './embedding';
 import type { EmbeddingWriteAsk } from './embeddingAdmission';
 
-const log = createDebug('soat:conversations');
+const log = createDebug('naturali-engine:conversations');
 
 /**
  * Whether a conversation's turns are embedded for vector retrieval.

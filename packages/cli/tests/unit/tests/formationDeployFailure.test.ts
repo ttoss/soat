@@ -107,7 +107,7 @@ describe('update-formation exit status', () => {
       '{"resources":{}}',
     ]);
 
-    // The payload still goes to stdout, so `$(soat update-formation …)` and a
+    // The payload still goes to stdout, so `$(naturali-engine update-formation …)` and a
     // `| jq` pipeline keep working — the exit code is what changed.
     expect(logSpy).toHaveBeenCalledWith(
       expect.stringContaining('"status": "failed"')

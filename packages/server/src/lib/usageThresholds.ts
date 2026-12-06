@@ -10,7 +10,7 @@ import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:usage:thresholds');
+const log = createDebug('naturali-engine:usage:thresholds');
 
 export const USAGE_THRESHOLD_METRICS = ['cost_usd', 'tokens'] as const;
 export const USAGE_THRESHOLD_WINDOWS = [

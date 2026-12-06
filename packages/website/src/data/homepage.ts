@@ -21,7 +21,7 @@ export const QUICKSTART_COMMANDS: QuickstartCommand[] = [
   {
     title: 'Create the agent',
     lines: [
-      'soat create-agent \\',
+      'naturali-engine create-agent \\',
       '  --project-id "$PROJECT_ID" \\',
       '  --ai-provider-id "$PROVIDER_ID" \\',
       '  --name support-bot \\',
@@ -31,7 +31,7 @@ export const QUICKSTART_COMMANDS: QuickstartCommand[] = [
   {
     title: 'Open a session',
     lines: [
-      'soat create-session \\',
+      'naturali-engine create-session \\',
       '  --agent-id "$AGENT_ID" \\',
       '  --name user-chat-42',
     ],
@@ -39,7 +39,7 @@ export const QUICKSTART_COMMANDS: QuickstartCommand[] = [
   {
     title: 'Add the message',
     lines: [
-      'soat add-session-message \\',
+      'naturali-engine add-session-message \\',
       '  --session-id "$SESSION_ID" \\',
       '  --message "Hello!"',
     ],
@@ -47,7 +47,7 @@ export const QUICKSTART_COMMANDS: QuickstartCommand[] = [
   {
     title: 'Generate the answer',
     lines: [
-      'soat generate-session-response \\',
+      'naturali-engine generate-session-response \\',
       '  --session-id "$SESSION_ID" \\',
       '  --wait true',
     ],
@@ -68,7 +68,7 @@ export const HERO: HeroCopy = {
     'Memory, knowledge, permissions, orchestration, evaluations and traces in one open-source server you run yourself. The model comes from the provider you choose, hosted or local.',
 };
 
-/** The services a SOAT install does not need beside it. */
+/** The services a naturali engine install does not need beside it. */
 export const NOT_WIRED = [
   'a message queue',
   'a vector database',
@@ -78,13 +78,13 @@ export const NOT_WIRED = [
 ];
 
 export type HomeMeta = {
-  /** The whole `<title>`: the homepage skips the site's " | SOAT" suffix. */
+  /** The whole `<title>`: the homepage skips the site's " | naturali engine" suffix. */
   title: string;
   description: string;
 };
 
 export const HOME_META: HomeMeta = {
-  title: 'SOAT — open-source infrastructure for production-ready AI agents',
+  title: 'naturali engine: the self-hosted backend for AI applications',
   description:
     'Memory, knowledge, permissions, orchestration, evaluations and traces for AI agents in one open-source server you run yourself. Bring any model.',
 };

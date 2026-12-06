@@ -21,7 +21,7 @@ A static `Authorization` header on an HTTP [tool](/docs/modules/tools) does not 
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
 - `SECRETS_ENCRYPTION_KEY` set — [secrets](/docs/modules/secrets) refuses to start without it ([Configuration](/docs/self-hosting/configuration)).
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b`; other providers: [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
@@ -31,21 +31,21 @@ A static `Authorization` header on an HTTP [tool](/docs/modules/tools) does not 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -61,10 +61,10 @@ See [Projects](/docs/modules/projects) and [Users](/docs/modules/users#examples)
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 
-PROJECT_ID=$(soat create-project --name "Cloud Tools" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Cloud Tools" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -72,18 +72,18 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
 
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Cloud Tools' },
 });
 ```
@@ -92,11 +92,11 @@ const { data: project } = await adminSoat.projects.createProject({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Cloud Tools"}' | jq -r '.id')
 ```
@@ -114,10 +114,10 @@ PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AWS_KEY_ID_SECRET=$(soat create-secret --project-id "$PROJECT_ID" \
+AWS_KEY_ID_SECRET=$(naturali-engine create-secret --project-id "$PROJECT_ID" \
   --name "aws-access-key-id" --value "$AWS_ACCESS_KEY_ID" | jq -r '.id')
 
-AWS_SECRET_SECRET=$(soat create-secret --project-id "$PROJECT_ID" \
+AWS_SECRET_SECRET=$(naturali-engine create-secret --project-id "$PROJECT_ID" \
   --name "aws-secret-access-key" --value "$AWS_SECRET_ACCESS_KEY" | jq -r '.id')
 
 echo "$AWS_KEY_ID_SECRET / $AWS_SECRET_SECRET"
@@ -127,7 +127,7 @@ echo "$AWS_KEY_ID_SECRET / $AWS_SECRET_SECRET"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: keyIdSecret } = await adminSoat.secrets.createSecret({
+const { data: keyIdSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: project.id,
     name: 'aws-access-key-id',
@@ -135,7 +135,7 @@ const { data: keyIdSecret } = await adminSoat.secrets.createSecret({
   },
 });
 
-const { data: secretKeySecret } = await adminSoat.secrets.createSecret({
+const { data: secretKeySecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: project.id,
     name: 'aws-secret-access-key',
@@ -148,11 +148,11 @@ const { data: secretKeySecret } = await adminSoat.secrets.createSecret({
 <TabItem value="curl" label="curl">
 
 ```bash
-AWS_KEY_ID_SECRET=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+AWS_KEY_ID_SECRET=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"aws-access-key-id\",\"value\":\"$AWS_ACCESS_KEY_ID\"}" | jq -r '.id')
 
-AWS_SECRET_SECRET=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+AWS_SECRET_SECRET=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"aws-secret-access-key\",\"value\":\"$AWS_SECRET_ACCESS_KEY\"}" | jq -r '.id')
 ```
@@ -170,7 +170,7 @@ AWS_SECRET_SECRET=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-S3_TOOL_ID=$(soat create-tool \
+S3_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "get-s3-object" \
   --type http \
@@ -188,14 +188,14 @@ S3_TOOL_ID=$(soat create-tool \
 }
 }' | jq -r '.id')
 
-soat call-tool --tool-id "$S3_TOOL_ID" --input '{"key":"reports/2026-08.txt"}'
+naturali-engine call-tool --tool-id "$S3_TOOL_ID" --input '{"key":"reports/2026-08.txt"}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: s3Tool } = await adminSoat.tools.createTool({
+const { data: s3Tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: project.id,
     name: 'get-s3-object',
@@ -220,7 +220,7 @@ const { data: s3Tool } = await adminSoat.tools.createTool({
   },
 });
 
-const { data: object } = await adminSoat.tools.callTool({
+const { data: object } = await adminNaturaliEngine.tools.callTool({
   path: { tool_id: s3Tool.id },
   body: { input: { key: 'reports/2026-08.txt' } },
 });
@@ -230,7 +230,7 @@ const { data: object } = await adminSoat.tools.callTool({
 <TabItem value="curl" label="curl">
 
 ```bash
-S3_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+S3_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{
     \"project_id\": \"$PROJECT_ID\",
@@ -251,7 +251,7 @@ S3_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
     }
   }" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tools/$S3_TOOL_ID/call" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools/$S3_TOOL_ID/call" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"input":{"key":"reports/2026-08.txt"}}'
 ```
@@ -259,7 +259,7 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/tools/$S3_TOOL_ID/call" \
 </TabItem>
 </Tabs>
 
-SOAT sends `Authorization: AWS4-HMAC-SHA256 …`, `X-Amz-Date` and `X-Amz-Content-Sha256` where applicable, signing last over the final request. Signed headers: [Tools — Computed credentials](/docs/modules/tools#computed-credentials-executeauth).
+naturali engine sends `Authorization: AWS4-HMAC-SHA256 …`, `X-Amz-Date` and `X-Amz-Content-Sha256` where applicable, signing last over the final request. Signed headers: [Tools — Computed credentials](/docs/modules/tools#computed-credentials-executeauth).
 
 ---
 
@@ -271,20 +271,20 @@ Attach it like any other HTTP tool — [Agents — Tool Bindings](/docs/modules/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Reports Analyst" \
   --instructions "You read report files from object storage. Use get-s3-object when asked about a report." \
   --tool-bindings '[{"tool_id":"'"$S3_TOOL_ID"'"}]' | jq -r '.id')
 
-soat create-agent-generation --wait true --agent-id "$AGENT_ID" \
+naturali-engine create-agent-generation --wait true --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"Summarize reports/2026-08.txt in one sentence."}]' \
   | jq '{status}'
 ```
@@ -293,7 +293,7 @@ soat create-agent-generation --wait true --agent-id "$AGENT_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: project.id,
     name: 'Local Ollama',
@@ -302,7 +302,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -313,7 +313,7 @@ const { data: agent } = await adminSoat.agents.createAgent({
   },
 });
 
-const { data: generation } = await adminSoat.agents.createAgentGeneration({
+const { data: generation } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: agent.id },
   query: { wait: true },
   body: {
@@ -328,11 +328,11 @@ const { data: generation } = await adminSoat.agents.createAgentGeneration({
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Reports Analyst\",\"instructions\":\"You read report files from object storage.\",\"tool_bindings\":[{\"tool_id\":\"$S3_TOOL_ID\"}]}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Summarize reports/2026-08.txt in one sentence."}]}' | jq '{status}'
 ```
@@ -346,21 +346,21 @@ The model sees `parameters` only; signing happens server-side after the model ha
 
 ## Step 5 — One combination is refused on write
 
-`aws_sigv4` cannot be combined with `body_mode: "multipart"`: `fetch` generates the multipart body and boundary, so the bytes SigV4 must hash are unknown at signing time. SOAT rejects the combination on create and update with `400 VALIDATION_FAILED` ([Tools](/docs/modules/tools#computed-credentials-executeauth)).
+`aws_sigv4` cannot be combined with `body_mode: "multipart"`: `fetch` generates the multipart body and boundary, so the bytes SigV4 must hash are unknown at signing time. naturali engine rejects the combination on create and update with `400 VALIDATION_FAILED` ([Tools](/docs/modules/tools#computed-credentials-executeauth)).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
 # → expect-fail
-soat create-tool --project-id "$PROJECT_ID" --name "bad-upload" --type http --description "Rejected on write" --parameters '{"type":"object","properties":{"file":{"type":"string"}}}' --execute '{"url":"https://my-bucket.s3.us-east-1.amazonaws.com/upload","method":"POST","body_mode":"multipart","auth":{"type":"aws_sigv4","region":"us-east-1","service":"s3","access_key_id":"{{secret:'"$AWS_KEY_ID_SECRET"'}}","secret_access_key":"{{secret:'"$AWS_SECRET_SECRET"'}}"}}'
+naturali-engine create-tool --project-id "$PROJECT_ID" --name "bad-upload" --type http --description "Rejected on write" --parameters '{"type":"object","properties":{"file":{"type":"string"}}}' --execute '{"url":"https://my-bucket.s3.us-east-1.amazonaws.com/upload","method":"POST","body_mode":"multipart","auth":{"type":"aws_sigv4","region":"us-east-1","service":"s3","access_key_id":"{{secret:'"$AWS_KEY_ID_SECRET"'}}","secret_access_key":"{{secret:'"$AWS_SECRET_SECRET"'}}"}}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error } = await adminSoat.tools.createTool({
+const { error } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: project.id,
     name: 'bad-upload',
@@ -386,7 +386,7 @@ console.log(error.error.code); // VALIDATION_FAILED (400)
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"bad-upload\",\"type\":\"http\",\"execute\":{\"url\":\"https://my-bucket.s3.us-east-1.amazonaws.com/upload\",\"method\":\"POST\",\"body_mode\":\"multipart\",\"auth\":{\"type\":\"aws_sigv4\",\"region\":\"us-east-1\",\"service\":\"s3\",\"access_key_id\":\"{{secret:$AWS_KEY_ID_SECRET}}\",\"secret_access_key\":\"{{secret:$AWS_SECRET_SECRET}}\"}}}" \
   | jq '{code: .error.code}'   # VALIDATION_FAILED
@@ -407,7 +407,7 @@ The whole key file JSON is one [secret](/docs/modules/secrets) value; `jq -Rs` s
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-GCP_SECRET_ID=$(soat create-secret --project-id "$PROJECT_ID" \
+GCP_SECRET_ID=$(naturali-engine create-secret --project-id "$PROJECT_ID" \
   --name "gcp-service-account" \
   --value "$(cat ./service-account.json)" | jq -r '.id')
 
@@ -420,7 +420,7 @@ echo "GCP_SECRET_ID: $GCP_SECRET_ID"
 ```ts
 import { readFileSync } from 'node:fs';
 
-const { data: gcpSecret } = await adminSoat.secrets.createSecret({
+const { data: gcpSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: project.id,
     name: 'gcp-service-account',
@@ -437,7 +437,7 @@ GCP_SECRET_ID=$(jq -n \
   --arg p "$PROJECT_ID" \
   --arg v "$(cat ./service-account.json)" \
   '{project_id: $p, name: "gcp-service-account", value: $v}' \
-  | curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+  | curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
       -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
       -d @- | jq -r '.id')
 ```
@@ -449,13 +449,13 @@ GCP_SECRET_ID=$(jq -n \
 
 ## Step 7 — Create a BigQuery tool
 
-`auth.type: gcp_service_account` requires `credentials` (the key file JSON as a string) and `scopes`. SOAT signs the assertion, exchanges it for an access token, and sends `Authorization: Bearer <access token>` ([Tools](/docs/modules/tools#computed-credentials-executeauth)).
+`auth.type: gcp_service_account` requires `credentials` (the key file JSON as a string) and `scopes`. naturali engine signs the assertion, exchanges it for an access token, and sends `Authorization: Bearer <access token>` ([Tools](/docs/modules/tools#computed-credentials-executeauth)).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-BQ_TOOL_ID=$(soat create-tool \
+BQ_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "create-bigquery-job" \
   --type http \
@@ -471,7 +471,7 @@ BQ_TOOL_ID=$(soat create-tool \
 }
 }' | jq -r '.id')
 
-soat call-tool --tool-id "$BQ_TOOL_ID" \
+naturali-engine call-tool --tool-id "$BQ_TOOL_ID" \
   --input '{"configuration":{"query":{"query":"SELECT 1","useLegacySql":false}}}'
 ```
 
@@ -479,7 +479,7 @@ soat call-tool --tool-id "$BQ_TOOL_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: bqTool } = await adminSoat.tools.createTool({
+const { data: bqTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: project.id,
     name: 'create-bigquery-job',
@@ -507,7 +507,7 @@ const { data: bqTool } = await adminSoat.tools.createTool({
 <TabItem value="curl" label="curl">
 
 ```bash
-BQ_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+BQ_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{
     \"project_id\": \"$PROJECT_ID\",

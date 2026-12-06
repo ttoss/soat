@@ -275,11 +275,11 @@ describe('Memory retraction', () => {
       const storeId = await createStore();
       const id = await write({ storeId, content: 'The API rate limit is 60' });
 
-      const events: eventBusModule.SoatEvent[] = [];
-      const listener = (event: eventBusModule.SoatEvent) => {
+      const events: eventBusModule.NaturaliEngineEvent[] = [];
+      const listener = (event: eventBusModule.NaturaliEngineEvent) => {
         events.push(event);
       };
-      eventBusModule.eventBus.on('soat:event', listener);
+      eventBusModule.eventBus.on('naturali-engine:event', listener);
 
       try {
         expect((await retract({ id })).status).toBe(200);
@@ -298,7 +298,7 @@ describe('Memory retraction', () => {
           },
         });
       } finally {
-        eventBusModule.eventBus.off('soat:event', listener);
+        eventBusModule.eventBus.off('naturali-engine:event', listener);
       }
 
       const retraction = events.find((event) => {

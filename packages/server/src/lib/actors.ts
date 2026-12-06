@@ -18,7 +18,7 @@ import { agentReferences } from './resourceReferences';
 import { rowSrn } from './srnNames';
 import { applyTagFilter, mergeTags } from './tags';
 
-const log = createDebug('soat:actors');
+const log = createDebug('naturali-engine:actors');
 
 export type { CompiledPolicy };
 

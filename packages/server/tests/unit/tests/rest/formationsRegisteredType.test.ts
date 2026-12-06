@@ -210,7 +210,7 @@ describe('POST /api/v1/formations — operator-registered type', () => {
 
     // Verified independently, over the body the handler actually received.
     const match = /^t=(\d+),v1=([0-9a-f]+)$/.exec(
-      String(request.headers['x-soat-signature'])
+      String(request.headers['x-naturali-engine-signature'])
     );
     expect(match).not.toBeNull();
     const [, timestamp, digest] = match as RegExpExecArray;
@@ -221,9 +221,9 @@ describe('POST /api/v1/formations — operator-registered type', () => {
     expect(digest).toBe(expected);
   });
 
-  test('SOAT_HEADER_PREFIX names the signature and idempotency headers', async () => {
-    const saved = process.env.SOAT_HEADER_PREFIX;
-    process.env.SOAT_HEADER_PREFIX = 'X-Acme-';
+  test('NATURALI_ENGINE_HEADER_PREFIX names the signature and idempotency headers', async () => {
+    const saved = process.env.NATURALI_ENGINE_HEADER_PREFIX;
+    process.env.NATURALI_ENGINE_HEADER_PREFIX = 'X-Acme-';
     try {
       handler.replies.create = {
         status: 200,
@@ -240,10 +240,10 @@ describe('POST /api/v1/formations — operator-registered type', () => {
         /^t=\d+,v1=[0-9a-f]+$/
       );
       expect(typeof request.headers['x-acme-idempotency-key']).toBe('string');
-      expect(request.headers['x-soat-signature']).toBeUndefined();
+      expect(request.headers['x-naturali-engine-signature']).toBeUndefined();
     } finally {
-      if (saved === undefined) delete process.env.SOAT_HEADER_PREFIX;
-      else process.env.SOAT_HEADER_PREFIX = saved;
+      if (saved === undefined) delete process.env.NATURALI_ENGINE_HEADER_PREFIX;
+      else process.env.NATURALI_ENGINE_HEADER_PREFIX = saved;
     }
   });
 
@@ -264,7 +264,7 @@ describe('POST /api/v1/formations — operator-registered type', () => {
 
     expect(res.status).toBe(201);
     const keys = handler.recorded.map((request) => {
-      return request.headers['x-soat-idempotency-key'];
+      return request.headers['x-naturali-engine-idempotency-key'];
     });
     expect(keys).toHaveLength(2);
     expect(typeof keys[0]).toBe('string');
@@ -294,7 +294,7 @@ describe('POST /api/v1/formations — operator-registered type', () => {
     expect(retried.status).toBe(200);
     expect(retried.body.status).toBe('active');
     const keys = requestsOfType('create').map((request) => {
-      return request.headers['x-soat-idempotency-key'];
+      return request.headers['x-naturali-engine-idempotency-key'];
     });
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);

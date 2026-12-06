@@ -23,7 +23,7 @@ Assumes [Evaluate an Agent](/docs/tutorials/evaluate-an-agent).
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b`. For xAI, OpenAI, Anthropic, or Amazon Bedrock see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
 - [CLI](/docs/cli) or [SDK](/docs/sdk).
 
@@ -31,21 +31,21 @@ Assumes [Evaluate an Agent](/docs/tutorials/evaluate-an-agent).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -61,10 +61,10 @@ See [Users](/docs/modules/users#examples) and [Projects](/docs/modules/projects)
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 
-PROJECT_ID=$(soat create-project --name "Gated Rollout" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Gated Rollout" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -72,18 +72,18 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
 
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Gated Rollout' },
 });
 ```
@@ -92,11 +92,11 @@ const { data: project } = await adminSoat.projects.createProject({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Gated Rollout"}' | jq -r '.id')
 ```
@@ -212,7 +212,7 @@ EOF
 
 TEMPLATE=$(cat release-notes-formation.json)
 
-STACK=$(soat create-formation \
+STACK=$(naturali-engine create-formation \
   --project-id "$PROJECT_ID" \
   --name "release-notes-stack" \
   --template "$TEMPLATE")
@@ -327,7 +327,7 @@ const template = {
   },
 };
 
-const { data: stack } = await adminSoat.formations.createFormation({
+const { data: stack } = await adminNaturaliEngine.formations.createFormation({
   body: {
     project_id: project.id,
     name: 'release-notes-stack',
@@ -360,7 +360,7 @@ cat > release-notes-formation.json << EOF
 }
 EOF
 
-STACK=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/formations" \
+STACK=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/formations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"release-notes-stack\",\"template\":$(cat release-notes-formation.json | jq -c .)}")
 
@@ -387,9 +387,9 @@ A formation apply archives a version exactly as a `PUT` would ([Agents — Versi
 CANDIDATE_TEMPLATE=$(printf '%s' "$TEMPLATE" | jq \
   '.resources.agent.properties.instructions = "Summarize the change in one sentence, in past tense, starting with a verb."')
 
-soat update-formation --formation-id "$FORMATION_ID" --template "$CANDIDATE_TEMPLATE" | jq '{status}'
+naturali-engine update-formation --formation-id "$FORMATION_ID" --template "$CANDIDATE_TEMPLATE" | jq '{status}'
 
-soat list-agent-versions --agent-id "$AGENT_ID" | jq '.data | map({version, instructions: .config.instructions})'
+naturali-engine list-agent-versions --agent-id "$AGENT_ID" | jq '.data | map({version, instructions: .config.instructions})'
 ```
 
 </TabItem>
@@ -400,12 +400,12 @@ const candidateTemplate = structuredClone(template);
 candidateTemplate.resources.agent.properties.instructions =
   'Summarize the change in one sentence, in past tense, starting with a verb.';
 
-await adminSoat.formations.updateFormation({
+await adminNaturaliEngine.formations.updateFormation({
   path: { formation_id: stack.id },
   body: { template: candidateTemplate },
 });
 
-const { data: versions } = await adminSoat.agentVersions.listAgentVersions({
+const { data: versions } = await adminNaturaliEngine.agentVersions.listAgentVersions({
   path: { agent_id: AGENT_ID },
 });
 console.log(versions.data.map((v) => v.version)); // [2, 1]
@@ -419,11 +419,11 @@ CANDIDATE_TEMPLATE=$(jq -c \
   '.resources.agent.properties.instructions = "Summarize the change in one sentence, in past tense, starting with a verb."' \
   release-notes-formation.json)
 
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/formations/$FORMATION_ID" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"template\":$CANDIDATE_TEMPLATE}" | jq '{status}'
 
-curl -s "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/versions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/versions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | map({version})'
 ```
 
@@ -442,7 +442,7 @@ An ordinary canary release ([Agents — Staged Rollout](/docs/modules/agents#sta
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat set-agent-release --agent-id "$AGENT_ID" \
+naturali-engine set-agent-release --agent-id "$AGENT_ID" \
   --stable-version 1 --canary-version 2 --canary-percent 20 \
   --promotion-gate "$EVAL_ID" | jq '{active_release}'
 ```
@@ -451,7 +451,7 @@ soat set-agent-release --agent-id "$AGENT_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: released } = await adminSoat.agentVersions.setAgentRelease({
+const { data: released } = await adminNaturaliEngine.agentVersions.setAgentRelease({
   path: { agent_id: AGENT_ID },
   body: {
     stable_version: 1,
@@ -467,7 +467,7 @@ console.log(released.active_release);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/release" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/release" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"stable_version\":1,\"canary_version\":2,\"canary_percent\":20,\"promotion_gate\":\"$EVAL_ID\"}" \
   | jq '{active_release}'
@@ -500,14 +500,14 @@ With no qualifying run, `promote` is a `409` and changes nothing ([Agents — Ev
 
 ```bash
 # → expect-fail
-soat promote-agent-release --agent-id "$AGENT_ID"
+naturali-engine promote-agent-release --agent-id "$AGENT_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error } = await adminSoat.agentVersions.promoteAgentRelease({
+const { error } = await adminNaturaliEngine.agentVersions.promoteAgentRelease({
   path: { agent_id: AGENT_ID },
 });
 console.log(error.error.code); // PROMOTION_GATE_UNMET (409)
@@ -518,7 +518,7 @@ console.log(error.error.meta); // { promotion_gate: EVAL_ID, agent_version: 2 }
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/release/promote" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/release/promote" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{code: .error.code, meta: .error.meta}'
 ```
 
@@ -544,24 +544,24 @@ Run the eval without `agent_version`. During an active release an unpinned run u
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STABLE_RUN=$(soat start-eval-run --eval-id "$EVAL_ID" --wait true)
+STABLE_RUN=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true)
 printf '%s' "$STABLE_RUN" | jq '{agent_version, status, verdict}'
 
 # → expect-fail
-soat promote-agent-release --agent-id "$AGENT_ID"
+naturali-engine promote-agent-release --agent-id "$AGENT_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: stableRun } = await adminSoat.evaluations.startEvalRun({
+const { data: stableRun } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: EVAL_ID },
   body: { wait: true },
 });
 console.log(stableRun.agent_version, stableRun.verdict); // 1 supported
 
-const { error: still } = await adminSoat.agentVersions.promoteAgentRelease({
+const { error: still } = await adminNaturaliEngine.agentVersions.promoteAgentRelease({
   path: { agent_id: AGENT_ID },
 });
 console.log(still.error.code); // PROMOTION_GATE_UNMET — the supported run was version 1
@@ -571,11 +571,11 @@ console.log(still.error.code); // PROMOTION_GATE_UNMET — the supported run was
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"wait":true}' | jq '{agent_version, verdict}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/release/promote" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/release/promote" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.error.code'
 ```
 
@@ -594,34 +594,34 @@ Same eval, pinned to the canary version ([Evaluations — Version pinning](/docs
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CANARY_RUN=$(soat start-eval-run --eval-id "$EVAL_ID" --wait true --agent-version 2)
+CANARY_RUN=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true --agent-version 2)
 printf '%s' "$CANARY_RUN" | jq '{id, agent_version, status, verdict}'
 
-soat promote-agent-release --agent-id "$AGENT_ID" | jq '{version, active_release, instructions}'
+naturali-engine promote-agent-release --agent-id "$AGENT_ID" | jq '{version, active_release, instructions}'
 
-soat list-agent-versions --agent-id "$AGENT_ID" | jq '.data | map({version, eval_run_id})'
+naturali-engine list-agent-versions --agent-id "$AGENT_ID" | jq '.data | map({version, eval_run_id})'
 
-soat list-agent-version-promotion-claims --agent-id "$AGENT_ID" --version 2 | jq '.data | map({eval_id, verdict, statement: .claim.statement})'
+naturali-engine list-agent-version-promotion-claims --agent-id "$AGENT_ID" --version 2 | jq '.data | map({eval_id, verdict, statement: .claim.statement})'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: canaryRun } = await adminSoat.evaluations.startEvalRun({
+const { data: canaryRun } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: EVAL_ID },
   body: { wait: true, agent_version: 2 },
 });
 console.log(canaryRun.agent_version, canaryRun.verdict); // 2 supported
 
-const { data: promoted } = await adminSoat.agentVersions.promoteAgentRelease({
+const { data: promoted } = await adminNaturaliEngine.agentVersions.promoteAgentRelease({
   path: { agent_id: AGENT_ID },
 });
 console.log(promoted.active_release); // null — the rollout is over
 console.log(promoted.instructions); // version 2's prompt
 
 const { data: record } =
-  await adminSoat.agentVersions.listAgentVersionPromotionClaims({
+  await adminNaturaliEngine.agentVersions.listAgentVersionPromotionClaims({
     path: { agent_id: AGENT_ID, version: 2 },
   });
 console.log(record.data); // the claim the promotion stood on, verdict supported
@@ -631,17 +631,17 @@ console.log(record.data); // the claim the promotion stood on, verdict supported
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"wait":true,"agent_version":2}' | jq '{agent_version, verdict}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/release/promote" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/release/promote" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{version, active_release}'
 
-curl -s "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/versions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/versions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | map({version, eval_run_id})'
 
-curl -s "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/versions/2/promotion-claims" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/versions/2/promotion-claims" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | map({eval_id, verdict, statement: .claim.statement})'
 ```
 
@@ -675,10 +675,10 @@ A [trigger](/docs/modules/triggers) with `target_type: "eval"` runs the suite on
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-HOOK_POLICY_ID=$(soat create-policy \
+HOOK_POLICY_ID=$(naturali-engine create-policy \
   --name "eval-verdicts-reader" \
   --document '{"statement":[{"effect":"Allow","action":["evaluations:GetEvalRun"]}]}' | jq -r '.id')
-WEBHOOK_ID=$(soat create-webhook --project-id "$PROJECT_ID" \
+WEBHOOK_ID=$(naturali-engine create-webhook --project-id "$PROJECT_ID" \
   --name "eval-verdicts" \
   --url "http://127.0.0.1:9/eval-verdicts" \
   --events '["eval_runs.completed","eval_runs.failed"]' \
@@ -687,7 +687,7 @@ WEBHOOK_ID=$(soat create-webhook --project-id "$PROJECT_ID" \
 NIGHTLY_TEMPLATE=$(printf '%s' "$CANDIDATE_TEMPLATE" | jq --arg p "$PROJECT_ID" \
   '.resources.nightlyRunner = {"type":"policy","properties":{"name":"nightly-release-notes-gate","document":{"statement":[{"effect":"Allow","action":["evaluations:RunEval"],"resource":["srn:project/\($p)"]}]}}} | .resources.nightly = {"type":"trigger","properties":{"name":"nightly-release-notes-gate","type":"schedule","target_type":"eval","target_id":{"ref":"gate"},"cron":"0 3 * * *","policy_ids":[{"ref":"nightlyRunner"}]}} | .outputs.trigger_id = {"ref":"nightly"}')
 
-TRIGGER_ID=$(soat update-formation --formation-id "$FORMATION_ID" \
+TRIGGER_ID=$(naturali-engine update-formation --formation-id "$FORMATION_ID" \
   --template "$NIGHTLY_TEMPLATE" | jq -r '.outputs.trigger_id')
 
 echo "TRIGGER_ID: $TRIGGER_ID"
@@ -697,13 +697,13 @@ echo "TRIGGER_ID: $TRIGGER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: hookPolicy } = await adminSoat.policies.createPolicy({
+const { data: hookPolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'eval-verdicts-reader',
     document: { statement: [{ effect: 'Allow', action: ['evaluations:GetEvalRun'] }] },
   },
 });
-const { data: webhook } = await adminSoat.webhooks.createWebhook({
+const { data: webhook } = await adminNaturaliEngine.webhooks.createWebhook({
   body: {
     project_id: project.id,
     name: 'eval-verdicts',
@@ -742,7 +742,7 @@ nightlyTemplate.resources.nightly = {
 };
 nightlyTemplate.outputs.trigger_id = { ref: 'nightly' };
 
-const { data: withNightly } = await adminSoat.formations.updateFormation({
+const { data: withNightly } = await adminNaturaliEngine.formations.updateFormation({
   path: { formation_id: stack.id },
   body: { template: nightlyTemplate },
 });
@@ -753,17 +753,17 @@ const TRIGGER_ID = withNightly.outputs?.trigger_id as string;
 <TabItem value="curl" label="curl">
 
 ```bash
-HOOK_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+HOOK_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"eval-verdicts-reader","document":{"statement":[{"effect":"Allow","action":["evaluations:GetEvalRun"]}]}}' | jq -r '.id')
-WEBHOOK_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/webhooks" \
+WEBHOOK_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/webhooks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"eval-verdicts\",\"url\":\"https://example.com/eval-verdicts\",\"events\":[\"eval_runs.completed\",\"eval_runs.failed\"],\"policy_ids\":[\"$HOOK_POLICY_ID\"]}" | jq -r '.id')
 
 NIGHTLY_TEMPLATE=$(printf '%s' "$CANDIDATE_TEMPLATE" | jq -c --arg p "$PROJECT_ID" \
   '.resources.nightlyRunner = {"type":"policy","properties":{"name":"nightly-release-notes-gate","document":{"statement":[{"effect":"Allow","action":["evaluations:RunEval"],"resource":["srn:project/\($p)"]}]}}} | .resources.nightly = {"type":"trigger","properties":{"name":"nightly-release-notes-gate","type":"schedule","target_type":"eval","target_id":{"ref":"gate"},"cron":"0 3 * * *","policy_ids":[{"ref":"nightlyRunner"}]}} | .outputs.trigger_id = {"ref":"nightly"}')
 
-TRIGGER_ID=$(curl -s -X PUT "$SOAT_BASE_URL/api/v1/formations/$FORMATION_ID" \
+TRIGGER_ID=$(curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"template\":$NIGHTLY_TEMPLATE}" | jq -r '.outputs.trigger_id')
 ```
@@ -777,33 +777,33 @@ Fire it now. A firing always starts a queued run ([sync vs async](/docs/advanced
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-FIRING=$(soat fire-trigger --trigger-id "$TRIGGER_ID")
+FIRING=$(naturali-engine fire-trigger --trigger-id "$TRIGGER_ID")
 printf '%s' "$FIRING" | jq '{status, result}'
 
 NIGHTLY_RUN_ID=$(printf '%s' "$FIRING" | jq -r '.result.result_id')
 
 # → retry 180
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$NIGHTLY_RUN_ID" | jq -e '.status == "completed"'
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$NIGHTLY_RUN_ID" | jq -e '.status == "completed"'
 
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$NIGHTLY_RUN_ID" \
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$NIGHTLY_RUN_ID" \
   | jq '{status, verdict, agent_version, trigger_id}'
 
 # → retry 30
-soat list-webhook-deliveries --webhook-id "$WEBHOOK_ID" | jq -e '.data[0].event_type == "eval_runs.completed"'
+naturali-engine list-webhook-deliveries --webhook-id "$WEBHOOK_ID" | jq -e '.data[0].event_type == "eval_runs.completed"'
 
-soat list-webhook-deliveries --webhook-id "$WEBHOOK_ID" | jq '.data[0].payload.data'
+naturali-engine list-webhook-deliveries --webhook-id "$WEBHOOK_ID" | jq '.data[0].payload.data'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: firing } = await adminSoat.triggers.fireTrigger({
+const { data: firing } = await adminNaturaliEngine.triggers.fireTrigger({
   path: { trigger_id: TRIGGER_ID },
 });
 console.log(firing.result); // { target_type: 'eval', status: 'queued', result_id: 'evrun_…' }
 
-const { data: deliveries } = await adminSoat.webhooks.listWebhookDeliveries({
+const { data: deliveries } = await adminNaturaliEngine.webhooks.listWebhookDeliveries({
   query: { webhook_id: webhook.id },
 });
 console.log(deliveries.data[0]?.event_type); // 'eval_runs.completed'
@@ -814,14 +814,14 @@ console.log(deliveries.data[0]?.payload.data); // the eval run: { id, eval_id, s
 <TabItem value="curl" label="curl">
 
 ```bash
-FIRING=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/triggers/$TRIGGER_ID/fire" \
+FIRING=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/triggers/$TRIGGER_ID/fire" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 NIGHTLY_RUN_ID=$(printf '%s' "$FIRING" | jq -r '.result.result_id')
 
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$NIGHTLY_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$NIGHTLY_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, verdict, trigger_id}'
 
-curl -s "$SOAT_BASE_URL/api/v1/webhooks/deliveries?webhook_id=$WEBHOOK_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/webhooks/deliveries?webhook_id=$WEBHOOK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[0] | {event_type, payload: .payload.data}'
 ```
 

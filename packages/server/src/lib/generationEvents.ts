@@ -4,7 +4,7 @@ import { outliveCaller } from './callerSignal';
 import { emitResourceEvent, recordDroppedEvent } from './eventBus';
 import { getGeneration, type PersistedGeneration } from './generations';
 
-const log = createDebug('soat:generation-events');
+const log = createDebug('naturali-engine:generation-events');
 
 /** What a listener learns when a generation stops running. */
 export type GenerationSettled = {

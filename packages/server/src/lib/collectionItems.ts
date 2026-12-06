@@ -20,7 +20,7 @@ import { applyTagFilter, mergeTags } from './tags';
 import { isUniqueViolation } from './uniqueViolation';
 import { versionConflict } from './writePrecondition';
 
-const log = createDebug('soat:collections');
+const log = createDebug('naturali-engine:collections');
 
 registerResourceFieldMap({
   resourceType: 'collection_item',

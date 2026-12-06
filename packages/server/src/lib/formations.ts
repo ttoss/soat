@@ -32,7 +32,7 @@ import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:formations');
+const log = createDebug('naturali-engine:formations');
 
 export { getMissingParams } from './formationsHelpers';
 // Plan lives next to its own helpers: it shares no query, no mapper and no

@@ -1,7 +1,7 @@
 import type {
   MemoryAssertionMechanism,
   MemoryAssertionOutcome,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
@@ -17,7 +17,7 @@ import {
 import type { ActingPrincipalType } from 'src/lib/principals';
 import { timeRangeWhere } from 'src/lib/timeRange';
 
-const log = createDebug('soat:memories');
+const log = createDebug('naturali-engine:memories');
 
 /**
  * Who asserted a fact and through which door — everything about a write that is

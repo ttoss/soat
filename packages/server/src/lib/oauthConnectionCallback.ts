@@ -18,7 +18,7 @@ import {
 import { requestTokens, type TokenSet } from './oauthTokenEndpoint';
 import { decryptValue } from './secrets';
 
-const log = createDebug('soat:oauth-connections');
+const log = createDebug('naturali-engine:oauth-connections');
 
 const callbackFailed = (message: string) => {
   return new DomainError('OAUTH_CALLBACK_FAILED', message);

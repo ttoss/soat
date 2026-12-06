@@ -13,7 +13,7 @@ import { writeWorkerHeartbeat } from './orchestrationWorkerHealth';
 import { runAsJob } from './requestCorrelation';
 import { createScheduler } from './scheduler';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 const DEFAULT_WORKER_BATCH = 10;
 

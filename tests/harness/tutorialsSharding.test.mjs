@@ -22,7 +22,7 @@ const listed = (args) => {
     encoding: 'utf-8',
     env: {
       ...process.env,
-      SOAT_BASE_URL: 'http://127.0.0.1:9',
+      NATURALI_ENGINE_BASE_URL: 'http://127.0.0.1:9',
       TUTORIALS_DIR: args.dir,
       IGNORE_FILE: args.ignoreFile,
       TUTORIAL_SHARD: args.shard,

@@ -9,14 +9,14 @@ info:
     its own trace linked via parentTraceId/rootTraceId, forming a tree that
     can be retrieved with the /tree endpoint.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -318,15 +318,15 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: Public ID of the agent that produced this trace
         file_id:
-          x-soat-ref: files
+          x-naturali-engine-ref: files
           type: string
           nullable: true
           description: >
@@ -338,14 +338,14 @@ components:
           description: Number of steps recorded in this trace
           example: 2
         parent_trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
           description: >
             Public ID of the parent trace. Null if this trace is the root
             (i.e., it was not triggered by a sub-agent call from another trace).
         root_trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
           description: >
@@ -401,23 +401,23 @@ components:
           type: string
           description: Public ID of the trace
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
         file_id:
-          x-soat-ref: files
+          x-naturali-engine-ref: files
           type: string
           nullable: true
         step_count:
           type: integer
         parent_trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
         root_trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
         error:

@@ -12,13 +12,13 @@ sidebar_position: 4
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Agent SOAT Tools and Preset Parameters
+# Agent Builtin Tools and Preset Parameters
 
 Give an agent access to platform documents with builtin tools, and lock a tool to one document ID with preset parameters. You create a public and a private note, a restricted user alice, three builtin tools (`docs_list-documents`, `docs_get-document`, `docs_update-document` with the public document's ID preset) and an agent, then verify the agent updates the right document and alice's policy blocks the private one.
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)).
+- naturali engine running locally ([Quick Start](/docs/getting-started)).
 - Ollama at `http://ollama:11434` with `qwen2.5:0.5b` pulled (`ollama pull qwen2.5:0.5b`).
 - CLI, SDK, or curl; server at `http://localhost:5047`.
 
@@ -26,21 +26,21 @@ Give an agent access to platform documents with builtin tools, and lock a tool t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -56,21 +56,21 @@ Admin bypasses policy evaluation — see [IAM — Authentication](/docs/modules/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat login-user --username admin --password Admin1234!
-soat configure   # paste the token when prompted
+naturali-engine login-user --username admin --password Admin1234!
+naturali-engine configure   # paste the token when prompted
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session } = await soat.users.loginUser({
+const { data: session } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session!.token,
 });
@@ -80,7 +80,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -98,7 +98,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Notes Project" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Notes Project" | jq -r '.id')
 echo "Project: $PROJECT_ID"
 ```
 
@@ -106,7 +106,7 @@ echo "Project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Notes Project' },
 });
 const projectId = project!.id;
@@ -116,7 +116,7 @@ const projectId = project!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Notes Project"}' | jq -r '.id')
@@ -136,7 +136,7 @@ A local Ollama [AI provider](/docs/modules/ai-providers#examples). For other pro
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROVIDER_ID=$(soat create-ai-provider \
+PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Ollama" \
   --provider "ollama" \
@@ -148,7 +148,7 @@ echo "Provider: $PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: projectId,
     name: 'Ollama',
@@ -163,7 +163,7 @@ const providerId = provider!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
@@ -183,14 +183,14 @@ Two [documents](/docs/modules/documents#examples): a public note the agent updat
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PUBLIC_DOC_ID=$(soat create-document \
+PUBLIC_DOC_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --title "Public Note" \
   --content "Initial public content." \
   --path "/notes/public/note.txt" | jq -r '.id')
 echo "Public doc: $PUBLIC_DOC_ID"
 
-PRIVATE_DOC_ID=$(soat create-document \
+PRIVATE_DOC_ID=$(naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --title "Private Note" \
   --content "Confidential information." \
@@ -202,7 +202,7 @@ echo "Private doc: $PRIVATE_DOC_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: publicDoc } = await adminSoat.documents.createDocument({
+const { data: publicDoc } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: projectId,
     title: 'Public Note',
@@ -212,7 +212,7 @@ const { data: publicDoc } = await adminSoat.documents.createDocument({
 });
 const publicDocId = publicDoc!.id;
 
-const { data: privateDoc } = await adminSoat.documents.createDocument({
+const { data: privateDoc } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: projectId,
     title: 'Private Note',
@@ -227,7 +227,7 @@ const privateDocId = privateDoc!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PUBLIC_DOC_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+PUBLIC_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -238,7 +238,7 @@ PUBLIC_DOC_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
   }" | jq -r '.id')
 echo "Public doc: $PUBLIC_DOC_ID"
 
-PRIVATE_DOC_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+PRIVATE_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -257,17 +257,17 @@ echo "Private doc: $PRIVATE_DOC_ID"
 
 ## Step 5 — Create user alice with a restricted policy
 
-Alice may run agent generations and access documents under `/notes/public/*` only. See [Users](/docs/modules/users#examples), [Policies](/docs/modules/policies#examples) and [IAM — SRNs](/docs/modules/iam#soat-resource-names-srns).
+Alice may run agent generations and access documents under `/notes/public/*` only. See [Users](/docs/modules/users#examples), [Policies](/docs/modules/policies#examples) and [IAM — SRNs](/docs/modules/iam#naturali-engine-resource-names-srns).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ALICE_ID=$(soat create-user --username alice-agent-soat-tools --password Alice1234! | jq -r '.id')
+ALICE_ID=$(naturali-engine create-user --username alice-agent-builtin-tools --password Alice1234! | jq -r '.id')
 echo "Alice: $ALICE_ID"
 
-POLICY_ID=$(soat create-policy \
-  --name "alice-agent-soat-tools-notes-policy" \
+POLICY_ID=$(naturali-engine create-policy \
+  --name "alice-agent-builtin-tools-notes-policy" \
   --document '{
     "statement": [
       {
@@ -286,7 +286,7 @@ POLICY_ID=$(soat create-policy \
     ]
   }' | jq -r '.id')
 
-soat attach-user-policies \
+naturali-engine attach-user-policies \
   --user-id "$ALICE_ID" \
   --policy-ids '["'"$POLICY_ID"'"]'
 ```
@@ -295,14 +295,14 @@ soat attach-user-policies \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: alice } = await adminSoat.users.createUser({
-  body: { username: 'alice-agent-soat-tools', password: 'Alice1234!' },
+const { data: alice } = await adminNaturaliEngine.users.createUser({
+  body: { username: 'alice-agent-builtin-tools', password: 'Alice1234!' },
 });
 const aliceId = alice!.id;
 
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
-    name: 'alice-agent-soat-tools-notes-policy',
+    name: 'alice-agent-builtin-tools-notes-policy',
     document: {
       statement: [
         { effect: 'Allow', action: ['agents:CreateAgentGeneration'] },
@@ -317,7 +317,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
   },
 });
 
-await adminSoat.users.attachUserPolicies({
+await adminNaturaliEngine.users.attachUserPolicies({
   path: { user_id: aliceId },
   body: { policy_ids: [policy!.id] },
 });
@@ -327,17 +327,17 @@ await adminSoat.users.attachUserPolicies({
 <TabItem value="curl" label="curl">
 
 ```bash
-ALICE_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users" \
+ALICE_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"username":"alice-agent-soat-tools","password":"Alice1234!"}' | jq -r '.id')
+  -d '{"username":"alice-agent-builtin-tools","password":"Alice1234!"}' | jq -r '.id')
 echo "Alice: $ALICE_ID"
 
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
-    \"name\": \"alice-agent-soat-tools-notes-policy\",
+    \"name\": \"alice-agent-builtin-tools-notes-policy\",
     \"policy\": {
       \"statement\": [
         {\"effect\": \"Allow\", \"action\": [\"agents:CreateAgentGeneration\"]},
@@ -351,7 +351,7 @@ POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
     }
   }" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/policies/attach-user" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies/attach-user" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"user_id\": \"$ALICE_ID\", \"policy_id\": \"$POLICY_ID\"}"
@@ -371,21 +371,21 @@ Three [tools](/docs/modules/tools#examples). `docs-write` carries `preset_parame
 
 ```bash
 # Tool 1 — list documents
-LIST_TOOL_ID=$(soat create-tool \
+LIST_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "docs" \
   --type builtin \
   --actions '["list-documents"]' | jq -r '.id')
 
 # Tool 2 — read any document (model supplies document_id)
-READ_TOOL_ID=$(soat create-tool \
+READ_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "docs" \
   --type builtin \
   --actions '["get-document"]' | jq -r '.id')
 
 # Tool 3 — update the public document (document_id is preset)
-WRITE_TOOL_ID=$(soat create-tool \
+WRITE_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "docs" \
   --type builtin \
@@ -401,7 +401,7 @@ echo "Write: $WRITE_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: listTool } = await adminSoat.tools.createTool({
+const { data: listTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: projectId,
     name: 'docs',
@@ -410,7 +410,7 @@ const { data: listTool } = await adminSoat.tools.createTool({
   },
 });
 
-const { data: readTool } = await adminSoat.tools.createTool({
+const { data: readTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: projectId,
     name: 'docs',
@@ -420,7 +420,7 @@ const { data: readTool } = await adminSoat.tools.createTool({
 });
 
 // document_id is preset — the model never sees this parameter
-const { data: writeTool } = await adminSoat.tools.createTool({
+const { data: writeTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: projectId,
     name: 'docs',
@@ -439,33 +439,33 @@ const writeToolId = writeTool!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-LIST_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/tools" \
+LIST_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
     \"project_id\": \"$PROJECT_ID\",
     \"name\": \"docs\",
-    \"type\": \"soat\",
+    \"type\": \"builtin\",
     \"actions\": [\"list-documents\"]
   }" | jq -r '.id')
 
-READ_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/tools" \
+READ_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
     \"project_id\": \"$PROJECT_ID\",
     \"name\": \"docs\",
-    \"type\": \"soat\",
+    \"type\": \"builtin\",
     \"actions\": [\"get-document\"]
   }" | jq -r '.id')
 
-WRITE_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/tools" \
+WRITE_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
     \"project_id\": \"$PROJECT_ID\",
     \"name\": \"docs\",
-    \"type\": \"soat\",
+    \"type\": \"builtin\",
     \"actions\": [\"update-document\"],
     \"preset_parameters\": {\"document_id\": \"$PUBLIC_DOC_ID\"}
   }" | jq -r '.id')
@@ -496,7 +496,7 @@ Create the [agent](/docs/modules/agents#examples) with all three tools attached.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$PROVIDER_ID" \
   --name "Notes Agent" \
@@ -509,7 +509,7 @@ echo "Agent: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: projectId,
     ai_provider_id: providerId,
@@ -526,7 +526,7 @@ const agentId = agent!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -553,10 +553,10 @@ Alice asks the agent to update the public note via a [session](/docs/modules/ses
 
 ```bash
 # Log in as alice
-ALICE_TOKEN=$(soat login-user --username alice-agent-soat-tools --password Alice1234! | jq -r '.token')
+ALICE_TOKEN=$(naturali-engine login-user --username alice-agent-builtin-tools --password Alice1234! | jq -r '.token')
 
 # Run the generation
-RESULT=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+RESULT=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ALICE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -576,12 +576,12 @@ echo "$RESULT" | jq '.'
 
 ```ts
 // Log in as alice
-const aliceSoat = new SoatClient({ baseUrl: 'http://localhost:5047' });
-const { data: aliceSession } = await aliceSoat.users.loginUser({
-  body: { username: 'alice-agent-soat-tools', password: 'Alice1234!' },
+const aliceNaturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
+const { data: aliceSession } = await aliceNaturaliEngine.users.loginUser({
+  body: { username: 'alice-agent-builtin-tools', password: 'Alice1234!' },
 });
 
-const aliceClient = new SoatClient({
+const aliceClient = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: aliceSession!.token,
 });
@@ -609,11 +609,11 @@ console.log('Result:', generation!.result);
 <TabItem value="curl" label="curl">
 
 ```bash
-ALICE_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ALICE_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
-  -d '{"username":"alice-agent-soat-tools","password":"Alice1234!"}' | jq -r '.token')
+  -d '{"username":"alice-agent-builtin-tools","password":"Alice1234!"}' | jq -r '.token')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ALICE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -639,7 +639,7 @@ A generation can start with [message content](/docs/modules/agents#message-conte
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TOOL_OUTPUT_RESULT=$(soat create-agent-generation --wait true \
+TOOL_OUTPUT_RESULT=$(naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[
     {
@@ -689,7 +689,7 @@ console.log('Result:', toolOutputGeneration!.result);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ALICE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -723,7 +723,7 @@ Confirm the public [document](/docs/modules/documents#examples) was updated and 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-document --document-id "$PUBLIC_DOC_ID" | jq '.content'
+naturali-engine get-document --document-id "$PUBLIC_DOC_ID" | jq '.content'
 # Expected: "Updated by the agent."
 ```
 
@@ -731,7 +731,7 @@ soat get-document --document-id "$PUBLIC_DOC_ID" | jq '.content'
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: updated } = await adminSoat.documents.getDocument({
+const { data: updated } = await adminNaturaliEngine.documents.getDocument({
   path: { document_id: publicDocId },
 });
 console.log('Content:', updated!.content);
@@ -742,7 +742,7 @@ console.log('Content:', updated!.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/documents/$PUBLIC_DOC_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$PUBLIC_DOC_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.content'
 # Expected: "Updated by the agent."
 ```
@@ -756,8 +756,8 @@ curl -s "$SOAT_BASE_URL/api/v1/documents/$PUBLIC_DOC_ID" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SOAT_TOKEN="$ALICE_TOKEN" \
-  soat get-document --document-id "$PRIVATE_DOC_ID" | jq '.'
+NATURALI_ENGINE_TOKEN="$ALICE_TOKEN" \
+  naturali-engine get-document --document-id "$PRIVATE_DOC_ID" | jq '.'
 # Expected: 403 Forbidden
 ```
 
@@ -776,7 +776,7 @@ console.log('Error:', error);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/documents/$PRIVATE_DOC_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$PRIVATE_DOC_ID" \
   -H "Authorization: Bearer $ALICE_TOKEN" | jq '.'
 # Expected: 403 Forbidden
 ```
@@ -796,7 +796,7 @@ Any non-client [tool](/docs/modules/tools#examples) can be invoked without an ag
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat call-tool \
+naturali-engine call-tool \
   --tool-id "$LIST_TOOL_ID" \
   --action "list-documents"
 ```
@@ -805,7 +805,7 @@ soat call-tool \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: result } = await aliceSoat.tools.callTool({
+const { data: result } = await aliceNaturaliEngine.tools.callTool({
   params: { path: { tool_id: listToolId } },
   body: {
     action: 'list-documents',
@@ -819,7 +819,7 @@ console.log(result);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tools/$LIST_TOOL_ID/call" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools/$LIST_TOOL_ID/call" \
   -H "Authorization: Bearer $ALICE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"action": "list-documents"}'
@@ -846,4 +846,4 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/tools/$LIST_TOOL_ID/call" \
 - Add more actions (e.g. `search-knowledge`) to the tools.
 - [Step rules](/docs/modules/agents#step-rules) — force a specific tool call first.
 - [Agent policies](/docs/modules/agents#execution-identity) — cap actions per agent, independent of the caller.
-- [Agents reference](/docs/modules/agents#examples) — all soat actions and options.
+- [Agents reference](/docs/modules/agents#examples) — all naturali-engine actions and options.

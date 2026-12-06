@@ -1,27 +1,27 @@
 ---
-description: 'Embedding SOAT behind your own product: one project per tenant, one project-scoped API key per tenant, and no ownership tables of your own.'
+description: 'Embedding naturali engine behind your own product: one project per tenant, one project-scoped API key per tenant, and no ownership tables of your own.'
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Building on SOAT
+# Building on naturali engine
 
-For a **fronting service**: your own API, holding your own users, calling SOAT on their behalf. Every request has to land inside exactly one customer's data.
+For a **fronting service**: your own API, holding your own users, calling naturali engine on their behalf. Every request has to land inside exactly one customer's data.
 
 > **One project per tenant, one project-scoped API key per tenant, and never send a `project_id`.**
 
 ## The failure mode this replaces
 
-A single admin key used for every tenant can reach every project, so SOAT's answer to "which tenant owns agent `agent_XYZ`?" is not trustworthy at your boundary. The fronting service then mirrors ownership — `(soat_id, project_id)` tables for agents, tools, sessions, providers — plus a hand-rolled cascade delete, and each read checks the mirror before calling SOAT.
+A single admin key used for every tenant can reach every project, so naturali engine's answer to "which tenant owns agent `agent_XYZ`?" is not trustworthy at your boundary. The fronting service then mirrors ownership — `(naturali_engine_id, project_id)` tables for agents, tools, sessions, providers — plus a hand-rolled cascade delete, and each read checks the mirror before calling naturali engine.
 
-Those tables answer a question the platform already answers: every SOAT resource carries a `project_id`, and the [IAM engine](../modules/iam.md) evaluates it on every request. The checks are simply unreachable through an unconfined credential.
+Those tables answer a question the platform already answers: every naturali engine resource carries a `project_id`, and the [IAM engine](../modules/iam.md) evaluates it on every request. The checks are simply unreachable through an unconfined credential.
 
 ## What a scoped credential guarantees
 
 Mint the key with `project_id` set (see [Project Scoping](../modules/api-keys.md#project-scoping)). The binding is a hard boundary, enforced ahead of and independently of the owner's role; an admin-owned key is confined exactly like a regular one.
 
-| Your call, made with the `proj_tenant_a` key | What SOAT does |
+| Your call, made with the `proj_tenant_a` key | What naturali engine does |
 | --- | --- |
 | [`GET /agents`](/docs/api/agents/list-agents) (no `project_id`) | Returns tenant A's agents. There is no query that widens it |
 | [`GET /agents/{id}`](/docs/api/agents/get-agent) for a tenant B agent | `404 RESOURCE_NOT_FOUND` — existence is not leaked |
@@ -42,9 +42,9 @@ Three admin-side calls, once per tenant, from your control plane with an admin c
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "tenant-acme" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "tenant-acme" | jq -r '.id')
 
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "fronting-layer" \
   --document '{
     "statement": [
@@ -56,7 +56,7 @@ POLICY_ID=$(soat create-policy \
     ]
   }' | jq -r '.id')
 
-soat create-api-key \
+naturali-engine create-api-key \
   --name "tenant-acme" \
   --project_id "$PROJECT_ID" \
   --policy_ids "$POLICY_ID"
@@ -66,9 +66,9 @@ soat create-api-key \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 
-const admin = new SoatClient({ baseUrl: SOAT_URL, token: ADMIN_TOKEN });
+const admin = new NaturaliEngineClient({ baseUrl: NATURALI_ENGINE_URL, token: ADMIN_TOKEN });
 
 const { data: project } = await admin.projects.createProject({
   body: { name: `tenant-${tenant.slug}` },
@@ -83,14 +83,14 @@ const { data: key } = await admin.apiKeys.createApiKey({
 });
 
 // key.key is the raw `sk_` secret and is never returned again.
-await saveTenantCredential({ tenantId: tenant.id, soatKey: key!.key });
+await saveTenantCredential({ tenantId: tenant.id, naturaliEngineKey: key!.key });
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_URL/api/v1/api-keys" \
+curl -X POST "$NATURALI_ENGINE_URL/api/v1/api-keys" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -103,7 +103,7 @@ curl -X POST "$SOAT_URL/api/v1/api-keys" \
 </TabItem>
 </Tabs>
 
-`resource: ["*"]` is not a hole: the project binding confines the key; the policy caps *which actions* the fronting layer may perform — trim the action list to what your product exposes. Store the raw `sk_` value in your own secret store; SOAT returns it exactly once.
+`resource: ["*"]` is not a hole: the project binding confines the key; the policy caps *which actions* the fronting layer may perform — trim the action list to what your product exposes. Store the raw `sk_` value in your own secret store; naturali engine returns it exactly once.
 
 One policy can be shared by every tenant key; the project binding separates them.
 
@@ -112,23 +112,23 @@ One policy can be shared by every tenant key; the project binding separates them
 The route handler resolves the tenant, loads that tenant's key, and proxies. No local ownership table, no added `project_id`.
 
 ```ts
-const soatFor = (tenantId: string) => {
-  return new SoatClient({
-    baseUrl: SOAT_URL,
+const naturaliEngineFor = (tenantId: string) => {
+  return new NaturaliEngineClient({
+    baseUrl: NATURALI_ENGINE_URL,
     token: credentials.get(tenantId), // the tenant's sk_ key
   });
 };
 
 // GET /api/agents  — your product's route
 export const listAgents = async (req, res) => {
-  const { data, error } = await soatFor(req.tenant.id).agents.listAgents({});
+  const { data, error } = await naturaliEngineFor(req.tenant.id).agents.listAgents({});
   if (error) return res.status(error.status ?? 500).json(error);
   return res.json(data);
 };
 
 // GET /api/agents/:id — no ownership lookup; a foreign id is simply a 404
 export const getAgent = async (req, res) => {
-  const { data, error } = await soatFor(req.tenant.id).agents.getAgent({
+  const { data, error } = await naturaliEngineFor(req.tenant.id).agents.getAgent({
     path: { agent_id: req.params.id },
   });
   if (error) return res.status(error.status ?? 500).json(error);
@@ -146,23 +146,23 @@ Deleting the project is the cascade; `force=true` removes dependent resources wi
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat delete-api-key --api-key-id key_V1StGXR8Z5jdHi6B
-soat delete-project --project-id proj_V1StGXR8Z5jdHi6B --force true
+naturali-engine delete-api-key --api-key-id key_V1StGXR8Z5jdHi6B
+naturali-engine delete-project --project-id proj_V1StGXR8Z5jdHi6B --force true
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { error: keyError } = await soat.apiKeys.deleteApiKey({
+const { error: keyError } = await naturaliEngine.apiKeys.deleteApiKey({
   path: { api_key_id: 'key_V1StGXR8Z5jdHi6B' },
 });
 if (keyError) throw new Error(JSON.stringify(keyError));
 
-const { error } = await soat.projects.deleteProject({
+const { error } = await naturaliEngine.projects.deleteProject({
   path: { project_id: 'proj_V1StGXR8Z5jdHi6B' },
   query: { force: true },
 });
@@ -173,10 +173,10 @@ if (error) throw new Error(JSON.stringify(error));
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X DELETE "$SOAT_URL/api/v1/api-keys/key_V1StGXR8Z5jdHi6B" \
+curl -X DELETE "$NATURALI_ENGINE_URL/api/v1/api-keys/key_V1StGXR8Z5jdHi6B" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 
-curl -X DELETE "$SOAT_URL/api/v1/projects/proj_V1StGXR8Z5jdHi6B?force=true" \
+curl -X DELETE "$NATURALI_ENGINE_URL/api/v1/projects/proj_V1StGXR8Z5jdHi6B?force=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
@@ -197,12 +197,12 @@ Keep the first two out of the request path: a request-path credential that can n
 
 ## What you no longer need
 
-- **Ownership mirror tables.** `project_id` on the SOAT resource is the answer; the scoped key makes it enforceable.
+- **Ownership mirror tables.** `project_id` on the naturali engine resource is the answer; the scoped key makes it enforceable.
 - **Ownership checks before each call.** A foreign id is a `404`; a foreign `project_id` is a `403`.
 - **A hand-rolled cascade delete.** `delete-project --force true` covers dependents.
 - **Reconciliation jobs.** There is one copy of the ownership fact.
 
-What you keep: *your* tenant id → the SOAT project id and credential. One table, one row per tenant.
+What you keep: *your* tenant id → the naturali engine project id and credential. One table, one row per tenant.
 
 ## Operational notes
 
@@ -210,4 +210,4 @@ What you keep: *your* tenant id → the SOAT project id and credential. One tabl
 - **Rotation.** No rotation endpoint: mint a replacement and delete the old key. A tenant key can do this for its own project, so no admin credential is needed in the request path.
 - **Per-tenant limits.** [Quotas](../modules/quotas.md) scope to a project or an API key: per-tenant spend caps without accounting of your own.
 - **End users inside a tenant.** Model your customer's own users as [actors](../modules/actors.md), not as more projects. A project is a tenant boundary; an actor is a person inside one.
-- **User-consented access instead of a stored key.** If your integration acts on behalf of a SOAT user who authorizes it, use [OAuth](../modules/oauth.md); its project-scoped tokens are confined by the same boundary.
+- **User-consented access instead of a stored key.** If your integration acts on behalf of a naturali engine user who authorizes it, use [OAuth](../modules/oauth.md); its project-scoped tokens are confined by the same boundary.

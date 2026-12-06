@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Formations API
+  title: naturali engine Formations API
   version: 1.0.0
   description: >
     API for managing Formations — a CloudFormation-inspired declarative
     deployment layer that lets you describe an entire AI agent stack in a
     single template and deploy it with one API call.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Formations
@@ -118,12 +118,12 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
                   example: proj_V1StGXR8Z5jdHi6B
                 formation_id:
-                  x-soat-ref: formations
+                  x-naturali-engine-ref: formations
                   type: string
                   description: >-
                     Existing formation ID to compare against. Omit for new
@@ -279,7 +279,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
                   example: proj_V1StGXR8Z5jdHi6B
@@ -821,14 +821,14 @@ components:
       additionalProperties: false
       properties:
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
           description: >-
             Public ID of the AI provider to pin. Mutually exclusive with
             `model_route_id`.
         model_route_id:
-          x-soat-ref: model-routes
+          x-naturali-engine-ref: model-routes
           type: string
           nullable: true
           description: >-
@@ -855,7 +855,7 @@ components:
             additionalProperties: false
             properties:
               tool_id:
-                x-soat-ref: tools
+                x-naturali-engine-ref: tools
                 type: string
                 description: Public ID of the tool to attach.
               tool:
@@ -884,14 +884,14 @@ components:
           items:
             $ref: './agents.yaml#/components/schemas/AgentStopCondition'
         active_tool_ids:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: array
           nullable: true
           items:
             type: string
           description: Subset of the bound tools that are active
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -904,7 +904,7 @@ components:
           items:
             $ref: './agents.yaml#/components/schemas/AgentStepRule'
         policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           nullable: true
           items:
@@ -987,13 +987,13 @@ components:
           additionalProperties: false
           properties:
             memory_store_ids:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: array
               items:
                 type: string
               description: Public IDs of memory stores to retrieve from
             document_ids:
-              x-soat-ref: documents
+              x-naturali-engine-ref: documents
               type: array
               items:
                 type: string
@@ -1022,7 +1022,7 @@ components:
               type: integer
               description: Maximum number of chunks to inject
             write_memory_store_id:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: string
               nullable: true
               description: Public ID of the memory store the agent can write to. When set, a `write_memory` tool is automatically available to the agent.
@@ -1055,12 +1055,12 @@ components:
           nullable: true
           description: Persona-specific instructions
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: Linked agent ID (mutually exclusive with chat_id)
         chat_id:
-          x-soat-ref: chats
+          x-naturali-engine-ref: chats
           type: string
           nullable: true
           description: Linked chat ID (mutually exclusive with agent_id)
@@ -1098,7 +1098,7 @@ components:
           type: string
           description: Default model identifier (e.g. gpt-4o, claude-3-7-sonnet)
         secret_id:
-          x-soat-ref: secrets
+          x-naturali-engine-ref: secrets
           type: string
           nullable: true
           description: Public ID of the secret containing the API key
@@ -1133,7 +1133,7 @@ components:
 
     ToolResourceProperties:
       description: >-
-        Defines a tool (HTTP endpoint, MCP server, SOAT action, or pipeline)
+        Defines a tool (HTTP endpoint, MCP server, naturali engine action, or pipeline)
         that agents can invoke during a generation.
       type: object
       additionalProperties: false
@@ -1165,7 +1165,7 @@ components:
           items:
             type: string
           description: >-
-            Allowlist of actions the tool exposes. For `builtin` tools: SOAT
+            Allowlist of actions the tool exposes. For `builtin` tools: naturali engine
             platform action names. For `mcp` tools: an optional allowlist of MCP
             tool names to scope the server surface (`null` exposes every tool).
         denied_actions:
@@ -1230,7 +1230,7 @@ components:
             `{ "var": "output.text" }`. For `pipeline` tools this runs after
             the pipeline's own `output` mapping.
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -1281,7 +1281,7 @@ components:
         - input
       properties:
         dataset_id:
-          x-soat-ref: datasets
+          x-naturali-engine-ref: datasets
           type: string
           description: Public ID of the parent dataset (or ref expression)
         input:
@@ -1323,11 +1323,11 @@ components:
           type: string
           description: Eval name, unique within the project
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: Public ID of the agent under test (or ref expression)
         dataset_id:
-          x-soat-ref: datasets
+          x-naturali-engine-ref: datasets
           type: string
           description: Public ID of the dataset to run against (or ref expression)
         scorers:
@@ -1454,7 +1454,7 @@ components:
         - content
       properties:
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           description: Public ID of the parent memory store (or ref expression)
         content:
@@ -1524,7 +1524,7 @@ components:
 
     WebhookResourceProperties:
       description: >-
-        Registers an HTTPS endpoint to receive SOAT platform event
+        Registers an HTTPS endpoint to receive naturali engine platform event
         notifications.
       type: object
       additionalProperties: false
@@ -1688,7 +1688,7 @@ components:
           type: string
           description: Human-readable label for the API key
         policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           items:
             type: string
@@ -1705,7 +1705,7 @@ components:
       additionalProperties: false
       properties:
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
           description: >-
@@ -1740,7 +1740,7 @@ components:
           enum: [open, closed]
           description: Initial status of the conversation
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           description: Public ID of an actor to associate with this conversation
 
@@ -1867,7 +1867,7 @@ components:
       properties:
         provider:
           type: string
-          description: SKU vendor slug the price applies to (e.g. openai, anthropic, soat)
+          description: SKU vendor slug the price applies to (e.g. openai, anthropic, naturaliEngine)
         model:
           type: string
           description: SKU identifier — the model id for LLM SKUs, the platform unit otherwise
@@ -1900,7 +1900,7 @@ components:
         - agent_id
       properties:
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: Public ID of the agent that owns this session
         name:
@@ -1908,7 +1908,7 @@ components:
           nullable: true
           description: Human-readable label for the session
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           description: Public ID of an actor to associate with this session
         auto_generate:
@@ -1959,12 +1959,12 @@ components:
           type: string
           description: MIME type glob matched against a file's content_type (e.g. image/*, audio/mpeg, application/pdf)
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: Converter tool ID (mutually exclusive with agent_id)
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: Converter agent ID (mutually exclusive with tool_id)
@@ -2027,25 +2027,25 @@ components:
           allOf:
             - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           description: Public ID of the destination memory store
         'on':
           $ref: './memory-rules.yaml#/components/schemas/MemoryRuleEvent'
         source_agent_ids:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: array
           nullable: true
           description: Agents whose turns this rule reads; null is every agent in the project
           items:
             type: string
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: Handler agent ID (mutually exclusive with tool_id)
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: Handler tool ID (mutually exclusive with agent_id)
@@ -2062,7 +2062,7 @@ components:
           nullable: true
           description: Replaces the built-in extractor's task instructions (no handler only)
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
           description: Provider override for the built-in extractor (no handler only)
@@ -2327,7 +2327,7 @@ components:
           nullable: true
           description: When true, a passing guard still files an approval item.
         context_tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: >-
@@ -2370,12 +2370,12 @@ components:
           nullable: true
           description: Optional description
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: The tool-less agent that answers
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: The tool that answers, run with no action
@@ -2501,7 +2501,7 @@ components:
         physical_resource_id:
           type: string
           nullable: true
-          description: Public ID of the physical SOAT resource
+          description: Public ID of the physical naturali engine resource
         status:
           type: string
           enum:
@@ -2524,7 +2524,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Project public ID
         name:

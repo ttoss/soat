@@ -12,7 +12,7 @@ import {
 } from './conversationHistory';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:conversation-window');
+const log = createDebug('naturali-engine:conversation-window');
 
 /** `count` 0 reads nothing, and names no message. */
 export type ConversationWindow = {

@@ -15,7 +15,7 @@ A webhook is project-scoped: a URL, an [event filter](#event-filter) and the [po
 
 Webhooks are **outbound**. For the **inbound** direction (an external system activating an orchestration, agent, or tool) see [Triggers](./triggers.md), whose `webhook` starter verifies an incoming HMAC signature the same way.
 
-To start work inside SOAT when an event fires, bind an [`event` trigger](./triggers.md#event-triggers) to the pattern instead of pointing a webhook at your own inbound hook: no public URL, signature, or second retry policy.
+To start work inside naturali engine when an event fires, bind an [`event` trigger](./triggers.md#event-triggers) to the pattern instead of pointing a webhook at your own inbound hook: no public URL, signature, or second retry policy.
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -93,20 +93,20 @@ An event is named `<resource type, plural>.<verb>` (`files.created`, `generation
 | `files.*`       | Any event starting with `files.`  |
 | `*`             | Every event in the project        |
 
-Every event is listed in the [Webhook Events Reference](../webhook-events.md), generated from the event registry. A pattern whose first segment is a platform namespace must resolve to a registered event (`files.creatd` is `400 INVALID_EVENT_PATTERN`); so does a namespace the deployment [registers](./iam.md#registered-events), whose events a webhook receives like platform ones; a name outside every such namespace (`orders.shipped`) is accepted, since an orchestration [`emit_event` node](./orchestrations.md#emitting-events) emits names SOAT does not own. Example: [Chat with an LLM - Step 9 (Create a session webhook subscription)](/docs/tutorials/chat-with-llm#step-9---create-a-session-webhook-subscription).
+Every event is listed in the [Webhook Events Reference](../webhook-events.md), generated from the event registry. A pattern whose first segment is a platform namespace must resolve to a registered event (`files.creatd` is `400 INVALID_EVENT_PATTERN`); so does a namespace the deployment [registers](./iam.md#registered-events), whose events a webhook receives like platform ones; a name outside every such namespace (`orders.shipped`) is accepted, since an orchestration [`emit_event` node](./orchestrations.md#emitting-events) emits names naturali engine does not own. Example: [Chat with an LLM - Step 9 (Create a session webhook subscription)](/docs/tutorials/chat-with-llm#step-9---create-a-session-webhook-subscription).
 
 ### Delivery
 
-A matching event is delivered as an HTTP POST with these headers ([`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix) replaces `X-Soat-`):
+A matching event is delivered as an HTTP POST with these headers ([`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix) replaces `X-Naturali-Engine-`):
 
 | Header             | Description                                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `X-Soat-Event`     | The event type (e.g., `files.created`)                                                                        |
-| `X-Soat-Delivery`  | Unique delivery ID; a redelivery has its own                                                                  |
-| `X-Soat-Event-Id`  | The event's `id`, the same on every delivery and redelivery of one event                                      |
-| `X-Soat-Signature` | Timestamped signature, `t=<unix>,v1=<hex>` — see [Signature verification](#secret-and-signature-verification) |
+| `X-Naturali-Engine-Event`     | The event type (e.g., `files.created`)                                                                        |
+| `X-Naturali-Engine-Delivery`  | Unique delivery ID; a redelivery has its own                                                                  |
+| `X-Naturali-Engine-Event-Id`  | The event's `id`, the same on every delivery and redelivery of one event                                      |
+| `X-Naturali-Engine-Signature` | Timestamped signature, `t=<unix>,v1=<hex>` — see [Signature verification](#secret-and-signature-verification) |
 
-Deliveries are retried up to three times; each attempt is recorded in the delivery log. See [Chat with an LLM - Step 11 (Verify delivery)](/docs/tutorials/chat-with-llm#step-11---verify-delivery-and-final-assistant-message). Test locally with [`soat listen`](../cli/usage.md#testing-webhooks-locally).
+Deliveries are retried up to three times; each attempt is recorded in the delivery log. See [Chat with an LLM - Step 11 (Verify delivery)](/docs/tutorials/chat-with-llm#step-11---verify-delivery-and-final-assistant-message). Test locally with [`naturali-engine listen`](../cli/usage.md#testing-webhooks-locally).
 
 ### Where a webhook may point
 
@@ -131,7 +131,7 @@ After three failed attempts the delivery is marked `failed` and is not retried a
 
 [`POST /api/v1/webhook-deliveries/{delivery_id}/redeliver`](/docs/api/webhooks/redeliver-webhook-delivery) queues a stored payload to be sent again.
 
-It creates a **new** delivery record, so the failed attempt stays in the history. Returns `202 Accepted` with the new delivery; poll its `status` for the outcome. The copy sends the stored payload unchanged, so its `id` and `X-Soat-Event-Id` match the original's while `X-Soat-Delivery` differs.
+It creates a **new** delivery record, so the failed attempt stays in the history. Returns `202 Accepted` with the new delivery; poll its `status` for the outcome. The copy sends the stored payload unchanged, so its `id` and `X-Naturali-Engine-Event-Id` match the original's while `X-Naturali-Engine-Delivery` differs.
 
 ### Event Payload
 
@@ -172,7 +172,7 @@ The body is a **snake_case** JSON envelope, the same one an [`event` trigger](./
 
 Two resources read differently: a [conversation message](./conversations.md#conversation-message) has no `id` and is named by its `document_id`, with `conversation_id` beside it; a [document](./documents.md) is carried without its `content`. An orchestration [`emit_event`](./orchestrations.md#emitting-events) node's event carries whatever its template wrote.
 
-A subscriber can receive one event more than once: a retry after a lost answer, or a [redelivery](#redelivery). Deduplicate on `id` (or `X-Soat-Event-Id`), never on `X-Soat-Delivery`.
+A subscriber can receive one event more than once: a retry after a lost answer, or a [redelivery](#redelivery). Deduplicate on `id` (or `X-Naturali-Engine-Event-Id`), never on `X-Naturali-Engine-Delivery`.
 
 ### Secret and Signature Verification
 
@@ -182,12 +182,12 @@ It is stored AES-256-GCM encrypted like [secrets](./secrets.md), keyed by `SECRE
 
 A stored secret that is not valid ciphertext (encrypted under a changed `SECRETS_ENCRYPTION_KEY`) is refused: `GET .../secret` answers `500 SECRET_NOT_DECRYPTABLE`, and a delivery is recorded `failed` with `attempts: 0` and the error in `response_body` rather than sent unsigned. Rotate the secret or restore the key.
 
-#### Verifying `X-Soat-Signature`
+#### Verifying `X-Naturali-Engine-Signature`
 
 The header carries two comma-separated elements: `t`, the Unix timestamp (in seconds) at which the attempt was signed, and `v1`, the HMAC-SHA256 hex digest of `<t>.<raw body>`.
 
 ```
-X-Soat-Signature: t=1769865600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
+X-Naturali-Engine-Signature: t=1769865600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
 ```
 
 The timestamp bounds replay: reject a `t` outside your tolerance window. Verify **before** trusting the body, with a constant-time compare.
@@ -278,7 +278,7 @@ A [Formation](./formations.md) can create webhooks, with the same fields; the de
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-webhook \
+naturali-engine create-webhook \
   --project-id proj_ABC \
   --name "My Webhook" \
   --url https://example.com/hook \
@@ -290,13 +290,13 @@ soat create-webhook \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.webhooks.createWebhook({
+const { data, error } = await naturaliEngine.webhooks.createWebhook({
   body: {
     project_id: 'proj_ABC',
     name: 'My Webhook',
@@ -334,14 +334,14 @@ curl -X POST https://api.example.com/api/v1/webhooks \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-webhooks --project-id proj_ABC
+naturali-engine list-webhooks --project-id proj_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.webhooks.listWebhooks({
+const { data, error } = await naturaliEngine.webhooks.listWebhooks({
   query: { project_id: 'proj_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -364,14 +364,14 @@ curl https://api.example.com/api/v1/webhooks?project_id=proj_ABC \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat redeliver-webhook-delivery --delivery-id wh_deliv_ABC
+naturali-engine redeliver-webhook-delivery --delivery-id wh_deliv_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.webhooks.redeliverWebhookDelivery({
+const { data, error } = await naturaliEngine.webhooks.redeliverWebhookDelivery({
   path: { delivery_id: 'wh_deliv_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));

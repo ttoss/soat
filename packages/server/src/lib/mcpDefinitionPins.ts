@@ -17,7 +17,7 @@ import type { McpToolListing } from './mcpToolListing';
 import { isPlainObject } from './plainObject';
 import { stableDigest } from './stableDigest';
 
-const log = createDebug('soat:mcp-pins');
+const log = createDebug('naturali-engine:mcp-pins');
 
 type Pins = Record<string, string>;
 

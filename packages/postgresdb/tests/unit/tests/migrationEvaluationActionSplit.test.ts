@@ -8,7 +8,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_evaluation_action_split_${process.pid}`;
+const DATABASE = `naturali_engine_migration_evaluation_action_split_${process.pid}`;
 const NAME = '2026-12-01-evaluation-action-split';
 
 const E = (name: string) => {

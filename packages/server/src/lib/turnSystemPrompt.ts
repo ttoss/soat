@@ -20,7 +20,7 @@ import { isPlainObject } from './plainObject';
 import { withPromptCacheBreakpoint } from './promptCaching';
 import { readTurnSystem, writeTurnSystem } from './traceStepStore';
 
-const log = createDebug('soat:turn-system-prompt');
+const log = createDebug('naturali-engine:turn-system-prompt');
 
 export type TurnSystemAdditions = {
   /** Appended verbatim to the rendered instructions. */

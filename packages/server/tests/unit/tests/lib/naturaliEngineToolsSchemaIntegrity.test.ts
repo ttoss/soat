@@ -1,4 +1,4 @@
-import { soatTools } from 'src/lib/soatTools';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 
 /**
  * Collects every path in `node` whose value is `undefined`.
@@ -36,13 +36,13 @@ const findUndefinedPaths = (
 
 describe('generated tool schema integrity (real OpenAPI specs)', () => {
   test('derives a tool surface from the specs on disk', () => {
-    expect(soatTools.length).toBeGreaterThan(0);
+    expect(naturaliEngineTools.length).toBeGreaterThan(0);
   });
 
   test('no generated inputSchema carries an undefined value', () => {
     const found: string[] = [];
 
-    for (const tool of soatTools) {
+    for (const tool of naturaliEngineTools) {
       findUndefinedPaths(tool.inputSchema, tool.name, found);
     }
 
@@ -52,7 +52,7 @@ describe('generated tool schema integrity (real OpenAPI specs)', () => {
   test('every inputSchema survives a JSON round-trip unchanged', () => {
     // A schema that changes shape when serialised is carrying something JSON
     // cannot express — the same failure mode as above, stated structurally.
-    for (const tool of soatTools) {
+    for (const tool of naturaliEngineTools) {
       expect(JSON.parse(JSON.stringify(tool.inputSchema))).toEqual(
         tool.inputSchema
       );
@@ -60,7 +60,7 @@ describe('generated tool schema integrity (real OpenAPI specs)', () => {
   });
 
   test('a cross-file $ref resolves to the schema it names', () => {
-    const patchAgent = soatTools.find((tool) => {
+    const patchAgent = naturaliEngineTools.find((tool) => {
       return tool.name === 'patch-agent';
     });
     const properties = patchAgent?.inputSchema.properties as Record<

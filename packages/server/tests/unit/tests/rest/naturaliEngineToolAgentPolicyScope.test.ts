@@ -1,5 +1,5 @@
 import type { Tool } from 'ai';
-import { resolveSoatTools } from 'src/lib/agentToolResolverExternalTools';
+import { resolveNaturaliEngineTools } from 'src/lib/agentToolResolverExternalTools';
 import type { PolicyDocument } from 'src/lib/iam';
 import { toolErrorAnswer } from 'src/lib/toolErrorRelay';
 import type { WorkAuthority } from 'src/lib/workAuthority';
@@ -39,7 +39,7 @@ describe('a builtin tool is bounded by the resource its arguments name', () => {
   let otherStoreId: string;
 
   const resolveGetMemoryStore = (policy: PolicyDocument): Tool => {
-    const tools = resolveSoatTools({
+    const tools = resolveNaturaliEngineTools({
       meter: UNMETERED,
       typedTool: {
         name: 'platform',
@@ -168,7 +168,7 @@ describe('a builtin tool is bounded by the resource its arguments name', () => {
     // The operator pins the store the agent may read; the model passes no
     // argument at all. Checking the model's arguments alone would find no
     // resource and refuse the call the operator explicitly allowed.
-    const tools = resolveSoatTools({
+    const tools = resolveNaturaliEngineTools({
       meter: UNMETERED,
       typedTool: {
         name: 'platform',

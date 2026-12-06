@@ -295,7 +295,7 @@ describe('srnPatternRegex', () => {
   test('`*` reaches every name and nothing else', () => {
     const regex = new RegExp(srnPatternRegex({ pattern: '*' }));
     expect(regex.test('srn:user/usr_1')).toBe(true);
-    expect(regex.test('soat:p:secret:s')).toBe(false);
+    expect(regex.test('naturali-engine:p:secret:s')).toBe(false);
   });
 });
 

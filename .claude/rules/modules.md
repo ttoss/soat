@@ -17,9 +17,9 @@ together.
 - [ ] Routes: `packages/server/src/rest/v1/<module>.ts` with `@openapi` JSDoc,
       mounted in `src/rest/v1/index.ts`
 - [ ] Spec: `packages/server/src/rest/openapi/v1/<module>.yaml`, then
-      `pnpm --filter @soat/sdk generate` and `pnpm --filter @soat/cli generate`
+      `pnpm --filter @naturali/engine-sdk generate` and `pnpm --filter @naturali/engine-cli generate`
 - [ ] Permissions: `packages/server/src/permissions/<module>.json`, then
-      `pnpm --filter @soat/website generate-permissions-page`
+      `pnpm --filter @naturali/engine-website generate-permissions-page`
 - [ ] Docs: `packages/website/docs/modules/<module>.md` (overview, data model,
       access rules; no endpoint listings — the reference is generated)
 - [ ] ID examples use `PUBLIC_ID_PREFIXES` (`packages/postgresdb/src/utils/publicId.ts`)
@@ -32,7 +32,7 @@ together.
       writes, `iam:ResourceTag` context)
 
 Never add per-module MCP files; tools derive from the specs
-(`src/lib/soatTools.ts` → `src/mcp/server.ts`).
+(`src/lib/naturaliEngineTools.ts` → `src/mcp/server.ts`).
 
 ## Formations sync
 

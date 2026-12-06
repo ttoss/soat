@@ -12,7 +12,7 @@ import { ownedPolicies } from './organizationPolicies';
 import { bindPolicyVariables } from './policyVariables';
 import type { PrincipalBound } from './principalBound';
 
-const log = createDebug('soat:attachedPolicies');
+const log = createDebug('naturali-engine:attachedPolicies');
 
 /** Refuses every action: what a policy that no longer resolves allows. */
 const DENY_ALL: OwnedPolicy = {

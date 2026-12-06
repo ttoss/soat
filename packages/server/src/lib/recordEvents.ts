@@ -2,15 +2,15 @@ import createDebug from 'debug';
 
 import {
   emitResourceEvent,
+  type NaturaliEngineEventTypeFor,
+  type NaturaliEngineResourceType,
   recordDroppedEvent,
   resolveProjectPublicId,
-  type SoatEventTypeFor,
-  type SoatResourceType,
 } from './eventBus';
 import type { EventPlacement } from './eventPlacement';
 import { retryTransient } from './transientRetry';
 
-const log = createDebug('soat:events');
+const log = createDebug('naturali-engine:events');
 
 /**
  * Retries `operation`, and drops the event at `stage` once the retries are
@@ -49,10 +49,10 @@ const readOrDrop = async <T>(args: {
  * outlives its retries drops the event through `recordDroppedEvent`.
  */
 export const emitLoadedRecordEvent = async <
-  R extends SoatResourceType,
+  R extends NaturaliEngineResourceType,
   T extends object,
 >(args: {
-  type: SoatEventTypeFor<R>;
+  type: NaturaliEngineEventTypeFor<R>;
   projectId: number;
   projectPublicId?: string;
   resourceType: R;

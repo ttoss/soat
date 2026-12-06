@@ -20,7 +20,7 @@ import {
 } from './taskWorkflowDefinition';
 import { validatePayload, type WorkflowState } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Moving an open task onto a newer version of its workflow.

@@ -1,10 +1,10 @@
-import type { ToolDefinition } from './soatTools';
+import type { ToolDefinition } from './naturaliEngineTools';
 import { isStringRecord } from './stringBag';
 import { filterToolContext, withoutReservedPrefixKeys } from './toolContext';
 import { overlayToolContext } from './toolContextLayer';
 
 /**
- * What goes into the request body of a SOAT action a `builtin` tool invokes: the
+ * What goes into the request body of a naturali engine action a `builtin` tool invokes: the
  * operation's own body plus the ambient fields the action's schema declares it
  * accepts. Pure body assembly, with no outbound I/O of its own.
  */
@@ -71,14 +71,14 @@ const withMaxCallDepth = (args: {
 };
 
 /**
- * Assembles the request body a SOAT action is called with: the operation's own
+ * Assembles the request body a naturali engine action is called with: the operation's own
  * body, plus the ambient fields the action's schema declares it accepts —
  * `tool_context`, the trace lineage, and the remaining call depth. Exported for
  * direct testing: which fields get injected into which action is a per-action
  * rule with a large input space, and the schema check that enforces it is
  * invisible from the outside once the body has been sent.
  */
-export const buildSoatRequestBody = (args: {
+export const buildNaturaliEngineRequestBody = (args: {
   def: ToolDefinition;
   rawArgs: Record<string, unknown>;
   toolContext?: Record<string, string>;
@@ -87,12 +87,14 @@ export const buildSoatRequestBody = (args: {
   rootTraceId?: string | null;
   remainingDepth?: number;
 }) => {
-  const soatBody = args.def.body ? args.def.body(args.rawArgs) : undefined;
-  if (!soatBody) return soatBody;
+  const naturaliEngineBody = args.def.body
+    ? args.def.body(args.rawArgs)
+    : undefined;
+  if (!naturaliEngineBody) return naturaliEngineBody;
 
   const acceptedBodyFields = args.def.acceptedBodyFields;
   const withContext = withToolContext({
-    body: soatBody,
+    body: naturaliEngineBody,
     toolContext: args.toolContext,
     contextKeys: args.contextKeys,
     acceptedBodyFields,

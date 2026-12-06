@@ -114,7 +114,7 @@ describe('Policies', () => {
     });
 
     // A `condition` block's keys are IAM operators and context keys — an
-    // external vocabulary matched by exact string, not SOAT field names. Any
+    // external vocabulary matched by exact string, not naturali engine field names. Any
     // case transform mangles the operator or rewrites a tag name so it no
     // longer matches what a formation template wrote.
     test('condition operators and context keys round-trip verbatim', async () => {
@@ -175,9 +175,9 @@ describe('Policies', () => {
     });
 
     test.each([
-      [{ 'soat:ResourceTag/env': 'prod' }],
-      [{ 'soat:ResourceType': 'file' }],
-      [{ 'iam:ResourceTag/owner': '${soat:ActorId}' }],
+      [{ 'naturali-engine:ResourceTag/env': 'prod' }],
+      [{ 'naturali-engine:ResourceType': 'file' }],
+      [{ 'iam:ResourceTag/owner': '${naturali-engine:ActorId}' }],
     ])(
       'returns 400 for a key or variable outside the iam namespace: %o',
       async (block) => {

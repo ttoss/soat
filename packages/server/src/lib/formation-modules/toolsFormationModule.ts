@@ -3,6 +3,7 @@ import { builtinPresetProblems } from '../builtinPresetValidation';
 import { intrinsicKind, isRef } from '../formationsHelpers';
 import type { ValidationError } from '../formationsTypes';
 import { validateHttpExecute } from '../httpToolResponse';
+import { validateNaturaliEngineActions } from '../naturaliEngineActionValidation';
 import {
   findUnreferencedPipelineParams,
   validatePipelineConfig,
@@ -15,7 +16,6 @@ import {
   toOptionalString,
 } from '../resource-inputs/normalizers';
 import { SECRET_USE_ACTION, toolSecretIds } from '../secretUse';
-import { validateSoatActions } from '../soatActionValidation';
 import { assertValidToolContextAllowlist } from '../toolContext';
 import { deleteTool, findToolDeletionBlocker } from '../toolDelete';
 import { createTool, getTool, updateTool } from '../tools';
@@ -158,7 +158,7 @@ const pushBuiltinActionErrors = (args: {
     return;
   }
   try {
-    validateSoatActions(
+    validateNaturaliEngineActions(
       properties.actions.filter((action): action is string => {
         return typeof action === 'string';
       })

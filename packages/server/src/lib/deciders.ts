@@ -33,7 +33,7 @@ import {
   type Writer,
 } from './writerRule';
 
-const log = createDebug('soat:deciders');
+const log = createDebug('naturali-engine:deciders');
 
 export type DeciderRow = InstanceType<(typeof db)['Decider']> & {
   project: { publicId: string };

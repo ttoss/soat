@@ -22,7 +22,7 @@ import { SYSTEM_FILE_RELEASES } from './systemFileRelease';
 import { redactAgentToolSecrets } from './toolSecretRedaction';
 import { findTraceStepFiles } from './traceStepStore';
 
-const log = createDebug('soat:agents');
+const log = createDebug('naturali-engine:agents');
 
 // The agent's own records. A shared agent's records in another project belong
 // to that project; its FK is `SET NULL`, so they outlive the agent.

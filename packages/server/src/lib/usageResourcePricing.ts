@@ -8,12 +8,12 @@ import {
   applyToolOutputMapping,
   evaluateLogic,
 } from './jsonLogicMapping';
-import { RESOURCE_PROVIDER } from './priceBookResource';
+import { PLATFORM_PROVIDER } from './platformProvider';
 import { computeComponentCostUsd } from './priceCompute';
 import { toolReferences } from './resourceReferences';
 import { projectSrn, srnLeaf } from './srnNames';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 /** What a tool call sent, reported by the call site when the request leaves. */
 export type SentToolCall = { input?: unknown; action?: string };
@@ -54,7 +54,7 @@ const findEffectiveResourceRows = async (args: {
 }): Promise<PriceRow[]> => {
   const rows = await db.PriceBook.findAll({
     where: {
-      provider: RESOURCE_PROVIDER,
+      provider: PLATFORM_PROVIDER,
       model: args.resource,
       aiProviderId: null,
       effectiveFrom: { [Op.lte]: args.at },

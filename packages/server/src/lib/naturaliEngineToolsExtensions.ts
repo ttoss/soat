@@ -1,16 +1,19 @@
 import type { OpenApiSpec } from '@ttoss/http-server-mcp-openapi';
 
 /**
- * `@ttoss/http-server-mcp-openapi` reads SOAT's three tool-surface extensions
+ * `@ttoss/http-server-mcp-openapi` reads naturali engine's three tool-surface extensions
  * as one flag and tells them apart by YAML type: a string pins that value, any
- * other truthy value only hides the field. So `x-soat-tool-forced: true` would
- * hide a field without pinning it, and `x-soat-server-managed: 'yes'` would pin
+ * other truthy value only hides the field. So `x-naturali-engine-tool-forced: true` would
+ * hide a field without pinning it, and `x-naturali-engine-server-managed: 'yes'` would pin
  * one. Here each extension takes the one spelling that matches its name, and a
  * pin is written as the type of the field it pins, then handed to the library
  * as the text it reads.
  */
-const HIDE_ONLY = ['x-soat-server-managed', 'x-soat-tool-unsupported'];
-const FORCED = 'x-soat-tool-forced';
+const HIDE_ONLY = [
+  'x-naturali-engine-server-managed',
+  'x-naturali-engine-tool-unsupported',
+];
+const FORCED = 'x-naturali-engine-tool-forced';
 const PINNABLE = new Set(['boolean', 'integer', 'number', 'string']);
 
 type Node = Record<string, unknown>;

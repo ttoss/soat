@@ -1,4 +1,4 @@
-import type { SoatResourceType } from './soatEvents';
+import type { NaturaliEngineResourceType } from './naturaliEngineEvents';
 
 /**
  * The action that reads the resource an event is about, keyed by the event's
@@ -6,7 +6,9 @@ import type { SoatResourceType } from './soatEvents';
  * only when they allow this action on the event's resource, so it never learns
  * of a resource its identity cannot see.
  */
-export const EVENT_READ_ACTIONS: Readonly<Record<SoatResourceType, string>> = {
+export const EVENT_READ_ACTIONS: Readonly<
+  Record<NaturaliEngineResourceType, string>
+> = {
   agent: 'agents:GetAgent',
   approval: 'approvals:GetApproval',
   audit: 'audit:GetAuditEntry',

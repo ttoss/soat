@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_organization_tables_contracted_${process.pid}`;
+const DATABASE = `naturali_engine_migration_organization_tables_contracted_${process.pid}`;
 const EXPAND = '2026-12-02-organization-tables';
 const NAME = '2026-12-03-organization-tables-contracted';
 

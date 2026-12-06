@@ -12,7 +12,7 @@ import { collectApplicableGuardrails } from './guardrailCollection';
 import { persistGuardrailEvaluations } from './guardrailEvaluationRecord';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 /**
  * How a tool call reaches dispatch with respect to guardrails.

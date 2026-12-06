@@ -48,7 +48,9 @@ describe('the acts_for claim of a tool assertion', () => {
         return request.body.method === 'tools/call';
       })
       .map((request) => {
-        return claimsOf(request.headers['x-soat-tool-assertion'] as string);
+        return claimsOf(
+          request.headers['x-naturali-engine-tool-assertion'] as string
+        );
       });
   };
 

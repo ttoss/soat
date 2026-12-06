@@ -5,7 +5,7 @@ import { db } from '../db';
 import type { ScheduledWait } from './orchestrationNodeTypes';
 import { adoptProjectPause, readProjectPause } from './projectPause';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * An operator pause: the stop a run in flight has that `cancel` cannot be.

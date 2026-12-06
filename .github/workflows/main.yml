@@ -69,7 +69,7 @@ jobs:
       - name: Build and test
         run: |
           pnpm turbo run build typecheck lint
-          pnpm turbo run test --filter='!@soat/server'
+          pnpm turbo run test --filter='!@naturali/engine-server'
 
       - name: Test test-harness scripts
         run: pnpm run test:harness
@@ -99,7 +99,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build workspace dependencies
-        run: pnpm turbo run build --filter='@soat/server^...'
+        run: pnpm turbo run build --filter='@naturali/engine-server^...'
 
       # See the note in pr.yml.
       - name: Restore Jest transform cache
@@ -114,7 +114,7 @@ jobs:
       # `server-coverage`; no shard sees more than its slice of the source.
       - name: Run tests
         run: >
-          pnpm --filter @soat/server exec jest --projects tests/unit
+          pnpm --filter @naturali/engine-server exec jest --projects tests/unit
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           --cacheDirectory=${{ runner.temp }}/jest-cache
           --coverageReporters=json
@@ -279,7 +279,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build SDK and CLI
-        run: pnpm turbo run build --filter=@soat/sdk --filter=@soat/cli
+        run: pnpm turbo run build --filter=@naturali/engine-sdk --filter=@naturali/engine-cli
 
       # Published via npm trusted publishing (OIDC), not a token: the `id-token:
       # write` permission above lets pnpm exchange a GitHub OIDC token for a
@@ -290,8 +290,8 @@ jobs:
       # is not needed.
       - name: Publish SDK and CLI
         run: |
-          pnpm --filter @soat/sdk publish --no-git-checks
-          pnpm --filter @soat/cli publish --no-git-checks
+          pnpm --filter @naturali/engine-sdk publish --no-git-checks
+          pnpm --filter @naturali/engine-cli publish --no-git-checks
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -301,7 +301,7 @@ jobs:
           aws-region: us-east-1
 
       - name: Deploy Website
-        run: pnpm turbo run deploy --filter=@soat/website -- -e Production
+        run: pnpm turbo run deploy --filter=@naturali/engine-website -- -e Production
         env:
           CARLIN_BRANCH: main
           CARLIN_ACM: ${{ vars.AWS_ACM }}
@@ -339,7 +339,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ttoss/soat
+          images: naturali/engine
           tags: |
             type=semver,pattern={{version}},value=v${{ needs.push-release-tag.outputs.version }}
             type=semver,pattern={{major}}.{{minor}},value=v${{ needs.push-release-tag.outputs.version }}
@@ -360,7 +360,7 @@ jobs:
       - name: Attest Docker image
         uses: actions/attest-build-provenance@v2
         with:
-          subject-name: index.docker.io/ttoss/soat
+          subject-name: index.docker.io/naturali/engine
           subject-digest: ${{ steps.build.outputs.digest }}
 
   tutorials-test:

@@ -34,7 +34,7 @@ const freshDatabase = async (): Promise<{
 }> => {
   counter += 1;
 
-  const name = `soat_migrations_${process.pid}_${counter}`;
+  const name = `naturali_engine_migrations_${process.pid}_${counter}`;
 
   databases.push(name);
 
@@ -657,7 +657,7 @@ describe('a database that already carries every change', () => {
 });
 
 describe('a database `sync` has just built', () => {
-  const name = `soat_migrations_sync_${process.pid}`;
+  const name = `naturali_engine_migrations_sync_${process.pid}`;
   let client: Sequelize;
 
   beforeAll(async () => {

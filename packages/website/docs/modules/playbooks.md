@@ -439,7 +439,7 @@ An entry an agent writes through a tool call names its `generation_id` and, for 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-playbook \
+naturali-engine create-playbook \
   --project-id proj_… \
   --name client-pricing \
   --policy-ids '["pol_…"]' \
@@ -463,7 +463,7 @@ soat create-playbook \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.createPlaybook({
+const { data, error } = await naturaliEngine.playbooks.createPlaybook({
   body: {
     project_id: 'proj_…',
     name: 'client-pricing',
@@ -547,14 +547,14 @@ curl -X POST https://api.example.com/api/v1/playbooks \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-playbook-case --playbook-id pbk_… --subject 'ACME Ltda'
+naturali-engine create-playbook-case --playbook-id pbk_… --subject 'ACME Ltda'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.createPlaybookCase({
+const { data, error } = await naturaliEngine.playbooks.createPlaybookCase({
   path: { playbook_id: 'pbk_…' },
   body: { subject: 'ACME Ltda' },
 });
@@ -580,7 +580,7 @@ curl -X POST https://api.example.com/api/v1/playbooks/pbk_…/cases \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-playbook-case --playbook-id pbk_… --subject 'ACME Ltda · 2026-08' \
+naturali-engine create-playbook-case --playbook-id pbk_… --subject 'ACME Ltda · 2026-08' \
   --upstreams '{ "company": "pbk_case_…" }'
 ```
 
@@ -588,7 +588,7 @@ soat create-playbook-case --playbook-id pbk_… --subject 'ACME Ltda · 2026-08'
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.createPlaybookCase({
+const { data, error } = await naturaliEngine.playbooks.createPlaybookCase({
   path: { playbook_id: 'pbk_…' },
   body: {
     subject: 'ACME Ltda · 2026-08',
@@ -617,14 +617,14 @@ curl -X POST https://api.example.com/api/v1/playbooks/pbk_…/cases \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-playbook-case-missing --case-id pbk_case_… --node-id pricing
+naturali-engine get-playbook-case-missing --case-id pbk_case_… --node-id pricing
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.getPlaybookCaseMissing({
+const { data, error } = await naturaliEngine.playbooks.getPlaybookCaseMissing({
   path: { case_id: 'pbk_case_…' },
   query: { node_id: 'pricing' },
 });
@@ -671,7 +671,7 @@ curl "https://api.example.com/api/v1/playbook-cases/pbk_case_…/missing?node_id
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat write-playbook-case-inputs \
+naturali-engine write-playbook-case-inputs \
   --case-id pbk_case_… \
   --inputs '[
     { "node_id": "revenue", "name": "amount", "value": 4000000, "expected_revision": null },
@@ -683,7 +683,7 @@ soat write-playbook-case-inputs \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.writePlaybookCaseInputs({
+const { data, error } = await naturaliEngine.playbooks.writePlaybookCaseInputs({
   path: { case_id: 'pbk_case_…' },
   body: {
     inputs: [
@@ -729,7 +729,7 @@ curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/inputs \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat confirm-playbook-case-node \
+naturali-engine confirm-playbook-case-node \
   --case-id pbk_case_… \
   --node approve \
   --decision approve \
@@ -740,7 +740,7 @@ soat confirm-playbook-case-node \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.confirmPlaybookCaseNode({
+const { data, error } = await naturaliEngine.playbooks.confirmPlaybookCaseNode({
   path: { case_id: 'pbk_case_…', node: 'approve' },
   body: { decision: 'approve', expected_revisions: { amount: 3 } },
 });
@@ -766,14 +766,14 @@ curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/nodes/ap
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat run-playbook-case-node --case-id pbk_case_… --node pricing --wait true
+naturali-engine run-playbook-case-node --case-id pbk_case_… --node pricing --wait true
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.runPlaybookCaseNode({
+const { data, error } = await naturaliEngine.playbooks.runPlaybookCaseNode({
   path: { case_id: 'pbk_case_…', node: 'pricing' },
   body: { wait: true },
 });
@@ -812,7 +812,7 @@ curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/nodes/pr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat export-playbook-case-node \
+naturali-engine export-playbook-case-node \
   --case-id pbk_case_… \
   --node pricing \
   --transformations '["proposal"]' \
@@ -823,7 +823,7 @@ soat export-playbook-case-node \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.exportPlaybookCaseNode({
+const { data, error } = await naturaliEngine.playbooks.exportPlaybookCaseNode({
   path: { case_id: 'pbk_case_…', node: 'pricing' },
   body: { transformations: ['proposal'], wait: true },
 });
@@ -867,20 +867,20 @@ curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/nodes/pr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat upgrade-playbook-case --case-id pbk_case_…
-soat list-playbook-case-upgrades --case-id pbk_case_…
+naturali-engine upgrade-playbook-case --case-id pbk_case_…
+naturali-engine list-playbook-case-upgrades --case-id pbk_case_…
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.playbooks.upgradePlaybookCase({
+const { data, error } = await naturaliEngine.playbooks.upgradePlaybookCase({
   path: { case_id: 'pbk_case_…' },
   body: {},
 });
 if (error) throw new Error(JSON.stringify(error));
-const upgrades = await soat.playbooks.listPlaybookCaseUpgrades({
+const upgrades = await naturaliEngine.playbooks.listPlaybookCaseUpgrades({
   path: { case_id: 'pbk_case_…' },
 });
 ```
@@ -906,16 +906,16 @@ curl https://api.example.com/api/v1/playbook-cases/pbk_case_…/upgrades \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat pause-playbook-case --case-id pbk_case_…
-soat resume-playbook-case --case-id pbk_case_…
+naturali-engine pause-playbook-case --case-id pbk_case_…
+naturali-engine resume-playbook-case --case-id pbk_case_…
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await soat.playbooks.pausePlaybookCase({ path: { case_id: 'pbk_case_…' } });
-await soat.playbooks.resumePlaybookCase({ path: { case_id: 'pbk_case_…' } });
+await naturaliEngine.playbooks.pausePlaybookCase({ path: { case_id: 'pbk_case_…' } });
+await naturaliEngine.playbooks.resumePlaybookCase({ path: { case_id: 'pbk_case_…' } });
 ```
 
 </TabItem>

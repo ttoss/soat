@@ -104,21 +104,21 @@ Listing chains stays project-scoped: [`GET /api/v1/chains`](/docs/api/chains/lis
 
 ```bash
 # Chains that may still be spending
-soat list-chains --project-id proj_01 --status active
+naturali-engine list-chains --project-id proj_01 --status active
 
 # Chains a budget stopped
-soat list-chains --project-id proj_01 --status budget_exhausted
+naturali-engine list-chains --project-id proj_01 --status budget_exhausted
 
 # One chain, then the generations in it
-soat get-chain --chain-id chain_01
-soat list-generations --chain-id chain_01
+naturali-engine get-chain --chain-id chain_01
+naturali-engine list-generations --chain-id chain_01
 
 # Cap an agent's chains at 20 generations
-soat update-agent --agent-id agent_01 \
+naturali-engine update-agent --agent-id agent_01 \
   --stop-conditions '[{"type":"max_chain_generations","max_generations":20}]'
 
 # Cap every chain in the project at 25, whatever its agents declare
-soat update-project --project-id proj_01 --max-chain-generations 25
+naturali-engine update-project --project-id proj_01 --max-chain-generations 25
 ```
 
 </TabItem>
@@ -142,14 +142,14 @@ const { data: members } = await client.GET('/api/v1/generations', {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -H "Authorization: Bearer $SOAT_TOKEN" \
-  "$SOAT_BASE_URL/api/v1/chains?project_id=proj_01&status=active"
+curl -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/chains?project_id=proj_01&status=active"
 
-curl -H "Authorization: Bearer $SOAT_TOKEN" \
-  "$SOAT_BASE_URL/api/v1/chains/chain_01"
+curl -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/chains/chain_01"
 
-curl -H "Authorization: Bearer $SOAT_TOKEN" \
-  "$SOAT_BASE_URL/api/v1/generations?chain_id=chain_01"
+curl -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/generations?chain_id=chain_01"
 ```
 
 </TabItem>

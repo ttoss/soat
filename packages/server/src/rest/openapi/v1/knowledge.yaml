@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Knowledge API
+  title: naturali engine Knowledge API
   version: 1.0.0
   description: Unified semantic search across knowledge sources
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Knowledge
@@ -53,7 +53,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Limit search to a specific project
                   example: 'proj_V1StGXR8Z5jdHi6B'
@@ -65,7 +65,7 @@ paths:
                     and phrases, the vector channel everything else.
                   example: 'customer communication preferences'
                 similar_to_document_id:
-                  x-soat-ref: documents
+                  x-naturali-engine-ref: documents
                   type: string
                   description: >-
                     Ranks by this document's stored embedding (the mean of its chunk
@@ -74,7 +74,7 @@ paths:
                     Not combinable with `query` or `similar_to_memory_id`.
                   example: 'doc_V1StGXR8Z5jdHi6B'
                 similar_to_memory_id:
-                  x-soat-ref: memories
+                  x-naturali-engine-ref: memories
                   type: string
                   description: >-
                     Ranks by this memory's stored embedding instead of a query: the
@@ -156,14 +156,14 @@ paths:
                     documents alone.
                   example: false
                 memory_store_ids:
-                  x-soat-ref: memory-stores
+                  x-naturali-engine-ref: memory-stores
                   type: array
                   description: Search memories within these specific memory stores
                   items:
                     type: string
                   example: ['mstore_V1StGXR8Z5jdHi6B']
                 actor_id:
-                  x-soat-ref: actors
+                  x-naturali-engine-ref: actors
                   type: string
                   description: >-
                     Searches only the memories that belong to this actor;
@@ -178,7 +178,7 @@ paths:
                     type: string
                   example: ['/sales/', '/hr/']
                 document_ids:
-                  x-soat-ref: documents
+                  x-naturali-engine-ref: documents
                   type: array
                   description: Filter results to specific document IDs
                   items:
@@ -317,7 +317,7 @@ components:
           description: The type of knowledge source this result comes from
           example: document
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           description: Public ID of the document
           example: 'doc_V1StGXR8Z5jdHi6B'
@@ -338,12 +338,12 @@ components:
           description: Page number within the source PDF (1-indexed). Null for plain-text documents.
           example: 3
         file_id:
-          x-soat-ref: files
+          x-naturali-engine-ref: files
           type: string
           description: Public ID of the underlying file
           example: 'file_V1StGXR8Z5jdHi6B'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project the document belongs to
           example: 'proj_V1StGXR8Z5jdHi6B'
@@ -453,7 +453,7 @@ components:
           description: Public ID of the memory
           example: 'mem_V1StGXR8Z5jdHi6B'
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           description: Public ID of the parent memory store
           example: 'mstore_V1StGXR8Z5jdHi6B'

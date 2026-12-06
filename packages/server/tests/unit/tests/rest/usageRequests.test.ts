@@ -340,12 +340,12 @@ describe('Usage — API-request metering', () => {
     expect(res.status).toBe(200);
   });
 
-  test('prices the api_request event from an effective global soat/request SKU and flushes with the default window', async () => {
+  test('prices the api_request event from an effective global naturali-engine/request SKU and flushes with the default window', async () => {
     await db.PriceBook.create({
       aiProviderId: null,
       projectId: null,
       meterType: 'api_request',
-      provider: 'soat',
+      provider: 'naturali-engine',
       model: 'request',
       component: 'request',
       unit: 'request',
@@ -383,10 +383,10 @@ describe('Usage — API-request metering', () => {
   });
 
   describe('resolveInstanceId', () => {
-    test('prefers SOAT_INSTANCE_ID, then HOSTNAME, then a constant', () => {
-      expect(resolveInstanceId({ SOAT_INSTANCE_ID: 'explicit' })).toBe(
-        'explicit'
-      );
+    test('prefers NATURALI_ENGINE_INSTANCE_ID, then HOSTNAME, then a constant', () => {
+      expect(
+        resolveInstanceId({ NATURALI_ENGINE_INSTANCE_ID: 'explicit' })
+      ).toBe('explicit');
       expect(resolveInstanceId({ HOSTNAME: 'host-1' })).toBe('host-1');
       expect(resolveInstanceId({})).toBe('default');
     });

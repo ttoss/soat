@@ -13,7 +13,7 @@ import { authenticatedTestClient } from '../../testClient';
 
 /**
  * Covers the platform *self-call* path: a `builtin` tool reaching the REST API
- * through `executeSoatTool`.
+ * through `executeNaturaliEngineTool`.
  *
  * The action is served in-process, with no listener, so these tests pass on
  * `app.callback()` alone — which is itself part of the evidence that no
@@ -66,7 +66,7 @@ afterAll(() => {
   delete process.env.ORCHESTRATION_WORKER_DISABLED;
 });
 
-describe('SOAT self-call', () => {
+describe('naturali engine self-call', () => {
   let adminToken: string;
   let userToken: string;
   let userPublicId: string;
@@ -74,7 +74,7 @@ describe('SOAT self-call', () => {
 
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
-      prefix: 'soatselfcall',
+      prefix: 'naturaliengineselfcall',
       policyActions: [
         'tools:CreateTool',
         'tools:ListTools',
@@ -103,12 +103,12 @@ describe('SOAT self-call', () => {
   });
 
   describe('POST /api/v1/tools/:tool_id/call', () => {
-    test('a soat action that responds non-2xx fails the call instead of returning the error body', async () => {
+    test('a builtin action that responds non-2xx fails the call instead of returning the error body', async () => {
       const toolRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-get-agent',
+          name: 'naturali-engine-get-agent',
           type: 'builtin',
           actions: ['get-agent'],
         });
@@ -128,12 +128,12 @@ describe('SOAT self-call', () => {
       expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
     });
 
-    test('a soat action missing a path argument is refused naming it', async () => {
+    test('a builtin action missing a path argument is refused naming it', async () => {
       const toolRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-get-agent-no-id',
+          name: 'naturali-engine-get-agent-no-id',
           type: 'builtin',
           actions: ['get-agent'],
         });
@@ -152,7 +152,7 @@ describe('SOAT self-call', () => {
   /**
    * The action's query string. `buildPathFn` substitutes path params
    * only; every `in: query` parameter is built separately by `buildQueryFn`, and
-   * the SOAT tool path has to carry it. Dropping it makes a `list-*` action
+   * the naturali engine tool path has to carry it. Dropping it makes a `list-*` action
    * return everything the credential can see no matter what the model asked
    * for, and a `preset_parameters` value targeting a query parameter have no
    * effect at all — silently, with the call succeeding on a superset.
@@ -161,10 +161,10 @@ describe('SOAT self-call', () => {
    * are observable — the model-supplied argument and the preset — and one shape
    * per case: supplied, preset, and omitted.
    */
-  describe('query parameters on a soat action', () => {
+  describe('query parameters on a builtin action', () => {
     let otherProjectId: string;
-    let soatToolId: string;
-    let presetSoatToolId: string;
+    let builtinToolId: string;
+    let presetBuiltinToolId: string;
 
     const listedToolNames = async (args: {
       toolId: string;
@@ -192,7 +192,7 @@ describe('SOAT self-call', () => {
     beforeAll(async () => {
       const projectRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/projects')
-        .send({ name: 'soatselfcall-query-other' });
+        .send({ name: 'naturaliengineselfcall-query-other' });
       expect(projectRes.status).toBe(201);
       otherProjectId = projectRes.body.id as string;
 
@@ -209,15 +209,15 @@ describe('SOAT self-call', () => {
         type: 'client',
       });
 
-      soatToolId = await createTool({
+      builtinToolId = await createTool({
         project_id: projectId,
-        name: 'q924-soat',
+        name: 'q924-naturali-engine',
         type: 'builtin',
         actions: ['list-tools'],
       });
-      presetSoatToolId = await createTool({
+      presetBuiltinToolId = await createTool({
         project_id: projectId,
-        name: 'q924-soat-preset',
+        name: 'q924-naturali-engine-preset',
         type: 'builtin',
         actions: ['list-tools'],
         preset_parameters: { project_id: projectId },
@@ -226,7 +226,7 @@ describe('SOAT self-call', () => {
 
     test('a query parameter supplied by the caller scopes the action', async () => {
       const names = await listedToolNames({
-        toolId: soatToolId,
+        toolId: builtinToolId,
         input: { project_id: otherProjectId },
       });
       expect(names).toContain('q924-out-of-scope');
@@ -235,7 +235,7 @@ describe('SOAT self-call', () => {
 
     test('a query parameter supplied via preset_parameters scopes the action', async () => {
       const names = await listedToolNames({
-        toolId: presetSoatToolId,
+        toolId: presetBuiltinToolId,
         input: {},
       });
       expect(names).toContain('q924-in-scope');
@@ -245,14 +245,17 @@ describe('SOAT self-call', () => {
     test('an omitted query parameter is absent rather than sent as a literal', async () => {
       // Nothing scopes this call, so the admin sees both projects — which also
       // pins that no `project_id=undefined` reached the route.
-      const names = await listedToolNames({ toolId: soatToolId, input: {} });
+      const names = await listedToolNames({
+        toolId: builtinToolId,
+        input: {},
+      });
       expect(names).toContain('q924-in-scope');
       expect(names).toContain('q924-out-of-scope');
     });
   });
 
   describe('background-driven runs', () => {
-    const createSoatToolNodeOrchestration = async (args: {
+    const createBuiltinToolNodeOrchestration = async (args: {
       token: string;
       name: string;
       toolId: string;
@@ -307,15 +310,15 @@ describe('SOAT self-call', () => {
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-list-tools-bg',
+          name: 'naturali-engine-list-tools-bg',
           type: 'builtin',
           actions: ['list-tools'],
         });
       expect(toolRes.status).toBe(201);
 
-      const orchestrationId = await createSoatToolNodeOrchestration({
+      const orchestrationId = await createBuiltinToolNodeOrchestration({
         token: userToken,
-        name: 'bg-soat-list',
+        name: 'bg-naturali-engine-list',
         toolId: toolRes.body.id,
         action: 'list-tools',
         input: { project_id: projectId },
@@ -338,7 +341,7 @@ describe('SOAT self-call', () => {
       expect(Array.isArray(listing.data)).toBe(true);
       expect(
         listing.data!.some((entry) => {
-          return entry.name === 'soat-list-tools-bg';
+          return entry.name === 'naturali-engine-list-tools-bg';
         })
       ).toBe(true);
     });
@@ -398,13 +401,13 @@ describe('SOAT self-call', () => {
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-transition-task',
+          name: 'naturali-engine-transition-task',
           type: 'builtin',
           actions: ['transition-task'],
         });
       expect(toolRes.status).toBe(201);
 
-      const orchestrationId = await createSoatToolNodeOrchestration({
+      const orchestrationId = await createBuiltinToolNodeOrchestration({
         token: userToken,
         name: 'advance-task',
         toolId: toolRes.body.id,
@@ -494,7 +497,7 @@ describe('SOAT self-call', () => {
         .post('/api/v1/api-keys')
         .send({
           project_id: projectId,
-          name: 'soatselfcall-attribution-key',
+          name: 'naturaliengineselfcall-attribution-key',
           policy_ids: [policyRes.body.id],
         });
       expect(keyRes.status).toBe(201);
@@ -505,13 +508,13 @@ describe('SOAT self-call', () => {
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-transition-task-key',
+          name: 'naturali-engine-transition-task-key',
           type: 'builtin',
           actions: ['transition-task'],
         });
       expect(toolRes.status).toBe(201);
 
-      const orchestrationId = await createSoatToolNodeOrchestration({
+      const orchestrationId = await createBuiltinToolNodeOrchestration({
         token: userToken,
         name: 'advance-task-key',
         toolId: toolRes.body.id,
@@ -595,7 +598,7 @@ describe('SOAT self-call', () => {
         .post('/api/v1/api-keys')
         .send({
           project_id: projectId,
-          name: 'soatselfcall-readonly-key',
+          name: 'naturaliengineselfcall-readonly-key',
           policy_ids: [policyRes.body.id],
         });
       expect(keyRes.status).toBe(201);
@@ -605,7 +608,7 @@ describe('SOAT self-call', () => {
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-list-tools-key',
+          name: 'naturali-engine-list-tools-key',
           type: 'builtin',
           actions: ['list-tools'],
         });
@@ -615,13 +618,13 @@ describe('SOAT self-call', () => {
         .post('/api/v1/tools')
         .send({
           project_id: projectId,
-          name: 'soat-create-tool-key',
+          name: 'naturali-engine-create-tool-key',
           type: 'builtin',
           actions: ['create-tool'],
         });
       expect(writeToolRes.status).toBe(201);
 
-      const readOrchestrationId = await createSoatToolNodeOrchestration({
+      const readOrchestrationId = await createBuiltinToolNodeOrchestration({
         token: rawKey,
         name: 'bg-key-read',
         toolId: listToolRes.body.id,
@@ -634,7 +637,7 @@ describe('SOAT self-call', () => {
       });
       expect(readRun.status).toBe('completed');
 
-      const writeOrchestrationId = await createSoatToolNodeOrchestration({
+      const writeOrchestrationId = await createBuiltinToolNodeOrchestration({
         token: rawKey,
         name: 'bg-key-write',
         toolId: writeToolRes.body.id,
@@ -703,7 +706,7 @@ describe('SOAT self-call', () => {
             content: null,
             tool_calls: [
               {
-                id: 'call_soat_1',
+                id: 'call_naturali_engine_1',
                 type: 'function',
                 function: {
                   name: toolCall.name,
@@ -714,7 +717,7 @@ describe('SOAT self-call', () => {
           };
 
       return {
-        id: 'chatcmpl-soat',
+        id: 'chatcmpl-naturali-engine',
         object: 'chat.completion',
         created: 0,
         model: 'stub-model',
@@ -751,7 +754,7 @@ describe('SOAT self-call', () => {
 
     // An agent whose only tool is one `builtin` action, so which action the model
     // reaches for is never in question.
-    const createAgentWithSoatAction = async (args: {
+    const createAgentWithNaturaliEngineAction = async (args: {
       aiProviderId: string;
       name: string;
       action: string;
@@ -785,21 +788,21 @@ describe('SOAT self-call', () => {
         .post('/api/v1/ai-providers')
         .send({
           project_id: projectId,
-          name: 'soatselfcall-stub-provider',
+          name: 'naturaliengineselfcall-stub-provider',
           provider: 'ollama',
           default_model: 'stub-model',
           base_url: stubBaseUrl,
         });
       expect(aiProviderRes.status).toBe(201);
 
-      listAgentId = await createAgentWithSoatAction({
+      listAgentId = await createAgentWithNaturaliEngineAction({
         aiProviderId: aiProviderRes.body.id,
-        name: 'soat-agent-list',
+        name: 'naturali-engine-agent-list',
         action: 'list-tools',
       });
-      createAgentId = await createAgentWithSoatAction({
+      createAgentId = await createAgentWithNaturaliEngineAction({
         aiProviderId: aiProviderRes.body.id,
-        name: 'soat-agent-create',
+        name: 'naturali-engine-agent-create',
         action: 'create-tool',
       });
     });
@@ -871,7 +874,7 @@ describe('SOAT self-call', () => {
 
     test('an agent dispatched by a workflow state authenticates its builtin tool as the principal that started the chain', async () => {
       toolCall = {
-        name: 'soat-agent-list-tool_list-tools',
+        name: 'naturali-engine-agent-list-tool_list-tools',
         args: { project_id: projectId },
       };
 
@@ -888,7 +891,7 @@ describe('SOAT self-call', () => {
       // no header at all, so the model was handed the 401 instead.
       const result = JSON.stringify(toolResultFromFollowUp(completionBodies));
       expect(result).not.toContain('Builtin action');
-      expect(result).toContain('soat-agent-list-tool');
+      expect(result).toContain('naturali-engine-agent-list-tool');
     });
 
     test('an agent dispatch by a task a scoped API key created cannot exceed that key policies', async () => {
@@ -919,14 +922,14 @@ describe('SOAT self-call', () => {
         .post('/api/v1/api-keys')
         .send({
           project_id: projectId,
-          name: 'soatselfcall-agent-readonly-key',
+          name: 'naturaliengineselfcall-agent-readonly-key',
           policy_ids: [policyRes.body.id],
         });
       expect(keyRes.status).toBe(201);
       const rawKey = keyRes.body.key as string;
 
       toolCall = {
-        name: 'soat-agent-list-tool_list-tools',
+        name: 'naturali-engine-agent-list-tool_list-tools',
         args: { project_id: projectId },
       };
       const readTask = await runAgentStateTask({
@@ -937,11 +940,11 @@ describe('SOAT self-call', () => {
       expect(readTask.active_dispatch.status).toBe('completed');
       expect(
         JSON.stringify(toolResultFromFollowUp(completionBodies))
-      ).toContain('soat-agent-list-tool');
+      ).toContain('naturali-engine-agent-list-tool');
 
       completionBodies = [];
       toolCall = {
-        name: 'soat-agent-create-tool_create-tool',
+        name: 'naturali-engine-agent-create-tool_create-tool',
         args: {
           project_id: projectId,
           name: 'agent-escalated-tool',
@@ -1005,7 +1008,7 @@ describe('SOAT self-call', () => {
             content: null,
             tool_calls: [
               {
-                id: 'call_soat_approval',
+                id: 'call_naturali_engine_approval',
                 type: 'function',
                 function: {
                   name: toolCall.name,
@@ -1070,7 +1073,7 @@ describe('SOAT self-call', () => {
         });
       expect(aiProviderRes.status).toBe(201);
 
-      // One agent holding both soat actions, so the *same* agent can be resumed
+      // One agent holding both builtin actions, so the *same* agent can be resumed
       // for a read and for a write and only the stub's chosen call differs.
       const toolRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
@@ -1205,7 +1208,7 @@ describe('SOAT self-call', () => {
         .post('/api/v1/api-keys')
         .send({
           project_id: projectId,
-          name: 'soatselfcall-approval-readonly-key',
+          name: 'naturaliengineselfcall-approval-readonly-key',
           policy_ids: [policyRes.body.id],
         });
       expect(keyRes.status).toBe(201);

@@ -15,7 +15,7 @@ import {
   type TaskPrincipal,
 } from './tasks';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 type TaskRow = InstanceType<(typeof db)['Task']>;
 type DependencyRow = InstanceType<(typeof db)['TaskDependency']> & {

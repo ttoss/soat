@@ -20,16 +20,16 @@ import {
 import { toToolFreeCall } from './toolFreeCall';
 import { toolOutputParts } from './toolResultFiles';
 
-const log = createDebug('soat:model-input');
+const log = createDebug('naturali-engine:model-input');
 
 /**
  * A message names a stored file by this URL, never by its bytes, so a stored
  * generation, a paused turn and a replayed turn carry the reference only. The
  * bytes are read here, as the call leaves for the provider.
  */
-const FILE_REFERENCE_SCHEME = 'soat-file:';
+const FILE_REFERENCE_SCHEME = 'naturali-engine-file:';
 
-const FILE_REFERENCE_URL = /^soat-file:/;
+const FILE_REFERENCE_URL = /^naturali-engine-file:/;
 
 export const fileReferenceUrl = (fileId: string): string => {
   return `${FILE_REFERENCE_SCHEME}${fileId}`;
@@ -51,7 +51,7 @@ type SupportedUrls = Awaited<
   ReturnType<NonNullable<LanguageModelMiddleware['overrideSupportedUrls']>>
 >;
 
-/** The file a `soat-file:` reference names; null for any other value. */
+/** The file a `naturali-engine-file:` reference names; null for any other value. */
 export const fileIdOfReference = (reference: string): string | null => {
   return reference.startsWith(FILE_REFERENCE_SCHEME)
     ? reference.slice(FILE_REFERENCE_SCHEME.length)

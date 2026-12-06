@@ -8,7 +8,7 @@ import { mapDocument } from 'src/lib/documentMapper';
 import { stableDigest } from 'src/lib/stableDigest';
 import { isSystemTagKey, TAG_BAG_LIMITS } from 'src/lib/tags';
 
-const log = createDebug('soat:contentBoundTags');
+const log = createDebug('naturali-engine:contentBoundTags');
 
 /**
  * Content-bound tag keys: tag keys a project declares to state a judgment

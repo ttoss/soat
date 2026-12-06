@@ -1,5 +1,5 @@
 ---
-description: "Build an agent harness on SOAT: client tools for what the agent can reach, a policy for what its runner may do, and the pause-and-resume loop."
+description: "Build an agent harness on naturali engine: client tools for what the agent can reach, a policy for what its runner may do, and the pause-and-resume loop."
 keywords:
   - agent harness
   - harness layer
@@ -16,17 +16,17 @@ import TabItem from '@theme/TabItem';
 
 # Build an Agent Harness
 
-A harness decides what an agent can reach and what it is forbidden — see [The Layers of an Agent System](/docs/agent-system-layers). On SOAT it is composed from platform resources; code execution on your machine stays in your process via [client tools](/docs/modules/tools#client).
+A harness decides what an agent can reach and what it is forbidden — see [The Layers of an Agent System](/docs/agent-system-layers). On naturali engine it is composed from platform resources; code execution on your machine stays in your process via [client tools](/docs/modules/tools#client).
 
 You build a minimal file-assistant harness:
 
-- Reach — one `read_local_file` client tool, never executed by SOAT.
+- Reach — one `read_local_file` client tool, never executed by naturali engine.
 - Forbidden — the harness runs under an identity whose policy allows generations only; a delete is refused.
 - The loop — the generation stops at `requires_action`, your code reads the file, the agent resumes.
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) at `http://ollama:11434` with `qwen2.5:0.5b` pulled (`ollama pull qwen2.5:0.5b`).
 - CLI, SDK, or curl; server at `http://localhost:5047`.
 - The client-tool pause-and-resume flow: [Client Tools](/docs/tutorials/client-tools).
@@ -35,21 +35,21 @@ You build a minimal file-assistant harness:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -65,21 +65,21 @@ Admin ([IAM — Authentication](/docs/modules/iam#authentication)) only assemble
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session } = await soat.users.loginUser({
+const { data: session } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session!.token,
 });
@@ -89,7 +89,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -107,9 +107,9 @@ A [project](/docs/modules/projects#examples) and a local Ollama [AI provider](/d
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "File Harness" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "File Harness" | jq -r '.id')
 
-PROVIDER_ID=$(soat create-ai-provider \
+PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Ollama" \
   --provider "ollama" \
@@ -123,12 +123,12 @@ echo "Provider: $PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'File Harness' },
 });
 const projectId = project!.id;
 
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: projectId,
     name: 'Ollama',
@@ -143,12 +143,12 @@ const providerId = provider!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"File Harness"}' | jq -r '.id')
 
-PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
@@ -161,13 +161,13 @@ PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
 
 ## Step 3 — Declare the reach: a client tool
 
-A [client tool](/docs/modules/tools#client) is a `name`, a `description` and a JSON Schema in `parameters`, with no `execute` configuration. SOAT holds the contract and the pause point; the filesystem code lives in your process. The agent has no other tool.
+A [client tool](/docs/modules/tools#client) is a `name`, a `description` and a JSON Schema in `parameters`, with no `execute` configuration. naturali engine holds the contract and the pause point; the filesystem code lives in your process. The agent has no other tool.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TOOL_ID=$(soat create-tool \
+TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name read_local_file \
   --type client \
@@ -180,7 +180,7 @@ echo "Tool: $TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: tool } = await adminSoat.tools.createTool({
+const { data: tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: projectId,
     name: 'read_local_file',
@@ -205,7 +205,7 @@ const toolId = tool!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -237,7 +237,7 @@ Attach the tool through [`tool_bindings`](/docs/modules/agents#tool-bindings). T
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$PROVIDER_ID" \
   --name file-assistant \
@@ -253,7 +253,7 @@ echo "Agent: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: projectId,
     ai_provider_id: providerId,
@@ -275,7 +275,7 @@ const agentId = agent!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -304,9 +304,9 @@ A dedicated user with a [policy](/docs/modules/policies) allowing two actions, s
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUNNER_ID=$(soat create-user --username harness-runner --password Runner1234! | jq -r '.id')
+RUNNER_ID=$(naturali-engine create-user --username harness-runner --password Runner1234! | jq -r '.id')
 
-RUNNER_POLICY_ID=$(soat create-policy \
+RUNNER_POLICY_ID=$(naturali-engine create-policy \
   --name "harness-runner-policy" \
   --description "Generations only, in the File Harness project" \
   --document '{
@@ -319,20 +319,20 @@ RUNNER_POLICY_ID=$(soat create-policy \
     ]
   }' | jq -r '.id')
 
-soat attach-user-policies --user-id "$RUNNER_ID" --policy-ids '["'"$RUNNER_POLICY_ID"'"]'
+naturali-engine attach-user-policies --user-id "$RUNNER_ID" --policy-ids '["'"$RUNNER_POLICY_ID"'"]'
 
-RUNNER_TOKEN=$(soat login-user --username harness-runner --password Runner1234! | jq -r '.token')
+RUNNER_TOKEN=$(naturali-engine login-user --username harness-runner --password Runner1234! | jq -r '.token')
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: runner } = await adminSoat.users.createUser({
+const { data: runner } = await adminNaturaliEngine.users.createUser({
   body: { username: 'harness-runner', password: 'Runner1234!' },
 });
 
-const { data: runnerPolicy } = await adminSoat.policies.createPolicy({
+const { data: runnerPolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'harness-runner-policy',
     description: 'Generations only, in the File Harness project',
@@ -351,16 +351,16 @@ const { data: runnerPolicy } = await adminSoat.policies.createPolicy({
   },
 });
 
-await adminSoat.users.attachUserPolicies({
+await adminNaturaliEngine.users.attachUserPolicies({
   path: { user_id: runner!.id },
   body: { policy_ids: [runnerPolicy!.id] },
 });
 
-const { data: runnerSession } = await soat.users.loginUser({
+const { data: runnerSession } = await naturaliEngine.users.loginUser({
   body: { username: 'harness-runner', password: 'Runner1234!' },
 });
 
-const runnerSoat = new SoatClient({
+const runnerNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: runnerSession!.token,
 });
@@ -370,12 +370,12 @@ const runnerSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-RUNNER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users" \
+RUNNER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"username":"harness-runner","password":"Runner1234!"}' | jq -r '.id')
 
-RUNNER_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+RUNNER_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -392,12 +392,12 @@ RUNNER_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
     }
   }' | jq -r '.id')
 
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/users/$RUNNER_ID/policies" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/users/$RUNNER_ID/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"policy_ids":["'"$RUNNER_POLICY_ID"'"]}'
 
-RUNNER_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+RUNNER_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"harness-runner","password":"Runner1234!"}' | jq -r '.token')
 ```
@@ -412,7 +412,7 @@ The runner identity cannot delete the agent it drives:
 
 ```bash
 # → 403
-SOAT_TOKEN="$RUNNER_TOKEN" soat delete-agent --agent-id "$AGENT_ID"
+NATURALI_ENGINE_TOKEN="$RUNNER_TOKEN" naturali-engine delete-agent --agent-id "$AGENT_ID"
 ```
 
 </TabItem>
@@ -420,7 +420,7 @@ SOAT_TOKEN="$RUNNER_TOKEN" soat delete-agent --agent-id "$AGENT_ID"
 
 ```ts
 // Refused with 403 — the runner's policy has no agents:DeleteAgent.
-await runnerSoat.agents.deleteAgent({ path: { agent_id: agentId } });
+await runnerNaturaliEngine.agents.deleteAgent({ path: { agent_id: agentId } });
 ```
 
 </TabItem>
@@ -428,7 +428,7 @@ await runnerSoat.agents.deleteAgent({ path: { agent_id: agentId } });
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X DELETE \
-  "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID" \
   -H "Authorization: Bearer $RUNNER_TOKEN"
 # 403
 ```
@@ -448,7 +448,7 @@ Start a generation; the model calls the client tool and the response pauses with
 ```bash
 printf 'Standup is moved to 10:30 on Fridays.\n' > notes.txt
 
-GEN_RESPONSE=$(SOAT_TOKEN="$RUNNER_TOKEN" soat create-agent-generation --wait true \
+GEN_RESPONSE=$(NATURALI_ENGINE_TOKEN="$RUNNER_TOKEN" naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"What does notes.txt say?"}]')
 echo "$GEN_RESPONSE" | jq '{status, required_action}'
@@ -468,7 +468,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 
 writeFileSync('notes.txt', 'Standup is moved to 10:30 on Fridays.\n');
 
-const { data: generation } = await runnerSoat.agents.createAgentGeneration({
+const { data: generation } = await runnerNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: agentId },
   query: { wait: true },
   body: {
@@ -487,7 +487,7 @@ console.log(toolCall.tool_name, toolCall.args); // "read_local_file" { path: "no
 ```bash
 printf 'Standup is moved to 10:30 on Fridays.\n' > notes.txt
 
-GEN_RESPONSE=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+GEN_RESPONSE=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $RUNNER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"What does notes.txt say?"}]}')
@@ -516,7 +516,7 @@ FILE_CONTENT=$(cat notes.txt)
 
 # Small local models occasionally emit raw control characters in the final
 # text; strip them so jq can parse the response.
-FINAL_RESPONSE=$(SOAT_TOKEN="$RUNNER_TOKEN" soat submit-agent-tool-outputs \
+FINAL_RESPONSE=$(NATURALI_ENGINE_TOKEN="$RUNNER_TOKEN" naturali-engine submit-agent-tool-outputs \
   --agent-id "$AGENT_ID" \
   --generation-id "$GEN_ID" \
   --tool-outputs '[{"tool_call_id":"'"$TOOL_CALL_ID"'","output":{"path":"notes.txt","content":"'"$FILE_CONTENT"'"}}]' | LC_ALL=C tr -d '\000-\037')
@@ -532,7 +532,7 @@ echo "$FINAL_RESPONSE" | jq -e '.status == "completed"' > /dev/null
 // The local execution half of the harness: read the file this process can see.
 const fileContent = readFileSync('notes.txt', 'utf8');
 
-const { data: final } = await runnerSoat.agents.submitAgentToolOutputs({
+const { data: final } = await runnerNaturaliEngine.agents.submitAgentToolOutputs({
   path: { agent_id: agentId, generation_id: generation!.id },
   body: {
     tool_outputs: [
@@ -555,7 +555,7 @@ console.log(final!.output!.content); // "notes.txt says the standup moved to 10:
 FILE_CONTENT=$(cat notes.txt)
 
 FINAL_RESPONSE=$(curl -s -X POST \
-  "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate/$GEN_ID/tool-outputs" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate/$GEN_ID/tool-outputs" \
   -H "Authorization: Bearer $RUNNER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"tool_outputs":[{"tool_call_id":"'"$TOOL_CALL_ID"'","output":{"path":"notes.txt","content":"'"$FILE_CONTENT"'"}}]}' | LC_ALL=C tr -d '\000-\037')
@@ -578,14 +578,14 @@ Every generation writes a [trace](/docs/modules/traces#examples) with the forced
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-trace --trace-id "$TRACE_ID" | jq '{id, agent_id, step_count}'
+naturali-engine get-trace --trace-id "$TRACE_ID" | jq '{id, agent_id, step_count}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: trace } = await adminSoat.traces.getTrace({
+const { data: trace } = await adminNaturaliEngine.traces.getTrace({
   path: { trace_id: generation!.trace_id },
 });
 console.log(trace!.id, trace!.step_count);
@@ -595,7 +595,7 @@ console.log(trace!.id, trace!.step_count);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/traces/$TRACE_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/traces/$TRACE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, agent_id, step_count}'
 ```
 

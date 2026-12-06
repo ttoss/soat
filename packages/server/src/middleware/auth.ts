@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { API_KEY_RAW_PREFIX } from '@soat/postgresdb';
+import { API_KEY_RAW_PREFIX } from '@naturali/engine-postgresdb';
 import bcrypt from 'bcryptjs';
 
 import type { AuthUser, Context } from '../Context';

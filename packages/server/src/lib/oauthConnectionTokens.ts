@@ -14,7 +14,7 @@ import { toolAuthFailed } from './toolAuthConfig';
 import { assertAllowedUnder, turnAuthority } from './turnAuthority';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:oauth-connections');
+const log = createDebug('naturali-engine:oauth-connections');
 
 export const USE_OAUTH_CONNECTION_ACTION =
   'oauth-connections:UseOauthConnection';

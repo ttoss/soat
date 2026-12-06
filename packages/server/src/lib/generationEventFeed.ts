@@ -24,7 +24,7 @@ import {
 import { subscribeGenerationProgress } from './generationWakeup';
 import type { Page, PageRequest } from './pagination';
 
-const log = createDebug('soat:generation-event-feed');
+const log = createDebug('naturali-engine:generation-event-feed');
 
 export type GenerationEvent = {
   seq: number;

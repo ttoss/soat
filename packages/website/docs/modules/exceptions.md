@@ -1,5 +1,5 @@
 ---
-description: "Triageable failure and anomaly queue with severity, occurrence dedup, and an acknowledge/resolve lifecycle in SOAT."
+description: "Triageable failure and anomaly queue with severity, occurrence dedup, and an acknowledge/resolve lifecycle in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -99,11 +99,11 @@ Producers subscribe to platform events: `run_failed` rides `orchestration_runs.f
 
 ```bash
 # List open, critical exceptions in a project
-soat list-exceptions --project-id proj_01 --status open --severity critical
+naturali-engine list-exceptions --project-id proj_01 --status open --severity critical
 
 # Triage one
-soat acknowledge-exception --exception-id exc_01
-soat resolve-exception --exception-id exc_01 --note "Root cause fixed; reran the pipeline."
+naturali-engine acknowledge-exception --exception-id exc_01
+naturali-engine resolve-exception --exception-id exc_01 --note "Root cause fixed; reran the pipeline."
 ```
 
 </TabItem>
@@ -124,12 +124,12 @@ await client.POST('/api/v1/exceptions/{exception_id}/resolve', {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -H "Authorization: Bearer $SOAT_TOKEN" \
-  "$SOAT_BASE_URL/api/v1/exceptions?project_id=proj_01&status=open"
+curl -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/exceptions?project_id=proj_01&status=open"
 
-curl -X POST -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -X POST -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   -H "Content-Type: application/json" -d '{"note":"Root cause fixed."}' \
-  "$SOAT_BASE_URL/api/v1/exceptions/exc_01/resolve"
+  "$NATURALI_ENGINE_BASE_URL/api/v1/exceptions/exc_01/resolve"
 ```
 
 </TabItem>

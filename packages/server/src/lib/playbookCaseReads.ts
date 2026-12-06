@@ -15,7 +15,7 @@ import {
 } from './playbookMissing';
 import { servedPrincipal } from './principals';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 type CaseStates = Awaited<ReturnType<PlaybookCaseStatesOf>>;
 type MissingWaves = (PlaybookMissingInput & { case_id: string })[][];

@@ -1,4 +1,4 @@
-import type { MemoryRuleEvent } from '@soat/postgresdb';
+import type { MemoryRuleEvent } from '@naturali/engine-postgresdb';
 
 import { lookupMemoryStoreInternalId } from '../formationLookups';
 import { assertSourceAgentIds, resolveMemoryRuleRefs } from '../memoryRuleRefs';

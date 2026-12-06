@@ -8,7 +8,7 @@ import { ISSUER } from './serverIssuer';
 import { signDeploymentToken } from './signedTokens';
 import { fillUrlTemplate, readUrlTemplate } from './urlTemplate';
 
-const log = createDebug('soat:actorIssuer');
+const log = createDebug('naturali-engine:actorIssuer');
 
 /**
  * Each project issues tokens for its actors under an `iss` of its own, so a

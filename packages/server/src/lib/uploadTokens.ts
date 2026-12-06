@@ -11,7 +11,7 @@ import { buildPath } from './files';
 import { getUploadMaxBytes } from './requestBounds';
 import { buildUploadUrl } from './uploadUrlTemplate';
 
-const log = createDebug('soat:upload-tokens');
+const log = createDebug('naturali-engine:upload-tokens');
 
 /**
  * A token is the credential this route authenticates with, so the log carries a

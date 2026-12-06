@@ -8,7 +8,7 @@ import { triggerAuthorityIn } from './triggerFirings';
 import { isUniqueViolation } from './uniqueViolation';
 import { storedAuthority } from './workAuthority';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 /**
  * Durability for event-trigger firings.

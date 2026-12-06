@@ -10,7 +10,7 @@ import createDebug from 'debug';
 
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:traces');
+const log = createDebug('naturali-engine:traces');
 
 /** One generation's slice of a trace's steps object. */
 export type StepSegment = { generationId: string; stepCount: number };

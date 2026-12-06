@@ -5,7 +5,7 @@ import { db } from '../db';
 import type { QueueStats } from './orchestration-queue-drivers/types';
 import { claimLatencySnapshot } from './orchestrationQueueMetrics';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // Physical table names (models are `underscored`), used by the per-project
 // aggregate that joins tasks → runs → projects.

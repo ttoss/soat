@@ -1,7 +1,7 @@
 /**
  * Operator-registered formation resource types.
  *
- * A deployment fronting SOAT with its own product resources needs them
+ * A deployment fronting naturali engine with its own product resources needs them
  * declarable in a template without forking `formationsRegistry.ts` or
  * rebuilding the deploy engine. A registration names such a type and points its
  * lifecycle at an external HTTP handler; ordering, `{ref}` resolution,

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { db } from 'src/db';
 import { DomainError } from 'src/errors';
 import { expireDueApprovals } from 'src/lib/approvalScheduler';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import * as orchestrationEngineModule from 'src/lib/orchestrationEngine';
 import { wakeDueRuns } from 'src/lib/orchestrationScheduler';
 import { flushTaskAutomations } from 'src/lib/tasks';
@@ -2079,11 +2079,11 @@ describe('Tasks', () => {
           { name: 'to_failed', from: ['writing'], to: 'failed' },
         ],
       });
-      const events: SoatEvent[] = [];
-      const handler = (e: SoatEvent) => {
+      const events: NaturaliEngineEvent[] = [];
+      const handler = (e: NaturaliEngineEvent) => {
         events.push(e);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       let taskId: string;
       let settled: Record<string, unknown>;
       try {
@@ -2096,7 +2096,7 @@ describe('Tasks', () => {
           },
         });
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
 
       // Each retried attempt names its failure in the one error shape.
@@ -3323,7 +3323,7 @@ describe('Tasks', () => {
 
   describe('on_enter tool dispatch', () => {
     // A local HTTP server standing in for the tool's target: the only thing
-    // mocked is the network hop SOAT does not own. Every layer under test —
+    // mocked is the network hop naturali engine does not own. Every layer under test —
     // validation, the wire mapping, the guardrail gate, the tool executor —
     // runs for real.
     let toolServer: http.Server;
@@ -3940,11 +3940,11 @@ describe('Tasks', () => {
     });
 
     test('a guard invalid at resolution time is surfaced, not silently dropped', async () => {
-      const events: SoatEvent[] = [];
-      const handler = (e: SoatEvent) => {
+      const events: NaturaliEngineEvent[] = [];
+      const handler = (e: NaturaliEngineEvent) => {
         events.push(e);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         const taskId = await startGatedTask();
         // Park the guarded transition without satisfying its guard.
@@ -3975,7 +3975,7 @@ describe('Tasks', () => {
         expect(failed!.data.error_code).toBe('TASK_GUARD_REJECTED');
         expect(failed!.data.id).toBe(failed!.resourceId);
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
     });
 
@@ -4082,10 +4082,10 @@ describe('Tasks', () => {
     // The sweeper dispatches `handle` (which emits the event) detached, so
     // collect stall events for a task and poll until the expected count lands.
     const waitForStallEvents = async (args: {
-      events: SoatEvent[];
+      events: NaturaliEngineEvent[];
       taskId: string;
       count: number;
-    }): Promise<SoatEvent[]> => {
+    }): Promise<NaturaliEngineEvent[]> => {
       return pollUntil({
         read: () => {
           return args.events.filter((e) => {
@@ -4099,11 +4099,11 @@ describe('Tasks', () => {
     };
 
     test('emits tasks.stalled once per episode and re-arms on the next transition', async () => {
-      const events: SoatEvent[] = [];
-      const handler = (e: SoatEvent) => {
+      const events: NaturaliEngineEvent[] = [];
+      const handler = (e: NaturaliEngineEvent) => {
         if (e.type === 'tasks.stalled') events.push(e);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         const taskId = await startStallTask();
         // The deadline is armed on state entry.
@@ -4129,7 +4129,7 @@ describe('Tasks', () => {
         expect(both).toHaveLength(2);
         expect(both[1].data.state).toBe('moving');
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
     });
 
@@ -4215,11 +4215,11 @@ describe('Tasks', () => {
         output: { model: 'm', content: 'again', finishReason: 'stop' },
       });
 
-      const events: SoatEvent[] = [];
-      const handler = (e: SoatEvent) => {
+      const events: NaturaliEngineEvent[] = [];
+      const handler = (e: NaturaliEngineEvent) => {
         events.push(e);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
 
       try {
         const wf = await selfLoopWorkflow();
@@ -4272,7 +4272,7 @@ describe('Tasks', () => {
         });
         expect(automated).toHaveLength(LIMIT);
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
     });
 

@@ -30,7 +30,7 @@ export type SimilaritySource = {
   excludeMemoryIds?: string[];
 };
 
-const log = createDebug('soat:knowledgeSimilaritySource');
+const log = createDebug('naturali-engine:knowledgeSimilaritySource');
 
 const ACTION = 'knowledge:SearchKnowledge';
 

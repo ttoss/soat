@@ -4,7 +4,10 @@
 // `instanceof`: an abort's DOMException can come from another realm.
 const isTimeoutNode = (node: object): boolean => {
   if ('name' in node && node.name === 'TimeoutError') return true;
-  if ('cause' in node && node.cause === 'SOAT_TOOL_CALL_TIMEOUT_MS') {
+  if (
+    'cause' in node &&
+    node.cause === 'NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS'
+  ) {
     return true;
   }
   return (

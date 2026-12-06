@@ -19,7 +19,7 @@ const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 const SPECS_DIR = path.resolve(__dirname, '../../server/src/rest/openapi/v1');
 const OUT_FILE = path.resolve(__dirname, '../src/generated/routes.ts');
-const MODULE_DOCS_BASE_URL = 'https://soat.ttoss.dev/docs/modules';
+const MODULE_DOCS_BASE_URL = 'https://naturali.ai/engine/docs/modules';
 
 /**
  * The prefix every REST operation shares.
@@ -29,7 +29,7 @@ const MODULE_DOCS_BASE_URL = 'https://soat.ttoss.dev/docs/modules';
  * spec so a client can find the flow without a live host to probe; a CLI
  * command for them would be actively wrong — `/authorize` is a browser
  * redirect, `/token` takes a form-encoded body the manifest cannot send, and
- * `soat register` reads as a SOAT sign-up. The SDK generator and the MCP tool
+ * `naturali-engine register` reads as a naturali engine sign-up. The SDK generator and the MCP tool
  * surface apply the same rule.
  */
 const REST_PATH_PREFIX = '/api/v1/';

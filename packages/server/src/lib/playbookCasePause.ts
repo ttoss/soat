@@ -5,7 +5,7 @@ import { advancePlaybookCase, kickPlaybookWorker } from './playbookCascade';
 import { mapPlaybookCase, playbookCases } from './playbookCases';
 import { assertProjectAcceptsWork } from './projectPause';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 /**
  * Stops the case starting anything: the cascade queues nothing and the worker

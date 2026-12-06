@@ -24,7 +24,7 @@
  * beside it. Nothing on the bus reads a key of it, so nothing on the bus needs
  * its shape: type the envelope, keep the payload a value.
  */
-export const SOAT_EVENTS = {
+export const NATURALI_ENGINE_EVENTS = {
   agent: {
     'agents.created': 'An agent was created.',
     'agents.updated': 'An agent was updated.',
@@ -172,29 +172,31 @@ export const SOAT_EVENTS = {
 } as const satisfies Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** The resource types the bus can carry an event for. */
-export type SoatResourceType = keyof typeof SOAT_EVENTS;
+export type NaturaliEngineResourceType = keyof typeof NATURALI_ENGINE_EVENTS;
 
 /**
  * Resource type -> the event names registered for it. Both public aliases index
  * this one map so the compiler relates them: `EventTypesByResource[R]` is
- * assignable to `EventTypesByResource[SoatResourceType]`, which is what lets a
+ * assignable to `EventTypesByResource[NaturaliEngineResourceType]`, which is what lets a
  * generic emit helper pass its narrowed name to a function taking any event
  * name.
  */
 type EventTypesByResource = {
-  [R in SoatResourceType]: keyof (typeof SOAT_EVENTS)[R] & string;
+  [R in NaturaliEngineResourceType]: keyof (typeof NATURALI_ENGINE_EVENTS)[R] &
+    string;
 };
 
 /** The event names registered for one resource type. */
-export type SoatEventTypeFor<R extends SoatResourceType> =
+export type NaturaliEngineEventTypeFor<R extends NaturaliEngineResourceType> =
   EventTypesByResource[R];
 
 /**
  * Every event name the platform itself emits. Indexed by the union of resource
- * types rather than written as `keyof SOAT_EVENTS[SoatResourceType]`, which
+ * types rather than written as `keyof NATURALI_ENGINE_EVENTS[NaturaliEngineResourceType]`, which
  * yields the keys *common* to every entry — `never`.
  */
-export type SoatEventType = EventTypesByResource[SoatResourceType];
+export type NaturaliEngineEventType =
+  EventTypesByResource[NaturaliEngineResourceType];
 
 /**
  * A user-authored event name, produced only by an orchestration `emit_event`
@@ -220,27 +222,29 @@ export type RegisteredResourceType = string & {
 };
 
 /** The `type` an envelope on the bus can carry. */
-export type SoatEventName =
-  SoatEventType | CustomEventName | RegisteredEventName;
+export type NaturaliEngineEventName =
+  NaturaliEngineEventType | CustomEventName | RegisteredEventName;
 
 /** The resource type an envelope on the bus can be about. */
-export type EventResourceType = SoatResourceType | RegisteredResourceType;
+export type EventResourceType =
+  NaturaliEngineResourceType | RegisteredResourceType;
 
 /**
  * Every registered event name, flattened. The assertion is `Object.keys`
  * widening its result to `string[]`; the values are the registry's own keys, so
  * the narrower type is the true one.
  */
-export const SOAT_EVENT_TYPES: readonly SoatEventType[] = Object.values(
-  SOAT_EVENTS
-).flatMap((events) => {
-  return Object.keys(events) as SoatEventType[];
-});
+export const NATURALI_ENGINE_EVENT_TYPES: readonly NaturaliEngineEventType[] =
+  Object.values(NATURALI_ENGINE_EVENTS).flatMap((events) => {
+    return Object.keys(events) as NaturaliEngineEventType[];
+  });
 
-const REGISTERED = new Set<string>(SOAT_EVENT_TYPES);
+const REGISTERED = new Set<string>(NATURALI_ENGINE_EVENT_TYPES);
 
 /** Narrows an arbitrary string to a registered platform event name. */
-export const isSoatEventType = (value: string): value is SoatEventType => {
+export const isNaturaliEngineEventType = (
+  value: string
+): value is NaturaliEngineEventType => {
   return REGISTERED.has(value);
 };
 

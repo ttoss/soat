@@ -44,8 +44,8 @@ route handlers.
 
 `middleware/errorLogger.ts` sets every error response through `errorBody`
 (`src/errors/errorBody.ts`): `{ error: { code, message, hint, docs_url, meta? } }`,
-without `hint` when `SOAT_OMIT_ERROR_HINTS` is on and without `docs_url` when
-`SOAT_OMIT_ERROR_DOCS_URL` is on:
+without `hint` when `NATURALI_ENGINE_OMIT_ERROR_HINTS` is on and without `docs_url` when
+`NATURALI_ENGINE_OMIT_ERROR_DOCS_URL` is on:
 
 | Error | Status | `code` |
 |---|---|---|
@@ -59,9 +59,9 @@ without `hint` when `SOAT_OMIT_ERROR_HINTS` is on and without `docs_url` when
 - Add an `ERROR_RESOLUTIONS` entry when "what to do" is more specific than the
   status class. Name a route as a token, `{{PATCH /agents/{agent_id}}}`
   (`errors/hintRoutes.ts`), never a literal `/api/v1/` path; then run
-  `pnpm --filter @soat/server generate-error-hints`.
+  `pnpm --filter @naturali/engine-server generate-error-hints`.
 - Enforced by `lib/errorResolutions.test.ts` (every code has a hint) and
-  `@soat/website` `errorCodesPage.test.ts` (every `docs_url` anchor exists on
+  `@naturali/engine-website` `errorCodesPage.test.ts` (every `docs_url` anchor exists on
   the generated Error Codes page).
 - Tests read `response.body.error.code`, never `toContain` on `error`.
 - The CLI spreads the SDK's `result.error` (the raw body) into its output;

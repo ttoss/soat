@@ -1,5 +1,5 @@
 import type { Tool } from 'ai';
-import { resolveSoatTools } from 'src/lib/agentToolResolverExternalTools';
+import { resolveNaturaliEngineTools } from 'src/lib/agentToolResolverExternalTools';
 import type { WorkAuthority } from 'src/lib/workAuthority';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -40,7 +40,7 @@ describe("a builtin tool acts on the generation's project", () => {
   let agentInOtherProject: string;
 
   const resolveListAgents = (projectPublicId?: string): Tool => {
-    const tools = resolveSoatTools({
+    const tools = resolveNaturaliEngineTools({
       meter: UNMETERED,
       typedTool: {
         name: 'platform',
@@ -149,7 +149,7 @@ describe("a builtin tool acts on the generation's project", () => {
   // The pin outranks the tool row's own preset: an operator pinning another
   // project would otherwise reintroduce exactly what this closes.
   test('a preset naming another project does not move the call', async () => {
-    const tools = resolveSoatTools({
+    const tools = resolveNaturaliEngineTools({
       meter: UNMETERED,
       typedTool: {
         name: 'platform',

@@ -81,7 +81,7 @@ describe('mergeCoverage', () => {
 let cwd;
 
 before(() => {
-  cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'soat-coverage-'));
+  cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'naturali-engine-coverage-'));
   fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
   fs.writeFileSync(path.join(cwd, 'src', 'a.ts'), '');
   fs.writeFileSync(path.join(cwd, 'src', 'b.ts'), '');

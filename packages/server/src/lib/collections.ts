@@ -11,7 +11,7 @@ import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';
 import { isUniqueViolation } from './uniqueViolation';
 
-const log = createDebug('soat:collections');
+const log = createDebug('naturali-engine:collections');
 
 registerResourceFieldMap({
   resourceType: 'collection',

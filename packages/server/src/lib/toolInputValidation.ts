@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { DomainError } from '../errors';
 import { compileJsonSchema, describeSchemaErrors } from './jsonSchemaValidator';
 
-const log = createDebug('soat:toolInputValidation');
+const log = createDebug('naturali-engine:toolInputValidation');
 
 /**
  * Types whose `parameters` are the input contract. An `mcp` tool's actions

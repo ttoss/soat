@@ -1,7 +1,7 @@
 {
-  "name": "@soat/cli",
+  "name": "@naturali/engine-cli",
   "version": "0.152.3",
-  "description": "CLI for SOAT — open-source infrastructure for production-ready AI agents.",
+  "description": "CLI for naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing.",
   "keywords": [
     "ai-agents",
     "ai-infrastructure",
@@ -9,12 +9,12 @@
     "llm",
     "rag",
     "self-hosted",
-    "soat"
+    "naturali-engine"
   ],
-  "homepage": "https://soat.ttoss.dev",
+  "homepage": "https://naturali.ai/engine",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ttoss/soat",
+    "url": "https://github.com/naturali-ai/engine",
     "directory": "packages/cli"
   },
   "license": "Apache-2.0",
@@ -29,7 +29,7 @@
   "dependencies": {
     "@inquirer/input": "^5.1.6",
     "@inquirer/password": "^5.2.2",
-    "@soat/sdk": "workspace:*",
+    "@naturali/engine-sdk": "workspace:*",
     "@ttoss/logger": "^0.10.0",
     "commander": "^15.0.0",
     "js-yaml": "^5.4.2"
@@ -50,7 +50,7 @@
     "bin"
   ],
   "bin": {
-    "soat": "./bin/soat"
+    "naturali-engine": "./bin/naturali-engine"
   },
   "publishConfig": {
     "access": "public",

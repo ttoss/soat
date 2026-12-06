@@ -1,5 +1,5 @@
 ---
-description: "Hard, fail-closed enforcement of request rates, token/cost budgets and the stored corpus per project, API key, agent, or end user in SOAT."
+description: "Hard, fail-closed enforcement of request rates, token/cost budgets and the stored corpus per project, API key, agent, or end user in naturali engine."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -181,7 +181,7 @@ Verdict rules:
 - A **blackout** is at least 3 metered events in the window, none priced. One or two all-unpriced events pass (the exception below still files), so a fresh window's first event landing on one unpriced model does not stop a mostly-priced project at every boundary.
 - A **partly** priced window never refuses (that would block the generation that lands the first priced event, making the cap unrecoverable) but is always **reported**: a priced model A beside an unpriced model B reads A's spend alone, so a `$100` cap passes while `$530` is spent.
 - `unpriced_rows` lists the distinct `(provider, model, component)` the window metered and no price row covered, capped at 10, so no trip through the [rollup](./usage.md#aggregation) is needed. Zero-quantity components and non-billable details are left out. Rows are per **component**, not per event, which exposes a **partly priced event**: a model priced for input but not output tokens carries a real `cost_usd` that understates itself; `output_tokens` in `unpriced_rows` shows it.
-- The verdict reads the [`llm_tokens`](./usage.md#meter-types-and-components) meter alone, while the guarded aggregate sums **every** priced meter the [meter scope](#meter-scope) admits. Platform meters such as `compute_execution` are priced by the operator from a `soat` SKU; counting them would let unpriced platform events refuse the first priced AI generation, or a priced platform event mask a genuine AI blackout. A quota naming a **platform** meter therefore has no verdict: never a blackout, never the exception below. An `llm_tokens`-scoped quota is held to the verdict.
+- The verdict reads the [`llm_tokens`](./usage.md#meter-types-and-components) meter alone, while the guarded aggregate sums **every** priced meter the [meter scope](#meter-scope) admits. Platform meters such as `compute_execution` are priced by the operator from a `naturali-engine` SKU; counting them would let unpriced platform events refuse the first priced AI generation, or a priced platform event mask a genuine AI blackout. A quota naming a **platform** meter therefore has no verdict: never a blackout, never the exception below. An `llm_tokens`-scoped quota is held to the verdict.
 - [Embeddings](./embeddings.md#pricing-embeddings) are held out of the verdict: their rate is deployment configuration outside every price book tier, so counting them unpriced would refuse a cap no one in the project can satisfy, and counting them priced (an unset rate meters at `0`) would report the window measurable. Embedding spend still counts towards the aggregate and never appears in `unpriced_rows`.
 - **No `Retry-After`, and no `quotas.exceeded` webhook**: no limit was reached. Configure the [price book](./usage.md#pricing) for the models in use, or set `on_unpriced` to `allow`.
 - A quota reads a window the meter already wrote, so the generations that opened it ran. To refuse an unpriced model before it runs, set [`require_priced_model`](./projects.md#priced-models) on the project.
@@ -230,7 +230,7 @@ For `actor` scope a null `scope_ref` is **one budget per actor**, not a pooled t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-quota --project-id proj_ABC --scope actor \
+naturali-engine create-quota --project-id proj_ABC --scope actor \
   --metric tokens --window calendar_month --limit 100000
 ```
 
@@ -238,7 +238,7 @@ soat create-quota --project-id proj_ABC --scope actor \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.quotas.createQuota({
+const { data, error } = await naturaliEngine.quotas.createQuota({
   body: {
     project_id: 'proj_ABC',
     scope: 'actor',
@@ -364,7 +364,7 @@ Listing quotas stays project-scoped: [`GET /api/v1/quotas`](/docs/api/quotas/lis
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-quota --project-id proj_ABC --scope api_key --scope-ref key_ABC \
+naturali-engine create-quota --project-id proj_ABC --scope api_key --scope-ref key_ABC \
   --metric requests --window rolling_1m --limit 600
 ```
 
@@ -372,10 +372,10 @@ soat create-quota --project-id proj_ABC --scope api_key --scope-ref key_ABC \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.quotas.createQuota({
+const { data, error } = await naturaliEngine.quotas.createQuota({
   body: {
     project_id: 'proj_ABC',
     scope: 'api_key',
@@ -409,7 +409,7 @@ In `monitor` mode first: it reports which projects would breach and refuses noth
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-quota --project-id proj_ABC --scope project \
+naturali-engine create-quota --project-id proj_ABC --scope project \
   --metric storage_bytes --window current --limit 5000000000 --mode monitor
 ```
 
@@ -417,10 +417,10 @@ soat create-quota --project-id proj_ABC --scope project \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
 
-const { data, error } = await soat.quotas.createQuota({
+const { data, error } = await naturaliEngine.quotas.createQuota({
   body: {
     project_id: 'proj_ABC',
     scope: 'project',
@@ -452,14 +452,14 @@ curl -X POST https://api.example.com/api/v1/quotas \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-quota --quota-id quota_ABC
+naturali-engine get-quota --quota-id quota_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.quotas.getQuota({
+const { data, error } = await naturaliEngine.quotas.getQuota({
   path: { quota_id: 'quota_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));

@@ -36,7 +36,7 @@ import {
 import { redactAgentToolSecrets } from './toolSecretRedaction';
 import type { Writer } from './writerRule';
 
-const log = createDebug('soat:agents');
+const log = createDebug('naturali-engine:agents');
 
 /**
  * Agent version history and staged rollout operations

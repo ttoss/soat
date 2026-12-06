@@ -5,7 +5,7 @@ import { postgresQueueDriver } from './postgresQueueDriver';
 import { createSqsQueueDriver } from './sqsQueueDriver';
 import type { OrchestrationQueueDriver, QueueDriverName } from './types';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 export type {
   ClaimedTask,

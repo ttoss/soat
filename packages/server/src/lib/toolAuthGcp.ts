@@ -11,7 +11,7 @@ import {
 } from './toolAuthConfig';
 import { fetchWithEgressGuard } from './toolEgress';
 
-const log = createDebug('soat:toolAuth');
+const log = createDebug('naturali-engine:toolAuth');
 
 const DEFAULT_GCP_TOKEN_URI = 'https://oauth2.googleapis.com/token';
 const GCP_TOKEN_LIFETIME_SECONDS = 3600;

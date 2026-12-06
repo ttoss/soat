@@ -1,4 +1,4 @@
-import type { MemorySource } from '@soat/postgresdb';
+import type { MemorySource } from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import {
   contentBoundTagKeysOfStore,

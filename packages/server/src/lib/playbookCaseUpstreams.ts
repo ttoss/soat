@@ -14,7 +14,7 @@ import type {
   PlaybookPull,
 } from './playbookState';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 export type PlaybookCaseBinding = { name: string; upstreamCaseId: number };
 

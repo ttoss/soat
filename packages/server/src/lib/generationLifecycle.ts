@@ -29,7 +29,7 @@ const FAILED_TURN: GenerationTurnFacts = {
   outcome: 'error',
 };
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * The one ingress for a generation segment's usage event: the model name and

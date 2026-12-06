@@ -29,15 +29,15 @@ COPY packages/server ./packages/server
 COPY packages/postgresdb ./packages/postgresdb
 
 # Build postgresdb first (server depends on it)
-RUN pnpm --filter @soat/postgresdb build
+RUN pnpm --filter @naturali/engine-postgresdb build
 
 # Build SDK and CLI for smoke tests
-RUN pnpm --filter @soat/sdk build
-RUN pnpm --filter @soat/cli build
+RUN pnpm --filter @naturali/engine-sdk build
+RUN pnpm --filter @naturali/engine-cli build
 
 # Build app and server
-RUN pnpm --filter @soat/app build
-RUN pnpm --filter @soat/server build
+RUN pnpm --filter @naturali/engine-app build
+RUN pnpm --filter @naturali/engine-server build
 
 # ---- Smoke-test image ----
 FROM node:26.13.0-slim AS smoke-test
@@ -56,7 +56,7 @@ COPY packages/sdk/package.json ./packages/sdk/
 
 # Install CLI and SDK production dependencies (hoisted)
 RUN echo "node-linker=hoisted" > .npmrc \
-	&& pnpm install --frozen-lockfile --filter "@soat/cli..." --prod --ignore-scripts
+	&& pnpm install --frozen-lockfile --filter "@naturali/engine-cli..." --prod --ignore-scripts
 
 # Copy built dist from builder stage
 COPY --from=builder /app/packages/cli/dist ./packages/cli/dist/
@@ -64,8 +64,8 @@ COPY --from=builder /app/packages/sdk/dist ./packages/sdk/dist/
 
 # Copy the CLI bin wrapper and make it globally accessible
 COPY packages/cli/bin ./packages/cli/bin/
-RUN chmod +x ./packages/cli/bin/soat \
-    && ln -s /app/packages/cli/bin/soat /usr/local/bin/soat
+RUN chmod +x ./packages/cli/bin/naturali-engine \
+    && ln -s /app/packages/cli/bin/naturali-engine /usr/local/bin/naturali-engine
 
 COPY tests/smoke-tests.sh /smoke-tests.sh
 

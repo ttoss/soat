@@ -12,7 +12,7 @@ Server unit tests: `tests.md`.
 ## Smoke tests (`tests/smoke-tests.sh`)
 
 - `pnpm run -w smoke-tests`; POSIX `sh` (`[ ]`, not `[[ ]]`); `set -e`.
-- Every operation goes through `$SOAT_CLI`; the only `curl` is the `/mcp`
+- Every operation goes through `$NATURALI_ENGINE_CLI`; the only `curl` is the `/mcp`
   JSON-RPC check. Missing CLI support → add it to the CLI first.
 - Cover only what tutorials do not: a module no tutorial reaches, and what only
   the full stack shows (MCP tools over HTTP, SSE streaming, model-route
@@ -83,6 +83,6 @@ answered `400`.
   throughput on CPU runners, and with four slots a queued request outlasts
   undici's 300 s headers timeout (`fetch failed`).
 
-Local: `SOAT_BASE_URL=http://localhost:5047 ./tests/tutorials-tests.sh
+Local: `NATURALI_ENGINE_BASE_URL=http://localhost:5047 ./tests/tutorials-tests.sh
 packages/website/docs/tutorials/permissions.md` (`VERBOSE=1` for detail);
-needs `soat`, `curl`, `jq`.
+needs `naturali-engine`, `curl`, `jq`.

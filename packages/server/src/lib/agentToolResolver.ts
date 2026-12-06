@@ -15,7 +15,7 @@ import {
   type ResolverGuardrailContext,
 } from './agentToolGuardrail';
 import type { BindingGate, ToolBinding } from './agentToolNames';
-import { resolveSoatTools } from './agentToolResolverExternalTools';
+import { resolveNaturaliEngineTools } from './agentToolResolverExternalTools';
 import { resolveMcpTools } from './agentToolResolverMcp';
 import type { UnavailableToolSink } from './agentToolUnavailable';
 import { resolveAddedBuiltinActions } from './builtinAddedActions';
@@ -85,7 +85,7 @@ import { type WorkAuthority, workOf } from './workAuthority';
 // Re-exported from its own module (both http and builtin tool paths throw it).
 export { HttpToolError } from './httpToolError';
 
-const log = createDebug('soat:toolResolver');
+const log = createDebug('naturali-engine:toolResolver');
 
 // ── Path Parameter Interpolation ─────────────────────────────────────────
 
@@ -180,7 +180,7 @@ export type HttpExecuteConfig = {
 };
 
 const isErrorLoggingEnabled = () => {
-  const value = process.env.SOAT_ERROR_LOGS_ENABLED;
+  const value = process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
   if (value === undefined) {
     return true;
@@ -1157,7 +1157,7 @@ const resolveBuiltinToolEntry = async (params: {
 }): Promise<Record<string, Tool>> => {
   const { typedTool, meter, args } = params;
   return {
-    ...resolveSoatTools({
+    ...resolveNaturaliEngineTools({
       typedTool,
       meter,
       agentAuthority: args.agentAuthority,

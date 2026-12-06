@@ -21,7 +21,7 @@ import {
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import type { OnEnter } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * How long a dispatch may read `running` before the reconciler considers it

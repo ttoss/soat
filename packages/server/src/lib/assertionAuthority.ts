@@ -31,13 +31,13 @@ export type AssertionAuthority = {
   toolContext?: Record<string, string>;
 };
 
-const log = createDebug('soat:assertionAuthority');
+const log = createDebug('naturali-engine:assertionAuthority');
 
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
 const sealingKey = (): Buffer => {
-  return deriveSecretKey({ info: 'soat tool-assertion authority' });
+  return deriveSecretKey({ info: 'naturali-engine tool-assertion authority' });
 };
 
 /** AES-256-GCM over the deflated JSON, as base64url `iv | tag | ciphertext`. */

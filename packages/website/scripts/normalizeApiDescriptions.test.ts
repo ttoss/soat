@@ -36,7 +36,7 @@ test('a short operation description is completed with its endpoint', () => {
 
   assert.equal(
     descriptionOf(out),
-    'Returns an actor by its ID. GET /api/v1/actors/{actor_id} in the SOAT REST API.'
+    'Returns an actor by its ID. GET /api/v1/actors/{actor_id} in the naturali engine REST API.'
   );
 });
 
@@ -81,7 +81,8 @@ test('an operation with no description falls back to its title', () => {
 });
 
 test('a page that is not an operation is left as it is', () => {
-  const info = '---\nid: soat-actors-api\ntitle: "Actors"\n---\n\nIntro.\n';
+  const info =
+    '---\nid: naturali-engine-actors-api\ntitle: "Actors"\n---\n\nIntro.\n';
 
   assert.equal(normalizeApiPage({ source: info }), info);
 });

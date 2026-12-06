@@ -35,7 +35,9 @@ describe('File upload spool', () => {
   beforeEach(() => {
     // `os.tmpdir()` reads TMPDIR on each call, and the upload middleware asks
     // per request, so each test watches a directory of its own.
-    spoolDir = fs.mkdtempSync(path.join(os.tmpdir(), 'soat-spool-test-'));
+    spoolDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'naturali-engine-spool-test-')
+    );
     process.env.TMPDIR = spoolDir;
   });
 

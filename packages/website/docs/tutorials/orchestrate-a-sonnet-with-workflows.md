@@ -33,8 +33,8 @@ You will:
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Configuration](/docs/self-hosting/configuration) for production hardening.
 - [Ollama](https://ollama.com) running locally with a chat model (or another [third-party LLM](/docs/tutorials/connect-third-party-llms)).
@@ -43,21 +43,21 @@ You will:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -73,21 +73,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -97,7 +97,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -118,17 +118,17 @@ Amazon Bedrock instead of Ollama, see
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Sonnet Workflow" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Sonnet Workflow" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider ollama \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --name "Sonnet Writer" \
   --ai-provider-id "$AI_PROVIDER_ID" \
@@ -140,12 +140,12 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Sonnet Workflow' },
 });
 const PROJECT_ID = project.id;
 
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -155,7 +155,7 @@ const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
 });
 const AI_PROVIDER_ID = aiProvider.id;
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     name: 'Sonnet Writer',
@@ -171,15 +171,15 @@ const AGENT_ID = agent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Sonnet Workflow"}' | jq -r '.id')
 
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Local Ollama","provider":"ollama","default_model":"qwen2.5:0.5b"}' | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Sonnet Writer","ai_provider_id":"'"$AI_PROVIDER_ID"'","instructions":"You are a poet. Given a theme, write a short sonnet about it. Reply with only the poem."}' | jq -r '.id')
 ```
@@ -291,7 +291,7 @@ TRANSITIONS='[
     "guard": { "==": [{ "var": "task.payload.approved" }, true] } }
 ]'
 
-WORKFLOW_ID=$(soat create-workflow \
+WORKFLOW_ID=$(naturali-engine create-workflow \
   --project-id "$PROJECT_ID" \
   --name "Sonnet Pipeline" \
   --description "A sonnet card composed stanza by stanza by an agent, reviewed by a human, guarded publish." \
@@ -324,7 +324,7 @@ const dispatchState = (args: {
   };
 };
 
-const { data: workflow } = await adminSoat.workflows.createWorkflow({
+const { data: workflow } = await adminNaturaliEngine.workflows.createWorkflow({
   body: {
     project_id: PROJECT_ID,
     name: 'Sonnet Pipeline',
@@ -424,7 +424,7 @@ const WORKFLOW_ID = workflow.id;
 ```bash
 # The states/transitions JSON is identical to the CLI tab; keep it in shell
 # variables so the request body stays readable.
-WORKFLOW_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/workflows" \
+WORKFLOW_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/workflows" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Sonnet Pipeline","states":'"$STATES"',"transitions":'"$TRANSITIONS"',"payload_schema":{"properties":{"theme":{"type":"string"}}}}' \
   | jq -r '.id')
@@ -444,21 +444,21 @@ The [task](/docs/modules/workflows#task) starts in the `initial` state,
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TASK_ID=$(soat create-task \
+TASK_ID=$(naturali-engine create-task \
   --project-id "$PROJECT_ID" \
   --workflow-id "$WORKFLOW_ID" \
   --title "Sonnet: the sea" \
   --payload '{"theme":"the sea"}' | jq -r '.id')
 echo "TASK_ID: $TASK_ID"
 
-soat get-task --task-id "$TASK_ID" | jq '{ state, status }'
+naturali-engine get-task --task-id "$TASK_ID" | jq '{ state, status }'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: task } = await adminSoat.tasks.createTask({
+const { data: task } = await adminNaturaliEngine.tasks.createTask({
   body: {
     project_id: PROJECT_ID,
     workflow_id: WORKFLOW_ID,
@@ -468,7 +468,7 @@ const { data: task } = await adminSoat.tasks.createTask({
 });
 const TASK_ID = task.id;
 
-const { data: created } = await adminSoat.tasks.getTask({
+const { data: created } = await adminNaturaliEngine.tasks.getTask({
   path: { task_id: TASK_ID },
 });
 console.log(created.state, created.status); // triage open
@@ -478,11 +478,11 @@ console.log(created.state, created.status); // triage open
 <TabItem value="curl" label="curl">
 
 ```bash
-TASK_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks" \
+TASK_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","workflow_id":"'"$WORKFLOW_ID"'","title":"Sonnet: the sea","payload":{"theme":"the sea"}}' | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{ state, status }'
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{ state, status }'
 ```
 
 </TabItem>
@@ -509,19 +509,19 @@ with the previous tutorial's leftovers.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat transition-task --task-id "$TASK_ID" --transition start | jq '{ state, automation_status }'
+naturali-engine transition-task --task-id "$TASK_ID" --transition start | jq '{ state, automation_status }'
 
 # → retry 480
-soat get-task --task-id "$TASK_ID" | jq -e '.state == "review"'
+naturali-engine get-task --task-id "$TASK_ID" | jq -e '.state == "review"'
 
-soat get-task --task-id "$TASK_ID" | jq '{ state, status, sonnet: .last_result.content }'
+naturali-engine get-task --task-id "$TASK_ID" | jq '{ state, status, sonnet: .last_result.content }'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.tasks.transitionTask({
+await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'start' },
 });
@@ -529,7 +529,7 @@ await adminSoat.tasks.transitionTask({
 const waitForState = async (target: string) => {
   // ~8 minutes: the five sandbox generations measured 303s end to end.
   for (let attempt = 0; attempt < 480; attempt += 1) {
-    const { data: current } = await adminSoat.tasks.getTask({
+    const { data: current } = await adminNaturaliEngine.tasks.getTask({
       path: { task_id: TASK_ID },
     });
     if (current.state === target) return current;
@@ -548,15 +548,15 @@ console.log(reviewed.last_result?.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"start"}' | jq '{ state, automation_status }'
 
 # Poll until the card finishes composing all four stanzas and parks in review.
-until curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" \
+until curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq -e '.state == "review"' > /dev/null; do sleep 1; done
 
-curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{ state, status, sonnet: .last_result.content }'
 ```
 
@@ -578,17 +578,17 @@ through the same `to_review` transition: one generation, not five. See
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat transition-task --task-id "$TASK_ID" --transition revise --note "tighten the closing couplet" | jq '{ state }'
+naturali-engine transition-task --task-id "$TASK_ID" --transition revise --note "tighten the closing couplet" | jq '{ state }'
 
 # → retry 240
-soat get-task --task-id "$TASK_ID" | jq -e '.state == "review"'
+naturali-engine get-task --task-id "$TASK_ID" | jq -e '.state == "review"'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.tasks.transitionTask({
+await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'revise', note: 'tighten the closing couplet' },
 });
@@ -601,11 +601,11 @@ console.log(revised.last_result?.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"revise","note":"tighten the closing couplet"}' | jq '{ state }'
 
-until curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" \
+until curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq -e '.state == "review"' > /dev/null; do sleep 1; done
 ```
 
@@ -627,11 +627,11 @@ setting `approved` alone keeps the sonnet in `last_result`.
 
 ```bash
 # → 400
-soat transition-task --task-id "$TASK_ID" --transition publish
+naturali-engine transition-task --task-id "$TASK_ID" --transition publish
 
-soat update-task --task-id "$TASK_ID" --payload '{"approved":true}' | jq '{ approved: .payload.approved, sonnet_kept: (.last_result.content != null) }'
+naturali-engine update-task --task-id "$TASK_ID" --payload '{"approved":true}' | jq '{ approved: .payload.approved, sonnet_kept: (.last_result.content != null) }'
 
-soat transition-task --task-id "$TASK_ID" --transition publish | jq '{ state, status }'
+naturali-engine transition-task --task-id "$TASK_ID" --transition publish | jq '{ state, status }'
 ```
 
 </TabItem>
@@ -639,7 +639,7 @@ soat transition-task --task-id "$TASK_ID" --transition publish | jq '{ state, st
 
 ```ts
 try {
-  await adminSoat.tasks.transitionTask({
+  await adminNaturaliEngine.tasks.transitionTask({
     path: { task_id: TASK_ID },
     body: { transition: 'publish' },
   });
@@ -647,12 +647,12 @@ try {
   console.log('Rejected by the guard (approved is not set yet):', error);
 }
 
-await adminSoat.tasks.updateTask({
+await adminNaturaliEngine.tasks.updateTask({
   path: { task_id: TASK_ID },
   body: { payload: { approved: true } },
 });
 
-const { data: published } = await adminSoat.tasks.transitionTask({
+const { data: published } = await adminNaturaliEngine.tasks.transitionTask({
   path: { task_id: TASK_ID },
   body: { transition: 'publish' },
 });
@@ -664,15 +664,15 @@ console.log(published.state, published.status); // published closed
 
 ```bash
 # Rejected by the guard (approved is not set yet).
-curl -s -o /dev/null -w "%{http_code}\n" -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"publish"}'
 
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"payload":{"approved":true}}' | jq '{ approved: .payload.approved, sonnet_kept: (.last_result.content != null) }'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"publish"}' | jq '{ state, status }'
 ```
@@ -694,14 +694,14 @@ Every move (`start`, the automated `to_stanza_1`…`to_review` chain, `revise`,
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-task-history --task-id "$TASK_ID" | jq -r '.data[] | "\(.from_state // "∅") → \(.to_state)  [\(.principal_type)]  \(.transition // "(initial)")"'
+naturali-engine get-task-history --task-id "$TASK_ID" | jq -r '.data[] | "\(.from_state // "∅") → \(.to_state)  [\(.principal_type)]  \(.transition // "(initial)")"'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: page } = await adminSoat.tasks.getTaskHistory({
+const { data: page } = await adminNaturaliEngine.tasks.getTaskHistory({
   path: { task_id: TASK_ID },
 });
 for (const entry of page?.data ?? []) {
@@ -715,7 +715,7 @@ for (const entry of page?.data ?? []) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/tasks/$TASK_ID/history" -H "Authorization: Bearer $ADMIN_TOKEN" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/history" -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq -r '.data[] | "\(.from_state // "∅") → \(.to_state)  [\(.principal_type)]  \(.transition // "(initial)")"'
 ```
 
@@ -730,14 +730,14 @@ States are kanban columns and tasks are cards; one query renders a column ([Task
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-tasks --project-id "$PROJECT_ID" --workflow-id "$WORKFLOW_ID" --status closed | jq -r '.data[] | "\(.title): \(.state)"'
+naturali-engine list-tasks --project-id "$PROJECT_ID" --workflow-id "$WORKFLOW_ID" --status closed | jq -r '.data[] | "\(.title): \(.state)"'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: board } = await adminSoat.tasks.listTasks({
+const { data: board } = await adminNaturaliEngine.tasks.listTasks({
   query: {
     project_id: PROJECT_ID,
     workflow_id: WORKFLOW_ID,
@@ -753,7 +753,7 @@ for (const card of board.data) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/tasks?project_id=$PROJECT_ID&workflow_id=$WORKFLOW_ID&status=closed" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks?project_id=$PROJECT_ID&workflow_id=$WORKFLOW_ID&status=closed" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[] | "\(.title): \(.state)"'
 ```
 

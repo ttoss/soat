@@ -27,11 +27,11 @@ This page is the canonical definition. Module pages describe their own handle an
 
 ```bash
 # Background (default): returns a handle immediately
-soat create-agent-generation --agent-id agent_01 \
+naturali-engine create-agent-generation --agent-id agent_01 \
   --messages '[{"role":"user","content":"Summarize Q1"}]'
 
 # Blocking: returns the finished generation
-soat create-agent-generation --agent-id agent_01 --wait true \
+naturali-engine create-agent-generation --agent-id agent_01 --wait true \
   --messages '[{"role":"user","content":"Summarize Q1"}]'
 ```
 
@@ -39,14 +39,14 @@ soat create-agent-generation --agent-id agent_01 --wait true \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
 // Background (default): returns a handle immediately
-const { data: handle, error } = await soat.agents.createAgentGeneration({
+const { data: handle, error } = await naturaliEngine.agents.createAgentGeneration({
   path: { agent_id: 'agent_01' },
   body: { messages: [{ role: 'user', content: 'Summarize Q1' }] },
 });
@@ -54,7 +54,7 @@ if (error) throw new Error(JSON.stringify(error));
 
 // Blocking: returns the finished generation
 const { data: generation, error: waitError } =
-  await soat.agents.createAgentGeneration({
+  await naturaliEngine.agents.createAgentGeneration({
     path: { agent_id: 'agent_01' },
     query: { wait: true },
     body: { messages: [{ role: 'user', content: 'Summarize Q1' }] },
@@ -67,14 +67,14 @@ if (waitError) throw new Error(JSON.stringify(waitError));
 
 ```bash
 # Background (default): returns a handle immediately
-curl -X POST "$SOAT_URL/api/v1/agents/agent_01/generate" \
-  -H "Authorization: Bearer $SOAT_API_KEY" \
+curl -X POST "$NATURALI_ENGINE_URL/api/v1/agents/agent_01/generate" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"Summarize Q1"}]}'
 
 # Blocking: returns the finished generation
-curl -X POST "$SOAT_URL/api/v1/agents/agent_01/generate?wait=true" \
-  -H "Authorization: Bearer $SOAT_API_KEY" \
+curl -X POST "$NATURALI_ENGINE_URL/api/v1/agents/agent_01/generate?wait=true" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"Summarize Q1"}]}'
 ```
@@ -127,7 +127,7 @@ A [trigger](../modules/triggers.md) firing has no `wait`: it always starts an ev
 
 **Streaming implies waiting.** `stream: true` holds the response open, so it is a blocking call whether or not you pass `wait`. `stream: true` with `?wait=false` is contradictory and returns `400 VALIDATION_FAILED`. A [session](../modules/sessions.md#streaming-a-turn) or [conversation](../modules/conversations.md#streaming) turn streamed this way opens with the `202` handle as an `accepted` frame, then follows the generation's [events](../modules/generations.md#following-a-generation) until it settles.
 
-**A tool call always waits where the result is the point of the call and the work is bounded.** That is `create-agent-generation`, `generate-conversation-message`, `generate-session-response`, `create-decision`, `create-inline-decision` ([requesting a decision](../modules/deciders.md#requesting-a-decision), [inline questions](../modules/deciders.md#inline-questions)) and `export-playbook-case-node` ([exports](../modules/playbooks.md#exports)), as `builtin` tools and as the MCP tools derived from the same specs: a tool call is one request returning one result, and an agent step or an orchestration `tool` node reading a queued record would find no answer in it. The field is not offered on the tool surface, like `stream`. See [Agent-to-Agent Calls](../modules/agents.md#nested-agent-calls). An agent's nested generation call still waiting after `SOAT_TOOL_CALL_TIMEOUT_MS` answers with the running generation, whose outcome reaches the agent as a continuation ([a nested generation that outlives the call](../modules/agents.md#a-nested-generation-that-outlives-the-call)). Runs that can pause or run long keep `wait` on the tool surface, since polling them is the point: `start-orchestration-run`, `start-eval-run`, `run-playbook-case-node`, `write-playbook-case-inputs`, `confirm-playbook-case-node`, `upgrade-playbook-case`, `create-workflow-migration`, `ingest-document` and `reingest-document`.
+**A tool call always waits where the result is the point of the call and the work is bounded.** That is `create-agent-generation`, `generate-conversation-message`, `generate-session-response`, `create-decision`, `create-inline-decision` ([requesting a decision](../modules/deciders.md#requesting-a-decision), [inline questions](../modules/deciders.md#inline-questions)) and `export-playbook-case-node` ([exports](../modules/playbooks.md#exports)), as `builtin` tools and as the MCP tools derived from the same specs: a tool call is one request returning one result, and an agent step or an orchestration `tool` node reading a queued record would find no answer in it. The field is not offered on the tool surface, like `stream`. See [Agent-to-Agent Calls](../modules/agents.md#nested-agent-calls). An agent's nested generation call still waiting after `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS` answers with the running generation, whose outcome reaches the agent as a continuation ([a nested generation that outlives the call](../modules/agents.md#a-nested-generation-that-outlives-the-call)). Runs that can pause or run long keep `wait` on the tool surface, since polling them is the point: `start-orchestration-run`, `start-eval-run`, `run-playbook-case-node`, `write-playbook-case-inputs`, `confirm-playbook-case-node`, `upgrade-playbook-case`, `create-workflow-migration`, `ingest-document` and `reingest-document`.
 
 ## Choosing a mode
 

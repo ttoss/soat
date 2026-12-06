@@ -87,7 +87,7 @@ One template replaces the separate API calls that create an AI provider, memory 
 | `id`                   | string | Public ID (`form_res_` prefix)                               |
 | `logical_id`           | string | Logical ID from the template                                 |
 | `resource_type`        | string | Resource type (`agent`, `tool`, `memory_store`, etc.)        |
-| `physical_resource_id` | string | Public ID of the physical SOAT resource                      |
+| `physical_resource_id` | string | Public ID of the physical naturali engine resource                      |
 | `status`               | string | `pending` \| `created` \| `updated` \| `deleted` \| `failed` |
 
 ### FormationOperation
@@ -154,7 +154,7 @@ Parameters inject deploy-time values without changing the template:
     },
     "SecretId": {
       "type": "string",
-      "description": "SOAT secret ID for the AI provider"
+      "description": "naturali engine secret ID for the AI provider"
     }
   },
   "resources": {
@@ -261,7 +261,7 @@ The shell expands `$VAR` before the CLI starts, so `--env-file` values need `@VA
 {/* single-client: CLI parameter parsing */}
 
 ```bash
-soat update-formation \
+naturali-engine update-formation \
   --formation-id form_6sBFq1eBsCwB16dM \
   --template-file formation.yaml \
   --env-file .env \
@@ -490,7 +490,7 @@ A deploy is a reconciler, so the two failure kinds are reported differently:
 {/* single-client: CLI exit-code behaviour */}
 
 ```bash
-soat update-formation --formation-id "$F" --template "$T" && echo "deployed"
+naturali-engine update-formation --formation-id "$F" --template "$T" && echo "deployed"
 # update-formation: the deploy failed at resource 'case1' — the formation is
 # 'failed'. VALIDATION_FAILED: dataset_id is immutable: …
 # (exit 1 — "deployed" is not printed)
@@ -591,7 +591,7 @@ The check runs over the whole template **before anything is applied**: no format
 - A `trigger` resource acts under its `policy_ids` ([execution identity](./triggers.md#execution-identity)), which the deploying caller must hold, so a firing never exceeds who declared it.
 - A resource's `tags` are its [request tags](./iam.md#request-tags). A value computed from a `param`, `sub` or `ref` is unknown at this check, so a key any condition in the caller's policies names as `iam:RequestTag/<key>` is refused with `403 FORBIDDEN` whatever the value resolves to; a literal value is evaluated.
 - A `document` or `file` resource is checked on the path it writes, as on the routes ([documents](./documents.md#path-based-srns), [files](./files.md#path-based-srns)): a create on its declared path (a path computed from a `param`, `sub` or `ref` is checked on `*` here and again on the resolved path when applied), an update or delete on its id and its stored path, so a path grant reaches it; an update that states `path`, `prefix` or `filename` also on its destination, before anything is applied and again when applied (a destination a `param`, `sub` or `ref` computes, only when applied). A refusal at apply fails that resource with `FORBIDDEN` and the [rollback](#rollback-on-a-failed-deploy) runs.
-- A [custom resource type](#custom-resource-types) has no SOAT action, so it is gated on the request's `formations:*` action alone.
+- A [custom resource type](#custom-resource-types) has no naturali engine action, so it is gated on the request's `formations:*` action alone.
 
 ### Admission
 
@@ -603,7 +603,7 @@ A property naming an existing resource by id (an `ai_provider`'s `secret_id`, a 
 
 ### Custom Resource Types
 
-A deployment can **register** resource types SOAT knows nothing about (a messaging channel, a routing rule) and declare them like any built-in type. Dependency ordering, `ref`/`sub` resolution, apply, rollback, the resource ledger and drift detection are identical; only create/update/delete is delegated to an HTTP handler the operator runs.
+A deployment can **register** resource types naturali engine knows nothing about (a messaging channel, a routing rule) and declare them like any built-in type. Dependency ordering, `ref`/`sub` resolution, apply, rollback, the resource ledger and drift detection are identical; only create/update/delete is delegated to an HTTP handler the operator runs.
 
 A template author cannot tell the two apart:
 
@@ -675,14 +675,14 @@ One signed `POST` to the registration's URL per operation, with a JSON body:
 
 `physical_resource_id` replaces `properties` on `delete` and accompanies it on `update` and `read`. `project_id` is on **every** request type except `validate`, which is not bound to a deploy.
 
-Each call carries these headers, and its `X-Request-Id` ([`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix) replaces `X-Soat-`):
+Each call carries these headers, and its `X-Request-Id` ([`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix) replaces `X-Naturali-Engine-`):
 
 | Header                   | Meaning                                                                                                                                                                                                                                                                                                         |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-Soat-Signature`       | `t=<unix>,v1=<hex hmac-sha256 of "{t}.{body}">`, keyed with the registration's secret — the same scheme [webhooks](./webhooks.md) are signed with. Verify over the **raw** body bytes, and reject a stale `t`.                                                                                                  |
-| `X-Soat-Idempotency-Key` | Stable per (resource, operation) across re-applies, distinct between resources. A handler that has already completed this key can answer with the same result instead of acting twice.                                                                                                                          |
-| `X-Soat-Causation`       | When the call runs for an [event trigger](./triggers.md#loops-and-cost): the trigger chain, forwarded unchanged on a callback ([Causation](./tools.md#causation-x-soat-causation)).                                                                                                                             |
-| `X-Soat-Tool-Assertion`  | On `create`, `update` and `delete` only, when the deployment sets [`TOOL_ASSERTION_PRIVATE_KEY`](./tools.md#configuration): a [tool assertion](./tools.md#tool-assertions) naming the project, with no `tool_id`, whose `ath` carries the authority of the credential that deployed or tore down the formation. |
+| `X-Naturali-Engine-Signature`       | `t=<unix>,v1=<hex hmac-sha256 of "{t}.{body}">`, keyed with the registration's secret — the same scheme [webhooks](./webhooks.md) are signed with. Verify over the **raw** body bytes, and reject a stale `t`.                                                                                                  |
+| `X-Naturali-Engine-Idempotency-Key` | Stable per (resource, operation) across re-applies, distinct between resources. A handler that has already completed this key can answer with the same result instead of acting twice.                                                                                                                          |
+| `X-Naturali-Engine-Causation`       | When the call runs for an [event trigger](./triggers.md#loops-and-cost): the trigger chain, forwarded unchanged on a callback ([Causation](./tools.md#causation-x-naturali-engine-causation)).                                                                                                                             |
+| `X-Naturali-Engine-Tool-Assertion`  | On `create`, `update` and `delete` only, when the deployment sets [`TOOL_ASSERTION_PRIVATE_KEY`](./tools.md#configuration): a [tool assertion](./tools.md#tool-assertions) naming the project, with no `tool_id`, whose `ath` carries the authority of the credential that deployed or tore down the formation. |
 
 What a 2xx must answer with, per operation:
 
@@ -694,7 +694,7 @@ What a 2xx must answer with, per operation:
 | `validate`     | `{ "errors": [{ "path": "properties.kind", "message": "…" }] }` — an empty list means valid                        |
 | `read`         | `{ "exists": true, "physical_resource_id": "…", "properties": { … }, "outputs": { … } }`, or `{ "exists": false }` |
 
-**The handler acts as the deployer.** A registered type is gated on the formation's own actions only, so a handler that calls back into SOAT sends that assertion, unchanged, in `X-Soat-On-Behalf-Of` with its project's API key: the callback is then capped by the deploying credential, narrowings and an [IAM token](./iam.md#iam-tokens)'s bound included, exactly as a [tool server's callback](./tools.md#writing-on-behalf-of-a-tool-call) is. The assertion expires 60 seconds after it is signed; `validate` and `read` act for nobody and carry none.
+**The handler acts as the deployer.** A registered type is gated on the formation's own actions only, so a handler that calls back into naturali engine sends that assertion, unchanged, in `X-Naturali-Engine-On-Behalf-Of` with its project's API key: the callback is then capped by the deploying credential, narrowings and an [IAM token](./iam.md#iam-tokens)'s bound included, exactly as a [tool server's callback](./tools.md#writing-on-behalf-of-a-tool-call) is. The assertion expires 60 seconds after it is signed; `validate` and `read` act for nobody and carry none.
 
 To refuse, answer 4xx/5xx with `{ "message": "…" }`; the message is relayed verbatim on the deploy event. Any non-2xx, unreachable host, timeout, 2xx body over 8 MiB, or body outside the protocol fails the deploy with `FORMATION_HANDLER_FAILED` and enters the ordinary [rollback](#rollback-on-a-failed-deploy) path.
 
@@ -807,7 +807,7 @@ Every problem with the file is a **hard boot failure** naming the file and the o
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-formation \
+naturali-engine create-formation \
   --project-id "$PROJECT_ID" \
   --name "my-stack" \
   --template-file formation.json
@@ -817,13 +817,13 @@ soat create-formation \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.formations.createFormation({
+const { data, error } = await naturaliEngine.formations.createFormation({
   body: {
     project_id: 'proj_ABC',
     name: 'my-stack',
@@ -893,7 +893,7 @@ curl -X POST https://api.example.com/api/v1/formations \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-formation \
+naturali-engine update-formation \
   --formation-id form_01 \
   --template-file formation.json \
   --parameter AppUrl=https://staging.example.com
@@ -903,7 +903,7 @@ soat update-formation \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.formations.updateFormation({
+const { data, error } = await naturaliEngine.formations.updateFormation({
   path: { formation_id: 'form_01' },
   body: {
     template: {/* updated template */},

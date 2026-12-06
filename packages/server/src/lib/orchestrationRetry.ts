@@ -11,7 +11,7 @@ import type {
 } from './orchestrations';
 import type { StoredError } from './storedError';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 const MAX_ALLOWED_ATTEMPTS = 20;
 const DEFAULT_DELAY_MS = 1_000;

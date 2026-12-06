@@ -13,7 +13,7 @@ import {
 jest.setTimeout(180_000);
 
 const NAME = '2026-09-26-usage-event-durable-public-ids';
-const DATABASE = `soat_migration_usage_event_durable_ids_${process.pid}`;
+const DATABASE = `naturali_engine_migration_usage_event_durable_ids_${process.pid}`;
 
 const ENTITY_TABLES = [
   { table: 'orchestration_runs', column: 'orchestration_run_id', id: 'run' },

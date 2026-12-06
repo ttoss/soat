@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -33,7 +36,7 @@ import { saveTrace } from './traces';
 import { type TraceStepTarget, writeTraceSteps } from './traceStepStore';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 // ── Agent Resolver ────────────────────────────────────────────────────────
 

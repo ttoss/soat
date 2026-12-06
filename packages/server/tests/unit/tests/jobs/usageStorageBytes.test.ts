@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import { runStorageSnapshot } from 'src/lib/usageStorage';
 

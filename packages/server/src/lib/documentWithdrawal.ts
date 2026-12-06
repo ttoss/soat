@@ -13,7 +13,7 @@ import { toResourceRef } from './resourceVersions';
 import { WITHDRAWN_STATUS } from './systemPathScope';
 import type { VersionedWrite } from './writePrecondition';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 /**
  * Withdrawing a document, and bringing it back.

@@ -26,7 +26,7 @@ import {
 } from './traceContentPolicy';
 import { assertWriterHolds, type Writer } from './writerRule';
 
-const log = createDebug('soat:projects');
+const log = createDebug('naturali-engine:projects');
 
 export const mapProject = (project: InstanceType<(typeof db)['Project']>) => {
   return {

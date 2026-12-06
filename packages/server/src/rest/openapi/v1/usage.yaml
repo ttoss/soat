@@ -9,14 +9,14 @@ info:
     agent, and generation. Events are immutable, so historical usage never
     changes after the fact.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -701,7 +701,7 @@ paths:
     get:
       tags:
         - Usage
-      summary: Get a generation or orchestration-run billing receipt
+      summary: Get a generation or run billing receipt
       description: >
         Returns a billing receipt. Pass generation_id for a per-generation
         receipt, or orchestration_run_id for a receipt summed across the
@@ -931,7 +931,7 @@ components:
           description: Public ID of the usage event
           example: ue_V1StGXR8Z5jdHi6B
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project the usage is attributed to
         orchestration_run_id:
@@ -945,22 +945,22 @@ components:
           nullable: true
           description: Orchestration node ID within the run, when applicable
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: Public ID of the agent that ran the generation
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
           description: Public ID of the generation this usage was recorded for
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
           description: Public ID of the trace this usage belongs to
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: >
@@ -968,14 +968,14 @@ components:
             produced for, frozen at write time. Null when no end user is behind
             the work — orchestration runs, triggers, direct API generations.
         session_id:
-          x-soat-ref: sessions
+          x-naturali-engine-ref: sessions
           type: string
           nullable: true
           description: >
             Public ID of the session the metered occurrence ran in, frozen at
             write time. Null for work not dispatched through a session.
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
           description: >
@@ -984,7 +984,7 @@ components:
             after the provider is deleted, like every attribution id on the
             event.
         trigger_id:
-          x-soat-ref: triggers
+          x-naturali-engine-ref: triggers
           type: string
           nullable: true
           description: >
@@ -997,14 +997,14 @@ components:
             Caller-supplied logical action label, for rolling spend up per
             action. Null when the caller did not label the action.
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: >
             Public ID of the tool a `tool_execution` event metered. Null on
             every other meter and for an inline tool definition.
         publisher_project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           nullable: true
           description: >
@@ -1012,7 +1012,7 @@ components:
             call reached it through a share. The event itself belongs to the
             calling project. Null for a call on the project's own resources.
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           nullable: true
           description: >
@@ -1020,7 +1020,7 @@ components:
             ingestion, a re-chunk, a conversation's turns. Null on a query
             embedding and on every other meter.
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           nullable: true
           description: >
@@ -1057,7 +1057,7 @@ components:
           type: string
           description: >
             As-billed SKU vendor slug, retained even if the AI provider is
-            deleted. `soat` for platform meter types.
+            deleted. `naturali-engine` for platform meter types.
           example: openai
         model:
           type: string
@@ -1236,43 +1236,43 @@ components:
           type: string
           nullable: true
         session_id:
-          x-soat-ref: sessions
+          x-naturali-engine-ref: sessions
           type: string
           nullable: true
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
         orchestration_run_id:
-          x-soat-ref: orchestration-runs
+          x-naturali-engine-ref: orchestration-runs
           type: string
           nullable: true
         orchestration_id:
-          x-soat-ref: orchestrations
+          x-naturali-engine-ref: orchestrations
           type: string
           nullable: true
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
         publisher_project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           nullable: true
         outcome:
@@ -1282,7 +1282,7 @@ components:
       type: object
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         from:
           type: string
@@ -1341,7 +1341,7 @@ components:
                 holding every generation that ran no orchestration.
             ai_provider_id:
               type: string
-              x-soat-ref: ai-providers
+              x-naturali-engine-ref: ai-providers
               nullable: true
               description: >
                 Under `group_by=model`, the provider that served the
@@ -1371,7 +1371,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         metric:
           type: string
@@ -1412,7 +1412,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: >-
             Public ID of the project. Required for a credential that spans
@@ -1434,13 +1434,13 @@ components:
           description: >
             Present on a per-generation receipt; absent on an
             orchestration-run receipt.
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
         orchestration_run_id:
           description: >
             Present on an orchestration-run receipt (summed across the run's
             events); absent on a per-generation receipt.
-          x-soat-ref: orchestration-runs
+          x-naturali-engine-ref: orchestration-runs
           type: string
         line_items:
           type: array
@@ -1514,7 +1514,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
           description: >
@@ -1525,7 +1525,7 @@ components:
           description: Meter type this SKU belongs to (`llm_tokens`, `compute_execution`, …)
         provider:
           type: string
-          description: SKU vendor slug (`openai`, or `soat` for platform SKUs)
+          description: SKU vendor slug (`openai`, or `naturali-engine` for platform SKUs)
           example: openai
         model:
           type: string
@@ -1589,7 +1589,7 @@ components:
             additionalProperties: false
             properties:
               ai_provider_id:
-                x-soat-ref: ai-providers
+                x-naturali-engine-ref: ai-providers
                 type: string
                 nullable: true
                 description: >

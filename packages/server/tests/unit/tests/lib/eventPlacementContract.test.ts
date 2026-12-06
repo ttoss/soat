@@ -1,5 +1,8 @@
 import { EVENT_PARENT_TYPES, eventNameType } from 'src/lib/eventPlacement';
-import { SOAT_EVENTS, type SoatResourceType } from 'src/lib/soatEvents';
+import {
+  NATURALI_ENGINE_EVENTS,
+  type NaturaliEngineResourceType,
+} from 'src/lib/naturaliEngineEvents';
 import { BUILT_IN_SRN_TYPES } from 'src/lib/srnRegistry';
 
 /**
@@ -9,7 +12,9 @@ import { BUILT_IN_SRN_TYPES } from 'src/lib/srnRegistry';
 describe('EVENT_PARENT_TYPES', () => {
   const eventTypes = [
     ...new Set(
-      (Object.keys(SOAT_EVENTS) as SoatResourceType[]).map(eventNameType)
+      (Object.keys(NATURALI_ENGINE_EVENTS) as NaturaliEngineResourceType[]).map(
+        eventNameType
+      )
     ),
   ];
 

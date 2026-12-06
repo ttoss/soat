@@ -12,7 +12,7 @@ import type { MappedIngestionRule } from './ingestionRules';
 import { loggableError } from './loggableError';
 import type { StoredError } from './storedError';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 export type IngestedDoc = InstanceType<(typeof db)['Document']> & {
   file?: InstanceType<(typeof db)['File']> & {

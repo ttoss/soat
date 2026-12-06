@@ -1,5 +1,5 @@
 ---
-description: "Function calling with SOAT client tools: the agent pauses at requires_action, your app runs the function, then submits the output to resume."
+description: "Function calling with naturali engine client tools: the agent pauses at requires_action, your app runs the function, then submits the output to resume."
 keywords:
   - function calling
   - client tools
@@ -14,15 +14,15 @@ sidebar_position: 5
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Execute Agent Tool Calls in Your Own App (Client Tools)
+# Client Tools: Run Agent Tool Calls in Your App
 
-A [client tool](/docs/modules/tools#client) declares a function's contract; SOAT never executes it. The generation pauses with `requires_action`, hands the tool calls to your app, and resumes when you submit the results — the function-calling loop of the OpenAI and Anthropic APIs, with configuration, history and traces server-side.
+A [client tool](/docs/modules/tools#client) declares a function's contract; naturali engine never executes it. The generation pauses with `requires_action`, hands the tool calls to your app, and resumes when you submit the results — the function-calling loop of the OpenAI and Anthropic APIs, with configuration, history and traces server-side.
 
 You build an order-support agent whose `get_order_status` function is a client tool.
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) at `http://ollama:11434` with `qwen2.5:0.5b` pulled (`ollama pull qwen2.5:0.5b`).
 - CLI, SDK, or curl; server at `http://localhost:5047`.
 
@@ -30,21 +30,21 @@ You build an order-support agent whose `get_order_status` function is a client t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -60,21 +60,21 @@ Admin bypasses policy evaluation — see [IAM — Authentication](/docs/modules/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session } = await soat.users.loginUser({
+const { data: session } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session!.token,
 });
@@ -84,7 +84,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -102,7 +102,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Order Support" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Order Support" | jq -r '.id')
 echo "Project: $PROJECT_ID"
 ```
 
@@ -110,7 +110,7 @@ echo "Project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Order Support' },
 });
 const projectId = project!.id;
@@ -120,7 +120,7 @@ const projectId = project!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Order Support"}' | jq -r '.id')
@@ -140,7 +140,7 @@ A local Ollama [AI provider](/docs/modules/ai-providers#examples). Other provide
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROVIDER_ID=$(soat create-ai-provider \
+PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Ollama" \
   --provider "ollama" \
@@ -152,7 +152,7 @@ echo "Provider: $PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: projectId,
     name: 'Ollama',
@@ -167,7 +167,7 @@ const providerId = provider!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
@@ -187,7 +187,7 @@ A [client tool](/docs/modules/tools#client) has a `name`, a `description` and a 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-TOOL_ID=$(soat create-tool \
+TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name get_order_status \
   --type client \
@@ -200,7 +200,7 @@ echo "Tool: $TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: tool } = await adminSoat.tools.createTool({
+const { data: tool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: projectId,
     name: 'get_order_status',
@@ -226,7 +226,7 @@ const toolId = tool!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -258,7 +258,7 @@ Attach the tool through [`tool_bindings`](/docs/modules/agents#tool-bindings). T
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$PROVIDER_ID" \
   --name order-support-agent \
@@ -274,7 +274,7 @@ echo "Agent: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: projectId,
     ai_provider_id: providerId,
@@ -296,7 +296,7 @@ const agentId = agent!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -325,7 +325,7 @@ Start a generation as for any [agent](/docs/modules/agents#examples). The respon
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-GEN_RESPONSE=$(soat create-agent-generation --wait true \
+GEN_RESPONSE=$(naturali-engine create-agent-generation --wait true \
   --agent-id "$AGENT_ID" \
   --messages '[{"role":"user","content":"What is the status of order ord_1042?"}]')
 echo "$GEN_RESPONSE" | jq '{status, required_action}'
@@ -341,7 +341,7 @@ echo "Generation $GEN_ID paused; pending tool call: $TOOL_CALL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: generation } = await adminSoat.agents.createAgentGeneration({
+const { data: generation } = await adminNaturaliEngine.agents.createAgentGeneration({
   path: { agent_id: agentId },
   query: { wait: true },
   body: {
@@ -360,7 +360,7 @@ console.log(toolCall.tool_name, toolCall.args); // "get_order_status" { orderId:
 <TabItem value="curl" label="curl">
 
 ```bash
-GEN_RESPONSE=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
+GEN_RESPONSE=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"What is the status of order ord_1042?"}]}')
@@ -413,7 +413,7 @@ ORDER_RESULT='{"orderId":"ord_1042","status":"shipped","carrier":"DHL","eta":"20
 
 # Small local models occasionally emit raw control characters in the final
 # text; strip them so jq can parse the response.
-FINAL_RESPONSE=$(soat submit-agent-tool-outputs \
+FINAL_RESPONSE=$(naturali-engine submit-agent-tool-outputs \
   --agent-id "$AGENT_ID" \
   --generation-id "$GEN_ID" \
   --tool-outputs '[{"tool_call_id":"'"$TOOL_CALL_ID"'","output":'"$ORDER_RESULT"'}]' | LC_ALL=C tr -d '\000-\037')
@@ -434,7 +434,7 @@ const orderResult = {
   eta: '2026-08-02',
 };
 
-const { data: final } = await adminSoat.agents.submitAgentToolOutputs({
+const { data: final } = await adminNaturaliEngine.agents.submitAgentToolOutputs({
   path: { agent_id: agentId, generation_id: generation!.id },
   body: {
     tool_outputs: [{ tool_call_id: toolCall.id, output: orderResult }],
@@ -452,7 +452,7 @@ console.log(final!.output!.content); // "Order ord_1042 has shipped via DHL..."
 ORDER_RESULT='{"orderId":"ord_1042","status":"shipped","carrier":"DHL","eta":"2026-08-02"}'
 
 FINAL_RESPONSE=$(curl -s -X POST \
-  "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID/generate/$GEN_ID/tool-outputs" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate/$GEN_ID/tool-outputs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"tool_outputs":[{"tool_call_id":"'"$TOOL_CALL_ID"'","output":'"$ORDER_RESULT"'}]}' | LC_ALL=C tr -d '\000-\037')
@@ -484,14 +484,14 @@ Every generation writes a [trace](/docs/modules/traces#examples) recording the f
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-trace --trace-id "$TRACE_ID" | jq '{id, agent_id, step_count}'
+naturali-engine get-trace --trace-id "$TRACE_ID" | jq '{id, agent_id, step_count}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: trace } = await adminSoat.traces.getTrace({
+const { data: trace } = await adminNaturaliEngine.traces.getTrace({
   path: { trace_id: generation!.trace_id },
 });
 console.log(trace!.id, trace!.step_count);
@@ -501,7 +501,7 @@ console.log(trace!.id, trace!.step_count);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/traces/$TRACE_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/traces/$TRACE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, agent_id, step_count}'
 ```
 

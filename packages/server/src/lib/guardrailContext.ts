@@ -15,14 +15,14 @@ import { isPlainObject } from './plainObject';
 import { callTool } from './tools';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 // How the effective `context.*` was produced for one guardrail evaluation —
 // recorded on the audit record (guardrails.md — Evaluation Audit Record).
 export type GuardrailContextSource = 'caller' | 'tool' | 'merged' | 'none';
 
 /** Orchestration-run state feeding `runtime.orchestrations.node_attempt`; absent outside a run. */
-export type SoatRunContext = {
+export type NaturaliEngineRunContext = {
   nodeAttempt?: number | null;
 };
 
@@ -39,7 +39,7 @@ export type GuardrailCallIdentity = {
   toolName?: string | null;
   action?: string | null;
   orchestrationRunId?: string | null;
-  run?: SoatRunContext | null;
+  run?: NaturaliEngineRunContext | null;
   /** What the step proposing the call had read; absent outside a generation. */
   generation?: ProvenanceCounts | null;
 };
@@ -194,9 +194,9 @@ export const runtimeForGuardrail = async (args: {
 const DEFAULT_CONTEXT_TOOL_TIMEOUT_MS = 5000;
 
 // Read per call so operators (and tests) can tune the context-tool timeout via
-// SOAT_GUARDRAIL_CONTEXT_TIMEOUT_MS without a restart-time capture.
+// NATURALI_ENGINE_GUARDRAIL_CONTEXT_TIMEOUT_MS without a restart-time capture.
 const contextToolTimeoutMs = (): number => {
-  const raw = Number(process.env.SOAT_GUARDRAIL_CONTEXT_TIMEOUT_MS);
+  const raw = Number(process.env.NATURALI_ENGINE_GUARDRAIL_CONTEXT_TIMEOUT_MS);
   return Number.isFinite(raw) && raw > 0
     ? raw
     : DEFAULT_CONTEXT_TOOL_TIMEOUT_MS;

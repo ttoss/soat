@@ -13,7 +13,7 @@ import createDebug from 'debug';
 import { mapEvalRun, reloadEvalRun } from './evaluationRunReads';
 import { emitLoadedRecordEvent } from './recordEvents';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /** A run reached a terminal status with its items scored. */
 export const EVAL_RUN_COMPLETED_EVENT = 'eval_runs.completed';

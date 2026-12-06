@@ -28,7 +28,7 @@ import {
   workAuthorityMissing,
 } from './workAuthority';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 /** The input key a firing's own time is written to. */
 export const FIRED_AT_KEY = 'fired_at';

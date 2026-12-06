@@ -40,7 +40,7 @@ import { composeSystemPrompt, loadTurnSystem } from './turnSystemPrompt';
 import type { UsageTotals } from './usageTotals';
 import { readReportedUsage, usageTotalsFromReported } from './usageTotals';
 
-const log = createDebug('soat:generation-transcript');
+const log = createDebug('naturali-engine:generation-transcript');
 
 export type TranscriptToolCall = {
   id: string | null;

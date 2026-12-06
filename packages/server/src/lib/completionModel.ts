@@ -13,7 +13,7 @@ import {
 } from './modelRoutes';
 import { aiProviderReferences } from './resourceReferences';
 
-const log = createDebug('soat:completion-model');
+const log = createDebug('naturali-engine:completion-model');
 
 export type ResolvedCompletionModel = {
   model: LanguageModel;

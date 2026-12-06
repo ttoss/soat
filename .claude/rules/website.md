@@ -10,7 +10,7 @@ paths:
 - Follow `.claude/skills/soat-design/` (`readme.md`, `guidelines/`,
   `tokens/`): palette, typography, visual language, tone (technical,
   confident, concise).
-- Use **"SOAT — open-source infrastructure for production-ready AI agents."**
+- Use **"The self-hosted backend for AI applications. Ship the product, not the plumbing."**
   verbatim wherever the project describes itself (site tagline, JSON-LD,
   `package.json` descriptions, MCP server description, GitHub, Docker Hub);
   `tests/harness/packageMetadata.test.mjs` enforces the package half.
@@ -40,7 +40,7 @@ import TabItem from '@theme/TabItem';
 
 - Put every call on any handwritten page in a `<Tabs groupId="client">` with
   `cli`, `sdk`, `curl` tabs in that order; enforced by
-  `pnpm --filter @soat/website check-client-examples` (in `docs-lint`), page
+  `pnpm --filter @naturali/engine-website check-client-examples` (in `docs-lint`), page
   exemptions in `EXEMPT` there.
 - Mark a call only one client can make with
   `{/* single-client: <reason> */}` above its fence (blank lines allowed).
@@ -80,7 +80,7 @@ default, limit, unit, endpoint link, heading text (anchors) or code block.
 
 - Actions live in `packages/server/src/permissions/<module>.json`.
 - Regenerate `docs/modules/permissions.md` with
-  `pnpm --filter @soat/website generate-permissions-page`; never edit it.
+  `pnpm --filter @naturali/engine-website generate-permissions-page`; never edit it.
 - `iam.md` explains the format and links there; it lists no actions.
 
 ## Drift guardrails (CI)

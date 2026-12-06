@@ -49,7 +49,7 @@ export {
   withLockedCase,
 } from './playbookCaseStore';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 const mapNodes = (args: {
   definition: PlaybookDefinition;

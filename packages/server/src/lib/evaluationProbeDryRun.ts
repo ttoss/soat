@@ -18,7 +18,7 @@ import { assertProjectAcceptsWork } from './projectPause';
 import { resourceWorkAuthority } from './resourceWork';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /**
  * Every probe of the eval as it stands, graded without a run: the report a

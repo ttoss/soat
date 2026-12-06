@@ -29,7 +29,7 @@ By the end you will have:
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
 - `jq` on your `PATH`.
 - [Key Concepts](/docs/getting-started/concepts) for projects, documents and the admin credential.
 - [Documents](/docs/modules/documents) for the `path` model this builds on.
@@ -38,21 +38,21 @@ By the end you will have:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -68,10 +68,10 @@ A declaration is project-scoped: it governs writes into the [project](/docs/modu
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 
-PROJECT_ID=$(soat create-project --name "Quarterly Reports" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Quarterly Reports" | jq -r '.id')
 echo "project: $PROJECT_ID"
 ```
 
@@ -79,21 +79,21 @@ echo "project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login, error: loginErr } = await soat.users.loginUser({
+const { data: login, error: loginErr } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 if (loginErr) throw new Error(JSON.stringify(loginErr));
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
 
 const { data: project, error: projectErr } =
-  await adminSoat.projects.createProject({ body: { name: 'Quarterly Reports' } });
+  await adminNaturaliEngine.projects.createProject({ body: { name: 'Quarterly Reports' } });
 
 if (projectErr) throw new Error(JSON.stringify(projectErr));
 
@@ -104,11 +104,11 @@ const PROJECT_ID = project.id; // proj_…
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Quarterly Reports"}' | jq -r '.id')
@@ -131,7 +131,7 @@ The declaration names three things: the `resource_type` it governs, the selector
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-REPORT_SCHEMA_ID=$(soat create-metadata-schema \
+REPORT_SCHEMA_ID=$(naturali-engine create-metadata-schema \
   --project-id "$PROJECT_ID" \
   --resource-type document \
   --path-prefix /reports \
@@ -146,7 +146,7 @@ echo "schema: $REPORT_SCHEMA_ID"
 
 ```ts
 const { data: reportSchema, error: schemaErr } =
-  await adminSoat.metadataSchemas.createMetadataSchema({
+  await adminNaturaliEngine.metadataSchemas.createMetadataSchema({
     body: {
       project_id: PROJECT_ID,
       resource_type: 'document',
@@ -171,7 +171,7 @@ const REPORT_SCHEMA_ID = reportSchema.id; // mdschema_…
 <TabItem value="curl" label="curl">
 
 ```bash
-REPORT_SCHEMA_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas" \
+REPORT_SCHEMA_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"resource_type\":\"document\",\"path_prefix\":\"/reports\",\"schema\":{\"type\":\"object\",\"required\":[\"quarter\",\"owner\"],\"properties\":{\"quarter\":{\"type\":\"string\",\"enum\":[\"Q1\",\"Q2\",\"Q3\",\"Q4\"]},\"owner\":{\"type\":\"string\",\"minLength\":1}}}}" \
@@ -195,7 +195,7 @@ Nothing about the write changes: the declaration is enforced inside [`POST /api/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-document \
+naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/q1.txt \
   --content "Revenue grew 12% quarter over quarter." \
@@ -206,7 +206,7 @@ soat create-document \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: q1, error: q1Err } = await adminSoat.documents.createDocument({
+const { data: q1, error: q1Err } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     path: '/reports/q1.txt',
@@ -224,7 +224,7 @@ console.log(q1.id, q1.metadata);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q1.txt\",\"content\":\"Revenue grew 12% quarter over quarter.\",\"metadata\":{\"quarter\":\"Q1\",\"owner\":\"finance\"}}" \
@@ -245,7 +245,7 @@ A misspelled quarter and a missing owner. The refusal names the declaration that
 
 ```bash
 # → expect-fail
-soat create-document \
+naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/q2.txt \
   --content "Revenue was flat." \
@@ -256,7 +256,7 @@ soat create-document \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error: refused } = await adminSoat.documents.createDocument({
+const { error: refused } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     path: '/reports/q2.txt',
@@ -273,7 +273,7 @@ console.log(refused);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q2.txt\",\"content\":\"Revenue was flat.\",\"metadata\":{\"quarter\":\"Quarter 2\"}}" \
@@ -312,7 +312,7 @@ An importer with a thousand rows wants to know what it would be told, without wr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat validate-metadata \
+naturali-engine validate-metadata \
   --project-id "$PROJECT_ID" \
   --path /reports/q3.txt \
   --metadata '{"quarter":"Q3"}' | jq
@@ -323,7 +323,7 @@ soat validate-metadata \
 
 ```ts
 const { data: verdict, error: verdictErr } =
-  await adminSoat.metadataSchemas.validateMetadata({
+  await adminNaturaliEngine.metadataSchemas.validateMetadata({
     body: {
       project_id: PROJECT_ID,
       path: '/reports/q3.txt',
@@ -340,7 +340,7 @@ console.log(verdict.valid, verdict.error);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas/validate" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas/validate" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q3.txt\",\"metadata\":{\"quarter\":\"Q3\"}}" | jq
@@ -379,7 +379,7 @@ Legal reports carry a reviewing counsel that ordinary reports do not. Declare a 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-metadata-schema \
+naturali-engine create-metadata-schema \
   --project-id "$PROJECT_ID" \
   --resource-type document \
   --path-prefix /reports/legal \
@@ -388,7 +388,7 @@ soat create-metadata-schema \
 
 # Governed by /reports/legal, so `counsel` alone is enough — `owner` is the
 # outer rule's requirement and the outer rule does not apply here.
-soat create-document \
+naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/legal/q1-review.txt \
   --content "No material litigation exposure this quarter." \
@@ -400,7 +400,7 @@ soat create-document \
 
 ```ts
 const { error: legalErr } =
-  await adminSoat.metadataSchemas.createMetadataSchema({
+  await adminNaturaliEngine.metadataSchemas.createMetadataSchema({
     body: {
       project_id: PROJECT_ID,
       resource_type: 'document',
@@ -416,7 +416,7 @@ const { error: legalErr } =
 if (legalErr) throw new Error(JSON.stringify(legalErr));
 
 const { data: review, error: reviewErr } =
-  await adminSoat.documents.createDocument({
+  await adminNaturaliEngine.documents.createDocument({
     body: {
       project_id: PROJECT_ID,
       path: '/reports/legal/q1-review.txt',
@@ -434,13 +434,13 @@ console.log(review.metadata);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"resource_type\":\"document\",\"path_prefix\":\"/reports/legal\",\"schema\":{\"type\":\"object\",\"required\":[\"counsel\"],\"properties\":{\"counsel\":{\"type\":\"string\",\"minLength\":1}}}}" \
   | jq '{id, path_prefix}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/legal/q1-review.txt\",\"content\":\"No material litigation exposure this quarter.\",\"metadata\":{\"counsel\":\"external\"}}" \
@@ -460,18 +460,18 @@ Reports now need a `published_at`. Replace the schema on the existing declaratio
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-metadata-schema \
+naturali-engine update-metadata-schema \
   --metadata-schema-id "$REPORT_SCHEMA_ID" \
   --schema '{"type":"object","required":["quarter","owner","published_at"],"properties":{"quarter":{"type":"string","enum":["Q1","Q2","Q3","Q4"]},"owner":{"type":"string","minLength":1},"published_at":{"type":"string"}}}' \
   | jq '{id, path_prefix}'
 
 # The Q1 report stored in Step 3 still reads back exactly as written.
-soat list-documents --project-id "$PROJECT_ID" --path-prefix /reports \
+naturali-engine list-documents --project-id "$PROJECT_ID" --path-prefix /reports \
   | jq '[.data[] | {path, metadata}]'
 
 # A new report without the new field is refused.
 # → expect-fail
-soat create-document \
+naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/q4.txt \
   --content "Revenue grew 4%." \
@@ -483,7 +483,7 @@ soat create-document \
 
 ```ts
 const { error: tightenErr } =
-  await adminSoat.metadataSchemas.updateMetadataSchema({
+  await adminNaturaliEngine.metadataSchemas.updateMetadataSchema({
     path: { metadata_schema_id: REPORT_SCHEMA_ID },
     body: {
       schema: {
@@ -500,7 +500,7 @@ const { error: tightenErr } =
 
 if (tightenErr) throw new Error(JSON.stringify(tightenErr));
 
-const { error: q4Err } = await adminSoat.documents.createDocument({
+const { error: q4Err } = await adminNaturaliEngine.documents.createDocument({
   body: {
     project_id: PROJECT_ID,
     path: '/reports/q4.txt',
@@ -517,13 +517,13 @@ console.log(q4Err);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/metadata-schemas/$REPORT_SCHEMA_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas/$REPORT_SCHEMA_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"schema":{"type":"object","required":["quarter","owner","published_at"],"properties":{"quarter":{"type":"string","enum":["Q1","Q2","Q3","Q4"]},"owner":{"type":"string","minLength":1},"published_at":{"type":"string"}}}}' \
   | jq '{id, path_prefix}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q4.txt\",\"content\":\"Revenue grew 4%.\",\"metadata\":{\"quarter\":\"Q4\",\"owner\":\"finance\"}}" \
@@ -543,13 +543,13 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-metadata-schemas --project-id "$PROJECT_ID" \
+naturali-engine list-metadata-schemas --project-id "$PROJECT_ID" \
   | jq '[.data[] | {resource_type, path_prefix, required: .schema.required}]'
 
-soat delete-metadata-schema --metadata-schema-id "$REPORT_SCHEMA_ID"
+naturali-engine delete-metadata-schema --metadata-schema-id "$REPORT_SCHEMA_ID"
 
 # Free again: /reports/legal still has its own rule, /reports has none.
-soat create-document \
+naturali-engine create-document \
   --project-id "$PROJECT_ID" \
   --path /reports/q4.txt \
   --content "Revenue grew 4%." \
@@ -561,7 +561,7 @@ soat create-document \
 
 ```ts
 const { data: declared, error: listErr } =
-  await adminSoat.metadataSchemas.listMetadataSchemas({
+  await adminNaturaliEngine.metadataSchemas.listMetadataSchemas({
     query: { project_id: PROJECT_ID },
   });
 
@@ -569,7 +569,7 @@ if (listErr) throw new Error(JSON.stringify(listErr));
 
 console.log(declared.data.map((d) => [d.path_prefix, d.schema]));
 
-await adminSoat.metadataSchemas.deleteMetadataSchema({
+await adminNaturaliEngine.metadataSchemas.deleteMetadataSchema({
   path: { metadata_schema_id: REPORT_SCHEMA_ID },
 });
 ```
@@ -578,14 +578,14 @@ await adminSoat.metadataSchemas.deleteMetadataSchema({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/metadata-schemas?project_id=$PROJECT_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas?project_id=$PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {resource_type, path_prefix}]'
 
-curl -s -X DELETE "$SOAT_BASE_URL/api/v1/metadata-schemas/$REPORT_SCHEMA_ID" \
+curl -s -X DELETE "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas/$REPORT_SCHEMA_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -o /dev/null -w '%{http_code}\n'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/documents" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"path\":\"/reports/q4.txt\",\"content\":\"Revenue grew 4%.\",\"metadata\":{\"quarter\":\"Q4\"}}" \

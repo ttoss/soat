@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import * as usageEventWrite from 'src/lib/usageEventWrite';
 import {
@@ -194,7 +197,7 @@ describe('Usage — storage metering', () => {
     expect(day).toBeDefined();
   });
 
-  test('prices the storage event from an effective global soat/gb-day SKU', async () => {
+  test('prices the storage event from an effective global naturali-engine/gb-day SKU', async () => {
     // Seeded directly with a long-past effective_from so it applies to the
     // snapshot below; write-time pricing means earlier (unpriced) events keep
     // their null cost.
@@ -202,7 +205,7 @@ describe('Usage — storage metering', () => {
       aiProviderId: null,
       projectId: null,
       meterType: 'storage',
-      provider: 'soat',
+      provider: 'naturali-engine',
       model: 'gb-day',
       component: 'gb_day',
       unit: 'gb_day',
@@ -234,7 +237,7 @@ describe('Usage — storage metering', () => {
       aiProviderId: null,
       projectId: null,
       meterType: 'storage',
-      provider: 'soat',
+      provider: 'naturali-engine',
       model: 'gb-day',
       component: 'chunk_count',
       unit: 'count',

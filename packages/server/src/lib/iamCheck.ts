@@ -11,7 +11,7 @@ import { parseSrn, type SrnStep } from './srn';
 import { findSrnType, srnPlacementError, WHOLE_ROOT } from './srnRegistry';
 import { readTagBag } from './tags';
 
-const log = createDebug('soat:iam:check');
+const log = createDebug('naturali-engine:iam:check');
 
 const invalid = (message: string): DomainError => {
   return new DomainError('VALIDATION_FAILED', message);

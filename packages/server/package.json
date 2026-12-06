@@ -1,8 +1,8 @@
 {
-  "name": "@soat/server",
+  "name": "@naturali/engine-server",
   "version": "0.152.3",
   "private": true,
-  "description": "SOAT server — open-source infrastructure for production-ready AI agents.",
+  "description": "naturali engine server. The self-hosted backend for AI applications. Ship the product, not the plumbing.",
   "keywords": [
     "ai-agents",
     "ai-infrastructure",
@@ -10,12 +10,12 @@
     "llm",
     "rag",
     "self-hosted",
-    "soat"
+    "naturali-engine"
   ],
-  "homepage": "https://soat.ttoss.dev",
+  "homepage": "https://naturali.ai/engine",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ttoss/soat",
+    "url": "https://github.com/naturali-ai/engine",
     "directory": "packages/server"
   },
   "license": "Apache-2.0",
@@ -51,7 +51,7 @@
     "@aws-sdk/client-sqs": "^3.1146.0",
     "@aws-sdk/client-sts": "^3.1146.0",
     "@aws-sdk/credential-providers": "^3.1146.0",
-    "@soat/postgresdb": "workspace:*",
+    "@naturali/engine-postgresdb": "workspace:*",
     "@ttoss/auth-core": "^0.16.1",
     "@ttoss/http-server": "^0.15.4",
     "@ttoss/http-server-auth": "^0.8.1",

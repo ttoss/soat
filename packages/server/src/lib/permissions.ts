@@ -12,7 +12,7 @@ import { IAM_EVALUATOR } from './iamEngine';
 import { buildSrn } from './srn';
 import type { SrnChain, SrnLink } from './srnEvaluation';
 
-const log = createDebug('soat:permissions');
+const log = createDebug('naturali-engine:permissions');
 
 /**
  * Rejects an authorization check that names no project.

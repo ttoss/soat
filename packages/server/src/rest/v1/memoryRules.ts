@@ -1,4 +1,4 @@
-import type { MemoryRuleEvent } from '@soat/postgresdb';
+import type { MemoryRuleEvent } from '@naturali/engine-postgresdb';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';

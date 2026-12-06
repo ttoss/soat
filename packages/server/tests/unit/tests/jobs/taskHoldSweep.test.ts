@@ -1,5 +1,5 @@
 import { db } from 'src/db';
-import { type SoatEvent } from 'src/lib/eventBus';
+import { type NaturaliEngineEvent } from 'src/lib/eventBus';
 import { flushTaskAutomations } from 'src/lib/tasks';
 import { sweepClearedHolds } from 'src/lib/tasksScheduler';
 
@@ -58,7 +58,7 @@ const holdClearedDuring = (args: {
   action: () => Promise<unknown>;
   count?: number;
   settle?: boolean;
-}): Promise<SoatEvent[]> => {
+}): Promise<NaturaliEngineEvent[]> => {
   return captureEvents({
     type: 'tasks.hold_cleared',
     where: (event) => {

@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SOAT_EVENT_TYPES, SOAT_EVENTS } from 'src/lib/soatEvents';
+import {
+  NATURALI_ENGINE_EVENT_TYPES,
+  NATURALI_ENGINE_EVENTS,
+} from 'src/lib/naturaliEngineEvents';
 
 /**
  * The compiler already owns most of this contract: `emitResourceEvent` takes an
@@ -11,7 +14,7 @@ import { SOAT_EVENT_TYPES, SOAT_EVENTS } from 'src/lib/soatEvents';
  * The one hole a type cannot close is the deliberate escape hatch.
  * `emitCustomEvent` accepts an arbitrary name because an orchestration
  * `emit_event` node emits whatever the template author wrote — a real contract
- * SOAT does not get to narrow. Nothing stops a *platform* emit site from
+ * naturali engine does not get to narrow. Nothing stops a *platform* emit site from
  * reaching for it too, and that would put an unregistered event back on the bus
  * with no compiler complaint and no entry in the generated webhook reference.
  *
@@ -60,7 +63,7 @@ describe('event type contract', () => {
     const offenders = collectSourceFiles(SRC_DIR).filter((relative) => {
       if (relative === 'lib/eventBus.ts') return false;
       if (CUSTOM_EMIT_ALLOWLIST.includes(relative)) return false;
-      // A call, not a mention: `soatEvents.ts` names it in a doc comment.
+      // A call, not a mention: `naturaliEngineEvents.ts` names it in a doc comment.
       return readFileSync(join(SRC_DIR, relative), 'utf-8').includes(
         'emitCustomEvent('
       );
@@ -82,7 +85,7 @@ describe('event type contract', () => {
   });
 
   test('every registered name is <plural of its resource type>.<verb>', () => {
-    const offenders = Object.entries(SOAT_EVENTS).flatMap(
+    const offenders = Object.entries(NATURALI_ENGINE_EVENTS).flatMap(
       ([resourceType, events]) => {
         const name = new RegExp(`^${eventNamespace(resourceType)}\\.[a-z_]+$`);
         return Object.keys(events).filter((type) => {
@@ -95,7 +98,7 @@ describe('event type contract', () => {
   });
 
   test('every registered resource type carries at least one event', () => {
-    const empty = Object.entries(SOAT_EVENTS)
+    const empty = Object.entries(NATURALI_ENGINE_EVENTS)
       .filter(([, events]) => {
         return Object.keys(events).length === 0;
       })
@@ -107,17 +110,19 @@ describe('event type contract', () => {
   });
 
   test('every registered event carries a non-empty description', () => {
-    for (const events of Object.values(SOAT_EVENTS)) {
+    for (const events of Object.values(NATURALI_ENGINE_EVENTS)) {
       for (const [name, description] of Object.entries(events)) {
         expect(`${name}: ${description}`).toMatch(/: .+\.$/);
       }
     }
   });
 
-  test('SOAT_EVENT_TYPES lists exactly the registry entries', () => {
-    const flattened = Object.values(SOAT_EVENTS).flatMap((events) => {
-      return Object.keys(events);
-    });
-    expect([...SOAT_EVENT_TYPES].sort()).toEqual(flattened.sort());
+  test('NATURALI_ENGINE_EVENT_TYPES lists exactly the registry entries', () => {
+    const flattened = Object.values(NATURALI_ENGINE_EVENTS).flatMap(
+      (events) => {
+        return Object.keys(events);
+      }
+    );
+    expect([...NATURALI_ENGINE_EVENT_TYPES].sort()).toEqual(flattened.sort());
   });
 });

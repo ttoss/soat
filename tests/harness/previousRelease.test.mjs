@@ -6,13 +6,13 @@ import { previousRelease } from '../../scripts/previousRelease.mjs';
 const changelog = [
   '# Change Log',
   '',
-  '# [0.116.0](https://github.com/ttoss/soat/compare/v0.115.0...v0.116.0) (2026-11-17)',
+  '# [0.116.0](https://github.com/naturali-ai/engine/compare/v0.115.0...v0.116.0) (2026-11-17)',
   '',
-  '## [0.115.1](https://github.com/ttoss/soat/compare/v0.115.0...v0.115.1) (2026-11-17)',
+  '## [0.115.1](https://github.com/naturali-ai/engine/compare/v0.115.0...v0.115.1) (2026-11-17)',
   '',
-  '# [0.115.0](https://github.com/ttoss/soat/compare/v0.114.0...v0.115.0) (2026-11-16)',
+  '# [0.115.0](https://github.com/naturali-ai/engine/compare/v0.114.0...v0.115.0) (2026-11-16)',
   '',
-  '# [0.114.0](https://github.com/ttoss/soat/compare/v0.113.0...v0.114.0) (2026-11-16)',
+  '# [0.114.0](https://github.com/naturali-ai/engine/compare/v0.113.0...v0.114.0) (2026-11-16)',
 ].join('\n');
 
 const images = (versions) => {

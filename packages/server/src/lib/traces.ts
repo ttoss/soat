@@ -14,7 +14,7 @@ import { rowSrn } from './srnNames';
 // friends keep their long-standing import site.
 export { recordTraceError, saveTrace, serializeSteps } from './traceWrite';
 
-const log = createDebug('soat:traces');
+const log = createDebug('naturali-engine:traces');
 
 export type Trace = {
   id: string;

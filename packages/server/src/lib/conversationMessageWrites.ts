@@ -12,7 +12,7 @@ import {
 import { isUniqueViolationOf } from './uniqueViolation';
 import type { PublicMessages, VendorOptions } from './vendorOptions';
 
-const log = createDebug('soat:conversationMessages');
+const log = createDebug('naturali-engine:conversationMessages');
 
 const resolveMessagePosition = async (args: {
   conversationId: number;

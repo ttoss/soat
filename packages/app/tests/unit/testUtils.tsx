@@ -6,7 +6,7 @@ import { AuthProvider } from '@/auth/authContext';
 import { NavigationProvider, useNavigation } from '@/engine/navigationContext';
 import { SpecProvider } from '@/engine/specContext';
 
-const TOKEN_KEY = 'soat_token';
+const TOKEN_KEY = 'naturali_engine_token';
 
 /**
  * Renders the current navigation descriptor as JSON so tests can assert real

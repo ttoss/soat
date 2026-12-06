@@ -1,7 +1,7 @@
 import type { ModuleInfo, ModuleOp } from '@/engine/types';
 
 // Identity of the find-or-created guide resources, per project.
-export const GUIDE_AGENT_NAME = 'soat-app-guide';
+export const GUIDE_AGENT_NAME = 'naturali-engine-app-guide';
 export const RENDER_PAGE_TOOL_NAME = 'render_page';
 
 // JSON Schema for the render_page client tool. Tool schemas are camelCase by
@@ -32,7 +32,7 @@ export const renderPageParameters = {
 } as const;
 
 export const RENDER_PAGE_TOOL_DESCRIPTION =
-  'Mount a view in the SOAT App UI for the user. Use it whenever the user asks to see, open, create, or edit a resource.';
+  'Mount a view in the naturali engine App UI for the user. Use it whenever the user asks to see, open, create, or edit a resource.';
 
 // A compact per-module index of the operations the guide can render, so the
 // model knows what it can mount without receiving the full OpenAPI document.
@@ -70,7 +70,7 @@ export const buildGuideInstructions = (args: {
   projectId: string;
 }): string => {
   return [
-    'You are the SOAT App guide. You help the user navigate the SOAT web app by',
+    'You are the naturali engine App guide. You help the user navigate the naturali engine web app by',
     `mounting views with the "${RENDER_PAGE_TOOL_NAME}" tool. The user is working`,
     `in project "${args.projectId}".`,
     '',

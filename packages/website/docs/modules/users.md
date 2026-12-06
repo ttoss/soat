@@ -1,5 +1,5 @@
 ---
-description: 'Human identities within a SOAT instance, authenticated via username and password.'
+description: 'Human identities within a naturali engine instance, authenticated via username and password.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -7,7 +7,7 @@ import TabItem from '@theme/TabItem';
 
 # Users
 
-Human identities within the SOAT instance, authenticated via username and password.
+Human identities within the naturali engine instance, authenticated via username and password.
 
 ## Overview
 
@@ -51,8 +51,8 @@ Managing users, policies and the price book, and creating projects, take an admi
 The [`POST /api/v1/users/bootstrap`](/docs/api/users/bootstrap-user) creates the first admin user, unauthenticated, only while the user table is empty (`409 Conflict` otherwise). Or bootstrap on startup with:
 
 ```env
-SOAT_ADMIN_USERNAME=admin
-SOAT_ADMIN_PASSWORD=supersecret
+NATURALI_ENGINE_ADMIN_USERNAME=admin
+NATURALI_ENGINE_ADMIN_PASSWORD=supersecret
 ```
 
 With both set and no users, the server creates the admin before accepting requests; otherwise they are ignored.
@@ -69,7 +69,7 @@ The user-policies endpoint replaces the user's full policy list. User create/del
 
 | Environment Variable | Required | Description                                                                                                                                               |
 | -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SOAT_BCRYPT_ROUNDS` | No       | bcrypt cost passwords are hashed at, an integer from 4 to 31; defaults to `12`. A login for an unknown username compares against a hash of the same cost. |
+| `NATURALI_ENGINE_BCRYPT_ROUNDS` | No       | bcrypt cost passwords are hashed at, an integer from 4 to 31; defaults to `12`. A login for an unknown username compares against a hash of the same cost. |
 
 ## Examples
 
@@ -79,17 +79,17 @@ The user-policies endpoint replaces the user's full policy list. User create/del
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat bootstrap-user --username admin --password supersecret
+naturali-engine bootstrap-user --username admin --password supersecret
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'https://api.example.com' });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com' });
 
-const { data, error } = await soat.users.bootstrapUser({
+const { data, error } = await naturaliEngine.users.bootstrapUser({
   body: { username: 'admin', password: 'supersecret' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -113,14 +113,14 @@ curl -X POST https://api.example.com/api/v1/users/bootstrap \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat login-user --username admin --password supersecret
+naturali-engine login-user --username admin --password supersecret
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.users.loginUser({
+const { data, error } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'supersecret' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -145,19 +145,19 @@ curl -X POST https://api.example.com/api/v1/users/login \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-user --username alice --password alicepass
+naturali-engine create-user --username alice --password alicepass
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const authedSoat = new SoatClient({
+const authedNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await authedSoat.users.createUser({
+const { data, error } = await authedNaturaliEngine.users.createUser({
   body: { username: 'alice', password: 'alicepass' },
 });
 if (error) throw new Error(JSON.stringify(error));

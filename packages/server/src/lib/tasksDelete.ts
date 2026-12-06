@@ -4,7 +4,7 @@ import { db } from 'src/db';
 import { emitDependencyMoments } from './taskDependencyMoments';
 import { freedAmong, unheldAmong } from './taskReadiness';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Deletes the task and, by cascade, its edges; a dependent it was the last

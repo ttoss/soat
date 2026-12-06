@@ -11,7 +11,7 @@ import { priceSrn } from './srnNames';
 
 export { DEFAULT_METER_TYPE } from './priceCompute';
 
-const log = createDebug('soat:priceBook');
+const log = createDebug('naturali-engine:priceBook');
 
 export type PersistedPrice = {
   id: string;

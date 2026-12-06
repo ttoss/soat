@@ -6,9 +6,9 @@ import { eventResourceName } from 'src/lib/eventPlacement';
 import { fileException } from 'src/lib/exceptions';
 import {
   asCustomEventName,
-  type SoatEventName,
-  type SoatResourceType,
-} from 'src/lib/soatEvents';
+  type NaturaliEngineEventName,
+  type NaturaliEngineResourceType,
+} from 'src/lib/naturaliEngineEvents';
 
 import { expectAdminListSpansProjects } from '../../fixtures/adminUnscopedList';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -623,8 +623,8 @@ describe('Exceptions', () => {
   // and polling the filed row makes every branch deterministic.
   describe('producer branch coverage (deterministic)', () => {
     const emit = (
-      type: SoatEventName,
-      resourceType: SoatResourceType,
+      type: NaturaliEngineEventName,
+      resourceType: NaturaliEngineResourceType,
       resourceId: string,
       data: Record<string, unknown>
     ) => {

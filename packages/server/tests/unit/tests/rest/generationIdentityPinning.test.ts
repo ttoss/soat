@@ -10,7 +10,7 @@ import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 /**
  * The identity keys of a turn's tool context (`session_id`, `actor_id`,
  * `actor_external_id`) are the server's to set, never the caller's: they reach
- * every tool call as `x-soat-context-*` headers a downstream service trusts.
+ * every tool call as `x-naturali-engine-context-*` headers a downstream service trusts.
  * Asserted on the headers the tool actually receives, on a path with no
  * session and on a session's.
  */
@@ -132,10 +132,12 @@ describe('tool context identity keys on a generation', () => {
         return generate(FORGED);
       });
 
-      expect(headers['x-soat-context-userid']).toBe('usr_legit');
-      expect(headers['x-soat-context-session_id']).toBeUndefined();
-      expect(headers['x-soat-context-actor_id']).toBeUndefined();
-      expect(headers['x-soat-context-actor_external_id']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-userid']).toBe('usr_legit');
+      expect(headers['x-naturali-engine-context-session_id']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-actor_id']).toBeUndefined();
+      expect(
+        headers['x-naturali-engine-context-actor_external_id']
+      ).toBeUndefined();
     });
 
     // Header names are case-insensitive, so a casing variant would land on
@@ -145,8 +147,8 @@ describe('tool context identity keys on a generation', () => {
         return generate({ Session_ID: 'ses_forged', ACTOR_ID: 'act_forged' });
       });
 
-      expect(headers['x-soat-context-session_id']).toBeUndefined();
-      expect(headers['x-soat-context-actor_id']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-session_id']).toBeUndefined();
+      expect(headers['x-naturali-engine-context-actor_id']).toBeUndefined();
     });
   });
 
@@ -163,10 +165,12 @@ describe('tool context identity keys on a generation', () => {
           .send({ tool_context: FORGED });
       });
 
-      expect(headers['x-soat-context-userid']).toBe('usr_legit');
-      expect(headers['x-soat-context-session_id']).toBe(sessionId);
-      expect(headers['x-soat-context-actor_id']).toBe(actorId);
-      expect(headers['x-soat-context-actor_external_id']).toBe(actorExternalId);
+      expect(headers['x-naturali-engine-context-userid']).toBe('usr_legit');
+      expect(headers['x-naturali-engine-context-session_id']).toBe(sessionId);
+      expect(headers['x-naturali-engine-context-actor_id']).toBe(actorId);
+      expect(headers['x-naturali-engine-context-actor_external_id']).toBe(
+        actorExternalId
+      );
     });
   });
 });

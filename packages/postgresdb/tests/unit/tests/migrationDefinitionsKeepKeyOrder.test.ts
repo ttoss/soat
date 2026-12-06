@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_definitions_key_order_${process.pid}`;
+const DATABASE = `naturali_engine_migration_definitions_key_order_${process.pid}`;
 const NAME = '2026-11-01-definitions-keep-key-order';
 
 const runnerFor = (args: { client: Sequelize }) => {

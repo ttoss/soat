@@ -5,28 +5,30 @@ import {
   MAX_EVENT_CAUSATION_DEPTH,
   runWithCausationChain,
 } from './eventCausation';
-import { SOAT_TOOL_CALL_TIMEOUT_MS } from './externalToolCall';
-import { soatHeader } from './headerPrefix';
+import { NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS } from './externalToolCall';
+import { naturaliEngineHeader } from './headerPrefix';
 import { withRequestIdHeader } from './requestCorrelation';
 import { signToken, verifyToken } from './signedTokens';
 
-const log = createDebug('soat:causationHeader');
+const log = createDebug('naturali-engine:causationHeader');
 
 /**
- * Carries the causal chain across a request soat's own outbound call causes:
+ * Carries the causal chain across a request naturali-engine's own outbound call causes:
  * a tool server writing back through the API, or a tool aimed at the API
  * itself. Signed, so a caller can neither forge a chain nor shorten one; a
  * missing or invalid header resets nothing. A system that drops the header
  * on its way back is outside the guard.
  */
 
-/** `<SOAT_HEADER_PREFIX>Causation`. */
+/** `<NATURALI_ENGINE_HEADER_PREFIX>Causation`. */
 export const causationHeaderName = (): string => {
-  return soatHeader('Causation');
+  return naturaliEngineHeader('Causation');
 };
 
 /** As long as the call carrying it may run, so its write-backs still count. */
-const CAUSATION_TTL_SECONDS = Math.ceil(SOAT_TOOL_CALL_TIMEOUT_MS / 1000);
+const CAUSATION_TTL_SECONDS = Math.ceil(
+  NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS / 1000
+);
 
 /**
  * Adds the signed chain in scope to an outbound request, replacing any header

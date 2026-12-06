@@ -338,7 +338,7 @@ describe('formatValue', () => {
   });
 });
 
-describe('x-soat-ref cross-references', () => {
+describe('x-naturali-engine-ref cross-references', () => {
   const agents = (): ModuleInfo => {
     return byTag(parseModules(testSpec), 'Agents');
   };
@@ -356,7 +356,9 @@ describe('x-soat-ref cross-references', () => {
 
   test('getResponseItemSchema resolves a single-object response', () => {
     const schema = getResponseItemSchema(agents().getOp, testSpec);
-    expect(schema?.properties?.project_id?.['x-soat-ref']).toBe('projects');
+    expect(schema?.properties?.project_id?.['x-naturali-engine-ref']).toBe(
+      'projects'
+    );
   });
 
   test('extractRefFields maps annotated properties to their resource', () => {
@@ -535,7 +537,10 @@ describe('getListItemSchema — record from list responses', () => {
               type: 'object',
               properties: {
                 id: { type: 'string' },
-                project_id: { type: 'string', 'x-soat-ref': 'projects' },
+                project_id: {
+                  type: 'string',
+                  'x-naturali-engine-ref': 'projects',
+                },
               },
             },
           },
@@ -551,7 +556,7 @@ describe('getListItemSchema — record from list responses', () => {
       'id',
       'project_id',
     ]);
-    // The x-soat-ref resolves through the $ref, so the field is linkable.
+    // The x-naturali-engine-ref resolves through the $ref, so the field is linkable.
     expect(extractRefFields(item, spec)).toEqual({ project_id: 'projects' });
   });
 
@@ -603,7 +608,10 @@ describe('getListItemSchema — record from list responses', () => {
               type: 'object',
               properties: {
                 id: { type: 'string' },
-                project_id: { type: 'string', 'x-soat-ref': 'projects' },
+                project_id: {
+                  type: 'string',
+                  'x-naturali-engine-ref': 'projects',
+                },
               },
             },
           },
@@ -631,7 +639,7 @@ describe('resolveSchema — snake_cased component keys (served spec)', () => {
   test('resolves a $ref whose component key was snake_cased by the server', () => {
     // The caseTransform middleware snake_cases component KEYS (ActorRecord ->
     // _actor_record) but leaves $ref strings CamelCase. Resolution must still
-    // find the record so its x-soat-ref fields become links.
+    // find the record so its x-naturali-engine-ref fields become links.
     const spec: OpenApiSpec = JSON.parse(
       JSON.stringify({
         paths: {
@@ -665,7 +673,10 @@ describe('resolveSchema — snake_cased component keys (served spec)', () => {
               type: 'object',
               properties: {
                 id: { type: 'string' },
-                project_id: { type: 'string', 'x-soat-ref': 'projects' },
+                project_id: {
+                  type: 'string',
+                  'x-naturali-engine-ref': 'projects',
+                },
               },
             },
           },

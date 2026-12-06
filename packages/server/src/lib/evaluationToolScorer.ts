@@ -18,7 +18,7 @@ import { callTool } from './tools';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 // Grading with a tool or a decider is verification work like `eval_judge`,
 // metered apart from the item generations (`eval`) it grades.
@@ -161,7 +161,7 @@ export const validateToolScorerRefs = async (args: {
     if (problem === 'action_required') {
       throw new DomainError(
         'VALIDATION_FAILED',
-        `scorer '${name}': action is required when the scorer tool type is soat or mcp, unless preset_parameters names it.`
+        `scorer '${name}': action is required when the scorer tool type is builtin or mcp, unless preset_parameters names it.`
       );
     }
   }

@@ -52,7 +52,7 @@ describe('compileJsonSchema', () => {
     const validate = compileJsonSchema({
       type: 'object',
       properties: { a: { type: 'string' } },
-      'x-soat-hint': 'ignored',
+      'x-naturali-engine-hint': 'ignored',
       $comment: 'also ignored',
     });
 

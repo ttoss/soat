@@ -1,7 +1,7 @@
 /**
- * SOAT Tools - the platform actions agents and MCP clients can invoke, one per
+ * naturali engine Tools - the platform actions agents and MCP clients can invoke, one per
  * REST operation, derived from the OpenAPI specs by
- * `@ttoss/http-server-mcp-openapi`. This module adds only what is SOAT's: the
+ * `@ttoss/http-server-mcp-openapi`. This module adds only what is naturali engine's: the
  * IAM action, the SRN type its route authorizes on, and the agent exclusion.
  */
 
@@ -19,14 +19,14 @@ import { load } from 'js-yaml';
 
 import { DomainError } from '../errors';
 import { loggableError } from './loggableError';
+import { deriveToolDefinitions } from './naturaliEngineToolsDerivation';
 import { getActionForOperation } from './permissionCatalog';
-import { deriveToolDefinitions } from './soatToolsDerivation';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
-const log = createDebug('soat:tools');
+const log = createDebug('naturali-engine:tools');
 
-export { REST_PATH_PREFIX } from './soatToolsDerivation';
+export { REST_PATH_PREFIX } from './naturaliEngineToolsDerivation';
 
 export interface ToolDefinition {
   name: string;
@@ -46,7 +46,7 @@ export interface ToolDefinition {
   /** The operation's `tags`, e.g. to filter the MCP `search` by module. */
   tags: string[];
   /**
-   * `x-soat-agent-exclude`: kept in the catalog rather than dropped like an
+   * `x-naturali-engine-agent-exclude`: kept in the catalog rather than dropped like an
    * MCP exclusion, because the operation is still an MCP tool and the
    * write-time refusal needs to tell an excluded action apart from one that
    * does not exist.
@@ -64,7 +64,7 @@ export interface ToolDefinition {
  * while another appends both. One way to address an action means a new caller
  * cannot make that omission.
  */
-export const buildSoatActionTarget = (args: {
+export const buildNaturaliEngineActionTarget = (args: {
   def: ToolDefinition;
   args: Record<string, unknown>;
 }): string => {
@@ -82,7 +82,7 @@ export const buildSoatActionTarget = (args: {
   return target + (args.def.query ? args.def.query(args.args) : '');
 };
 
-const toSoatTool = (tool: OpenApiToolDefinition): ToolDefinition => {
+const toNaturaliEngineTool = (tool: OpenApiToolDefinition): ToolDefinition => {
   const { extensions } = tool;
   const iamAction = extensions['x-iam-action'];
   const iamResourceType = extensions['x-iam-resource-type'];
@@ -105,7 +105,9 @@ const toSoatTool = (tool: OpenApiToolDefinition): ToolDefinition => {
     acceptedBodyFields: tool.acceptedBodyFields,
     pathTemplate: tool.pathTemplate,
     tags: tool.tags,
-    ...(extensions['x-soat-agent-exclude'] ? { agentExcluded: true } : {}),
+    ...(extensions['x-naturali-engine-agent-exclude']
+      ? { agentExcluded: true }
+      : {}),
   };
 };
 
@@ -140,15 +142,17 @@ const loadSpecs = (): Array<{ file: string; spec: OpenApiSpec }> => {
 
 const specs = loadSpecs();
 
-export const soatTools = deriveToolDefinitions({ specs }).map(toSoatTool);
+export const naturaliEngineTools = deriveToolDefinitions({ specs }).map(
+  toNaturaliEngineTool
+);
 
 /**
- * `soatTools` with each input schema in full — bounds, enums, nested fields —
+ * `naturaliEngineTools` with each input schema in full — bounds, enums, nested fields —
  * for MCP clients, which validate against it. Agents keep the compact form:
  * their tools go to every configured provider, whose tool-schema dialects
  * accept less than JSON Schema does.
  */
-export const soatMcpTools = deriveToolDefinitions({
+export const naturaliEngineMcpTools = deriveToolDefinitions({
   specs,
   schemaDetail: 'full',
-}).map(toSoatTool);
+}).map(toNaturaliEngineTool);

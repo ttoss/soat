@@ -2,7 +2,7 @@ import type http from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import * as generationSettleModule from 'src/lib/generationSettle';
 import * as tracesModule from 'src/lib/traces';
 
@@ -181,11 +181,11 @@ describe('Streamed agent generations', () => {
    * the wait also gives it time to arrive.
    */
   const streamCollectingEvents = async (agentId: string) => {
-    const events: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+    const events: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type.startsWith('generations.')) events.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     try {
       await stream(agentId);
       const generation = await settledGenerationOf(agentId);
@@ -206,7 +206,7 @@ describe('Streamed agent generations', () => {
         }),
       };
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
   };
 

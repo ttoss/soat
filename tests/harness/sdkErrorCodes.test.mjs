@@ -6,7 +6,7 @@ import { sdkErrorCodes } from '../../packages/sdk/scripts/errorCodes.ts';
 import { ERROR_CODES } from '../../packages/server/src/errors/codes.ts';
 
 /**
- * `@soat/sdk` exports the server's `ERROR_CODES` as code → `httpStatus`,
+ * `@naturali/engine-sdk` exports the server's `ERROR_CODES` as code → `httpStatus`,
  * generated from the server registry at build so a consumer never transcribes
  * a status by hand.
  */

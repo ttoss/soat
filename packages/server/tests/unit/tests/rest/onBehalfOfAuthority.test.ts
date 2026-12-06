@@ -19,7 +19,7 @@ import { authenticatedTestClient } from '../../testClient';
  * that authority, for a direct call as for a generation's.
  */
 
-const HEADER = 'X-Soat-On-Behalf-Of';
+const HEADER = 'X-Naturali-Engine-On-Behalf-Of';
 const PRINCIPAL = { type: 'mcp_caller', id: 'caller_opaque_7d1f' };
 
 const encode = (value: object): string => {
@@ -74,7 +74,9 @@ describe('On-Behalf-Of authority', () => {
     const calls = turn.target.requestsAt(mcpPath).filter((request) => {
       return request.body.method === 'tools/call';
     });
-    return calls[calls.length - 1].headers['x-soat-tool-assertion'] as string;
+    return calls[calls.length - 1].headers[
+      'x-naturali-engine-tool-assertion'
+    ] as string;
   };
 
   /** The assertion a direct `tools/call` made with `credential` sends. */

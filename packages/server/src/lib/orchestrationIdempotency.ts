@@ -5,7 +5,7 @@ import type { NodeExecutionResult } from './orchestrationNodeTypes';
 import type { OrchestrationNode } from './orchestrations';
 import { isUniqueViolation } from './uniqueViolation';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // Node types with an external side effect. Their `running` record is written
 // before dispatch, so a redelivered task finding a `completed` key reuses the

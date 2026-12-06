@@ -222,7 +222,7 @@ export const ERROR_CODES = {
   INVALID_TOOL_CONTEXT_KEY: {
     httpStatus: 400,
     description:
-      "A tool_context key cannot be used as an HTTP header name. Keys are forwarded verbatim as <prefix><key> headers, where the prefix is the deployment's SOAT_HEADER_PREFIX followed by Context- (X-Soat-Context- by default), so a key may only contain letters, digits and the characters !#$%&'*+-.^_`|~, and two keys must not map to the same header name (header names are case-insensitive).",
+      "A tool_context key cannot be used as an HTTP header name. Keys are forwarded verbatim as <prefix><key> headers, where the prefix is the deployment's NATURALI_ENGINE_HEADER_PREFIX followed by Context- (X-Naturali-Engine-Context- by default), so a key may only contain letters, digits and the characters !#$%&'*+-.^_`|~, and two keys must not map to the same header name (header names are case-insensitive).",
   },
   SECRET_NOT_DECRYPTABLE: {
     httpStatus: 500,
@@ -433,7 +433,7 @@ export const ERROR_CODES = {
   SYSTEM_MESSAGE_NOT_ALLOWED: {
     httpStatus: 400,
     description:
-      'A `role: "system"` entry was supplied in `messages`. System content never travels as a message on any SOAT surface — it goes in the `instructions` field instead — the same name on every surface (a completion request, a Chat, an Agent). Mirrors the AI SDK, whose `allowSystemInMessages` defaults to false because a system entry in a caller-supplied array is a prompt-injection vector.',
+      'A `role: "system"` entry was supplied in `messages`. System content never travels as a message on any naturali engine surface — it goes in the `instructions` field instead — the same name on every surface (a completion request, a Chat, an Agent). Mirrors the AI SDK, whose `allowSystemInMessages` defaults to false because a system entry in a caller-supplied array is a prompt-injection vector.',
   },
   TOOL_CALL_NOT_SUPPORTED: {
     httpStatus: 422,
@@ -698,7 +698,7 @@ export const ERROR_CODES = {
   INGESTION_RULE_VALIDATION_FAILED: {
     httpStatus: 400,
     description:
-      'The ingestion rule configuration is invalid (e.g. tool_id and agent_id are both set or both missing, the converter tool is a client tool, a soat/mcp converter tool is missing an action, content_type_glob is not a valid MIME type glob, or preset_parameters contains the reserved key "file" or "callback").',
+      'The ingestion rule configuration is invalid (e.g. tool_id and agent_id are both set or both missing, the converter tool is a client tool, a naturali-engine/mcp converter tool is missing an action, content_type_glob is not a valid MIME type glob, or preset_parameters contains the reserved key "file" or "callback").',
   },
   MEMORY_RULE_VALIDATION_FAILED: {
     httpStatus: 400,
@@ -723,7 +723,7 @@ export const ERROR_CODES = {
   FILE_DOWNLOAD_URL_NOT_CONFIGURED: {
     httpStatus: 500,
     description:
-      'An ingestion rule with file_delivery: download_url requires SOAT_BASE_URL to be set — the URL is fetched by an external converter that cannot resolve a relative or localhost address.',
+      'An ingestion rule with file_delivery: download_url requires NATURALI_ENGINE_BASE_URL to be set — the URL is fetched by an external converter that cannot resolve a relative or localhost address.',
   },
   FILE_STORAGE_MISCONFIGURED: {
     httpStatus: 500,
@@ -832,7 +832,7 @@ export const ERROR_CODES = {
   TRIGGER_ACTION_NOT_ALLOWED: {
     httpStatus: 400,
     description:
-      'A trigger field is incompatible with its type: `action` is only valid for tool targets (and required for soat/mcp tools), and `cron` is required for schedule triggers and rejected otherwise.',
+      'A trigger field is incompatible with its type: `action` is only valid for tool targets (and required for naturali-engine/mcp tools), and `cron` is required for schedule triggers and rejected otherwise.',
   },
   TRIGGER_INPUT_INVALID: {
     httpStatus: 400,

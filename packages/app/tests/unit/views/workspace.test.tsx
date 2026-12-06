@@ -12,7 +12,7 @@ import { Workspace } from '@/views/workspace';
 import { server } from '../msw/server';
 
 const renderWorkspace = (initialPath = '/app/'): void => {
-  localStorage.setItem('soat_token', 'test-token');
+  localStorage.setItem('naturali_engine_token', 'test-token');
   render(
     <MemoryRouter initialEntries={[initialPath]}>
       <AuthProvider>
@@ -51,9 +51,9 @@ describe('Workspace', () => {
   test('shows the select-a-project prompt when none is active', async () => {
     renderWorkspace();
 
-    // SOAT wordmark and module nav are always visible.
+    // naturali engine wordmark and module nav are always visible.
     expect(
-      await screen.findByRole('heading', { name: 'SOAT' })
+      await screen.findByRole('heading', { name: 'naturali engine' })
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('button', { name: 'Agents' })

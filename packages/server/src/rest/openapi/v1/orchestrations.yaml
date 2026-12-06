@@ -3,17 +3,17 @@ info:
   title: Orchestrations API
   version: 1.0.0
   description: >
-    Declarative workflow execution layer for SOAT. Define multi-step pipelines as
+    Declarative workflow execution layer for naturali engine. Define multi-step pipelines as
     directed graphs, execute them as runs, and inspect state and artifacts.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -259,7 +259,7 @@ paths:
     get:
       tags:
         - Orchestrations
-      summary: List the projects with queued orchestration work
+      summary: List projects with queued orchestration work
       description: >
         One row per project with any queued or claimed task, ordered by project
         ID: the per-project breakdown of `GET /api/v1/orchestrations/queue/stats`.
@@ -1708,16 +1708,16 @@ components:
             accepted at create time (the run fails when the node dispatches),
             so clients must tolerate unknown values.
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: For agent nodes — public ID of the agent to invoke.
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: For tool and poll nodes — public ID of the tool to call.
         operation_id:
           type: string
-          description: For tool and poll nodes — specific operation/action on MCP/SOAT tools.
+          description: For tool and poll nodes — specific operation/action on MCP/builtin tools.
         expression:
           description: >-
             For transform/condition nodes — JSON Logic rule
@@ -1894,7 +1894,7 @@ components:
             project then delivers it — signed, retried, and tracked by the
             Webhooks module — so the graph holds no URL or secret of its own.
         orchestration_id:
-          x-soat-ref: orchestrations
+          x-naturali-engine-ref: orchestrations
           type: string
           description: >
             Public ID of the orchestration this node runs — the child
@@ -1987,7 +1987,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the owning project.
         name:
@@ -2057,7 +2057,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project. Optional when authenticating with a project-scoped API key, which defaults to the key's project; required otherwise.
         name:
@@ -2155,7 +2155,7 @@ components:
           description: Public ID of the archived version
           example: orch_ver_V1StGXR8Z5jdHi6B
         orchestration_id:
-          x-soat-ref: orchestrations
+          x-naturali-engine-ref: orchestrations
           type: string
           description: Public ID of the orchestration this version belongs to
           example: orch_V1StGXR8Z5jdHi6B
@@ -2175,7 +2175,7 @@ components:
 
 
             Deliberately open rather than a fixed schema: an archive written by an
-            earlier release of SOAT reflects the orchestration surface **of its own
+            earlier release of naturali engine reflects the orchestration surface **of its own
             time**, so it may carry fields the current API no longer documents.
           properties:
             nodes:
@@ -2256,7 +2256,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         orchestration_id:
-          x-soat-ref: orchestrations
+          x-naturali-engine-ref: orchestrations
           type: string
           description: Public ID of the parent orchestration.
         orchestration_version:
@@ -2270,7 +2270,7 @@ components:
             `GET /api/v1/orchestrations/{orchestration_id}/versions/{version}`.
           example: 3
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the owning project.
         status:
@@ -2309,7 +2309,7 @@ components:
           nullable: true
           description: Why it failed, when `status` is `failed`.
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
         input:
@@ -2336,7 +2336,7 @@ components:
             run started without one, which every platform-started run is.
           example: dispatch-2026-09-18-activation-42
         parent_orchestration_run_id:
-          x-soat-ref: orchestration-runs
+          x-naturali-engine-ref: orchestration-runs
           type: string
           nullable: true
           description: >-
@@ -2552,7 +2552,7 @@ components:
             engine emits as an ApprovalItem when the run parks. Copied as a
             value; inner keys stay exactly as authored.
         approval_id:
-          x-soat-ref: approvals
+          x-naturali-engine-ref: approvals
           type: string
           description: Present once the approval item is emitted.
         expires_at:
@@ -2591,7 +2591,7 @@ components:
       additionalProperties: false
       properties:
         orchestration_id:
-          x-soat-ref: orchestrations
+          x-naturali-engine-ref: orchestrations
           type: string
           description: Orchestration to run (orch_...).
           example: orch_V1StGXR8Z5jdHi6B
@@ -2603,11 +2603,11 @@ components:
           additionalProperties:
             type: string
           description: >-
-            Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+            Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
             `http`, `mcp` and `builtin` tool call made by an agent node of this run
             — including the agents of any child run a `loop` or
             `sub_orchestration` node starts. The header name is
-            `X-Soat-Context-` plus the key verbatim; no character is re-cased.
+            `X-Naturali-Engine-Context-` plus the key verbatim; no character is re-cased.
 
 
             The bag is stored on the run and re-read on every step, so it

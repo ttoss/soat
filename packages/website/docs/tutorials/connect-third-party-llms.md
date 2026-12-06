@@ -1,5 +1,5 @@
 ---
-description: "Connect SOAT to hosted LLM providers such as xAI, OpenAI, Anthropic, and Amazon Bedrock."
+description: "Connect naturali engine to hosted LLM providers such as xAI, OpenAI, Anthropic, and Amazon Bedrock."
 keywords:
   - OpenAI
   - Anthropic Claude
@@ -15,11 +15,11 @@ import TabItem from '@theme/TabItem';
 
 # Connect Third-Party LLMs
 
-Connect SOAT to xAI, OpenAI, Anthropic or Amazon Bedrock with [Secrets](/docs/modules/secrets#examples), [AI Providers](/docs/modules/ai-providers#examples), [Agents](/docs/modules/agents#examples) and [Sessions](/docs/modules/sessions#examples).
+Connect naturali engine to xAI, OpenAI, Anthropic or Amazon Bedrock with [Secrets](/docs/modules/secrets#examples), [AI Providers](/docs/modules/ai-providers#examples), [Agents](/docs/modules/agents#examples) and [Sessions](/docs/modules/sessions#examples).
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)).
+- naturali engine running locally ([Quick Start](/docs/getting-started)).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 - Credentials for at least one provider.
 
@@ -27,21 +27,21 @@ Connect SOAT to xAI, OpenAI, Anthropic or Amazon Bedrock with [Secrets](/docs/mo
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -57,23 +57,23 @@ Admin bypasses policy evaluation. See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session, error } = await soat.users.loginUser({
+const { data: session, error } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 if (error) throw new Error(JSON.stringify(error));
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session.token,
 });
@@ -83,7 +83,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -101,7 +101,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Hosted LLM Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Hosted LLM Demo" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -109,7 +109,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project, error } = await adminSoat.projects.createProject({
+const { data: project, error } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Hosted LLM Demo' },
 });
 
@@ -122,7 +122,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Hosted LLM Demo"}' | jq -r '.id')
@@ -141,22 +141,22 @@ PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-OPENAI_SECRET_ID=$(soat create-secret \
+OPENAI_SECRET_ID=$(naturali-engine create-secret \
   --project-id "$PROJECT_ID" \
   --name "openai-api-key" \
   --value "sk-<your-openai-key>" | jq -r '.id')
 
-ANTHROPIC_SECRET_ID=$(soat create-secret \
+ANTHROPIC_SECRET_ID=$(naturali-engine create-secret \
   --project-id "$PROJECT_ID" \
   --name "anthropic-api-key" \
   --value "sk-ant-<your-anthropic-key>" | jq -r '.id')
 
-XAI_SECRET_ID=$(soat create-secret \
+XAI_SECRET_ID=$(naturali-engine create-secret \
   --project-id "$PROJECT_ID" \
   --name "xai-api-key" \
   --value "xai-<your-xai-key>" | jq -r '.id')
 
-BEDROCK_SECRET_ID=$(soat create-secret \
+BEDROCK_SECRET_ID=$(naturali-engine create-secret \
   --project-id "$PROJECT_ID" \
   --name "bedrock-credentials" \
   --value '{"accessKeyId":"<aws-access-key-id>","secretAccessKey":"<aws-secret-access-key>","sessionToken":"<optional-session-token>"}' | jq -r '.id')
@@ -166,7 +166,7 @@ BEDROCK_SECRET_ID=$(soat create-secret \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: openAiSecret } = await adminSoat.secrets.createSecret({
+const { data: openAiSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'openai-api-key',
@@ -174,7 +174,7 @@ const { data: openAiSecret } = await adminSoat.secrets.createSecret({
   },
 });
 
-const { data: anthropicSecret } = await adminSoat.secrets.createSecret({
+const { data: anthropicSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'anthropic-api-key',
@@ -182,7 +182,7 @@ const { data: anthropicSecret } = await adminSoat.secrets.createSecret({
   },
 });
 
-const { data: xaiSecret } = await adminSoat.secrets.createSecret({
+const { data: xaiSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'xai-api-key',
@@ -190,7 +190,7 @@ const { data: xaiSecret } = await adminSoat.secrets.createSecret({
   },
 });
 
-const { data: bedrockSecret } = await adminSoat.secrets.createSecret({
+const { data: bedrockSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'bedrock-credentials',
@@ -204,13 +204,13 @@ const { data: bedrockSecret } = await adminSoat.secrets.createSecret({
 <TabItem value="curl" label="curl">
 
 ```bash
-OPENAI_SECRET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+OPENAI_SECRET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"openai-api-key\",\"value\":\"sk-<your-openai-key>\"}" \
   | jq -r '.id')
 
-XAI_SECRET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+XAI_SECRET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"xai-api-key\",\"value\":\"xai-<your-xai-key>\"}" \
@@ -231,7 +231,7 @@ Supported providers and options: [AI Providers](/docs/modules/ai-providers#examp
 
 ```bash
 # OpenAI
-OPENAI_PROVIDER_ID=$(soat create-ai-provider \
+OPENAI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "OpenAI" \
   --provider "openai" \
@@ -239,7 +239,7 @@ OPENAI_PROVIDER_ID=$(soat create-ai-provider \
   --secret-id "$OPENAI_SECRET_ID" | jq -r '.id')
 
 # Anthropic
-ANTHROPIC_PROVIDER_ID=$(soat create-ai-provider \
+ANTHROPIC_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Anthropic" \
   --provider "anthropic" \
@@ -247,7 +247,7 @@ ANTHROPIC_PROVIDER_ID=$(soat create-ai-provider \
   --secret-id "$ANTHROPIC_SECRET_ID" | jq -r '.id')
 
 # xAI
-XAI_PROVIDER_ID=$(soat create-ai-provider \
+XAI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "xAI" \
   --provider "xai" \
@@ -255,7 +255,7 @@ XAI_PROVIDER_ID=$(soat create-ai-provider \
   --secret-id "$XAI_SECRET_ID" | jq -r '.id')
 
 # Bedrock (secret value can be JSON credentials, region can live in config)
-BEDROCK_PROVIDER_ID=$(soat create-ai-provider \
+BEDROCK_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Bedrock" \
   --provider "bedrock" \
@@ -268,7 +268,7 @@ BEDROCK_PROVIDER_ID=$(soat create-ai-provider \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: openAiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: openAiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'OpenAI',
@@ -278,7 +278,7 @@ const { data: openAiProvider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: xaiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: xaiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'xAI',
@@ -288,7 +288,7 @@ const { data: xaiProvider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: bedrockProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: bedrockProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Bedrock',
@@ -304,7 +304,7 @@ const { data: bedrockProvider } = await adminSoat.aiProviders.createAiProvider({
 <TabItem value="curl" label="curl">
 
 ```bash
-OPENAI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+OPENAI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"OpenAI\",\"provider\":\"openai\",\"default_model\":\"gpt-4.1-mini\",\"secret_id\":\"$OPENAI_SECRET_ID\"}" \
@@ -324,7 +324,7 @@ An [agent](/docs/modules/agents#examples) pointing at the provider.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$OPENAI_PROVIDER_ID" \
   --name "Hosted Assistant" \
@@ -336,7 +336,7 @@ AGENT_ID=$(soat create-agent \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: openAiProvider.id,
@@ -350,7 +350,7 @@ const { data: agent } = await adminSoat.agents.createAgent({
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$OPENAI_PROVIDER_ID\",\"name\":\"Hosted Assistant\",\"instructions\":\"You are a helpful assistant using a hosted LLM.\"}" \
@@ -370,9 +370,9 @@ A [session](/docs/modules/sessions#examples) on the provider-backed agent.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SESSION_ID=$(soat create-session --agent-id "$AGENT_ID" | jq -r '.id')
+SESSION_ID=$(naturali-engine create-session --agent-id "$AGENT_ID" | jq -r '.id')
 
-soat add-session-message \
+naturali-engine add-session-message \
   --session-id "$SESSION_ID" \
   --message "Summarize why model routing matters in one paragraph."
 ```
@@ -381,11 +381,11 @@ soat add-session-message \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: session2 } = await adminSoat.sessions.createSession({
+const { data: session2 } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: agent.id },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: session2.id },
   body: { message: 'Summarize why model routing matters in one paragraph.' },
 });
@@ -395,12 +395,12 @@ await adminSoat.sessions.addSessionMessage({
 <TabItem value="curl" label="curl">
 
 ```bash
-SESSION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+SESSION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\"}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"message":"Summarize why model routing matters in one paragraph."}'

@@ -27,9 +27,9 @@ You will produce a bad turn, read it back, capture it, branch the session at the
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
 - [Ollama](https://ollama.com) running locally with `qwen2.5:0.5b`. For xAI, OpenAI, Anthropic, or Amazon Bedrock, see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Configuration](/docs/self-hosting/configuration) for production hardening.
 
@@ -37,21 +37,21 @@ You will produce a bad turn, read it back, capture it, branch the session at the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -67,21 +67,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -91,7 +91,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -109,33 +109,33 @@ A support drafter with vague instructions; the customer's second message asks th
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Replay Workshop" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Replay Workshop" | jq -r '.id')
 
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Support Drafter" \
   --instructions "Reply to the customer in one short sentence." | jq -r '.id')
 
-SESSION=$(soat create-session --agent-id "$AGENT_ID" --name "ticket-4471")
+SESSION=$(naturali-engine create-session --agent-id "$AGENT_ID" --name "ticket-4471")
 SESSION_ID=$(printf '%s' "$SESSION" | jq -r '.id')
 CONVERSATION_ID=$(printf '%s' "$SESSION" | jq -r '.conversation_id')
 
-soat add-session-message --session-id "$SESSION_ID" \
+naturali-engine add-session-message --session-id "$SESSION_ID" \
   --message "Hi, my order 4471 arrived with a cracked screen."
-soat generate-session-response --session-id "$SESSION_ID" --wait true | jq '.status'
+naturali-engine generate-session-response --session-id "$SESSION_ID" --wait true | jq '.status'
 
-soat add-session-message --session-id "$SESSION_ID" \
+naturali-engine add-session-message --session-id "$SESSION_ID" \
   --message "So what do I do now? Do I get a refund or not?"
-GENERATION_ID=$(soat generate-session-response --session-id "$SESSION_ID" --wait true | jq -r '.generation_id')
+GENERATION_ID=$(naturali-engine generate-session-response --session-id "$SESSION_ID" --wait true | jq -r '.generation_id')
 
-soat list-conversation-messages --conversation-id "$CONVERSATION_ID" \
+naturali-engine list-conversation-messages --conversation-id "$CONVERSATION_ID" \
   | jq '.data | map({position, role, document_id})'
 ```
 
@@ -143,11 +143,11 @@ soat list-conversation-messages --conversation-id "$CONVERSATION_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Replay Workshop' },
 });
 
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: project.id,
     name: 'Local Ollama',
@@ -156,7 +156,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -165,24 +165,24 @@ const { data: agent } = await adminSoat.agents.createAgent({
   },
 });
 
-const { data: session } = await adminSoat.sessions.createSession({
+const { data: session } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: agent.id, name: 'ticket-4471' },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: session.id },
   body: { message: 'Hi, my order 4471 arrived with a cracked screen.' },
 });
-await adminSoat.sessions.generateSessionResponse({
+await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: session.id },
   query: { wait: true },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: session.id },
   body: { message: 'So what do I do now? Do I get a refund or not?' },
 });
-const { data: turn } = await adminSoat.sessions.generateSessionResponse({
+const { data: turn } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: session.id },
   query: { wait: true },
 });
@@ -193,19 +193,19 @@ console.log(turn.generation_id);
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Replay Workshop"}' | jq -r '.id')
 
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Support Drafter\",\"instructions\":\"Reply to the customer in one short sentence.\"}" | jq -r '.id')
 
-SESSION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+SESSION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\",\"name\":\"ticket-4471\"}" | jq -r '.id')
 ```
@@ -236,13 +236,13 @@ A [transcript](/docs/modules/generations) is the turn reconstructed at read time
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-generation-transcript --generation-id "$GENERATION_ID" \
+naturali-engine get-generation-transcript --generation-id "$GENERATION_ID" \
   | jq '{generation_id, agent_id, agent_version, status, step_count,
          asked: (.input | length),
          steps: (.steps | map({index, finish_reason, tool_calls: (.tool_calls | length)})),
          output}'
 
-soat get-generation-transcript --generation-id "$GENERATION_ID" | jq -e '.status == "completed"'
+naturali-engine get-generation-transcript --generation-id "$GENERATION_ID" | jq -e '.status == "completed"'
 ```
 
 </TabItem>
@@ -250,7 +250,7 @@ soat get-generation-transcript --generation-id "$GENERATION_ID" | jq -e '.status
 
 ```ts
 const { data: transcript } =
-  await adminSoat.generations.getGenerationTranscript({
+  await adminNaturaliEngine.generations.getGenerationTranscript({
     path: { generation_id: turn.generation_id },
   });
 
@@ -264,7 +264,7 @@ for (const step of transcript.steps) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/generations/$GENERATION_ID/transcript" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/generations/$GENERATION_ID/transcript" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, step_count, output}'
 ```
 
@@ -296,9 +296,9 @@ Curating from a real generation copies the turn's input, and its output as `expe
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DATASET_ID=$(soat create-dataset --project-id "$PROJECT_ID" --name "support-regressions" | jq -r '.id')
+DATASET_ID=$(naturali-engine create-dataset --project-id "$PROJECT_ID" --name "support-regressions" | jq -r '.id')
 
-ITEM=$(soat create-dataset-item-from-generation \
+ITEM=$(naturali-engine create-dataset-item-from-generation \
   --dataset-id "$DATASET_ID" \
   --generation-id "$GENERATION_ID" \
   --expected-output "Apologize, confirm the refund, and give the timeline.")
@@ -311,12 +311,12 @@ printf '%s' "$ITEM" | jq -e --arg gen "$GENERATION_ID" '.source_generation_id ==
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: dataset } = await adminSoat.evaluations.createDataset({
+const { data: dataset } = await adminNaturaliEngine.evaluations.createDataset({
   body: { project_id: project.id, name: 'support-regressions' },
 });
 
 const { data: item } =
-  await adminSoat.evaluations.createDatasetItemFromGeneration({
+  await adminNaturaliEngine.evaluations.createDatasetItemFromGeneration({
     path: { dataset_id: dataset.id },
     body: {
       generation_id: turn.generation_id,
@@ -331,11 +331,11 @@ console.log(item.source_generation_id);
 <TabItem value="curl" label="curl">
 
 ```bash
-DATASET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/datasets" \
+DATASET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/datasets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"support-regressions\"}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/datasets/$DATASET_ID/items/from-generation" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/datasets/$DATASET_ID/items/from-generation" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"generation_id\":\"$GENERATION_ID\",\"expected_output\":\"Apologize, confirm the refund, and give the timeline.\"}" \
   | jq '{id, source_generation_id}'
@@ -356,13 +356,13 @@ A second agent whose instructions commit to a decision, and the same conversatio
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STRICT_AGENT_ID=$(soat create-agent \
+STRICT_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Support Drafter (strict)" \
   --instructions "Apologize once, state the refund or replacement decision explicitly, and give a timeline. Two sentences at most." | jq -r '.id')
 
-FORK=$(soat fork-session \
+FORK=$(naturali-engine fork-session \
   --session-id "$SESSION_ID" \
   --fork-at-position 2 \
   --agent-id "$STRICT_AGENT_ID" \
@@ -379,7 +379,7 @@ printf '%s' "$FORK" | jq '{id, agent_id, forked_from_session_id, forked_from_pos
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: strictAgent } = await adminSoat.agents.createAgent({
+const { data: strictAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -389,7 +389,7 @@ const { data: strictAgent } = await adminSoat.agents.createAgent({
   },
 });
 
-const { data: fork } = await adminSoat.sessions.forkSession({
+const { data: fork } = await adminNaturaliEngine.sessions.forkSession({
   path: { session_id: session.id },
   body: {
     fork_at_position: 2,
@@ -406,7 +406,7 @@ console.log(fork.forked_from_session_id, fork.forked_from_position);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/fork" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/fork" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"fork_at_position\":2,\"agent_id\":\"$STRICT_AGENT_ID\",\"name\":\"retry: strict drafter\"}" \
   | jq '{id, agent_id, forked_from_session_id, forked_from_position, auto_generate}'
@@ -436,8 +436,8 @@ The fork has its own message rows pointing at the **same document rows**; only t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PARENT_DOC=$(soat list-conversation-messages --conversation-id "$CONVERSATION_ID" | jq -r '.data[0].document_id')
-FORK_DOCS=$(soat list-conversation-messages --conversation-id "$FORK_CONVERSATION_ID")
+PARENT_DOC=$(naturali-engine list-conversation-messages --conversation-id "$CONVERSATION_ID" | jq -r '.data[0].document_id')
+FORK_DOCS=$(naturali-engine list-conversation-messages --conversation-id "$FORK_CONVERSATION_ID")
 
 printf '%s' "$FORK_DOCS" | jq '.data | map({position, role, document_id})'
 
@@ -446,7 +446,7 @@ printf '%s' "$FORK_DOCS" | jq -e --arg doc "$PARENT_DOC" '.data[0].document_id =
 printf '%s' "$FORK_DOCS" | jq -e '(.data | length) == 3'
 
 # The parent still has all four of its messages.
-soat list-conversation-messages --conversation-id "$CONVERSATION_ID" | jq -e '(.data | length) == 4'
+naturali-engine list-conversation-messages --conversation-id "$CONVERSATION_ID" | jq -e '(.data | length) == 4'
 ```
 
 </TabItem>
@@ -454,11 +454,11 @@ soat list-conversation-messages --conversation-id "$CONVERSATION_ID" | jq -e '(.
 
 ```ts
 const { data: parentMessages } =
-  await adminSoat.conversations.listConversationMessages({
+  await adminNaturaliEngine.conversations.listConversationMessages({
     path: { conversation_id: session.conversation_id },
   });
 const { data: forkMessages } =
-  await adminSoat.conversations.listConversationMessages({
+  await adminNaturaliEngine.conversations.listConversationMessages({
     path: { conversation_id: fork.conversation_id },
   });
 
@@ -472,7 +472,7 @@ console.log(forkMessages.data.length, parentMessages.data.length); // 3 4
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/conversations/$FORK_CONVERSATION_ID/messages" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/conversations/$FORK_CONVERSATION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | map({position, document_id})'
 ```
 
@@ -489,13 +489,13 @@ The fork is created **inert** (`auto_generate` is `false`, no generation trigger
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat generate-session-response --session-id "$FORK_ID" --wait true \
+naturali-engine generate-session-response --session-id "$FORK_ID" --wait true \
   | jq '{status, generation_id, content: .message.content}'
 
-soat list-session-forks --session-id "$SESSION_ID" \
+naturali-engine list-session-forks --session-id "$SESSION_ID" \
   | jq '{total, data: (.data | map({id, name, agent_id, forked_from_position}))}'
 
-soat list-session-forks --session-id "$SESSION_ID" | jq -e --arg fork "$FORK_ID" \
+naturali-engine list-session-forks --session-id "$SESSION_ID" | jq -e --arg fork "$FORK_ID" \
   '[.data[] | select(.id == $fork)] | length == 1'
 ```
 
@@ -503,13 +503,13 @@ soat list-session-forks --session-id "$SESSION_ID" | jq -e --arg fork "$FORK_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: retry } = await adminSoat.sessions.generateSessionResponse({
+const { data: retry } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: fork.id },
   query: { wait: true },
 });
 console.log(retry.message?.content);
 
-const { data: forks } = await adminSoat.sessions.listSessionForks({
+const { data: forks } = await adminNaturaliEngine.sessions.listSessionForks({
   path: { session_id: session.id },
 });
 console.log(forks.data.length);
@@ -519,10 +519,10 @@ console.log(forks.data.length);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$FORK_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$FORK_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, generation_id}'
 
-curl -s "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/forks" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/forks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{total, data: (.data | map(.id))}'
 ```
 
@@ -547,11 +547,11 @@ The captured item is an ordinary dataset item, so the [eval](/docs/modules/evalu
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "refund-clarity-run" \
   --document '{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}' | jq -r '.id')
 
-EVAL_ID=$(soat create-eval \
+EVAL_ID=$(naturali-engine create-eval \
   --project-id "$PROJECT_ID" \
   --name "refund-clarity" \
   --policy-ids '["'"$POLICY_ID"'"]' \
@@ -560,13 +560,13 @@ EVAL_ID=$(soat create-eval \
   --scorers '[{"type":"json_logic","name":"non_empty","expression":{"!=":[{"var":"output"},""]}}]' \
   --pass-threshold 0.5 | jq -r '.id')
 
-RUN=$(soat start-eval-run --eval-id "$EVAL_ID" --wait true)
+RUN=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true)
 RUN_ID=$(printf '%s' "$RUN" | jq -r '.id')
 
 printf '%s' "$RUN" | jq '{status, verdict, completed_count, errored_count, aggregate_scores}'
 printf '%s' "$RUN" | jq -e '.status == "completed"'
 
-soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID" \
+naturali-engine list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID" \
   | jq '.data | map({dataset_item_id, scores})'
 ```
 
@@ -574,7 +574,7 @@ soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'refund-clarity-run',
     document: {
@@ -583,7 +583,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: evaluation } = await adminSoat.evaluations.createEval({
+const { data: evaluation } = await adminNaturaliEngine.evaluations.createEval({
   body: {
     project_id: project.id,
     name: 'refund-clarity',
@@ -597,7 +597,7 @@ const { data: evaluation } = await adminSoat.evaluations.createEval({
   },
 });
 
-const { data: run } = await adminSoat.evaluations.startEvalRun({
+const { data: run } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evaluation.id },
   body: { wait: true },
 });
@@ -609,19 +609,19 @@ console.log(run.status, run.verdict, run.aggregate_scores);
 <TabItem value="curl" label="curl">
 
 ```bash
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"refund-clarity-run","document":{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}}' | jq -r '.id')
 
-EVAL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals" \
+EVAL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"refund-clarity","policy_ids":["'"$POLICY_ID"'"],"agent_id":"'"$STRICT_AGENT_ID"'","dataset_id":"'"$DATASET_ID"'","scorers":[{"type":"json_logic","name":"non_empty","expression":{"!=":[{"var":"output"},""]}}],"pass_threshold":0.5}' | jq -r '.id')
 
-RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"wait":true}' | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, verdict, aggregate_scores}'
 ```
 

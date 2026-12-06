@@ -1,4 +1,4 @@
-import { MIGRATIONS } from '@soat/postgresdb';
+import { MIGRATIONS } from '@naturali/engine-postgresdb';
 import {
   assertSchemaPrepared,
   isBootSchemaSyncEnabled,

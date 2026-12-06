@@ -47,6 +47,6 @@ describe('render_page tool definition', () => {
   });
 
   test('exposes a stable guide agent name', () => {
-    expect(GUIDE_AGENT_NAME).toBe('soat-app-guide');
+    expect(GUIDE_AGENT_NAME).toBe('naturali-engine-app-guide');
   });
 });

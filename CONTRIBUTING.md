@@ -1,10 +1,10 @@
-# Contributing to SOAT
+# Contributing to naturali engine
 
 Issues and pull requests are welcome.
 
 ## Licensing of contributions
 
-SOAT is licensed under the [Apache License 2.0](./LICENSE). Per section 5 of
+naturali engine is licensed under the [Apache License 2.0](./LICENSE). Per section 5 of
 that license, any contribution you intentionally submit for inclusion in the
 work is licensed under the same terms — inbound equals outbound. There is no
 CLA, and you keep the copyright to your work.
@@ -18,14 +18,14 @@ The name is treated separately from the code: see [TRADEMARK.md](./TRADEMARK.md)
 
 Worth knowing before you invest time in a contribution:
 
-- **SOAT is not monetized.** There is no paid tier, no enterprise edition, and
+- **naturali engine is not monetized.** There is no paid tier, no enterprise edition, and
   no feature withheld from this repository. Everything the README describes
   ships in what you clone. No paid tier is planned.
 - **The maintainers earn their revenue elsewhere**, from commercial products
-  built on top of SOAT. That is why SOAT itself does not need to be monetized.
-  It also means SOAT gets real production use, and that a capability sometimes
+  built on top of naturali engine. That is why naturali engine itself does not need to be monetized.
+  It also means naturali engine gets real production use, and that a capability sometimes
   lands here first because a downstream product needed it.
-- **Runtime behavior belongs in SOAT.** If something executes, gates, records,
+- **Runtime behavior belongs in naturali engine.** If something executes, gates, records,
   schedules, or streams, it belongs here as a primitive rather than being
   reimplemented by each consumer. That boundary is what keeps this repository
   worth building on.
@@ -37,7 +37,7 @@ Run the checks for the package you touched — usually `packages/server`:
 ```bash
 pnpm typecheck                                                    # no errors
 pnpm eslint --fix                                                 # no warnings
-pnpm --filter @soat/server test --testPathPatterns=<module>.test.ts
+pnpm --filter @naturali/engine-server test --testPathPatterns=<module>.test.ts
 pnpm run -w smoke-tests                    # only if you changed a user-facing flow
 ```
 
@@ -72,10 +72,10 @@ docs. They move together:
 3. OpenAPI spec in `packages/server/src/rest/openapi/v1/<module>.yaml` — the
    source of truth for the SDK, the CLI route manifest, and the MCP tool
    surface.
-4. Regenerate the clients: `pnpm --filter @soat/sdk generate` and
-   `pnpm --filter @soat/cli generate`.
+4. Regenerate the clients: `pnpm --filter @naturali/engine-sdk generate` and
+   `pnpm --filter @naturali/engine-cli generate`.
 5. Permissions in `packages/server/src/permissions/<module>.json`, then
-   `pnpm --filter @soat/website generate-permissions-page`.
+   `pnpm --filter @naturali/engine-website generate-permissions-page`.
 6. Docs in `packages/website/docs/modules/<module>.md`.
 7. Tests in `packages/server/tests/unit/tests/`.
 

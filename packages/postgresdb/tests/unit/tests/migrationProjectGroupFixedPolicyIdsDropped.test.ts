@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_fixed_policy_ids_dropped_${process.pid}`;
+const DATABASE = `naturali_engine_migration_fixed_policy_ids_dropped_${process.pid}`;
 const EXPAND = '2026-11-28-project-group-control-policy-ids';
 const NAME = '2026-11-28-project-group-fixed-policy-ids-dropped';
 
@@ -74,7 +74,7 @@ describe(NAME, () => {
                WHERE tgname = 'project_groups_control_policy_ids'
               UNION ALL
               SELECT proname FROM pg_proc
-               WHERE proname = 'soat_project_group_control_policy_ids'`,
+               WHERE proname = 'naturali_engine_project_group_control_policy_ids'`,
       })
     ).toEqual([]);
     await client.query(

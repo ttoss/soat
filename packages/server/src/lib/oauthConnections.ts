@@ -18,7 +18,7 @@ import { projectScopeWhere } from './projectScope';
 import { decryptValue, encryptValue } from './secrets';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:oauth-connections');
+const log = createDebug('naturali-engine:oauth-connections');
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 
@@ -83,7 +83,7 @@ export const tokenColumns = (tokens: TokenSet) => {
 };
 
 const defaultRedirectUri = (): string | null => {
-  const base = process.env.SOAT_BASE_URL;
+  const base = process.env.NATURALI_ENGINE_BASE_URL;
   return base
     ? `${base.replace(/\/+$/, '')}/api/v1/oauth-connections/callback`
     : null;
@@ -158,7 +158,7 @@ const loadStartTargets = async (args: {
   if (!redirectUri) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      'The OAuth client has no redirect_uri and SOAT_BASE_URL is not set, so there is no callback URL to send the provider.'
+      'The OAuth client has no redirect_uri and NATURALI_ENGINE_BASE_URL is not set, so there is no callback URL to send the provider.'
     );
   }
   return { client, actorRowId: actor.id as number, redirectUri };

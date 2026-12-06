@@ -34,7 +34,7 @@ import type { OwnStoredError, StoredError } from './storedError';
 import type { VersionedWrite } from './writePrecondition';
 import type { Writer } from './writerRule';
 
-const log = createDebug('soat:playbooks');
+const log = createDebug('naturali-engine:playbooks');
 
 export type PlaybookRow = InstanceType<(typeof db)['Playbook']> & {
   project: { publicId: string };

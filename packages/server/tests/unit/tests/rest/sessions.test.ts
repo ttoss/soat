@@ -184,7 +184,7 @@ describe('Sessions', () => {
       expect(response.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    // Its keys are HTTP header names, not SOAT field names, so every shape is
+    // Its keys are HTTP header names, not naturali engine field names, so every shape is
     // stored as sent and the outbound header is predictable from the request
     // body alone.
     test('stores tool_context keys verbatim, whatever their case', async () => {
@@ -322,7 +322,9 @@ describe('Sessions', () => {
       expect(response.body.error.code).toBe('INVALID_TOOL_CONTEXT_KEY');
       // The reported header is the second key's, verbatim — header names are
       // case-insensitive, so it folds onto the first key's field.
-      expect(response.body.error.meta.header).toBe('X-Soat-Context-userId');
+      expect(response.body.error.meta.header).toBe(
+        'X-Naturali-Engine-Context-userId'
+      );
       expect(response.body.error.meta.keys).toEqual(['UserId', 'userId']);
     });
   });

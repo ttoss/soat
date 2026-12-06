@@ -6,7 +6,7 @@ import {
   resetAuditQueue,
 } from 'src/lib/auditQueue';
 import { runRetentionSweep } from 'src/lib/auditScheduler';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import type { GuardrailEvaluationRecord } from 'src/lib/guardrailEvaluationRecord';
 import { persistGuardrailEvaluations } from 'src/lib/guardrailEvaluationRecord';
 
@@ -967,18 +967,18 @@ describe('Audit Log — read auditing flag (audit-log P3)', () => {
 describe('Audit Log — audit_entries.created webhook (audit-log P3)', () => {
   const captureEvents = async (
     act: () => Promise<void>
-  ): Promise<SoatEvent[]> => {
-    const captured: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+  ): Promise<NaturaliEngineEvent[]> => {
+    const captured: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type === 'audit_entries.created') captured.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     try {
       await act();
       await flushAuditQueue();
     } finally {
       // Never leak a listener onto the shared bus (tests.md).
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
     return captured;
   };

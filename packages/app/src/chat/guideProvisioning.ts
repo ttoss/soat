@@ -102,7 +102,7 @@ const ensureRenderPageTool = async (args: {
   return created.ok ? created.data.id : null;
 };
 
-// Find or create the soat-app-guide agent bound to the chosen provider with the
+// Find or create the naturali-engine-app-guide agent bound to the chosen provider with the
 // render_page tool attached. Idempotent: re-binds the provider if it changed.
 export const provisionGuide = async (args: {
   token: string;

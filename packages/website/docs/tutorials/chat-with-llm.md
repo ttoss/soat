@@ -18,7 +18,7 @@ A multi-turn conversation composed from [AI Providers](/docs/modules/ai-provider
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 - [Ollama](https://ollama.com) with a chat model; the tutorial test stack provisions `qwen2.5:0.5b`.
 
@@ -26,21 +26,21 @@ A multi-turn conversation composed from [AI Providers](/docs/modules/ai-provider
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -56,24 +56,24 @@ Admin bypasses policy evaluation. See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session, error } = await soat.users.loginUser({
+const { data: session, error } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 if (error) throw new Error(JSON.stringify(error));
 
 // Rebuild with the admin token
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session.token,
 });
@@ -83,7 +83,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -101,7 +101,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "LLM Chat Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "LLM Chat Demo" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 # PROJECT_ID: proj_vh9qHLINTdsrAqwK
 ```
@@ -110,7 +110,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project, error } = await adminSoat.projects.createProject({
+const { data: project, error } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'LLM Chat Demo' },
 });
 
@@ -123,7 +123,7 @@ const PROJECT_ID = project.id; // proj_…
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"LLM Chat Demo"}' | jq -r '.id')
@@ -143,7 +143,7 @@ An Ollama [AI provider](/docs/modules/ai-providers#examples) uses the server's `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
@@ -157,7 +157,7 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 
 ```ts
 const { data: aiProvider, error } =
-  await adminSoat.aiProviders.createAiProvider({
+  await adminNaturaliEngine.aiProviders.createAiProvider({
     body: {
       project_id: PROJECT_ID,
       name: 'Local Ollama',
@@ -175,7 +175,7 @@ const AI_PROVIDER_ID = aiProvider.id; // aip_…
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" \
@@ -196,7 +196,7 @@ An [agent](/docs/modules/agents#examples) binds a provider to a system prompt (`
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Local Assistant" \
@@ -210,7 +210,7 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent, error } = await adminSoat.agents.createAgent({
+const { data: agent, error } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -229,7 +229,7 @@ const AGENT_ID = agent.id; // agent_…
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Local Assistant\",\"instructions\":\"You are a concise assistant running on a local Ollama model. Keep answers short (max 20 words), clear, and practical.\"}" \
@@ -250,7 +250,7 @@ A [session](/docs/modules/sessions#examples) is one conversation thread on an ag
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SESSION_RESP=$(soat create-session \
+SESSION_RESP=$(naturali-engine create-session \
   --agent-id "$AGENT_ID" \
   --name "My first chat" \
   --auto-generate true)
@@ -264,7 +264,7 @@ echo "SESSION_ID: $SESSION_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: session2, error } = await adminSoat.sessions.createSession({
+const { data: session2, error } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: AGENT_ID, name: 'My first chat', auto_generate: true },
 });
 
@@ -278,7 +278,7 @@ const CONV_ID = session2.conversation_id; // conv_…
 <TabItem value="curl" label="curl">
 
 ```bash
-SESSION_RESP=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+SESSION_RESP=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\",\"name\":\"My first chat\",\"auto_generate\":true}")
@@ -302,7 +302,7 @@ With `auto_generate`, `add-session-message` generates immediately and returns th
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat add-session-message \
+naturali-engine add-session-message \
   --session-id "$SESSION_ID" \
   --message "What is the capital of France?"
 ```
@@ -334,7 +334,7 @@ Example output:
 
 ```ts
 const { data: reply1, error: err1 } =
-  await adminSoat.sessions.addSessionMessage({
+  await adminNaturaliEngine.sessions.addSessionMessage({
     path: { session_id: SESSION_ID },
     body: { message: 'What is the capital of France?' },
   });
@@ -349,7 +349,7 @@ console.log(reply1.message?.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"message":"What is the capital of France?"}'
@@ -366,11 +366,11 @@ Disable `auto_generate` and add a follow-up message; Step 10 generates the reply
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-session \
+naturali-engine update-session \
   --session-id "$SESSION_ID" \
   --auto-generate false
 
-soat add-session-message \
+naturali-engine add-session-message \
   --session-id "$SESSION_ID" \
   --message "In one short sentence, what is the population of Paris?"
 ```
@@ -380,7 +380,7 @@ soat add-session-message \
 
 ```ts
 const { data: reply2, error: err2 } =
-  await adminSoat.sessions.addSessionMessage({
+  await adminNaturaliEngine.sessions.addSessionMessage({
     path: { session_id: SESSION_ID },
     body: {
       message: 'In one short sentence, what is the population of Paris?',
@@ -396,12 +396,12 @@ console.log(reply2.status);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"auto_generate":false}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"message":"In one short sentence, what is the population of Paris?"}'
@@ -420,7 +420,7 @@ Messages are persisted on the underlying [Conversation](/docs/modules/conversati
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-conversation-messages \
+naturali-engine list-conversation-messages \
   --conversation-id "$CONV_ID" | jq '.data[] | {role, content}'
 ```
 
@@ -438,7 +438,7 @@ Example output:
 
 ```ts
 const { data: messages, error } =
-  await adminSoat.conversations.listConversationMessages({
+  await adminNaturaliEngine.conversations.listConversationMessages({
     path: { conversation_id: CONV_ID },
   });
 
@@ -453,7 +453,7 @@ for (const msg of messages.data ?? []) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/conversations/$CONV_ID/messages" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/conversations/$CONV_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[] | {role, content}'
 ```
 
@@ -464,19 +464,19 @@ curl -s "$SOAT_BASE_URL/api/v1/conversations/$CONV_ID/messages" \
 
 ## Step 8 - Start a local webhook listener
 
-Start the listener before creating the webhook; it prints each matching delivery. In automated tests `SOAT_WEBHOOK_BASE_URL` is injected so the server container can reach it. See [CLI Commands](/docs/cli/commands) for `soat listen` flags and [Webhooks](/docs/modules/webhooks#examples) for delivery and signing.
+Start the listener before creating the webhook; it prints each matching delivery. In automated tests `NATURALI_ENGINE_WEBHOOK_BASE_URL` is injected so the server container can reach it. See [CLI Commands](/docs/cli/commands) for `naturali-engine listen` flags and [Webhooks](/docs/modules/webhooks#examples) for delivery and signing.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-WEBHOOK_BASE_URL=${SOAT_WEBHOOK_BASE_URL:-http://localhost:8787}
-soat listen --port 8787 --path /webhook --filter sessions.generation_started,generations.* --json > session-webhooks.log 2>&1 &
+WEBHOOK_BASE_URL=${NATURALI_ENGINE_WEBHOOK_BASE_URL:-http://localhost:8787}
+naturali-engine listen --port 8787 --path /webhook --filter sessions.generation_started,generations.* --json > session-webhooks.log 2>&1 &
 LISTENER_PID=$!
 sleep 2
 ```
 
-Optional: pass `--secret <webhook-secret>` to validate `X-Soat-Signature`.
+Optional: pass `--secret <webhook-secret>` to validate `X-Naturali-Engine-Signature`.
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
@@ -484,7 +484,7 @@ Optional: pass `--secret <webhook-secret>` to validate `X-Soat-Signature`.
 ```ts
 import { createServer } from 'node:http';
 
-const WEBHOOK_BASE_URL = process.env.SOAT_WEBHOOK_BASE_URL ?? 'http://localhost:8787';
+const WEBHOOK_BASE_URL = process.env.NATURALI_ENGINE_WEBHOOK_BASE_URL ?? 'http://localhost:8787';
 createServer((req, res) => {
   req.pipe(process.stdout);
   res.end();
@@ -495,8 +495,8 @@ createServer((req, res) => {
 <TabItem value="curl" label="curl">
 
 ```bash
-WEBHOOK_BASE_URL=${SOAT_WEBHOOK_BASE_URL:-http://localhost:8787}
-soat listen --port 8787 --path /webhook --filter sessions.generation_started,generations.* --json > session-webhooks.log 2>&1 &
+WEBHOOK_BASE_URL=${NATURALI_ENGINE_WEBHOOK_BASE_URL:-http://localhost:8787}
+naturali-engine listen --port 8787 --path /webhook --filter sessions.generation_started,generations.* --json > session-webhooks.log 2>&1 &
 LISTENER_PID=$!
 sleep 2
 ```
@@ -514,10 +514,10 @@ Subscribe to session generation events. A webhook receives only events about res
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-HOOK_POLICY_ID=$(soat create-policy \
+HOOK_POLICY_ID=$(naturali-engine create-policy \
   --name "session-events-reader" \
   --document '{"statement":[{"effect":"Allow","action":["agents:GetSession","generations:GetGeneration"]}]}' | jq -r '.id')
-WEBHOOK_ID=$(soat create-webhook \
+WEBHOOK_ID=$(naturali-engine create-webhook \
   --project-id "$PROJECT_ID" \
   --name "session-events" \
   --url "$WEBHOOK_BASE_URL/webhook" \
@@ -531,16 +531,16 @@ echo "WEBHOOK_ID: $WEBHOOK_ID"
 
 ```ts
 const WEBHOOK_BASE_URL =
-  process.env.SOAT_WEBHOOK_BASE_URL ?? 'http://localhost:8787';
+  process.env.NATURALI_ENGINE_WEBHOOK_BASE_URL ?? 'http://localhost:8787';
 
-const { data: hookPolicy } = await adminSoat.policies.createPolicy({
+const { data: hookPolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'session-events-reader',
     document: { statement: [{ effect: 'Allow', action: ['agents:GetSession', 'generations:GetGeneration'] }] },
   },
 });
 const { data: webhook, error: webhookErr } =
-  await adminSoat.webhooks.createWebhook({
+  await adminNaturaliEngine.webhooks.createWebhook({
     body: {
       project_id: PROJECT_ID,
       name: 'session-events',
@@ -559,10 +559,10 @@ const WEBHOOK_ID = webhook.id; // whk_...
 <TabItem value="curl" label="curl">
 
 ```bash
-HOOK_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+HOOK_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"session-events-reader","document":{"statement":[{"effect":"Allow","action":["agents:GetSession","generations:GetGeneration"]}]}}' | jq -r '.id')
-WEBHOOK_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/webhooks" \
+WEBHOOK_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/webhooks" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"session-events\",\"url\":\"$WEBHOOK_BASE_URL/webhook\",\"events\":[\"sessions.generation_started\",\"generations.*\"],\"policy_ids\":[\"$HOOK_POLICY_ID\"]}" \
@@ -583,15 +583,15 @@ Background execution is the default: the call returns `202 Accepted` immediately
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-session \
+naturali-engine update-session \
   --session-id "$SESSION_ID" \
   --auto-generate false
 
-soat add-session-message \
+naturali-engine add-session-message \
   --session-id "$SESSION_ID" \
   --message "Give me 1 concise fact about Sao Paulo."
 
-soat generate-session-response \
+naturali-engine generate-session-response \
   --session-id "$SESSION_ID"
 ```
 
@@ -608,14 +608,14 @@ Expected immediate response (accepted):
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error: updateErr } = await adminSoat.sessions.updateSession({
+const { error: updateErr } = await adminNaturaliEngine.sessions.updateSession({
   path: { session_id: SESSION_ID },
   body: { auto_generate: false },
 });
 
 if (updateErr) throw new Error(JSON.stringify(updateErr));
 
-const { error: addErr } = await adminSoat.sessions.addSessionMessage({
+const { error: addErr } = await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: SESSION_ID },
   body: { message: 'Give me 1 concise fact about Sao Paulo.' },
 });
@@ -623,7 +623,7 @@ const { error: addErr } = await adminSoat.sessions.addSessionMessage({
 if (addErr) throw new Error(JSON.stringify(addErr));
 
 const { data: accepted, error: generateErr } =
-  await adminSoat.sessions.generateSessionResponse({
+  await adminNaturaliEngine.sessions.generateSessionResponse({
     path: { session_id: SESSION_ID },
   });
 
@@ -636,17 +636,17 @@ console.log(accepted.status); // "accepted"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"auto_generate":false}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"message":"Give me 1 concise fact about Sao Paulo."}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/generate" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/generate" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json"
 ```
@@ -654,7 +654,7 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/generate" \
 </TabItem>
 </Tabs>
 
-The `soat listen` terminal logs:
+The `naturali-engine listen` terminal logs:
 
 - `sessions.generation_started`
 - `generations.completed`
@@ -670,15 +670,15 @@ Wait for the delivery, then fetch session messages again. Delivery records are q
 
 ```bash
 # → retry 30
-soat list-webhook-deliveries --webhook-id "$WEBHOOK_ID" \
+naturali-engine list-webhook-deliveries --webhook-id "$WEBHOOK_ID" \
   | jq -e '[.data[] | select(.status == "completed")] | length > 0'
 
-soat list-webhook-deliveries \
+naturali-engine list-webhook-deliveries \
   --webhook-id "$WEBHOOK_ID" | jq '.data[] | {event_type, status, status_code}'
 
 cat session-webhooks.log
 
-soat list-conversation-messages \
+naturali-engine list-conversation-messages \
   --conversation-id "$CONV_ID" | jq '.data[] | {role, content}'
 
 kill "$LISTENER_PID"
@@ -690,7 +690,7 @@ wait "$LISTENER_PID" 2>/dev/null || true
 
 ```ts
 const { data: deliveries, error: deliveriesErr } =
-  await adminSoat.webhooks.listWebhookDeliveries({
+  await adminNaturaliEngine.webhooks.listWebhookDeliveries({
     query: { webhook_id: WEBHOOK_ID },
   });
 
@@ -701,7 +701,7 @@ for (const d of deliveries.data ?? []) {
 }
 
 const { data: messages2, error: messagesErr } =
-  await adminSoat.conversations.listConversationMessages({
+  await adminNaturaliEngine.conversations.listConversationMessages({
     path: { conversation_id: CONV_ID },
   });
 
@@ -716,11 +716,11 @@ for (const msg of messages2.data ?? []) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/webhook-deliveries?webhook_id=$WEBHOOK_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/webhook-deliveries?webhook_id=$WEBHOOK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data[] | {event_type, status, status_code}'
 
-curl -s "$SOAT_BASE_URL/api/v1/conversations/$CONV_ID/messages" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/conversations/$CONV_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data[] | {role, content}'
 ```
@@ -732,6 +732,6 @@ curl -s "$SOAT_BASE_URL/api/v1/conversations/$CONV_ID/messages" \
 
 ## What's next
 
-- Manual generation: a session without `auto_generate` plus `soat generate-session-response --session-id … --wait true` (omit `--wait true` for background).
+- Manual generation: a session without `auto_generate` plus `naturali-engine generate-session-response --session-id … --wait true` (omit `--wait true` for background).
 - Session tags: `replace-session-tags` / `merge-session-tags` attach filterable metadata.
 - Tools: attach builtin or HTTP tools to the agent — [Agents module](/docs/modules/agents#examples).

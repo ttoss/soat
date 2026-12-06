@@ -19,7 +19,7 @@ import { loadGuardrailForEvaluation } from './guardrails';
 import { isPlainObject } from './plainObject';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 /**
  * Dry-runs the full evaluation pipeline for one guardrail (task 2.9): resolves

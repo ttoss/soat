@@ -1,11 +1,11 @@
 import type {
   MemoryAssertionMechanism,
   MemoryAssertionOutcome,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import {
   MEMORY_ASSERTION_MECHANISMS,
   MEMORY_ASSERTION_OUTCOMES,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';

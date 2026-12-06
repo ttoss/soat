@@ -1,5 +1,6 @@
-SOAT
+naturali engine
 Copyright 2025-2026 Terezinha Tech Operations (ttoss)
+Copyright 2026 Triangulos Tecnologia LTDA
 
 This product is licensed under the Apache License, Version 2.0.
 See the LICENSE file for the full terms.
@@ -7,7 +8,7 @@ See the LICENSE file for the full terms.
 Prior licensing
 ---------------
 
-Releases of SOAT published before this change were licensed under the MIT
+Releases published before the relicensing were licensed under the MIT
 License, reproduced below. Those releases remain available under the MIT
 License; this relicensing applies going forward. MIT permits sublicensing, and
 its notice is retained here as required.
@@ -37,5 +38,6 @@ its notice is retained here as required.
 Trademarks
 ----------
 
-"SOAT" and the SOAT logo are trademarks of Terezinha Tech Operations (ttoss).
+"naturali", "naturali engine", their logo and the naturali.ai domain are
+trademarks of Triangulos Tecnologia LTDA, the company behind naturali.
 The Apache License does not grant rights to use them; see TRADEMARK.md.

@@ -4,7 +4,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { projectScopeWhere } from './projectScope';
 
-const log = createDebug('soat:actors');
+const log = createDebug('naturali-engine:actors');
 
 export const buildActorListWhere = (args: {
   projectIds?: number[];

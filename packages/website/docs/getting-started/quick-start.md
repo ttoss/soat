@@ -1,5 +1,5 @@
 ---
-description: "Get SOAT running locally with Docker Compose in under five minutes."
+description: "Get naturali engine running locally with Docker Compose in under five minutes."
 sidebar_position: 1
 slug: /getting-started
 ---
@@ -24,13 +24,13 @@ services:
   database:
     image: pgvector/pgvector:0.8.2-pg18-trixie
     environment:
-      POSTGRES_DB: soat
-      POSTGRES_USER: soat_user
-      POSTGRES_PASSWORD: soat_password
+      POSTGRES_DB: naturali-engine
+      POSTGRES_USER: naturali_engine_user
+      POSTGRES_PASSWORD: naturali_engine_password
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U soat_user -d soat']
+      test: ['CMD-SHELL', 'pg_isready -U naturali_engine_user -d naturali-engine']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -55,7 +55,7 @@ services:
       start_period: 60s
 
   server:
-    image: ttoss/soat
+    image: naturali/engine
     depends_on:
       database:
         condition: service_healthy
@@ -64,13 +64,13 @@ services:
     ports:
       - '5047:5047'
     environment:
-      SOAT_ADMIN_USERNAME: admin
-      SOAT_ADMIN_PASSWORD: Admin1234!
+      NATURALI_ENGINE_ADMIN_USERNAME: admin
+      NATURALI_ENGINE_ADMIN_PASSWORD: Admin1234!
       DATABASE_HOST: database
       DATABASE_PORT: '5432'
-      DATABASE_NAME: soat
-      DATABASE_USER: soat_user
-      DATABASE_PASSWORD: soat_password
+      DATABASE_NAME: naturali-engine
+      DATABASE_USER: naturali_engine_user
+      DATABASE_PASSWORD: naturali_engine_password
       SECRETS_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       FILES_STORAGE_DIR: /data/files
       OLLAMA_BASE_URL: http://ollama:11434
@@ -87,7 +87,7 @@ volumes:
 ```
 
 :::warning
-Replace `SOAT_ADMIN_PASSWORD` and `SECRETS_ENCRYPTION_KEY` with strong values before exposing SOAT outside localhost. See [Configuration](/docs/self-hosting/configuration).
+Replace `NATURALI_ENGINE_ADMIN_PASSWORD` and `SECRETS_ENCRYPTION_KEY` with strong values before exposing naturali engine outside localhost. See [Configuration](/docs/self-hosting/configuration).
 :::
 
 ## 2. Start the stack
@@ -100,7 +100,7 @@ docker compose up -d
 | ---------- | -------------------------------------------------------------------- |
 | `database` | PostgreSQL 18 with pgvector for relational and vector storage        |
 | `ollama`   | Local LLM runtime (downloads `qwen3-embedding` and `qwen2.5` models) |
-| `server`   | SOAT REST API + MCP server, exposed on port **5047**                 |
+| `server`   | naturali engine REST API + MCP server, exposed on port **5047**                 |
 
 The first run pulls images and Ollama models (a few minutes). Wait until all three show `healthy` or `running`:
 
@@ -158,8 +158,8 @@ Send a stateless completion (no chat resource required):
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SOAT_BASE_URL=http://localhost:5047 SOAT_TOKEN="$TOKEN" \
-  soat create-chat-completion \
+NATURALI_ENGINE_BASE_URL=http://localhost:5047 NATURALI_ENGINE_TOKEN="$TOKEN" \
+  naturali-engine create-chat-completion \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --messages '[
     { "role": "system", "content": "You are a helpful assistant." },
@@ -171,10 +171,10 @@ SOAT_BASE_URL=http://localhost:5047 SOAT_TOKEN="$TOKEN" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047', token: TOKEN });
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047', token: TOKEN });
 
-const { data, error } = await soat.chats.createChatCompletion({
+const { data, error } = await naturaliEngine.chats.createChatCompletion({
   body: {
     ai_provider_id: AI_PROVIDER_ID,
     messages: [

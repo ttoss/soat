@@ -3,12 +3,12 @@ paths:
   - "packages/app/**"
 ---
 
-# App Tests (`@soat/app`)
+# App Tests (`@naturali/engine-app`)
 
 ## Mock the HTTP boundary, nothing else
 
-- Never mock components, hooks, providers, `apiFetch` or `@soat/sdk` (no
-  `vi.mock('@/...')`, no `vi.mock('@soat/sdk')`, no fake context providers).
+- Never mock components, hooks, providers, `apiFetch` or `@naturali/engine-sdk` (no
+  `vi.mock('@/...')`, no `vi.mock('@naturali/engine-sdk')`, no fake context providers).
 - Stub only with MSW at the network. It runs with
   `onUnhandledRequest: 'error'`: give every request a handler (a default in
   `handlers.ts` or a per-test `server.use`).
@@ -23,10 +23,10 @@ Put tests in `packages/app/tests/unit/` mirroring `src/` (`engine/`, `auth/`,
 `src/` (lints `src` only). Import app code via `@/`.
 
 ```bash
-pnpm --filter @soat/app test
-pnpm --filter @soat/app test:watch
-pnpm --filter @soat/app exec vitest run tests/unit/engine/listView.test.tsx
-pnpm --filter @soat/app exec vitest run --coverage
+pnpm --filter @naturali/engine-app test
+pnpm --filter @naturali/engine-app test:watch
+pnpm --filter @naturali/engine-app exec vitest run tests/unit/engine/listView.test.tsx
+pnpm --filter @naturali/engine-app exec vitest run --coverage
 ```
 
 ## Harness (do not duplicate)

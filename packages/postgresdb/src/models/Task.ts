@@ -133,7 +133,7 @@ export class Task extends Model {
   @Column({ type: DataType.JSON, allowNull: true })
   declare lastResult: unknown;
 
-  // Forwarded as `X-Soat-Context-*` headers on the next dispatch's tool calls,
+  // Forwarded as `X-Naturali-Engine-Context-*` headers on the next dispatch's tool calls,
   // replaced wholesale by each move that supplies one.
   //
   // Deliberately **write-only** — absent from `mapTask`, so it never reaches a

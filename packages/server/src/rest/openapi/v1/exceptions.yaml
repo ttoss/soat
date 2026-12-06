@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Exceptions API
+  title: naturali engine Exceptions API
   version: 1.0.0
   description: >-
     API for the exceptions queue — failures and anomalies surfaced as
@@ -11,14 +11,14 @@ info:
     incrementing occurrence count. Each item moves through
     `open → acknowledged → resolved`.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Exceptions
@@ -335,7 +335,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         status:
           type: string
@@ -384,7 +384,7 @@ components:
           nullable: true
           description: Associated agent
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: >-

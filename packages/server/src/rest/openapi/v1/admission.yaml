@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Admission
+  title: naturali engine Admission
   version: 1.0.0
   description: >-
     The protocol between the runtime and a deployment's admission service.
     This file declares no paths: the runtime `POST`s an `AdmissionRequest`,
-    signed with `X-Soat-Signature`, to the service's own URL before a
+    signed with `X-Naturali-Engine-Signature`, to the service's own URL before a
     declared write executes. A `2xx` admits the write, whatever its body; a
     `4xx` carrying an `AdmissionRefusal` refuses it under that status and
     code; any other answer refuses it with `502 ADMISSION_UNAVAILABLE`.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

@@ -192,7 +192,9 @@ describe('pipeSse', () => {
       config,
       JSON.stringify({ omit_meta: { AI_PROVIDER_ERROR: ['chat_ids'] } })
     );
-    initErrorHintOverrides({ env: { SOAT_ERROR_HINTS_CONFIG: config } });
+    initErrorHintOverrides({
+      env: { NATURALI_ENGINE_ERROR_HINTS_CONFIG: config },
+    });
     const source = controlledSource();
     const server = await serve({ source });
     try {

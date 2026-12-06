@@ -1,6 +1,6 @@
 # SOAT Design System
 
-**SOAT — open-source infrastructure for production-ready AI agents.**
+**SOAT — The self-hosted backend for AI applications. Ship the product, not the plumbing.**
 
 SOAT is open-source infrastructure for building AI applications. One self-hostable Node.js server provides IAM, file and document storage with vector search, conversational memory, agent orchestration, multi-agent workflows, retrieval-augmented generation, declarative stack deployment, and a full Model Context Protocol (MCP) server — backed by PostgreSQL. Every operation is exposed through four equivalent surfaces — **REST, MCP, CLI, and TypeScript SDK** — so the same call runs the same way from a backend, Claude Desktop, a CI script, or a UI.
 

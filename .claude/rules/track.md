@@ -10,10 +10,10 @@ root `CLAUDE.md` § Track; add that repository to read it.
 - Open the pull request, name it with `add-task-reference` (`implements`),
   then enable auto-merge (squash) into the merge queue; the merge delivers the
   task.
-- A soat task closes on `merged` unless it changes what the deployed runtime
+- A naturali-engine task closes on `merged` unless it changes what the deployed runtime
   serves (`packages/server` or anything else the API serves): then on `api`,
   observable once the naturali bump that ships it deploys, so it depends on the
-  open soat release task.
+  open naturali-engine release task.
 - A change that leaves anything to remove later (a shim, fallback or dual read,
   deprecated route or field, column or table kept a release, feature flag,
   migration-only path, workaround awaiting an upstream fix) files one removal

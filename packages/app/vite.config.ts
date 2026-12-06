@@ -20,7 +20,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'https://soat.lets.rocks',
+      '/api': 'https://naturaliEngine.lets.rocks',
     },
   },
   resolve: {

@@ -1,4 +1,4 @@
-import type { AiProviderSlug } from '@soat/postgresdb';
+import type { AiProviderSlug } from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 import { GoogleAuth } from 'google-auth-library';
 
@@ -31,7 +31,7 @@ import type { InputLimits } from './inputLimits';
 import { resolveBedrockCredentials } from './linkedProviderSecret';
 import { loadAwsExternalAccountAuthClient } from './vertexAwsCredentials';
 
-const log = createDebug('soat:provider-models');
+const log = createDebug('naturali-engine:provider-models');
 
 const GOOGLE_CLOUD_SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 

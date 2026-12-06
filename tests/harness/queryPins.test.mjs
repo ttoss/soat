@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * A pin is a list filter that also confines the resource's create and by-id
- * operations. It is declared once, as `x-soat-pin: { field, match }` on the
+ * operations. It is declared once, as `x-naturali-engine-pin: { field, match }` on the
  * list operation's query parameter; every other operation of the resource
  * carries the same-named query parameter, and `rest/v1/resourcePins.ts` is the
  * one place that reads and enforces it.
@@ -115,7 +115,7 @@ const isList = (op) => {
 const declarations = [];
 for (const op of operations) {
   for (const parameter of op.parameters) {
-    if (parameter?.['x-soat-pin'] === undefined) continue;
+    if (parameter?.['x-naturali-engine-pin'] === undefined) continue;
     declarations.push({ list: op, name: parameter.name, parameter });
   }
 }
@@ -130,7 +130,7 @@ const confinedBy = (list) => {
 };
 
 const isMalformed = ({ list, parameter }) => {
-  const pin = parameter['x-soat-pin'];
+  const pin = parameter['x-naturali-engine-pin'];
   return (
     !isList(list) ||
     parameter.in !== 'query' ||

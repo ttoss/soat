@@ -463,7 +463,7 @@ export const defineFormationModule = <TResource>(
   const resourceLabel = definition.resourceLabel ?? resourceType;
   const schemaName = schemaNameForResourceType(resourceType);
   const basePath = `resources.<${resourceType}>.properties`;
-  const log = createDebug(`soat:formations:${resourceType}`);
+  const log = createDebug(`naturali-engine:formations:${resourceType}`);
 
   const validate = buildValidator({
     definition,

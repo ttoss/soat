@@ -1,5 +1,5 @@
-import type { MemorySource } from '@soat/postgresdb';
-import { MEMORY_SOURCES } from '@soat/postgresdb';
+import type { MemorySource } from '@naturali/engine-postgresdb';
+import { MEMORY_SOURCES } from '@naturali/engine-postgresdb';
 import { DomainError } from 'src/errors';
 import { isStringRecord } from 'src/lib/tags';
 

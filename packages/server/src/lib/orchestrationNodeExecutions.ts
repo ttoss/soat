@@ -4,7 +4,7 @@ import { db } from '../db';
 import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 export type MappedNodeExecution = {
   node_id: string;

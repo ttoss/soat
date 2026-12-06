@@ -1,5 +1,5 @@
 ---
-description: "How SOAT creates, stores, retrieves and injects knowledge: the write and read pipelines, every algorithm and its knobs, and where custom ones plug in."
+description: "How naturali engine creates, stores, retrieves and injects knowledge: the write and read pipelines, each algorithm and its knobs, and where custom ones plug in."
 keywords:
   - agent memory engine
   - knowledge retrieval
@@ -230,7 +230,7 @@ None of the following has shipped; what has shipped is the room for it:
 - **A retrieval evaluation harness** (golden query sets, recall@k / MRR) is sequenced before ranking changes.
 - **An entity graph over memories** (structured subject–predicate–object queries) is designed but demand-gated.
 
-Design records: [`docs/prd-memories.md`](https://github.com/ttoss/soat/blob/main/docs/prd-memories.md), [`docs/prd-knowledge.md`](https://github.com/ttoss/soat/blob/main/docs/prd-knowledge.md), [`docs/roadmap.md`](https://github.com/ttoss/soat/blob/main/docs/roadmap.md). Treat them as direction, not behavior.
+Design records: [`docs/prd-memories.md`](https://github.com/naturali-ai/engine/blob/main/docs/prd-memories.md), [`docs/prd-knowledge.md`](https://github.com/naturali-ai/engine/blob/main/docs/prd-knowledge.md), [`docs/roadmap.md`](https://github.com/naturali-ai/engine/blob/main/docs/roadmap.md). Treat them as direction, not behavior.
 
 ## Invariants
 

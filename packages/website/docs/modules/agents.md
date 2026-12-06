@@ -1,5 +1,5 @@
 ---
-description: 'Agents are persistent configurations for multi-step AI workflows that run reasoning-and-acting loops with tools in SOAT.'
+description: 'Agents are persistent configurations for multi-step AI workflows that run reasoning-and-acting loops with tools in naturali engine.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -20,8 +20,8 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 ## Related Tutorials
 
 - [Chat with an LLM - Step 4 (Create an agent)](/docs/tutorials/chat-with-llm#step-4--create-an-agent)
-- [Agent SOAT Tools and Preset Parameters - Step 7 (Create the agent)](/docs/tutorials/agent-soat-tools#step-7--create-the-agent)
-- [Execute Agent Tool Calls in Your Own App - Step 6 (The generation pauses)](/docs/tutorials/client-tools#step-6--ask-about-an-order-the-generation-pauses)
+- [Agent Builtin Tools and Preset Parameters - Step 7 (Create the agent)](/docs/tutorials/agent-builtin-tools#step-7--create-the-agent)
+- [Client Tools: Run Agent Tool Calls in Your App - Step 6 (The generation pauses)](/docs/tutorials/client-tools#step-6--ask-about-an-order-the-generation-pauses)
 - [Multi-Agent Sonnet with Nested Agent Calls - Step 6 (Create stanza agents)](/docs/tutorials/multi-agent-orchestration#step-6--create-the-four-stanza-agents)
 - [Create an Agent Squad - Step 4 (Write the formation template)](/docs/tutorials/create-an-agent-squad#step-4--write-the-formation-template)
 - [Agent Versioning and Canary Rollout - Step 5 (Start a canary release)](/docs/tutorials/agent-versioning-and-canary-rollout#step-5--start-a-canary-release)
@@ -235,7 +235,7 @@ Caller-supplied system content could replace the operator's prompt (the AI SDK's
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat patch-agent --agent-id agent_xyz --timezone America/Sao_Paulo \
+naturali-engine patch-agent --agent-id agent_xyz --timezone America/Sao_Paulo \
   --instructions 'You book appointments. Today is {{generation:now:EEEE yyyy-MM-dd}} ({{generation:timezone}}).'
 ```
 
@@ -243,7 +243,7 @@ soat patch-agent --agent-id agent_xyz --timezone America/Sao_Paulo \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.patchAgent({
+const { data, error } = await naturaliEngine.agents.patchAgent({
   path: { agent_id: 'agent_xyz' },
   body: {
     timezone: 'America/Sao_Paulo',
@@ -530,7 +530,7 @@ data: {"error":{"code":"AI_PROVIDER_ERROR","message":"Provider returned 404: mod
 
 ### Tool Context
 
-`tool_context` is a flat `Record<string, string>` forwarded as HTTP headers to every tool call in a generation, so endpoints can authorize without trusting the prompt. Header: `X-Soat-Context-` + key verbatim (`userId` → `X-Soat-Context-userId`); read case-insensitively.
+`tool_context` is a flat `Record<string, string>` forwarded as HTTP headers to every tool call in a generation, so endpoints can authorize without trusting the prompt. Header: `X-Naturali-Engine-Context-` + key verbatim (`userId` → `X-Naturali-Engine-Context-userId`); read case-insensitively.
 
 Forwarded to `http` and `mcp` tools, propagated into nested generations for `builtin` tools, not sent to `client` tools; injected after the tool's configured headers; preserved across a `requires_action` resume.
 
@@ -546,14 +546,14 @@ Every step of a turn re-sends everything the step before it sent: the tool defin
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat patch-agent --agent-id agent_xyz --prompt-caching '{"enabled": true}'
+naturali-engine patch-agent --agent-id agent_xyz --prompt-caching '{"enabled": true}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.patchAgent({
+const { data, error } = await naturaliEngine.agents.patchAgent({
   path: { agent_id: 'agent_xyz' },
   body: { prompt_caching: { enabled: true } },
 });
@@ -587,7 +587,7 @@ Consequences worth knowing before turning it on:
 - **It is off by default, per agent.** A cache write costs more than an uncached token, so an agent whose prefix is never re-read pays for the privilege. It pays off where the prefix is large and repeatedly re-sent — a multi-step tool-using agent, a long-running session — and not on one-shot calls with short instructions.
 - **Below the model's minimum, nothing is cached.** A provider caches a prefix only from a minimum length per breakpoint (for Anthropic, 1,024–4,096 tokens depending on the model; Claude Haiku 4.5 needs 4,096) and reports nothing when a prefix falls short. Short instructions and a few tools often miss it alone; the message mark reaches it once the conversation and tool results grow.
 - **An agent with no `instructions` has no system mark.** Its message mark still caches the tool definitions with the conversation.
-- **Who honors it.** Anthropic, and the Bedrock models that cache (Claude 3.5 Haiku, Claude 3.7 Sonnet, the Claude 4 family and later, Amazon Nova), cache by explicit breakpoint and act on the mark. Providers that cache automatically (OpenAI) and providers that do not cache at all are unaffected — the mark travels as provider-specific metadata each one either reads or ignores, so a `model_route` that fails over between them needs no per-provider configuration. Bedrock refuses a mark on a model that does not cache, so SOAT sends none to any other Bedrock model; one addressed by an application inference-profile ARN names no model and is sent none either.
+- **Who honors it.** Anthropic, and the Bedrock models that cache (Claude 3.5 Haiku, Claude 3.7 Sonnet, the Claude 4 family and later, Amazon Nova), cache by explicit breakpoint and act on the mark. Providers that cache automatically (OpenAI) and providers that do not cache at all are unaffected — the mark travels as provider-specific metadata each one either reads or ignores, so a `model_route` that fails over between them needs no per-provider configuration. Bedrock refuses a mark on a model that does not cache, so naturali engine sends none to any other Bedrock model; one addressed by an application inference-profile ARN names no model and is sent none either.
 - **What you get back.** Cache reads are metered as `cached_tokens` and cache writes as `cache_write_tokens` — separate components, because they are separately priced. See [Usage — Token Components](./usage.md#token-components).
 - **Price the write.** Every step writes what it appended, so writes are routine. A `cache_write_tokens` component with no price row of its own bills at the `input_tokens` rate, which understates a provider that charges a premium for writes; add the row before enabling caching on a priced deployment. See [Usage — Pricing](./usage.md#pricing).
 - **`active_tool_ids` on a step rule breaks the prefix.** The tool block is inside the cached prefix, so a [step rule](#step-rules) that changes the active set makes that step write a new cache entry, and the step after it — back to the full set — write another: the prefix is bought twice to save it once. Narrowing by `active_tool_ids` is a capability restriction and is honored anyway; a rule that only forces a tool by name does not narrow on a caching agent, because `tool_choice` already obliges the call.
@@ -619,14 +619,14 @@ A model that cannot reason ignores `reasoning`. Reasoning tokens are metered as 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat patch-agent --agent-id agent_xyz --trace-content-mode none
+naturali-engine patch-agent --agent-id agent_xyz --trace-content-mode none
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.patchAgent({
+const { data, error } = await naturaliEngine.agents.patchAgent({
   path: { agent_id: 'agent_xyz' },
   body: { trace_content_mode: 'none' },
 });
@@ -700,14 +700,14 @@ Only `memory_store_ids` set → memory-only search. Document search runs when `d
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat patch-agent --agent-id agent_xyz --citation-config '{"enabled": true}'
+naturali-engine patch-agent --agent-id agent_xyz --citation-config '{"enabled": true}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.patchAgent({
+const { data, error } = await naturaliEngine.agents.patchAgent({
   path: { agent_id: 'agent_xyz' },
   body: { citation_config: { enabled: true } },
 });
@@ -839,7 +839,7 @@ The whole schema is enforced, not just `required` and `type`. A violation, or fi
 Limits:
 
 - `format` is not asserted (a JSON Schema annotation); use `pattern`.
-- Unknown keywords are ignored; a schema the validator cannot compile leaves the generation unvalidated with a `soat:generation` debug log.
+- Unknown keywords are ignored; a schema the validator cannot compile leaves the generation unvalidated with a `naturali-engine:generation` debug log.
 
 ### A tool call written out as text
 
@@ -957,7 +957,7 @@ Every generation creates its own trace linked to its parent: [Traces](./traces.m
 
 #### A nested generation that outlives the call
 
-The call waits up to `SOAT_TOOL_CALL_TIMEOUT_MS` ([configuration](../self-hosting/configuration.md)). A nested generation still running then is not abandoned:
+The call waits up to `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS` ([configuration](../self-hosting/configuration.md)). A nested generation still running then is not abandoned:
 
 1. The call answers the calling agent with the running generation, and its turn continues:
 
@@ -984,20 +984,20 @@ A write may name the version it is changing (`expected_version`, or an `If-Match
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-agent-versions --agent-id agent_V1StGXR8Z5jdHi6B
-soat get-agent-version --agent-id agent_V1StGXR8Z5jdHi6B --version 2
+naturali-engine list-agent-versions --agent-id agent_V1StGXR8Z5jdHi6B
+naturali-engine get-agent-version --agent-id agent_V1StGXR8Z5jdHi6B --version 2
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const versions = await soat.agentVersions.listAgentVersions({
+const versions = await naturaliEngine.agentVersions.listAgentVersions({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
 });
 if (versions.error) throw new Error(JSON.stringify(versions.error));
 
-const version = await soat.agentVersions.getAgentVersion({
+const version = await naturaliEngine.agentVersions.getAgentVersion({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B', version: 2 },
 });
 if (version.error) throw new Error(JSON.stringify(version.error));
@@ -1023,7 +1023,7 @@ Tag the version a write creates with `version_label`:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-agent --agent-id agent_V1StGXR8Z5jdHi6B \
+naturali-engine update-agent --agent-id agent_V1StGXR8Z5jdHi6B \
   --instructions "Be concise and cite sources." \
   --version-label tone-change
 ```
@@ -1032,7 +1032,7 @@ soat update-agent --agent-id agent_V1StGXR8Z5jdHi6B \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.updateAgent({
+const { data, error } = await naturaliEngine.agents.updateAgent({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
   body: {
     instructions: 'Be concise and cite sources.',
@@ -1072,14 +1072,14 @@ Runtime-injected context is not snapshotted: a version records the `knowledge_co
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat restore-agent-version --agent-id agent_V1StGXR8Z5jdHi6B --version 1
+naturali-engine restore-agent-version --agent-id agent_V1StGXR8Z5jdHi6B --version 1
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agentVersions.restoreAgentVersion({
+const { data, error } = await naturaliEngine.agentVersions.restoreAgentVersion({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B', version: 1 },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -1106,7 +1106,7 @@ A release serves two archived versions side by side.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat set-agent-release --agent-id agent_V1StGXR8Z5jdHi6B \
+naturali-engine set-agent-release --agent-id agent_V1StGXR8Z5jdHi6B \
   --stable-version 1 --canary-version 2 --canary-percent 20
 ```
 
@@ -1114,7 +1114,7 @@ soat set-agent-release --agent-id agent_V1StGXR8Z5jdHi6B \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agentVersions.setAgentRelease({
+const { data, error } = await naturaliEngine.agentVersions.setAgentRelease({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
   body: { stable_version: 1, canary_version: 2, canary_percent: 20 },
 });
@@ -1142,8 +1142,8 @@ End the rollout:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat promote-agent-release --agent-id agent_V1StGXR8Z5jdHi6B   # canary wins
-soat abort-agent-release   --agent-id agent_V1StGXR8Z5jdHi6B   # back to stable
+naturali-engine promote-agent-release --agent-id agent_V1StGXR8Z5jdHi6B   # canary wins
+naturali-engine abort-agent-release   --agent-id agent_V1StGXR8Z5jdHi6B   # back to stable
 ```
 
 </TabItem>
@@ -1151,11 +1151,11 @@ soat abort-agent-release   --agent-id agent_V1StGXR8Z5jdHi6B   # back to stable
 
 ```ts
 // canary wins
-await soat.agentVersions.promoteAgentRelease({
+await naturaliEngine.agentVersions.promoteAgentRelease({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
 });
 // back to stable
-await soat.agentVersions.abortAgentRelease({
+await naturaliEngine.agentVersions.abortAgentRelease({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
 });
 ```
@@ -1185,7 +1185,7 @@ Both write the winning version's config to the agent and clear the release (a mi
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat set-agent-release --agent-id agent_V1StGXR8Z5jdHi6B \
+naturali-engine set-agent-release --agent-id agent_V1StGXR8Z5jdHi6B \
   --stable-version 1 --canary-version 2 --canary-percent 20 \
   --promotion-gate eval_V1StGXR8Z5jdHi6B
 ```
@@ -1194,7 +1194,7 @@ soat set-agent-release --agent-id agent_V1StGXR8Z5jdHi6B \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agentVersions.setAgentRelease({
+const { data, error } = await naturaliEngine.agentVersions.setAgentRelease({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
   body: {
     stable_version: 1,
@@ -1230,21 +1230,21 @@ The eval must be in the same project and evaluate this agent, else `400 VALIDATI
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat start-eval-run --eval-id eval_V1StGXR8Z5jdHi6B --agent-version 2 --wait true
-soat promote-agent-release --agent-id agent_V1StGXR8Z5jdHi6B
+naturali-engine start-eval-run --eval-id eval_V1StGXR8Z5jdHi6B --agent-version 2 --wait true
+naturali-engine promote-agent-release --agent-id agent_V1StGXR8Z5jdHi6B
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const run = await soat.evaluations.startEvalRun({
+const run = await naturaliEngine.evaluations.startEvalRun({
   path: { eval_id: 'eval_V1StGXR8Z5jdHi6B' },
   body: { agent_version: 2, wait: true },
 });
 if (run.error) throw new Error(JSON.stringify(run.error));
 
-const promoted = await soat.agentVersions.promoteAgentRelease({
+const promoted = await naturaliEngine.agentVersions.promoteAgentRelease({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B' },
 });
 if (promoted.error) throw new Error(JSON.stringify(promoted.error));
@@ -1276,14 +1276,14 @@ A version holds the [claim](./evaluations.md#the-claim) of every eval in the age
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-agent-version-claims --agent-id agent_V1StGXR8Z5jdHi6B --version 1
+naturali-engine list-agent-version-claims --agent-id agent_V1StGXR8Z5jdHi6B --version 1
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const claims = await soat.agentVersions.listAgentVersionClaims({
+const claims = await naturaliEngine.agentVersions.listAgentVersionClaims({
   path: { agent_id: 'agent_V1StGXR8Z5jdHi6B', version: 1 },
 });
 if (claims.error) throw new Error(JSON.stringify(claims.error));
@@ -1393,7 +1393,7 @@ The chain is identified by its root generation, recorded on every hop and never 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent \
+naturali-engine create-agent \
   --project-id proj_ABC \
   --name "My Agent" \
   --ai-provider-id aip_01 \
@@ -1404,13 +1404,13 @@ soat create-agent \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.agents.createAgent({
+const { data, error } = await naturaliEngine.agents.createAgent({
   body: {
     project_id: 'proj_ABC',
     name: 'My Agent',
@@ -1445,7 +1445,7 @@ curl -X POST https://api.example.com/api/v1/agents \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-agent-generation --wait true \
+naturali-engine create-agent-generation --wait true \
   --agent-id agent_01 \
   --messages '[{"role":"user","content":"What is the capital of France?"}]'
 ```
@@ -1454,7 +1454,7 @@ soat create-agent-generation --wait true \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.agents.createAgentGeneration({
+const { data, error } = await naturaliEngine.agents.createAgentGeneration({
   path: { agent_id: 'agent_01' },
   query: { wait: true },
   body: {

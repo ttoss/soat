@@ -12,7 +12,7 @@ import {
 import { assertTrustedOutputAllowed } from './toolTrust';
 import { validateToolDefinition } from './toolWriteValidation';
 
-const log = createDebug('soat:agents');
+const log = createDebug('naturali-engine:agents');
 
 // ── Types ─────────────────────────────────────────────────────────────────
 

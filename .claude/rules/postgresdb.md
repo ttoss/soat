@@ -37,7 +37,7 @@ contract runs.
   `PENDING_CONTRACTIONS` entry. An expand is not done until its contract
   merges. Never leave a shim "for now" or contract "later".
 - **Name the contract when you write the expand:** at the expand's handoff,
-  file the contract's task in Track, depending on the soat release task that
+  file the contract's task in Track, depending on the naturali-engine release task that
   ships the expand.
 - **Checks.** `tests/harness/pendingContractions.test.mjs` fails when an
   entry's expand shipped in a release before the latest (the contract is
@@ -56,7 +56,7 @@ contract runs.
 
 Docs: https://ttoss.dev/docs/modules/packages/postgresdb/. After a schema
 change: `pnpm test` in `packages/postgresdb`, then
-`pnpm --filter @soat/postgresdb build` for dependents' types.
+`pnpm --filter @naturali/engine-postgresdb build` for dependents' types.
 
 ## Public ID
 

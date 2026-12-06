@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
-  title: SOAT On-Behalf-Of
+  title: naturali engine On-Behalf-Of
   version: 1.0.0
   description: >-
     Shared components for the tool call a write was made on behalf of. This
     file declares no paths: it exists so the shape is defined once for every
     record that carries it.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

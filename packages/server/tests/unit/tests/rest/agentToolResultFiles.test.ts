@@ -188,7 +188,7 @@ describe('tool results that return files', () => {
       const sent = toolMessage(stub.completions[1]);
       expect(sent).toContain(IMAGE_BASE64);
       expect(sent).toContain('image/png');
-      expect(sent).not.toContain('soat-file:');
+      expect(sent).not.toContain('naturali-engine-file:');
     });
 
     test('a file uploaded with no type reaches the model in the type its bytes carry', async () => {
@@ -381,7 +381,7 @@ describe('tool results that return files', () => {
     const sent = JSON.stringify(answer.messages);
     expect(sent).toContain('the caption');
     expect(sent).toContain(IMAGE_BASE64);
-    expect(sent).not.toContain('soat-file:');
+    expect(sent).not.toContain('naturali-engine-file:');
   });
 
   describe('a tool_output message block', () => {

@@ -17,7 +17,7 @@ import { pauseTask, resumeTask } from './tasksPauseActions';
 import { computeNextFireAt } from './triggerValidation';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:projects');
+const log = createDebug('naturali-engine:projects');
 
 /**
  * The two actions behind a project pause. The primitives every start and

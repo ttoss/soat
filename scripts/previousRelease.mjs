@@ -1,6 +1,6 @@
 /**
  * The previous release: the newest `CHANGELOG.md` version whose `v<version>`
- * tag is on `origin` and whose `ttoss/soat:<version>` image is on Docker Hub.
+ * tag is on `origin` and whose `naturali/engine:<version>` image is on Docker Hub.
  * A release PR adds its own heading before its tag exists, and `main.yml`
  * pushes the tag before it publishes the image.
  *
@@ -41,14 +41,14 @@ const remoteTags = () => {
 
 const dockerHubHasImage = async (version) => {
   const response = await fetch(
-    `https://hub.docker.com/v2/repositories/ttoss/soat/tags/${version}`
+    `https://hub.docker.com/v2/repositories/naturali/engine/tags/${version}`
   );
   if (response.status === 404) {
     return false;
   }
   if (!response.ok) {
     throw new Error(
-      `Docker Hub answered ${response.status} for ttoss/soat:${version}`
+      `Docker Hub answered ${response.status} for naturali/engine:${version}`
     );
   }
   return true;

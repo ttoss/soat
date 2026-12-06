@@ -1,5 +1,5 @@
 ---
-description: 'Your own OAuth 2.0 apps at third-party providers, which SOAT actors connect through.'
+description: 'Your own OAuth 2.0 apps at third-party providers, which naturali engine actors connect through.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -30,7 +30,7 @@ An OAuth client belongs to a project and holds what the provider issued you when
 | `scopes`                     | string[]       | Scopes requested at authorization                                                                                        |
 | `pkce`                       | boolean        | Whether authorization uses PKCE `S256` (default `true`)                                                                  |
 | `token_endpoint_auth_method` | string         | `client_secret_basic` (default) or `client_secret_post`                                                                  |
-| `redirect_uri`               | string \| null | The callback registered with the provider; `null` is `{SOAT_BASE_URL}/api/v1/oauth-connections/callback`                 |
+| `redirect_uri`               | string \| null | The callback registered with the provider; `null` is `{NATURALI_ENGINE_BASE_URL}/api/v1/oauth-connections/callback`                 |
 | `authorize_params`           | object \| null | Extra authorize URL parameters, such as Google's `{ "access_type": "offline", "prompt": "consent" }` for a refresh token |
 | `created_at`                 | string         | ISO 8601 creation timestamp                                                                                              |
 | `updated_at`                 | string         | ISO 8601 last-updated timestamp                                                                                          |
@@ -43,7 +43,7 @@ An OAuth client belongs to a project and holds what the provider issued you when
 
 ### Redirect URI
 
-Register `redirect_uri` with the provider. A client created without one, or written with `null`, stores the deployment's `OAUTH_DEFAULT_REDIRECT_URI` when it is set, over REST, a formation and a `builtin` action alike ([Configuration](#configuration)). Unset, it stays `null`: this server's own callback, which needs `SOAT_BASE_URL`. A front end that receives the provider's redirect itself (its own domain on the consent screen) forwards `code` and `state` to [`GET /api/v1/oauth-connections/callback`](/docs/api/oauth-connections/complete-oauth-connection).
+Register `redirect_uri` with the provider. A client created without one, or written with `null`, stores the deployment's `OAUTH_DEFAULT_REDIRECT_URI` when it is set, over REST, a formation and a `builtin` action alike ([Configuration](#configuration)). Unset, it stays `null`: this server's own callback, which needs `NATURALI_ENGINE_BASE_URL`. A front end that receives the provider's redirect itself (its own domain on the consent screen) forwards `code` and `state` to [`GET /api/v1/oauth-connections/callback`](/docs/api/oauth-connections/complete-oauth-connection).
 
 ### In a formation
 
@@ -105,7 +105,7 @@ Deleting a client deletes every connection made through it, without revoking the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-oauth-client --project-id proj_ABC --name x \
+naturali-engine create-oauth-client --project-id proj_ABC --name x \
   --authorize-url https://x.com/i/oauth2/authorize \
   --token-url https://api.x.com/2/oauth2/token \
   --revocation-url https://api.x.com/2/oauth2/revoke \
@@ -118,13 +118,13 @@ soat create-oauth-client --project-id proj_ABC --name x \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.oauthClients.createOauthClient({
+const { data, error } = await naturaliEngine.oauthClients.createOauthClient({
   body: {
     project_id: 'proj_ABC',
     name: 'x',

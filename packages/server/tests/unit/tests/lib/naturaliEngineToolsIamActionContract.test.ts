@@ -1,5 +1,5 @@
 import { validatePolicyDocument } from 'src/lib/iam';
-import { soatTools } from 'src/lib/soatTools';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 
 /**
  * Every `builtin` tool action must resolve to an IAM action a policy author is
@@ -32,13 +32,13 @@ const PERMISSIONLESS_OPERATIONS = new Map([
   ],
 ]);
 
-describe('soatTools IAM action contract (real OpenAPI specs)', () => {
+describe('naturaliEngineTools IAM action contract (real OpenAPI specs)', () => {
   test('derives a tool surface from the specs on disk', () => {
-    expect(soatTools.length).toBeGreaterThan(0);
+    expect(naturaliEngineTools.length).toBeGreaterThan(0);
   });
 
   test('every tool action resolves to an authorable IAM action', () => {
-    const unresolvable = soatTools
+    const unresolvable = naturaliEngineTools
       .filter((tool) => {
         return !PERMISSIONLESS_OPERATIONS.has(tool.name);
       })
@@ -61,7 +61,7 @@ describe('soatTools IAM action contract (real OpenAPI specs)', () => {
     // The tutorial and the agents module docs both promise that a boundary
     // written as `documents:UpdateDocument` governs the `update-document`
     // action. That is only true if the tool carries the IAM name.
-    const updateDocument = soatTools.find((tool) => {
+    const updateDocument = naturaliEngineTools.find((tool) => {
       return tool.name === 'update-document';
     });
 
@@ -71,7 +71,7 @@ describe('soatTools IAM action contract (real OpenAPI specs)', () => {
   test('an explicit x-iam-action still wins over the catalog', () => {
     // `getDocumentStatus` is a distinct operation that deliberately reuses the
     // read action, declared in the spec rather than inferred.
-    const status = soatTools.find((tool) => {
+    const status = naturaliEngineTools.find((tool) => {
       return tool.name === 'get-document-status';
     });
 
@@ -82,7 +82,7 @@ describe('soatTools IAM action contract (real OpenAPI specs)', () => {
     // Guards the allowlist against rot: an entry that no longer names a real
     // operation would silently excuse nothing, hiding a future regression.
     const toolNames = new Set(
-      soatTools.map((tool) => {
+      naturaliEngineTools.map((tool) => {
         return tool.name;
       })
     );

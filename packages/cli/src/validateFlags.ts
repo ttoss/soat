@@ -81,6 +81,6 @@ export const findUnknownFlags = (args: {
     ...unknown.map((flag) => {
       return `Unknown flag --${flag} for '${args.commandName}'.${suggestionFor({ flag, known })}`;
     }),
-    `Run "soat ${args.commandName} --help" to see the flags this command accepts.`,
+    `Run "naturali-engine ${args.commandName} --help" to see the flags this command accepts.`,
   ];
 };

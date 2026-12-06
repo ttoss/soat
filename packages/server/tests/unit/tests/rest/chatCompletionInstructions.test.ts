@@ -8,7 +8,7 @@ import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
  * What system content actually reaches the provider.
  *
  * The AI SDK takes system content as `instructions` and refuses it inside
- * `messages` (`allowSystemInMessages` defaults to false), so SOAT normalizes
+ * `messages` (`allowSystemInMessages` defaults to false), so naturali engine normalizes
  * every spelling into `instructions`. These assertions run the real
  * `generateText` against a local OpenAI-compatible stub and read the outgoing
  * body, which exercises the real serialization — a mock would skip exactly the
@@ -117,7 +117,7 @@ describe('chat completion system instructions', () => {
     });
 
     /* System content travels only in the `instructions` field — the single
-     * rule on every SOAT surface, mirroring the AI SDK, whose
+     * rule on every naturali engine surface, mirroring the AI SDK, whose
      * `allowSystemInMessages` defaults to false because a system entry in a
      * caller-supplied array is a prompt-injection vector. The provider is never
      * called: `lastRequestBody` still holds the previous test's body. */

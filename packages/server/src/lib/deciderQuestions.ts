@@ -53,7 +53,7 @@ export type LevelProbability = {
 
 /**
  * `probabilities` and `confidence` are set only when a tool backend supplies
- * them. SOAT carries them and does not vouch for them.
+ * them. naturali engine carries them and does not vouch for them.
  */
 export type DecisionAnswer =
   | { type: 'predicate'; name: string; probability: number }

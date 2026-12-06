@@ -10,7 +10,7 @@ import { getFormationModule } from './formationsRegistry';
 import { isSensitiveAttribute } from './formationsSensitive';
 import type { FormationTemplate } from './formationsTypes';
 
-const log = createDebug('soat:formations');
+const log = createDebug('naturali-engine:formations');
 
 const resolveRefAttrOutput = async (
   refAttrStr: string,

@@ -7,7 +7,7 @@ import type {
   ValidationError,
 } from './formationsTypes';
 
-const log = createDebug('soat:formationsParameters');
+const log = createDebug('naturali-engine:formationsParameters');
 
 /**
  * How a parameter value reads, by its declared `type`. A deploy-time value is

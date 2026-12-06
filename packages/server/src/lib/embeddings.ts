@@ -11,7 +11,7 @@ import { askEmbeddingWrite } from './embeddingAdmission';
 import type { RequestPrincipal } from './principals';
 import { assertProjectSpendWithinQuota } from './quotaEnforcement';
 
-const log = createDebug('soat:embeddings');
+const log = createDebug('naturali-engine:embeddings');
 
 /**
  * The project a stateless embedding call is billed to. `null` when the request

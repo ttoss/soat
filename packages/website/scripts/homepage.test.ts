@@ -55,7 +55,9 @@ test('the homepage has one primary action, rendered by PrimaryAction', () => {
 
 test('the quick-start terminal blocks on the generation it shows the answer of', () => {
   const generate = QUICKSTART_COMMANDS.find((command) => {
-    return command.lines[0].startsWith('soat generate-session-response');
+    return command.lines[0].startsWith(
+      'naturali-engine generate-session-response'
+    );
   });
 
   assert.ok(generate, 'the terminal no longer generates a response');
@@ -98,14 +100,14 @@ test('capability rows put the baseline first and follow the cluster order', () =
   }
 });
 
-/** How SOAT is built: the call-flow band draws it, so the hero never has to. */
+/** How naturali engine is built: the call-flow band draws it, so the hero never has to. */
 const ARCHITECTURE_TERMS = ['PostgreSQL', 'pgvector', 'Node.js', 'process'];
 
 const readComponent = (file: string): string => {
   return fs.readFileSync(path.join(COMPONENTS_DIR, file), 'utf8');
 };
 
-test('the hero says what an agent gets, not how SOAT is built', () => {
+test('the hero says what an agent gets, not how naturali engine is built', () => {
   const copy = [HERO.title, HERO.emphasis, HERO.subtitle].join(' ');
   const named = ARCHITECTURE_TERMS.filter((term) => {
     return copy.includes(term);
@@ -117,7 +119,7 @@ test('the hero says what an agent gets, not how SOAT is built', () => {
   );
 });
 
-test('the stack SOAT replaces is listed where the call flow is drawn', () => {
+test('the stack naturali engine replaces is listed where the call flow is drawn', () => {
   assert.ok(NOT_WIRED.length > 0);
   assert.ok(
     readComponent(path.join('HomepageDefinition', 'index.tsx')).includes(
@@ -128,6 +130,6 @@ test('the stack SOAT replaces is listed where the call flow is drawn', () => {
     !readComponent(path.join('HomepageHero', 'index.tsx')).includes(
       'NOT_WIRED'
     ),
-    'the hero lists the services SOAT replaces; that detail belongs to the call-flow band'
+    'the hero lists the services naturali engine replaces; that detail belongs to the call-flow band'
   );
 });

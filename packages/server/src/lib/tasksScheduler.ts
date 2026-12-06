@@ -13,7 +13,7 @@ import {
 } from './tasksReconciliation';
 import { resumeWorkflowMigrations } from './workflowMigrations';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Finds open tasks whose stall deadline is due (`status = 'open'` and

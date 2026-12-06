@@ -34,7 +34,9 @@ export type BindingGate = {
 };
 
 /** The counter a resolved tool's results feed; read off a client tool on submit. */
-export const RESULT_PROVENANCE: unique symbol = Symbol('soat.resultProvenance');
+export const RESULT_PROVENANCE: unique symbol = Symbol(
+  'naturali-engine.resultProvenance'
+);
 
 export type ProvenancedTool = Tool & {
   [RESULT_PROVENANCE]?: ProvenanceMetric | null;

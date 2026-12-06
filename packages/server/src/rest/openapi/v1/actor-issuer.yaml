@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Actor Issuer API
+  title: naturali engine Actor Issuer API
   version: 1.0.0
   description: >-
     Each project issues short-lived tokens for its actors under an issuer of
@@ -8,14 +8,14 @@ info:
     an actor token (`POST /api/v1/actor-tokens`) hands one to an application. A receiver verifies a token
     against the issuer's JWKS, checking `iss` and `aud`.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Actor Issuer
@@ -78,7 +78,7 @@ paths:
       x-raises:
         - VALIDATION_FAILED
       # A verifier's document, not an action an agent takes.
-      x-soat-mcp-exclude: true
+      x-naturali-engine-mcp-exclude: true
       security: []
       parameters:
         - name: project_id
@@ -114,7 +114,7 @@ paths:
       x-raises:
         - VALIDATION_FAILED
       # A verifier's document, not an action an agent takes.
-      x-soat-mcp-exclude: true
+      x-naturali-engine-mcp-exclude: true
       security: []
       parameters:
         - name: project_id
@@ -148,7 +148,7 @@ components:
       type: object
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         issuer:
@@ -156,11 +156,11 @@ components:
           description: >-
             The `iss` of every actor token the project signs; distinct per
             project.
-          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B
+          example: https://your-naturali-engine.com/actor-issuers/proj_V1StGXR8Z5jdHi6B
         jwks_uri:
           type: string
           description: The public keys actor tokens verify against.
-          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B/.well-known/jwks.json
+          example: https://your-naturali-engine.com/actor-issuers/proj_V1StGXR8Z5jdHi6B/.well-known/jwks.json
         access_token_ttl_seconds:
           type: integer
           description: How long an actor token is valid.
@@ -204,11 +204,11 @@ components:
         issuer:
           type: string
           description: The project's issuer, the `iss` of its actor tokens.
-          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B
+          example: https://your-naturali-engine.com/actor-issuers/proj_V1StGXR8Z5jdHi6B
         jwks_uri:
           type: string
           description: Where the issuer's key set is served.
-          example: https://your-soat.com/actor-issuers/proj_V1StGXR8Z5jdHi6B/.well-known/jwks.json
+          example: https://your-naturali-engine.com/actor-issuers/proj_V1StGXR8Z5jdHi6B/.well-known/jwks.json
         id_token_signing_alg_values_supported:
           type: array
           items:

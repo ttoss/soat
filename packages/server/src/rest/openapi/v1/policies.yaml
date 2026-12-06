@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Policies API
+  title: naturali engine Policies API
   version: 1.0.0
   description: >-
     API for managing policies: global ones (written by the unrestricted admin
@@ -8,14 +8,14 @@ info:
     somewhere) and project policies, managed by whoever holds the
     `policies:*` actions in their project.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Policies
@@ -157,7 +157,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: policies:CreatePolicy
       x-iam-resource-type: policy
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       requestBody:
         required: true
         content:
@@ -327,7 +327,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: policies:UpdatePolicy
       x-iam-resource-type: policy
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: policy_id
           in: path
@@ -425,7 +425,7 @@ paths:
         - UNAUTHORIZED
       x-iam-action: policies:DeletePolicy
       x-iam-resource-type: policy
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       parameters:
         - name: policy_id
           in: path

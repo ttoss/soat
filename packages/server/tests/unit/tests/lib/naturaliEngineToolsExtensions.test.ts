@@ -1,6 +1,6 @@
 import type { OpenApiSpec } from '@ttoss/http-server-mcp-openapi';
-import { soatTools } from 'src/lib/soatTools';
-import { prepareToolExtensions } from 'src/lib/soatToolsExtensions';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
+import { prepareToolExtensions } from 'src/lib/naturaliEngineToolsExtensions';
 
 const specWith = (args: {
   parameter?: Record<string, unknown>;
@@ -57,7 +57,7 @@ const flagProperty = (spec: OpenApiSpec) => {
 };
 
 describe('prepareToolExtensions', () => {
-  describe('x-soat-tool-forced', () => {
+  describe('x-naturali-engine-tool-forced', () => {
     test('a boolean pin on a boolean query parameter reaches the library as its text', () => {
       const spec = prepareToolExtensions({
         spec: specWith({
@@ -65,38 +65,40 @@ describe('prepareToolExtensions', () => {
             name: 'wait',
             in: 'query',
             schema: { type: 'boolean' },
-            'x-soat-tool-forced': true,
+            'x-naturali-engine-tool-forced': true,
           },
         }),
         file: 'things.yaml',
       });
 
       expect(firstParameter(spec)).toMatchObject({
-        'x-soat-tool-forced': 'true',
+        'x-naturali-engine-tool-forced': 'true',
       });
     });
 
     test('a pin on a body property reaches the library as its text', () => {
       const spec = prepareToolExtensions({
         spec: specWith({
-          property: { type: 'integer', 'x-soat-tool-forced': 3 },
-        }),
-        file: 'things.yaml',
-      });
-
-      expect(flagProperty(spec)).toMatchObject({ 'x-soat-tool-forced': '3' });
-    });
-
-    test('a pin on a string field stays a string', () => {
-      const spec = prepareToolExtensions({
-        spec: specWith({
-          property: { type: 'string', 'x-soat-tool-forced': 'fast' },
+          property: { type: 'integer', 'x-naturali-engine-tool-forced': 3 },
         }),
         file: 'things.yaml',
       });
 
       expect(flagProperty(spec)).toMatchObject({
-        'x-soat-tool-forced': 'fast',
+        'x-naturali-engine-tool-forced': '3',
+      });
+    });
+
+    test('a pin on a string field stays a string', () => {
+      const spec = prepareToolExtensions({
+        spec: specWith({
+          property: { type: 'string', 'x-naturali-engine-tool-forced': 'fast' },
+        }),
+        file: 'things.yaml',
+      });
+
+      expect(flagProperty(spec)).toMatchObject({
+        'x-naturali-engine-tool-forced': 'fast',
       });
     });
 
@@ -108,13 +110,13 @@ describe('prepareToolExtensions', () => {
               name: 'wait',
               in: 'query',
               schema: { type: 'boolean' },
-              'x-soat-tool-forced': 'true',
+              'x-naturali-engine-tool-forced': 'true',
             },
           }),
           file: 'things.yaml',
         });
       }).toThrow(
-        "things.yaml createThing 'wait': x-soat-tool-forced must be a boolean, like the field it pins; got string"
+        "things.yaml createThing 'wait': x-naturali-engine-tool-forced must be a boolean, like the field it pins; got string"
       );
     });
 
@@ -122,12 +124,12 @@ describe('prepareToolExtensions', () => {
       expect(() => {
         return prepareToolExtensions({
           spec: specWith({
-            property: { type: 'boolean', 'x-soat-tool-forced': 1 },
+            property: { type: 'boolean', 'x-naturali-engine-tool-forced': 1 },
           }),
           file: 'things.yaml',
         });
       }).toThrow(
-        "things.yaml createThing 'flag': x-soat-tool-forced must be a boolean, like the field it pins; got number"
+        "things.yaml createThing 'flag': x-naturali-engine-tool-forced must be a boolean, like the field it pins; got number"
       );
     });
 
@@ -135,42 +137,42 @@ describe('prepareToolExtensions', () => {
       expect(() => {
         return prepareToolExtensions({
           spec: specWith({
-            property: { type: 'object', 'x-soat-tool-forced': true },
+            property: { type: 'object', 'x-naturali-engine-tool-forced': true },
           }),
           file: 'things.yaml',
         });
       }).toThrow(
-        "things.yaml createThing 'flag': x-soat-tool-forced pins only a boolean, integer, number or string field; got object"
+        "things.yaml createThing 'flag': x-naturali-engine-tool-forced pins only a boolean, integer, number or string field; got object"
       );
     });
   });
 
-  describe.each(['x-soat-server-managed', 'x-soat-tool-unsupported'])(
-    '%s',
-    (extension) => {
-      test('true is kept', () => {
-        const spec = prepareToolExtensions({
-          spec: specWith({ property: { type: 'string', [extension]: true } }),
+  describe.each([
+    'x-naturali-engine-server-managed',
+    'x-naturali-engine-tool-unsupported',
+  ])('%s', (extension) => {
+    test('true is kept', () => {
+      const spec = prepareToolExtensions({
+        spec: specWith({ property: { type: 'string', [extension]: true } }),
+        file: 'things.yaml',
+      });
+
+      expect(flagProperty(spec)).toMatchObject({ [extension]: true });
+    });
+
+    test('a string, which the library would read as a pin, is refused', () => {
+      expect(() => {
+        return prepareToolExtensions({
+          spec: specWith({
+            property: { type: 'string', [extension]: 'yes' },
+          }),
           file: 'things.yaml',
         });
-
-        expect(flagProperty(spec)).toMatchObject({ [extension]: true });
-      });
-
-      test('a string, which the library would read as a pin, is refused', () => {
-        expect(() => {
-          return prepareToolExtensions({
-            spec: specWith({
-              property: { type: 'string', [extension]: 'yes' },
-            }),
-            file: 'things.yaml',
-          });
-        }).toThrow(
-          `things.yaml createThing 'flag': ${extension} must be true; got string`
-        );
-      });
-    }
-  );
+      }).toThrow(
+        `things.yaml createThing 'flag': ${extension} must be true; got string`
+      );
+    });
+  });
 
   test('checks a shared component parameter, named by its key', () => {
     expect(() => {
@@ -183,7 +185,7 @@ describe('prepareToolExtensions', () => {
                 name: 'wait',
                 in: 'query',
                 schema: { type: 'boolean' },
-                'x-soat-tool-forced': 'true',
+                'x-naturali-engine-tool-forced': 'true',
               },
             },
           },
@@ -191,24 +193,26 @@ describe('prepareToolExtensions', () => {
         file: 'things.yaml',
       });
     }).toThrow(
-      "things.yaml Wait 'wait': x-soat-tool-forced must be a boolean, like the field it pins; got string"
+      "things.yaml Wait 'wait': x-naturali-engine-tool-forced must be a boolean, like the field it pins; got string"
     );
   });
 
   test('leaves the input spec untouched', () => {
     const input = specWith({
-      property: { type: 'boolean', 'x-soat-tool-forced': true },
+      property: { type: 'boolean', 'x-naturali-engine-tool-forced': true },
     });
 
     prepareToolExtensions({ spec: input, file: 'things.yaml' });
 
-    expect(flagProperty(input)).toMatchObject({ 'x-soat-tool-forced': true });
+    expect(flagProperty(input)).toMatchObject({
+      'x-naturali-engine-tool-forced': true,
+    });
   });
 });
 
 describe('the loaded tools', () => {
   const tool = (name: string) => {
-    const found = soatTools.find((t) => {
+    const found = naturaliEngineTools.find((t) => {
       return t.name === name;
     });
     if (!found) throw new Error(`no tool ${name}`);

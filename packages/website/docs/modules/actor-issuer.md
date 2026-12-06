@@ -54,7 +54,7 @@ The API serves the same two documents without a credential, by `project_id`: [`G
 
 ### Issuer URL
 
-Unset, a project's issuer is `<SOAT_BASE_URL>/actor-issuers/<project_id>`. A deployment whose issuer documents a gateway serves sets `ACTOR_ISSUER_URL_TEMPLATE` (e.g. `https://gateway.example.com/v1/projects/{project_id}/actor-issuer`): `issuer`, `jwks_uri`, the discovery document and every token's `iss` are built from it, and `jwks_uri` is `<issuer>/.well-known/jwks.json`. A template without `{project_id}`, or not an absolute `http(s)` URL, fails boot.
+Unset, a project's issuer is `<NATURALI_ENGINE_BASE_URL>/actor-issuers/<project_id>`. A deployment whose issuer documents a gateway serves sets `ACTOR_ISSUER_URL_TEMPLATE` (e.g. `https://gateway.example.com/v1/projects/{project_id}/actor-issuer`): `issuer`, `jwks_uri`, the discovery document and every token's `iss` are built from it, and `jwks_uri` is `<issuer>/.well-known/jwks.json`. A template without `{project_id}`, or not an absolute `http(s)` URL, fails boot.
 
 ### Signing key
 
@@ -65,7 +65,7 @@ Every project's tokens are signed with the deployment's Ed25519 key, the one tha
 | Environment Variable         | Required | Description                                                                                 |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------- |
 | `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs actor tokens. Unset, no actor token is issued. |
-| `ACTOR_ISSUER_URL_TEMPLATE`  | No       | Template every project's issuer URL is built from; `{project_id}` is required. Unset, `<SOAT_BASE_URL>/actor-issuers/<project_id>` ([Issuer URL](#issuer-url)). |
+| `ACTOR_ISSUER_URL_TEMPLATE`  | No       | Template every project's issuer URL is built from; `{project_id}` is required. Unset, `<NATURALI_ENGINE_BASE_URL>/actor-issuers/<project_id>` ([Issuer URL](#issuer-url)). |
 
 ## Examples
 
@@ -75,20 +75,20 @@ Every project's tokens are signed with the deployment's Ed25519 key, the one tha
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-actor-issuer --project-id proj_ABC
+naturali-engine get-actor-issuer --project-id proj_ABC
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.actorIssuer.getActorIssuer({
+const { data, error } = await naturaliEngine.actorIssuer.getActorIssuer({
   query: { project_id: 'proj_ABC' },
 });
 if (error) throw new Error(JSON.stringify(error));

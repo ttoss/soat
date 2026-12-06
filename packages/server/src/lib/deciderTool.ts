@@ -11,7 +11,7 @@ import { callTool } from './tools';
 import { serverSideToolProblem } from './toolsCallDispatch';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:deciders');
+const log = createDebug('naturali-engine:deciders');
 
 export type DeciderToolRow = InstanceType<(typeof db)['Tool']>;
 

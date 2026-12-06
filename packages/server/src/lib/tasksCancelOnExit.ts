@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { loggableError } from './loggableError';
 import type { ActiveDispatch } from './tasks';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /** Best-effort cancellation of a still-running dispatch when a task leaves its state. */
 export const cancelDispatchOnExit = async (args: {

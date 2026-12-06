@@ -1,4 +1,4 @@
-import type { AiProviderSlug } from '@soat/postgresdb';
+import type { AiProviderSlug } from '@naturali/engine-postgresdb';
 
 import { DomainError } from '../errors';
 import { assertNoConfigCredential } from './aiProviderConfigSecrets';

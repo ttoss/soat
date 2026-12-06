@@ -12,7 +12,7 @@ import {
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_lexical_gin_indexes_${process.pid}`;
+const DATABASE = `naturali_engine_migration_lexical_gin_indexes_${process.pid}`;
 const NAME = '2026-11-26-lexical-gin-indexes';
 
 const runnerFor = (args: { client: Sequelize }) => {

@@ -2,8 +2,8 @@ import { db } from '../db';
 import { notFound } from '../errors';
 import type { Transaction } from './dbTransaction';
 import { emitResourceEvent } from './eventBus';
+import type { NaturaliEngineEventTypeFor } from './naturaliEngineEvents';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
-import type { SoatEventTypeFor } from './soatEvents';
 
 /**
  * How a document is loaded with the context every mapper and every lifecycle
@@ -71,7 +71,7 @@ export const fetchDocumentByIdWithContext = (
 };
 
 export const emitDocumentLifecycleEvent = (args: {
-  type: SoatEventTypeFor<'document'>;
+  type: NaturaliEngineEventTypeFor<'document'>;
   doc: LoadedDoc;
   data: Record<string, unknown>;
   /** The path the document left, on a move. */

@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: SOAT OAuth 2.1 Authorization Server
+  title: naturali engine OAuth 2.1 Authorization Server
   version: 1.0.0
   description: |
-    The OAuth 2.1 authorization server SOAT runs so that MCP clients (Claude, Cursor, VS Code) can
+    The OAuth 2.1 authorization server naturali engine runs so that MCP clients (Claude, Cursor, VS Code) can
     discover it, register themselves, and obtain an access token with no operator step.
 
     These endpoints are mounted at the **root** of a deployment, not under `/api/v1`: their paths are
@@ -16,14 +16,14 @@ info:
     Being protocol endpoints rather than REST resources, they are deliberately absent from the
     generated SDK, CLI and MCP tool surfaces, which wrap `/api/v1` only.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: OAuth
@@ -196,12 +196,12 @@ paths:
     post:
       tags:
         - OAuth
-      summary: Exchange a code or refresh token for an access token
+      summary: Exchange a code or refresh token for a token
       description: |
         The token endpoint, serving the `authorization_code` and `refresh_token` grants. The client
         authenticates with `client_secret_basic`, `client_secret_post`, or `none` for a public client.
 
-        The access token it returns is a SOAT-issued JWT: send it as `Authorization: Bearer <token>`
+        The access token it returns is a JWT the engine issues: send it as `Authorization: Bearer <token>`
         to `/mcp` and to the REST API. Refresh tokens are single-use and rotated on every exchange.
       operationId: createOauthToken
       security: []
@@ -447,7 +447,7 @@ components:
       properties:
         access_token:
           type: string
-          description: 'A SOAT-issued JWT. Send it as `Authorization: Bearer <token>`.'
+          description: 'A JWT the engine issues. Send it as `Authorization: Bearer <token>`.'
         token_type:
           type: string
           example: Bearer
@@ -465,7 +465,7 @@ components:
     OauthErrorResponse:
       type: object
       description: |
-        RFC 6749 error. These endpoints answer in the OAuth error shape rather than SOAT's
+        RFC 6749 error. These endpoints answer in the OAuth error shape rather than naturali engine's
         `{ code, message, hint, docs_url }`, because an OAuth client parses `error` to decide what to
         do next.
       required:

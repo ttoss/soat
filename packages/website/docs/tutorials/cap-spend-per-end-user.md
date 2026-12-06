@@ -23,7 +23,7 @@ see the case where a cost cap protects nothing (and the
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b`; other providers: [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 
@@ -31,21 +31,21 @@ see the case where a cost cap protects nothing (and the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -61,21 +61,21 @@ See [Users](/docs/modules/users#examples) for authentication.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -85,7 +85,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -103,7 +103,7 @@ Quotas are project-scoped; the [project](/docs/modules/projects#examples) is the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Per-User Spend" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Per-User Spend" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -111,7 +111,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Per-User Spend' },
 });
 const PROJECT_ID = project.id;
@@ -121,7 +121,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Per-User Spend"}' | jq -r '.id')
@@ -141,13 +141,13 @@ A local Ollama [AI provider](/docs/modules/ai-providers#examples) and one [agent
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Support Bot" \
@@ -159,7 +159,7 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -168,7 +168,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: provider.id,
@@ -183,11 +183,11 @@ const AGENT_ID = agent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Support Bot\",\"instructions\":\"You are a concise assistant. Answer in one short sentence.\"}" | jq -r '.id')
 echo "AGENT_ID: $AGENT_ID"
@@ -206,9 +206,9 @@ An [Actor](/docs/modules/actors) is the identity of an end user. Creation with a
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADA_ID=$(soat create-actor --project-id "$PROJECT_ID" \
+ADA_ID=$(naturali-engine create-actor --project-id "$PROJECT_ID" \
   --name "Ada" --external-id "+15551230001" | jq -r '.id')
-BLAKE_ID=$(soat create-actor --project-id "$PROJECT_ID" \
+BLAKE_ID=$(naturali-engine create-actor --project-id "$PROJECT_ID" \
   --name "Blake" --external-id "+15551230002" | jq -r '.id')
 echo "ADA_ID: $ADA_ID"
 echo "BLAKE_ID: $BLAKE_ID"
@@ -217,7 +217,7 @@ echo "BLAKE_ID: $BLAKE_ID"
 Post Ada again:
 
 ```bash
-soat create-actor --project-id "$PROJECT_ID" \
+naturali-engine create-actor --project-id "$PROJECT_ID" \
   --name "Ada" --external-id "+15551230001" | jq -r '.id'
 ```
 
@@ -225,15 +225,15 @@ soat create-actor --project-id "$PROJECT_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: ada } = await adminSoat.actors.createActor({
+const { data: ada } = await adminNaturaliEngine.actors.createActor({
   body: { project_id: PROJECT_ID, name: 'Ada', external_id: '+15551230001' },
 });
-const { data: blake } = await adminSoat.actors.createActor({
+const { data: blake } = await adminNaturaliEngine.actors.createActor({
   body: { project_id: PROJECT_ID, name: 'Blake', external_id: '+15551230002' },
 });
 
 // Idempotent: same external_id returns the same actor.
-const { data: again } = await adminSoat.actors.createActor({
+const { data: again } = await adminNaturaliEngine.actors.createActor({
   body: { project_id: PROJECT_ID, name: 'Ada', external_id: '+15551230001' },
 });
 console.log(again.id === ada.id); // true
@@ -243,11 +243,11 @@ console.log(again.id === ada.id); // true
 <TabItem value="curl" label="curl">
 
 ```bash
-ADA_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/actors" \
+ADA_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/actors" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Ada\",\"external_id\":\"+15551230001\"}" | jq -r '.id')
 
-BLAKE_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/actors" \
+BLAKE_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/actors" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Blake\",\"external_id\":\"+15551230002\"}" | jq -r '.id')
 echo "ADA_ID: $ADA_ID"
@@ -267,12 +267,12 @@ Attribution is set on the [session](/docs/modules/sessions) path. Create the ses
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADA_SESSION_ID=$(soat create-session --agent-id "$AGENT_ID" \
+ADA_SESSION_ID=$(naturali-engine create-session --agent-id "$AGENT_ID" \
   --actor-id "$ADA_ID" --name "Ada session" | jq -r '.id')
 
-soat add-session-message --session-id "$ADA_SESSION_ID" \
+naturali-engine add-session-message --session-id "$ADA_SESSION_ID" \
   --message "Name one use for a paperclip."
-soat generate-session-response --wait true --session-id "$ADA_SESSION_ID" | jq '{status}'
+naturali-engine generate-session-response --wait true --session-id "$ADA_SESSION_ID" | jq '{status}'
 ```
 
 Expected output (wording varies; the status matters):
@@ -285,16 +285,16 @@ Expected output (wording varies; the status matters):
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: adaSession } = await adminSoat.sessions.createSession({
+const { data: adaSession } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: AGENT_ID, actor_id: ada.id, name: 'Ada session' },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: adaSession.id },
   body: { message: 'Name one use for a paperclip.' },
 });
 
-const { data: turn } = await adminSoat.sessions.generateSessionResponse({
+const { data: turn } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: adaSession.id },
   query: { wait: true },
   body: {},
@@ -306,15 +306,15 @@ console.log(turn.status); // completed
 <TabItem value="curl" label="curl">
 
 ```bash
-ADA_SESSION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+ADA_SESSION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\",\"actor_id\":\"$ADA_ID\",\"name\":\"Ada session\"}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"Name one use for a paperclip."}' > /dev/null
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{}' | jq '{status}'
 ```
@@ -336,7 +336,7 @@ The [usage meter](/docs/modules/usage#end-user-attribution) freezes actor and se
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-usage-aggregate --project-id "$PROJECT_ID" --group-by actor | jq '{groups, totals}'
+naturali-engine get-usage-aggregate --project-id "$PROJECT_ID" --group-by actor | jq '{groups, totals}'
 ```
 
 One bucket per end user:
@@ -373,7 +373,7 @@ One bucket per end user:
 The raw event carries the attribution chain, filterable by actor:
 
 ```bash
-soat list-usage-events --actor-id "$ADA_ID" \
+naturali-engine list-usage-events --actor-id "$ADA_ID" \
   | jq '.data[0] | {meter_type, model, actor_id, session_id, agent_id, cost_usd, components}'
 ```
 
@@ -398,12 +398,12 @@ soat list-usage-events --actor-id "$ADA_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: byActor } = await adminSoat.usage.getUsageAggregate({
+const { data: byActor } = await adminNaturaliEngine.usage.getUsageAggregate({
   params: { query: { project_id: PROJECT_ID, group_by: 'actor' } },
 });
 console.log(byActor.groups.data, byActor.groups.next_cursor);
 
-const { data: meters } = await adminSoat.usage.listUsageEvents({
+const { data: meters } = await adminNaturaliEngine.usage.listUsageEvents({
   params: { query: { actor_id: ada.id } },
 });
 console.log(meters.data[0].actor_id, meters.data[0].components);
@@ -413,10 +413,10 @@ console.log(meters.data[0].actor_id, meters.data[0].components);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/usage/aggregate?project_id=$PROJECT_ID&group_by=actor" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/usage/aggregate?project_id=$PROJECT_ID&group_by=actor" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{groups, totals}'
 
-curl -s "$SOAT_BASE_URL/api/v1/usage/events?actor_id=$ADA_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/usage/events?actor_id=$ADA_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data[0] | {meter_type, actor_id, session_id, components}'
 ```
@@ -436,9 +436,9 @@ The 30-token limit is tiny so Step 5's turn already crosses it; production would
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-QUOTA_ID=$(soat create-quota --project-id "$PROJECT_ID" \
+QUOTA_ID=$(naturali-engine create-quota --project-id "$PROJECT_ID" \
   --scope actor --metric tokens --window calendar_month --limit 30 | jq -r '.id')
-soat get-quota --quota-id "$QUOTA_ID" \
+naturali-engine get-quota --quota-id "$QUOTA_ID" \
   | jq '{scope, scope_ref, metric, window, limit, mode}'
 ```
 
@@ -459,7 +459,7 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: quota } = await adminSoat.quotas.createQuota({
+const { data: quota } = await adminNaturaliEngine.quotas.createQuota({
   body: {
     project_id: PROJECT_ID,
     scope: 'actor',
@@ -475,12 +475,12 @@ console.log(quota.scope, quota.scope_ref, quota.mode); // actor null enforce
 <TabItem value="curl" label="curl">
 
 ```bash
-QUOTA_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/quotas" \
+QUOTA_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/quotas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"scope\":\"actor\",\"metric\":\"tokens\",\"window\":\"calendar_month\",\"limit\":30}" \
   | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/quotas/$QUOTA_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/quotas/$QUOTA_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{scope, scope_ref, metric, window, limit, mode}'
 ```
 
@@ -498,7 +498,7 @@ A metric that cannot be aggregated by the scope is rejected — `actor` + `reque
 
 ```bash
 # → expect-fail
-soat create-quota --project-id "$PROJECT_ID" --scope actor --metric requests --window rolling_1h --limit 10
+naturali-engine create-quota --project-id "$PROJECT_ID" --scope actor --metric requests --window rolling_1h --limit 10
 ```
 
 ```json
@@ -517,7 +517,7 @@ Full table: [Scope × metric validity](/docs/modules/quotas#scope--metric-validi
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error } = await adminSoat.quotas.createQuota({
+const { error } = await adminNaturaliEngine.quotas.createQuota({
   body: {
     project_id: PROJECT_ID,
     scope: 'actor',
@@ -533,7 +533,7 @@ console.log(error); // 400 — scope "actor" is not valid for metric "requests".
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/quotas" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/quotas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"scope\":\"actor\",\"metric\":\"requests\",\"window\":\"rolling_1h\",\"limit\":10}" \
   | jq '{error}'
@@ -552,12 +552,12 @@ Ada is over the 30-token cap, so her next turn is refused before the generation 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat add-session-message --session-id "$ADA_SESSION_ID" --message "And another use?"
+naturali-engine add-session-message --session-id "$ADA_SESSION_ID" --message "And another use?"
 ```
 
 ```bash
 # → expect-fail
-soat generate-session-response --wait true --session-id "$ADA_SESSION_ID"
+naturali-engine generate-session-response --wait true --session-id "$ADA_SESSION_ID"
 ```
 
 The error carries the quota that fired and the window reset:
@@ -582,12 +582,12 @@ The error carries the quota that fired and the window reset:
 Blake, same quota:
 
 ```bash
-BLAKE_SESSION_ID=$(soat create-session --agent-id "$AGENT_ID" \
+BLAKE_SESSION_ID=$(naturali-engine create-session --agent-id "$AGENT_ID" \
   --actor-id "$BLAKE_ID" --name "Blake session" | jq -r '.id')
-soat add-session-message --session-id "$BLAKE_SESSION_ID" \
+naturali-engine add-session-message --session-id "$BLAKE_SESSION_ID" \
   --message "Name one use for a rubber band."
-soat generate-session-response --wait true --session-id "$BLAKE_SESSION_ID" | jq '{status}'
-soat get-usage-aggregate --project-id "$PROJECT_ID" --group-by actor | jq '.groups.data'
+naturali-engine generate-session-response --wait true --session-id "$BLAKE_SESSION_ID" | jq '{status}'
+naturali-engine get-usage-aggregate --project-id "$PROJECT_ID" --group-by actor | jq '.groups.data'
 ```
 
 ```json
@@ -607,26 +607,26 @@ Separate buckets — Ada capped, Blake spending:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: adaSession.id },
   body: { message: 'And another use?' },
 });
 
-const { error } = await adminSoat.sessions.generateSessionResponse({
+const { error } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: adaSession.id },
   query: { wait: true },
   body: {},
 });
 console.log(error.error.code, error.error.meta.resets_at); // QUOTA_EXCEEDED ...
 
-const { data: blakeSession } = await adminSoat.sessions.createSession({
+const { data: blakeSession } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: AGENT_ID, actor_id: blake.id, name: 'Blake session' },
 });
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: blakeSession.id },
   body: { message: 'Name one use for a rubber band.' },
 });
-const { data: blakeTurn } = await adminSoat.sessions.generateSessionResponse({
+const { data: blakeTurn } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: blakeSession.id },
   query: { wait: true },
   body: {},
@@ -638,23 +638,23 @@ console.log(blakeTurn.status); // completed — a separate budget
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"And another use?"}' > /dev/null
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{}' | jq '{error}'
 
-BLAKE_SESSION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+BLAKE_SESSION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\",\"actor_id\":\"$BLAKE_ID\",\"name\":\"Blake session\"}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"Name one use for a rubber band."}' > /dev/null
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{}' | jq '{status}'
 ```
@@ -676,8 +676,8 @@ The check runs before a generation starts, never mid-stream, so a budget can ove
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-quota --quota-id "$QUOTA_ID" --limit 100000 | jq '{limit, mode}'
-soat generate-session-response --wait true --session-id "$ADA_SESSION_ID" | jq '{status}'
+naturali-engine update-quota --quota-id "$QUOTA_ID" --limit 100000 | jq '{limit, mode}'
+naturali-engine generate-session-response --wait true --session-id "$ADA_SESSION_ID" | jq '{status}'
 ```
 
 Expected output:
@@ -691,12 +691,12 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.quotas.updateQuota({
+await adminNaturaliEngine.quotas.updateQuota({
   path: { quota_id: quota.id },
   body: { limit: 100000 },
 });
 
-const { data: resumed } = await adminSoat.sessions.generateSessionResponse({
+const { data: resumed } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: adaSession.id },
   query: { wait: true },
   body: {},
@@ -708,11 +708,11 @@ console.log(resumed.status); // completed
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/quotas/$QUOTA_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/quotas/$QUOTA_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"limit":100000}' | jq '{limit, mode}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{}' | jq '{status}'
 ```
@@ -732,13 +732,13 @@ An event with no [price-book](/docs/modules/usage#pricing) row contributes `0` t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-COST_QUOTA_ID=$(soat create-quota --project-id "$PROJECT_ID" \
+COST_QUOTA_ID=$(naturali-engine create-quota --project-id "$PROJECT_ID" \
   --scope project --metric cost_usd --window calendar_month --limit 5 | jq -r '.id')
 
-soat add-session-message --session-id "$BLAKE_SESSION_ID" --message "Another use?"
-soat generate-session-response --wait true --session-id "$BLAKE_SESSION_ID" | jq '{status}'
+naturali-engine add-session-message --session-id "$BLAKE_SESSION_ID" --message "Another use?"
+naturali-engine generate-session-response --wait true --session-id "$BLAKE_SESSION_ID" | jq '{status}'
 
-soat list-exceptions --project-id "$PROJECT_ID" --kind quota_unpriced \
+naturali-engine list-exceptions --project-id "$PROJECT_ID" --kind quota_unpriced \
   | jq '.data[0] | {kind, severity, status, title, occurrence_count, detail}'
 ```
 
@@ -775,7 +775,7 @@ Fix: configure the [price book](/docs/modules/usage#pricing) ([Meter and Budget 
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: costQuota } = await adminSoat.quotas.createQuota({
+const { data: costQuota } = await adminNaturaliEngine.quotas.createQuota({
   body: {
     project_id: PROJECT_ID,
     scope: 'project',
@@ -785,17 +785,17 @@ const { data: costQuota } = await adminSoat.quotas.createQuota({
   },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: blakeSession.id },
   body: { message: 'Another use?' },
 });
-await adminSoat.sessions.generateSessionResponse({
+await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: blakeSession.id },
   query: { wait: true },
   body: {},
 });
 
-const { data: filed } = await adminSoat.exceptions.listExceptions({
+const { data: filed } = await adminNaturaliEngine.exceptions.listExceptions({
   params: { query: { project_id: PROJECT_ID, kind: 'quota_unpriced' } },
 });
 console.log(filed.data[0].detail.unpriced_event_count);
@@ -805,20 +805,20 @@ console.log(filed.data[0].detail.unpriced_event_count);
 <TabItem value="curl" label="curl">
 
 ```bash
-COST_QUOTA_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/quotas" \
+COST_QUOTA_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/quotas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"scope\":\"project\",\"metric\":\"cost_usd\",\"window\":\"calendar_month\",\"limit\":5}" \
   | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"Another use?"}' > /dev/null
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$BLAKE_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{}' | jq '{status}'
 
-curl -s "$SOAT_BASE_URL/api/v1/exceptions?project_id=$PROJECT_ID&kind=quota_unpriced" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/exceptions?project_id=$PROJECT_ID&kind=quota_unpriced" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[0] | {kind, severity, title, detail}'
 ```
 
@@ -835,10 +835,10 @@ curl -s "$SOAT_BASE_URL/api/v1/exceptions?project_id=$PROJECT_ID&kind=quota_unpr
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-quota --quota-id "$QUOTA_ID" --limit 1 --mode monitor | jq '{limit, mode}'
+naturali-engine update-quota --quota-id "$QUOTA_ID" --limit 1 --mode monitor | jq '{limit, mode}'
 
-soat add-session-message --session-id "$ADA_SESSION_ID" --message "One more use?"
-soat generate-session-response --wait true --session-id "$ADA_SESSION_ID" | jq '{status}'
+naturali-engine add-session-message --session-id "$ADA_SESSION_ID" --message "One more use?"
+naturali-engine generate-session-response --wait true --session-id "$ADA_SESSION_ID" | jq '{status}'
 ```
 
 A 1-token cap is exceeded and the turn still completes:
@@ -851,7 +851,7 @@ A 1-token cap is exceeded and the turn still completes:
 The breach is recorded once per window, with no principal:
 
 ```bash
-soat list-audit-entries --project-id "$PROJECT_ID" --action "quotas:MonitorBreach" \
+naturali-engine list-audit-entries --project-id "$PROJECT_ID" --action "quotas:MonitorBreach" \
   | jq '.data[0] | {action, resource_srn, principal_type, principal_id, detail}'
 ```
 
@@ -881,23 +881,23 @@ soat list-audit-entries --project-id "$PROJECT_ID" --action "quotas:MonitorBreac
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.quotas.updateQuota({
+await adminNaturaliEngine.quotas.updateQuota({
   path: { quota_id: quota.id },
   body: { limit: 1, mode: 'monitor' },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: adaSession.id },
   body: { message: 'One more use?' },
 });
-const { data: allowed } = await adminSoat.sessions.generateSessionResponse({
+const { data: allowed } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: adaSession.id },
   query: { wait: true },
   body: {},
 });
 console.log(allowed.status); // completed — monitor mode does not block
 
-const { data: audit } = await adminSoat.auditLog.listAuditEntries({
+const { data: audit } = await adminNaturaliEngine.auditLog.listAuditEntries({
   params: {
     query: { project_id: PROJECT_ID, action: 'quotas:MonitorBreach' },
   },
@@ -909,19 +909,19 @@ console.log(audit.data[0].detail.observed_value, audit.data[0].detail.limit);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/quotas/$QUOTA_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/quotas/$QUOTA_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"limit":1,"mode":"monitor"}' | jq '{limit, mode}'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"One more use?"}' > /dev/null
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$ADA_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{}' | jq '{status}'
 
-curl -s "$SOAT_BASE_URL/api/v1/audit-log?project_id=$PROJECT_ID&action=quotas:MonitorBreach" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/audit-log?project_id=$PROJECT_ID&action=quotas:MonitorBreach" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[0] | {action, principal_type, detail}'
 ```
 

@@ -27,10 +27,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as url from 'node:url';
 
+import { BASE_URL } from '../src/data/site';
+
 export type MarkdownTwin = {
   /** Path of the Markdown file relative to the build output root. */
   markdownRelativePath: string;
-  /** Site-absolute URL of the Markdown file. */
+  /** Origin-absolute URL of the Markdown file, under the site's base. */
   href: string;
 };
 
@@ -49,7 +51,7 @@ export const markdownTwinOf = (args: {
   // generated recovery map. It is also the page that needs the pointer most —
   // an agent lands there precisely when it has lost the thread.
   if (normalized === '404.html') {
-    return { markdownRelativePath: '404.md', href: '/404.md' };
+    return { markdownRelativePath: '404.md', href: `${BASE_URL}404.md` };
   }
 
   if (!normalized.endsWith('/index.html')) return null;
@@ -59,7 +61,7 @@ export const markdownTwinOf = (args: {
 
   return {
     markdownRelativePath: `${withoutIndex}.md`,
-    href: `/${withoutIndex}.md`,
+    href: `${BASE_URL}${withoutIndex}.md`,
   };
 };
 

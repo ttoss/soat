@@ -1,6 +1,6 @@
 import type { Tool } from 'ai';
 import { DomainError } from 'src/errors';
-import { resolveSoatTools } from 'src/lib/agentToolResolverExternalTools';
+import { resolveNaturaliEngineTools } from 'src/lib/agentToolResolverExternalTools';
 import type { WorkAuthority } from 'src/lib/workAuthority';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -31,7 +31,7 @@ describe('a builtin tool presetting path_prefix on create-document', () => {
   const PIN = '/people/alice/';
 
   const pinnedTool = (action: string): Tool => {
-    const tools = resolveSoatTools({
+    const tools = resolveNaturaliEngineTools({
       meter: UNMETERED,
       typedTool: {
         name: 'notes',

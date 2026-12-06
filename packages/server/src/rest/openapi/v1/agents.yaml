@@ -6,14 +6,14 @@ info:
     AI Agents with tool-use capabilities. Create agents bound to AI providers,
     attach tools, run multi-step generations, and inspect execution traces.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -583,8 +583,8 @@ paths:
           # Pinned to `true` for tool calls: a nested agent-to-agent call has no
           # channel to poll a background generation later, so it must block —
           # the mirror image of `stream`, which a tool call cannot receive.
-          x-soat-tool-forced: true
-          description: 'When omitted or `false` (default), the generation runs in the background and `202 Accepted` is returned immediately with a `generation_id` to poll. Pass `true` to block until the generation settles and receive the result. Mutually exclusive with `stream: true`. A tool call, `builtin` or MCP, always waits. An agent''s `builtin` call that is still waiting after `SOAT_TOOL_CALL_TIMEOUT_MS` answers with the running generation (`status: running`, `generation_id`), and the generation''s outcome is sent to that agent as a continuation once both have settled.'
+          x-naturali-engine-tool-forced: true
+          description: 'When omitted or `false` (default), the generation runs in the background and `202 Accepted` is returned immediately with a `generation_id` to poll. Pass `true` to block until the generation settles and receive the result. Mutually exclusive with `stream: true`. A tool call, `builtin` or MCP, always waits. An agent''s `builtin` call that is still waiting after `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS` answers with the running generation (`status: running`, `generation_id`), and the generation''s outcome is sent to that agent as a continuation once both have settled.'
           schema:
             type: boolean
             default: false
@@ -1179,7 +1179,7 @@ paths:
     get:
       tags:
         - Agent Versions
-      summary: List the claims a promotion recorded on an agent version
+      summary: List an agent version's promotion claims
       description: >
         Returns the claims the promoted canary version held when a promotion
         made this version live, by `eval_id`, each as the claims read served it
@@ -1682,14 +1682,14 @@ components:
         project_id:
           type: string
           description: Public ID of the owning project
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
         ai_provider_id:
           type: string
           nullable: true
           description: >-
             Public ID of the pinned AI provider. Null when the agent resolves
             its model through `model_route_id` instead.
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
         model_route_id:
           type: string
           nullable: true
@@ -1698,7 +1698,7 @@ components:
             model. Null when the agent pins a provider through
             `ai_provider_id`. Mutually exclusive with `ai_provider_id` and
             `model`.
-          x-soat-ref: model-routes
+          x-naturali-engine-ref: model-routes
         name:
           type: string
           nullable: true
@@ -1744,14 +1744,14 @@ components:
             (`max_chain_generations`). See the create request body for the
             accepted shapes.
         active_tool_ids:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: array
           nullable: true
           items:
             type: string
           description: Subset of the bound tools that are active
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -1770,7 +1770,7 @@ components:
             spans a `requires_action` pause — a rule fires once per turn, not
             once per resumption.
         policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           nullable: true
           items:
@@ -1800,12 +1800,12 @@ components:
           description: Knowledge retrieval config injected before every generation
           properties:
             memory_store_ids:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: array
               items:
                 type: string
             document_ids:
-              x-soat-ref: documents
+              x-naturali-engine-ref: documents
               type: array
               items:
                 type: string
@@ -1846,7 +1846,7 @@ components:
               description: >
                 Maximum number of results to inject. Omitted, 10 are injected.
             write_memory_store_id:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: string
               nullable: true
               description: Public ID of the memory store the agent can write to during generation. When set, a write_memory tool is automatically available to the agent.
@@ -1970,7 +1970,7 @@ components:
           description: Percentage of traffic assigned to `canary_version`
           example: 20
         promotion_gate:
-          x-soat-ref: evals
+          x-naturali-engine-ref: evals
           type: string
           nullable: true
           description: >-
@@ -1999,7 +1999,7 @@ components:
           description: Public ID of the archived version
           example: agver_V1StGXR8Z5jdHi6B
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: Public ID of the agent this version belongs to
           example: agent_V1StGXR8Z5jdHi6B
@@ -2027,7 +2027,7 @@ components:
 
 
             Deliberately open rather than a fixed schema: an archive written by
-            an earlier release of SOAT reflects the agent surface **of its own
+            an earlier release of naturali engine reflects the agent surface **of its own
             time**, so it may carry fields the current schema no longer defines,
             or lack ones it has since gained. Knowledge retrieval is not part of
             the snapshot — a version records which `knowledge_config` applied,
@@ -2042,7 +2042,7 @@ components:
             automatically (e.g. `restored from v1`).
           example: tone-change
         eval_run_id:
-          x-soat-ref: eval-runs
+          x-naturali-engine-ref: eval-runs
           type: string
           nullable: true
           description: >-
@@ -2119,7 +2119,7 @@ components:
           description: Percentage of traffic to assign to `canary_version`
           example: 20
         promotion_gate:
-          x-soat-ref: evals
+          x-naturali-engine-ref: evals
           type: string
           nullable: true
           description: >-
@@ -2149,11 +2149,11 @@ components:
         reasons behind it.
       properties:
         eval_id:
-          x-soat-ref: evals
+          x-naturali-engine-ref: evals
           type: string
           example: eval_V1StGXR8Z5jdHi6B
         eval_run_id:
-          x-soat-ref: eval-runs
+          x-naturali-engine-ref: eval-runs
           type: string
           example: evrun_V1StGXR8Z5jdHi6B
         claim:
@@ -2223,7 +2223,7 @@ components:
         `guardrail_ids` on the project, agent, or tool — not on the binding.
       properties:
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: Public ID of a persisted tool in the agent's own project (`400 TOOL_NOT_FOUND` otherwise). Exactly one of `tool_id`/`tool`.
           example: tool_V1StGXR8Z5jdHi6B
@@ -2240,7 +2240,7 @@ components:
         definition as written, with every literal credential masked.
       properties:
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: Public ID of a persisted tool in the agent's own project.
           example: tool_V1StGXR8Z5jdHi6B
@@ -2262,17 +2262,17 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project
         ai_provider_id:
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           description: >-
             Public ID of the AI provider to pin. Mutually exclusive with
             `model_route_id`.
         model_route_id:
-          x-soat-ref: model-routes
+          x-naturali-engine-ref: model-routes
           type: string
           description: >-
             Public ID of a model route in the same project. The agent's
@@ -2340,12 +2340,12 @@ components:
             Omitted or `[]` leaves every bound tool active. An id not among
             the agent's `tool_bindings` is rejected with 400. See
             [Active Tools](/docs/modules/agents#active-tools).
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: array
           items:
             type: string
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -2360,7 +2360,7 @@ components:
           items:
             $ref: '#/components/schemas/AgentStepRule'
         policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           items:
             type: string
@@ -2395,12 +2395,12 @@ components:
           additionalProperties: false
           properties:
             memory_store_ids:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: array
               items:
                 type: string
             document_ids:
-              x-soat-ref: documents
+              x-naturali-engine-ref: documents
               type: array
               items:
                 type: string
@@ -2441,7 +2441,7 @@ components:
               description: >
                 Maximum number of results to inject. Omitted, 10 are injected.
             write_memory_store_id:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: string
               nullable: true
               description: Public ID of the memory store the agent can write to during generation. When set, a write_memory tool is automatically available to the agent.
@@ -2539,11 +2539,11 @@ components:
           description: >-
             Public ID of the AI provider to pin. Mutually exclusive with
             `model_route_id`; set to `null` when switching to a route.
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           type: string
           nullable: true
         model_route_id:
-          x-soat-ref: model-routes
+          x-naturali-engine-ref: model-routes
           type: string
           nullable: true
           description: >-
@@ -2616,13 +2616,13 @@ components:
             `null` or `[]` leaves every bound tool active. An id not among
             the agent's `tool_bindings` is rejected with 400. See
             [Active Tools](/docs/modules/agents#active-tools).
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: array
           nullable: true
           items:
             type: string
         guardrail_ids:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: array
           nullable: true
           items:
@@ -2638,7 +2638,7 @@ components:
           items:
             $ref: '#/components/schemas/AgentStepRule'
         policy_ids:
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           type: array
           nullable: true
           items:
@@ -2674,12 +2674,12 @@ components:
           additionalProperties: false
           properties:
             memory_store_ids:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: array
               items:
                 type: string
             document_ids:
-              x-soat-ref: documents
+              x-naturali-engine-ref: documents
               type: array
               items:
                 type: string
@@ -2720,7 +2720,7 @@ components:
               description: >
                 Maximum number of results to inject. Omitted, 10 are injected.
             write_memory_store_id:
-              x-soat-ref: memory-stores
+              x-naturali-engine-ref: memory-stores
               type: string
               nullable: true
               description: Public ID of the memory store the agent can write to during generation. When set, a write_memory tool is automatically available to the agent.
@@ -2865,33 +2865,33 @@ components:
           # put it. Hiding the field means a caller cannot ask for a mode that
           # cannot be delivered; the same action without it returns the
           # completed generation.
-          x-soat-tool-unsupported: true
+          x-naturali-engine-tool-unsupported: true
           description: When true the response is an SSE stream
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
-          x-soat-server-managed: true
+          x-naturali-engine-server-managed: true
           description: >-
             Optional trace ID to group generations. Each generation appends its
             own steps to the trace's steps object, and `step_count` covers them
             all.
         parent_trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
-          x-soat-server-managed: true
+          x-naturali-engine-server-managed: true
           description: The trace ID of the parent agent generation that triggered this one (for agent-to-agent calls)
         root_trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           nullable: true
-          x-soat-server-managed: true
+          x-naturali-engine-server-managed: true
           description: The trace ID of the root generation in the call chain; if omitted, this generation is the root
         max_call_depth:
           type: integer
           minimum: 0
           default: 10
-          x-soat-server-managed: true
+          x-naturali-engine-server-managed: true
           description: Maximum nested agent-call depth; 0 short-circuits with a depth-guard response
         tool_context:
           type: object
@@ -2899,9 +2899,9 @@ components:
             type: string
           nullable: true
           description: >-
-            Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+            Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
             `http`, `mcp` and `builtin` tool call in this generation. The header name is
-            the deployment's configured context prefix (`X-Soat-Context-` by
+            the deployment's configured context prefix (`X-Naturali-Engine-Context-` by
             default) plus the key verbatim — no character is re-cased.
             Keys are never case-converted — they round-trip exactly as sent.
             An invalid or colliding key is rejected with
@@ -2977,12 +2977,12 @@ components:
       additionalProperties: false
       properties:
         memory_store_ids:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: array
           items:
             type: string
         document_ids:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: array
           items:
             type: string
@@ -3055,7 +3055,7 @@ components:
           enum:
             - file
         file_id:
-          x-soat-ref: files
+          x-naturali-engine-ref: files
           type: string
           description: >-
             Public ID of a file in the agent's project, read as the caller
@@ -3074,7 +3074,7 @@ components:
           enum:
             - tool_output
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: Public ID of the tool to execute before generation.
         action:
@@ -3103,7 +3103,7 @@ components:
           enum:
             - document
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           description: Public ID of a document to use as the message content.
 
@@ -3186,7 +3186,7 @@ components:
           description: Generation status
         ai_provider_id:
           type: string
-          x-soat-ref: ai-providers
+          x-naturali-engine-ref: ai-providers
           nullable: true
           description: >
             Public ID of the AI provider that served `output.model` — the target
@@ -3321,7 +3321,7 @@ components:
             `{ "type": "tool", "tool_name": "search" }`. Any other value is
             refused with `VALIDATION_FAILED`.
         active_tool_ids:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: array
           nullable: true
           items:

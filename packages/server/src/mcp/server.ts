@@ -1,4 +1,4 @@
-import { API_KEY_RAW_PREFIX } from '@soat/postgresdb';
+import { API_KEY_RAW_PREFIX } from '@naturali/engine-postgresdb';
 import type { App } from '@ttoss/http-server';
 import {
   createMcpRouter,
@@ -9,24 +9,27 @@ import {
 
 import { version } from '../../package.json' with { type: 'json' };
 import { getDocPage, getDocsIndex } from '../lib/docs';
+import {
+  buildNaturaliEngineActionTarget,
+  naturaliEngineMcpTools,
+} from '../lib/naturaliEngineTools';
 import { onBehalfOfHeaderName } from '../lib/onBehalfOf';
 import { ISSUER } from '../lib/serverIssuer';
 import { BEARER_TOKEN_TYPES, verifyToken } from '../lib/signedTokens';
-import { buildSoatActionTarget, soatMcpTools } from '../lib/soatTools';
 import { verifyApiKeyToken } from '../middleware/auth';
 import { dispatchMcpApiRequest } from './dispatchApi';
 import { toMcpText } from './toMcpText';
 
 const mcpServer = new McpServer({
-  name: 'soat',
-  title: 'SOAT',
+  name: 'naturali-engine',
+  title: 'naturali engine',
   version,
   description:
-    'Open-source infrastructure for production-ready AI agents — backend, identity, storage, memoryStore, and orchestration. LLMs docs: https://soat.ttoss.dev/llms.txt',
-  websiteUrl: 'https://soat.ttoss.dev',
+    'The self-hosted backend for AI applications. Ship the product, not the plumbing. LLMs docs: https://naturali.ai/engine/llms.txt',
+  websiteUrl: 'https://naturali.ai/engine',
   icons: [
     {
-      src: 'https://soat.ttoss.dev/img/soat-logo.png',
+      src: 'https://naturali.ai/engine/img/soat-logo.png',
       mimeType: 'image/png',
     },
   ],
@@ -37,7 +40,7 @@ const mcpServer = new McpServer({
  * before the request: a bad call is refused naming the argument, not answered
  * with whatever the route makes of it.
  */
-export const mcpOperationTools: Tool[] = soatMcpTools.map((tool) => {
+export const mcpOperationTools: Tool[] = naturaliEngineMcpTools.map((tool) => {
   return {
     name: tool.name,
     description: tool.description,
@@ -48,7 +51,7 @@ export const mcpOperationTools: Tool[] = soatMcpTools.map((tool) => {
     handler: async (args: Record<string, unknown>) => {
       const data = await dispatchMcpApiRequest({
         method: tool.method,
-        url: buildSoatActionTarget({ def: tool, args }),
+        url: buildNaturaliEngineActionTarget({ def: tool, args }),
         body: tool.body ? tool.body(args) : undefined,
       });
       return { content: [{ type: 'text' as const, text: toMcpText(data) }] };
@@ -61,7 +64,7 @@ export const mcpOperationTools: Tool[] = soatMcpTools.map((tool) => {
 const getDocsTool: Tool = {
   name: 'get-docs',
   description:
-    'Returns the SOAT documentation index in llms.txt format. The response lists all available documentation pages with their URLs. Use get-doc-page with a URL from this index to read a specific page.',
+    'Returns the naturali engine documentation index in llms.txt format. The response lists all available documentation pages with their URLs. Use get-doc-page with a URL from this index to read a specific page.',
   inputSchema: { type: 'object' as const, properties: {} },
   handler: async () => {
     const content = await getDocsIndex();
@@ -72,14 +75,14 @@ const getDocsTool: Tool = {
 const getDocPageTool: Tool = {
   name: 'get-doc-page',
   description:
-    'Fetches the full content of a SOAT documentation page by URL. Use get-docs first to obtain the list of valid page URLs.',
+    'Fetches the full content of a naturali engine documentation page by URL. Use get-docs first to obtain the list of valid page URLs.',
   inputSchema: {
     type: 'object' as const,
     properties: {
       url: {
         type: 'string',
         description:
-          'Full URL of the documentation page (must be from the SOAT documentation site)',
+          'Full URL of the documentation page (must be from the naturali engine documentation site)',
       },
     },
     required: ['url'],

@@ -1,6 +1,6 @@
 import { db } from 'src/db';
 import { drainEvalQueueOnce } from 'src/lib/evaluationWorker';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollUntil } from '../../fixtures/poll';
@@ -312,11 +312,11 @@ describe('Evaluations — a run records its agent and definition', () => {
 
   test('the eval_runs.completed payload carries the agent and definition', async () => {
     const evalId = await createEval();
-    const captured: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+    const captured: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type === 'eval_runs.completed') captured.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     let runId = '';
     try {
       const res = await asUser()
@@ -334,7 +334,7 @@ describe('Evaluations — a run records its agent and definition', () => {
         },
       });
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
 
     const event = captured.find((candidate) => {

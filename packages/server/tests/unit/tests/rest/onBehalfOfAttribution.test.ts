@@ -14,7 +14,7 @@ import { authenticatedTestClient } from '../../testClient';
  * original caller's own credential stays the assertion's.
  */
 
-const HEADER = 'X-Soat-On-Behalf-Of';
+const HEADER = 'X-Naturali-Engine-On-Behalf-Of';
 const ALLOW_ALL = { effect: 'Allow', action: ['*'] };
 const DENY_READ = { effect: 'Deny', action: ['documents:GetDocument'] };
 
@@ -30,7 +30,9 @@ describe('On-Behalf-Of denial attribution', () => {
     const calls = turn.target.requestsAt(mcpPath).filter((request) => {
       return request.body.method === 'tools/call';
     });
-    return calls[calls.length - 1].headers['x-soat-tool-assertion'] as string;
+    return calls[calls.length - 1].headers[
+      'x-naturali-engine-tool-assertion'
+    ] as string;
   };
 
   const callbackOf = async (body: Record<string, unknown>) => {

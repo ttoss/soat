@@ -8,7 +8,7 @@ import { buildEventEnvelope, type EventEnvelope } from './eventEnvelope';
 import { isObjectRecord } from './openapiSchemaFields';
 import { isSrnId } from './srn';
 
-const log = createDebug('soat:projectEvents');
+const log = createDebug('naturali-engine:projectEvents');
 
 /**
  * Publishes one occurrence of a deployment-registered event into a project:

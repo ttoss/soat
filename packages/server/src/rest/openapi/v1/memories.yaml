@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Memories API
+  title: naturali engine Memories API
   version: 1.0.0
   description: API for managing individual memories within a memory store
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment
+    description: Base URL of your naturali engine deployment
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Memories
@@ -41,7 +41,7 @@ paths:
         - name: memory_store_id
           in: query
           required: true
-          x-soat-pin:
+          x-naturali-engine-pin:
             field: memory_store_id
             match: equals
           description: Memory store to list memories from (mstore_...)
@@ -51,7 +51,7 @@ paths:
         - name: actor_id
           in: query
           required: false
-          x-soat-pin:
+          x-naturali-engine-pin:
             field: actor_id
             match: equals
           description: >-
@@ -157,7 +157,7 @@ paths:
               additionalProperties: false
               properties:
                 memory_store_id:
-                  x-soat-ref: memory-stores
+                  x-naturali-engine-ref: memory-stores
                   type: string
                   description: Memory store to add the memory to (mstore_...)
                   example: mstore_V1StGXR8Z5jdHi6B
@@ -166,7 +166,7 @@ paths:
                   description: The text content of the memory
                   example: The customer prefers email communication over phone calls
                 actor_id:
-                  x-soat-ref: actors
+                  x-naturali-engine-ref: actors
                   type: string
                   description: >-
                     The end user the memory belongs to, an actor of the memory
@@ -948,11 +948,11 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         memory_store_id:
-          x-soat-ref: memory-stores
+          x-naturali-engine-ref: memory-stores
           type: string
           example: mstore_V1StGXR8Z5jdHi6B
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: >-

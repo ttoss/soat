@@ -21,7 +21,7 @@ Scorers here are deterministic; no judge model. For open-ended answers, see [Jud
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b`. For xAI, OpenAI, Anthropic, or Amazon Bedrock see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
 - [CLI](/docs/cli) or [SDK](/docs/sdk).
 
@@ -29,21 +29,21 @@ Scorers here are deterministic; no judge model. For open-ended answers, see [Jud
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -59,21 +59,21 @@ See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -83,7 +83,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -101,15 +101,15 @@ A support agent with a deliberately vague prompt; the first run measures it, the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Eval Workshop" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Eval Workshop" | jq -r '.id')
 
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Billing Assistant" \
@@ -122,11 +122,11 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Eval Workshop' },
 });
 
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: project.id,
     name: 'Local Ollama',
@@ -135,7 +135,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -150,15 +150,15 @@ const { data: agent } = await adminSoat.agents.createAgent({
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Eval Workshop"}' | jq -r '.id')
 
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Billing Assistant\",\"instructions\":\"You are a billing support assistant. Answer in one short sentence.\"}" | jq -r '.id')
 ```
@@ -176,34 +176,34 @@ A **dataset item** is one test case: `input` is an array of `{ role, content }` 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DATASET_ID=$(soat create-dataset \
+DATASET_ID=$(naturali-engine create-dataset \
   --project-id "$PROJECT_ID" \
   --name "billing-questions" \
   --description "Questions every release must still answer" | jq -r '.id')
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"When is my invoice issued?"}]' \
   --expected-output "Your invoice is issued on the first of each month." \
   --metadata '{"topic":"invoicing"}' | jq -r '.id'
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"How do I get a refund?"}]' \
   --expected-output "Open a refund request from the order page." \
   --metadata '{"topic":"refunds"}' | jq -r '.id'
 
-soat create-dataset-item --dataset-id "$DATASET_ID" \
+naturali-engine create-dataset-item --dataset-id "$DATASET_ID" \
   --input '[{"role":"user","content":"How do I cancel my plan?"}]' \
   --expected-output "Cancel from Billing then Subscription." \
   --metadata '{"topic":"cancellation"}' | jq -r '.id'
 
-soat list-dataset-items --dataset-id "$DATASET_ID" | jq '.data | map({id, topic: .metadata.topic})'
+naturali-engine list-dataset-items --dataset-id "$DATASET_ID" | jq '.data | map({id, topic: .metadata.topic})'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: dataset } = await adminSoat.evaluations.createDataset({
+const { data: dataset } = await adminNaturaliEngine.evaluations.createDataset({
   body: {
     project_id: project.id,
     name: 'billing-questions',
@@ -230,7 +230,7 @@ const cases = [
 ];
 
 for (const testCase of cases) {
-  await adminSoat.evaluations.createDatasetItem({
+  await adminNaturaliEngine.evaluations.createDatasetItem({
     path: { dataset_id: dataset.id },
     body: {
       input: [{ role: 'user', content: testCase.question }],
@@ -245,15 +245,15 @@ for (const testCase of cases) {
 <TabItem value="curl" label="curl">
 
 ```bash
-DATASET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/datasets" \
+DATASET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/datasets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"billing-questions\",\"description\":\"Questions every release must still answer\"}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"input":[{"role":"user","content":"When is my invoice issued?"}],"expected_output":"Your invoice is issued on the first of each month.","metadata":{"topic":"invoicing"}}' | jq -r '.id'
 
-curl -s "$SOAT_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | map({id, topic: .metadata.topic})'
 ```
 
@@ -283,11 +283,11 @@ Two deterministic scorers:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "billing-regression-run" \
   --document '{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}' | jq -r '.id')
 
-EVAL_ID=$(soat create-eval \
+EVAL_ID=$(naturali-engine create-eval \
   --project-id "$PROJECT_ID" \
   --name "billing-regression" \
   --agent-id "$AGENT_ID" \
@@ -297,14 +297,14 @@ EVAL_ID=$(soat create-eval \
   --pass-threshold 0.67 \
   --claim '{"statement":"Answers a billing question and hands off to billing@example.com","population":"Billing questions from customers","limits":["English only"]}' | jq -r '.id')
 
-soat get-eval --eval-id "$EVAL_ID" | jq '{name, pass_threshold, scorers, claim}'
+naturali-engine get-eval --eval-id "$EVAL_ID" | jq '{name, pass_threshold, scorers, claim}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'billing-regression-run',
     document: {
@@ -313,7 +313,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: evaluation } = await adminSoat.evaluations.createEval({
+const { data: evaluation } = await adminNaturaliEngine.evaluations.createEval({
   body: {
     project_id: project.id,
     name: 'billing-regression',
@@ -338,11 +338,11 @@ const { data: evaluation } = await adminSoat.evaluations.createEval({
 <TabItem value="curl" label="curl">
 
 ```bash
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"billing-regression-run","document":{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}}' | jq -r '.id')
 
-EVAL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals" \
+EVAL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"billing-regression\",\"agent_id\":\"$AGENT_ID\",\"dataset_id\":\"$DATASET_ID\",\"policy_ids\":[\"$POLICY_ID\"],\"scorers\":[{\"type\":\"json_logic\",\"name\":\"non_empty\",\"expression\":{\"!=\":[{\"var\":\"output\"},\"\"]}},{\"type\":\"contains\",\"name\":\"names_billing_email\",\"value\":\"billing@example.com\"}],\"pass_threshold\":0.67,\"claim\":{\"statement\":\"Answers a billing question and hands off to billing@example.com\",\"population\":\"Billing questions from customers\",\"limits\":[\"English only\"]}}" | jq -r '.id')
 ```
@@ -362,9 +362,9 @@ A `json_logic` expression is evaluated over `input`, `output`, `object`, `expect
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-BASELINE_RUN_ID=$(soat start-eval-run --eval-id "$EVAL_ID" --wait true | jq -r '.id')
+BASELINE_RUN_ID=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true | jq -r '.id')
 
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
   | jq '{status, verdict, agent_version, item_count, completed_count, errored_count, aggregate_scores}'
 ```
 
@@ -372,7 +372,7 @@ soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: baselineRun } = await adminSoat.evaluations.startEvalRun({
+const { data: baselineRun } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evaluation.id },
   body: { wait: true },
 });
@@ -386,11 +386,11 @@ console.log(baselineRun.aggregate_scores);
 <TabItem value="curl" label="curl">
 
 ```bash
-BASELINE_RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+BASELINE_RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"wait":true}' | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, verdict, aggregate_scores}'
 ```
 
@@ -424,7 +424,7 @@ Per-item results say which case regressed:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
+naturali-engine list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
   | jq '.data | map({input: .input[0].content, output, passed, scores: [.scores[] | {scorer, score}]})'
 ```
 
@@ -432,7 +432,7 @@ soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: results } = await adminSoat.evaluations.listEvalResults({
+const { data: results } = await adminNaturaliEngine.evaluations.listEvalResults({
   path: { eval_id: evaluation.id, eval_run_id: baselineRun.id },
 });
 
@@ -445,7 +445,7 @@ for (const result of results.data) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID/results" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID/results" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data | map({output, passed, scores})'
 ```
@@ -471,7 +471,7 @@ Add the missing instruction; this archives a new agent [version](/docs/modules/a
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-agent --agent-id "$AGENT_ID" \
+naturali-engine update-agent --agent-id "$AGENT_ID" \
   --instructions "You are a billing support assistant. Answer in one short sentence, then add: For more help, contact billing@example.com" \
   --version-label "adds-handoff" | jq '{version}'
 ```
@@ -480,7 +480,7 @@ soat update-agent --agent-id "$AGENT_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: v2 } = await adminSoat.agents.updateAgent({
+const { data: v2 } = await adminNaturaliEngine.agents.updateAgent({
   path: { agent_id: agent.id },
   body: {
     instructions:
@@ -495,7 +495,7 @@ console.log(v2.version); // 2
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/agents/$AGENT_ID" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"instructions":"You are a billing support assistant. Answer in one short sentence, then add: For more help, contact billing@example.com","version_label":"adds-handoff"}' \
   | jq '{version}'
@@ -510,10 +510,10 @@ Re-run the **same** eval, naming the first run as the baseline:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-CANDIDATE_RUN_ID=$(soat start-eval-run --eval-id "$EVAL_ID" --wait true \
+CANDIDATE_RUN_ID=$(naturali-engine start-eval-run --eval-id "$EVAL_ID" --wait true \
   --baseline-run-id "$BASELINE_RUN_ID" | jq -r '.id')
 
-soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" \
+naturali-engine get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" \
   | jq '{verdict, agent_version, pass_rate: .aggregate_scores.pass_rate, baseline: .aggregate_scores.baseline}'
 ```
 
@@ -521,7 +521,7 @@ soat get-eval-run --eval-id "$EVAL_ID" --eval-run-id "$CANDIDATE_RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: candidateRun } = await adminSoat.evaluations.startEvalRun({
+const { data: candidateRun } = await adminNaturaliEngine.evaluations.startEvalRun({
   path: { eval_id: evaluation.id },
   body: { wait: true, baseline_run_id: baselineRun.id },
 });
@@ -534,11 +534,11 @@ console.log(candidateRun.aggregate_scores?.baseline);
 <TabItem value="curl" label="curl">
 
 ```bash
-CANDIDATE_RUN_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
+CANDIDATE_RUN_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"wait\":true,\"baseline_run_id\":\"$BASELINE_RUN_ID\"}" | jq -r '.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$CANDIDATE_RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$CANDIDATE_RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.aggregate_scores.baseline'
 ```
 
@@ -586,13 +586,13 @@ Every result carries its own frozen copy of the item's `input` and `expected_out
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ITEM_ID=$(soat list-dataset-items --dataset-id "$DATASET_ID" | jq -r '.data[0].id')
+ITEM_ID=$(naturali-engine list-dataset-items --dataset-id "$DATASET_ID" | jq -r '.data[0].id')
 
-soat update-dataset-item --dataset-id "$DATASET_ID" --item-id "$ITEM_ID" \
+naturali-engine update-dataset-item --dataset-id "$DATASET_ID" --item-id "$ITEM_ID" \
   --input '[{"role":"user","content":"On what day is my invoice issued?"}]' \
   --expected-output "On the first of each month." | jq '{id, input}'
 
-soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
+naturali-engine list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
   | jq '.data[0] | {frozen_input: .input[0].content, frozen_expected: .expected_output}'
 ```
 
@@ -600,12 +600,12 @@ soat list-eval-results --eval-id "$EVAL_ID" --eval-run-id "$BASELINE_RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: items } = await adminSoat.evaluations.listDatasetItems({
+const { data: items } = await adminNaturaliEngine.evaluations.listDatasetItems({
   path: { dataset_id: dataset.id },
 });
 const first = items.data[0];
 
-await adminSoat.evaluations.updateDatasetItem({
+await adminNaturaliEngine.evaluations.updateDatasetItem({
   path: { dataset_id: dataset.id, item_id: first.id },
   body: {
     input: [{ role: 'user', content: 'On what day is my invoice issued?' }],
@@ -613,7 +613,7 @@ await adminSoat.evaluations.updateDatasetItem({
   },
 });
 
-const { data: old } = await adminSoat.evaluations.listEvalResults({
+const { data: old } = await adminNaturaliEngine.evaluations.listEvalResults({
   path: { eval_id: evaluation.id, eval_run_id: baselineRun.id },
 });
 console.log(old.data[0].input); // still the original wording
@@ -623,14 +623,14 @@ console.log(old.data[0].input); // still the original wording
 <TabItem value="curl" label="curl">
 
 ```bash
-ITEM_ID=$(curl -s "$SOAT_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
+ITEM_ID=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/datasets/$DATASET_ID/items" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
 
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/datasets/$DATASET_ID/items/$ITEM_ID" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/datasets/$DATASET_ID/items/$ITEM_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"input":[{"role":"user","content":"On what day is my invoice issued?"}],"expected_output":"On the first of each month."}' | jq '{id, input}'
 
-curl -s "$SOAT_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID/results" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/evals/$EVAL_ID/runs/$BASELINE_RUN_ID/results" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[0] | {input, expected_output}'
 ```
 

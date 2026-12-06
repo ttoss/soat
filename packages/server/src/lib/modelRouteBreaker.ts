@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 
-const log = createDebug('soat:model-routes:breaker');
+const log = createDebug('naturali-engine:model-routes:breaker');
 
 /**
  * Provider health is a hot-path hint with a half-life of seconds, so breaker

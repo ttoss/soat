@@ -12,11 +12,14 @@ import {
   findActionResourceTypes,
   readIamRegistrationFile,
 } from './iamRegistrations';
+import type {
+  RegisteredEventName,
+  RegisteredResourceType,
+} from './naturaliEngineEvents';
 import { isObjectRecord } from './openapiSchemaFields';
-import type { RegisteredEventName, RegisteredResourceType } from './soatEvents';
 import { findSrnType } from './srnRegistry';
 
-const log = createDebug('soat:eventRegistrations');
+const log = createDebug('naturali-engine:eventRegistrations');
 
 /** `<namespace>.<verb>`, the runtime's own event grammar. */
 const EVENT_NAME = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;

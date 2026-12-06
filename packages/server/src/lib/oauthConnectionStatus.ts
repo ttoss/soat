@@ -1,15 +1,15 @@
 import createDebug from 'debug';
 
 import type { Transaction } from './dbTransaction';
+import type { NaturaliEngineEventTypeFor } from './naturaliEngineEvents';
 import {
   mapOauthConnection,
   type OauthConnectionRow,
   oauthConnections,
 } from './oauthConnections';
 import { emitLoadedRecordEvent } from './recordEvents';
-import type { SoatEventTypeFor } from './soatEvents';
 
-const log = createDebug('soat:oauth-connections');
+const log = createDebug('naturali-engine:oauth-connections');
 
 /**
  * The one writer of a connection's `connected` and `disconnected` status, so
@@ -18,7 +18,7 @@ const log = createDebug('soat:oauth-connections');
  */
 
 const announce = (args: {
-  type: SoatEventTypeFor<'oauth_connection'>;
+  type: NaturaliEngineEventTypeFor<'oauth_connection'>;
   row: OauthConnectionRow;
 }): Promise<void> => {
   log('announce: type=%s connection=%s', args.type, args.row.publicId);

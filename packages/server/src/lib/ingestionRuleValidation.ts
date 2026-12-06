@@ -20,7 +20,7 @@ const CONVERTER_TOOL_PROBLEMS = {
   runs_on_client:
     'client tools cannot be used as ingestion rule converters; they must be executed by the calling client, but ingestion runs server-side',
   action_required:
-    'action is required when the converter tool type is soat or mcp, unless preset_parameters names it',
+    'action is required when the converter tool type is builtin or mcp, unless preset_parameters names it',
 } as const;
 
 const validateConverterTool = (args: {

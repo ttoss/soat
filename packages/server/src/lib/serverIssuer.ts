@@ -5,4 +5,5 @@
  */
 const PORT = process.env.PORT ?? '5047';
 
-export const ISSUER = process.env.SOAT_BASE_URL ?? `http://localhost:${PORT}`;
+export const ISSUER =
+  process.env.NATURALI_ENGINE_BASE_URL ?? `http://localhost:${PORT}`;

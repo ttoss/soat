@@ -1,7 +1,8 @@
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 
 declare global {
-  var soatPostgresdbTestContainer: StartedPostgreSqlContainer | undefined;
+  var naturaliEnginePostgresdbTestContainer:
+    StartedPostgreSqlContainer | undefined;
 }
 
 /**
@@ -19,7 +20,7 @@ const globalSetup = async () => {
     'pgvector/pgvector:0.8.2-pg18-trixie'
   ).start();
 
-  globalThis.soatPostgresdbTestContainer = container;
+  globalThis.naturaliEnginePostgresdbTestContainer = container;
 
   process.env.TEST_DB_HOST = container.getHost();
   process.env.TEST_DB_PORT = String(container.getPort());

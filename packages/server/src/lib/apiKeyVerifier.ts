@@ -6,7 +6,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 
-const log = createDebug('soat:apiKeyVerifier');
+const log = createDebug('naturali-engine:apiKeyVerifier');
 
 /** The `User` columns an authenticated request reads. */
 export const AUTH_USER_ATTRIBUTES = [

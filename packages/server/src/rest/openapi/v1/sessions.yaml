@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Agent Sessions API
+  title: naturali engine Agent Sessions API
   version: 1.0.0
   description: >
     Agent Sessions provide a simplified 1-user ↔ 1-agent conversational
@@ -9,14 +9,14 @@ info:
     user behind the session is not created for you — pass actor_id to attach an
     existing actor.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Sessions
@@ -90,7 +90,7 @@ paths:
                     The agent allows one open session per actor. Reuse the
                     session named in `meta.session_id`, or close it first.
                   docs_url: >-
-                    https://soat.ttoss.dev/docs/error-codes#single_session_conflict
+                    https://naturali.ai/engine/docs/error-codes#single_session_conflict
                   meta:
                     session_id: sess_abc123
         '413':
@@ -573,7 +573,7 @@ paths:
           in: query
           required: false
           # Pinned to `true` for tool calls; see the agents generate operation.
-          x-soat-tool-forced: true
+          x-naturali-engine-tool-forced: true
           description: When omitted or `false` (default), generation runs in the background and `202 Accepted` is returned immediately. Pass `true` to block until the generation settles and receive the result. A tool call, `builtin` or MCP, always waits.
           schema:
             type: boolean
@@ -873,7 +873,7 @@ paths:
                     outright, so compare the payload against the operation in
                     `/openapi.json`; `meta` names the offending field when the
                     check can identify one.
-                  docs_url: 'https://soat.ttoss.dev/docs/error-codes#validation_failed'
+                  docs_url: 'https://naturali.ai/engine/docs/error-codes#validation_failed'
         '401':
           $ref: './errors.yaml#/components/responses/Unauthorized'
         '403':
@@ -1099,13 +1099,13 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: >
             Agent public ID, kept after a shared agent is deleted by its owner.
           example: agent_V1StGXR8Z5jdHi6B
         conversation_id:
-          x-soat-ref: conversations
+          x-naturali-engine-ref: conversations
           type: string
           description: Underlying conversation public ID
           example: conv_V1StGXR8Z5jdHi6B
@@ -1118,7 +1118,7 @@ components:
           nullable: true
           example: Support chat
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: >
@@ -1171,7 +1171,7 @@ components:
           nullable: true
           description: Timestamp of the last activity on the session (message added or response generated).
         forked_from_session_id:
-          x-soat-ref: sessions
+          x-naturali-engine-ref: sessions
           type: string
           nullable: true
           description: >
@@ -1216,7 +1216,7 @@ components:
             tip (the whole history).
           example: 7
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: >
             Agent the fork runs against. Defaults to the parent session's
@@ -1247,7 +1247,7 @@ components:
       additionalProperties: false
       properties:
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: >
             Agent this session belongs to. With a credential scoped to a
@@ -1261,7 +1261,7 @@ components:
         tags:
           $ref: './tags.yaml#/components/schemas/TagBag'
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           description: >
             Optional public ID of an existing actor to use as the user actor.
@@ -1279,9 +1279,9 @@ components:
             type: string
           nullable: true
           description: >-
-            Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+            Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
             `http`, `mcp` and `builtin` tool call in this session. The header name is
-            the deployment's configured context prefix (`X-Soat-Context-` by
+            the deployment's configured context prefix (`X-Naturali-Engine-Context-` by
             default) plus the key verbatim — no character is re-cased.
             Keys are stored exactly as sent and never case-converted.
             A key that is not a valid HTTP header name, or two keys that map to
@@ -1335,9 +1335,9 @@ components:
             type: string
           nullable: true
           description: >-
-            Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+            Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
             `http`, `mcp` and `builtin` tool call in this session. The header name is
-            the deployment's configured context prefix (`X-Soat-Context-` by
+            the deployment's configured context prefix (`X-Naturali-Engine-Context-` by
             default) plus the key verbatim — no character is re-cased.
             Keys are stored exactly as sent and never case-converted.
             A key that is not a valid HTTP header name, or two keys that map to
@@ -1388,7 +1388,7 @@ components:
               type: array
               minItems: 1
               items:
-                x-soat-ref: files
+                x-naturali-engine-ref: files
                 type: string
               description: >-
                 Files the turn sends the model natively, in this order, with or
@@ -1400,9 +1400,9 @@ components:
                 type: string
               nullable: true
               description: >-
-                Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+                Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
                 `http`, `mcp` and `builtin` tool call in this generation. The header name is
-                the deployment's configured context prefix (`X-Soat-Context-` by
+                the deployment's configured context prefix (`X-Naturali-Engine-Context-` by
                 default) plus the key verbatim — no character is re-cased.
                 Keys are never case-converted — they round-trip exactly as
                 sent. An invalid or colliding key is rejected with
@@ -1423,7 +1423,7 @@ components:
             - document_id
           properties:
             document_id:
-              x-soat-ref: documents
+              x-naturali-engine-ref: documents
               type: string
               description: Public ID of a document used as the user message content.
             tool_context:
@@ -1432,9 +1432,9 @@ components:
                 type: string
               nullable: true
               description: >-
-                Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+                Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
                 `http`, `mcp` and `builtin` tool call in this generation. The header name is
-                the deployment's configured context prefix (`X-Soat-Context-` by
+                the deployment's configured context prefix (`X-Naturali-Engine-Context-` by
                 default) plus the key verbatim — no character is re-cased.
                 Keys are never case-converted — they round-trip exactly as
                 sent. An invalid or colliding key is rejected with
@@ -1460,7 +1460,7 @@ components:
         content:
           type: string
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           nullable: true
     AddSessionMessageResponse:
@@ -1484,7 +1484,7 @@ components:
           default: false
           # A tool call is one request and one result: it cannot hold a stream
           # open, so the mode is hidden and the call waits for the reply.
-          x-soat-tool-unsupported: true
+          x-naturali-engine-tool-unsupported: true
           description: >-
             When true, the response is the turn's event stream (SSE) at step
             granularity. Implies waiting; `?wait=false` with it is `400`.
@@ -1494,9 +1494,9 @@ components:
             type: string
           nullable: true
           description: >-
-            Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+            Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
             `http`, `mcp` and `builtin` tool call in this generation. The header name is
-            the deployment's configured context prefix (`X-Soat-Context-` by
+            the deployment's configured context prefix (`X-Naturali-Engine-Context-` by
             default) plus the key verbatim — no character is re-cased.
             Keys are never case-converted — they round-trip exactly as sent.
             An invalid or colliding key is rejected with
@@ -1510,7 +1510,7 @@ components:
       additionalProperties: false
       properties:
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           description: The generation ID from the requires_action response
         tool_outputs:

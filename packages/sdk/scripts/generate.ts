@@ -28,7 +28,7 @@ const SRN_MODULES = ['srn.ts'];
  * no body to return, and `/token` takes a form-encoded body this codegen would
  * emit as JSON — a generated function for either would be broken rather than
  * merely unused. The server applies the same rule to its MCP tool surface
- * (`REST_PATH_PREFIX` in `src/lib/soatTools.ts`).
+ * (`REST_PATH_PREFIX` in `src/lib/naturaliEngineTools.ts`).
  */
 const REST_PATH_PREFIX = '/api/v1/';
 
@@ -36,9 +36,9 @@ const main = async () => {
   const merged = mergeOpenApiSpecs({
     specsDir: SPECS_DIR,
     info: {
-      title: 'SOAT API',
+      title: 'naturali engine API',
       version: '1.0.0',
-      description: 'SOAT unified API',
+      description: 'naturali engine unified API',
     },
   });
 

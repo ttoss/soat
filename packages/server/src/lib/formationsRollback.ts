@@ -21,7 +21,7 @@ import {
 } from './formationsTypes';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:formations');
+const log = createDebug('naturali-engine:formations');
 
 type ResourceRow = InstanceType<(typeof db)['FormationResource']>;
 

@@ -13,7 +13,7 @@ sidebar_position: 21
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Pass Per-User Credentials to Tools with Tool Context
+# Per-User Credentials with Tool Context
 
 When a run acts on behalf of a user, its tools must authenticate as that user. [`tool_context`](/docs/advanced/tool-context) is a flat key/value bag attached to the run and forwarded as request headers on every tool call.
 
@@ -27,8 +27,8 @@ The tool endpoint is a local header-echo listener; only Ollama is needed.
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Ollama](https://ollama.com) reachable by the server with `qwen2.5:0.5b` pulled, as in the [orchestration tutorial](/docs/tutorials/orchestrate-a-sonnet).
 
@@ -36,21 +36,21 @@ The tool endpoint is a local header-echo listener; only Ollama is needed.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -66,21 +66,21 @@ Admin is the built-in superuser role ([Users](/docs/modules/users#examples)).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -90,7 +90,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username": "admin", "password": "Admin1234!"}' | jq -r '.token')
 ```
@@ -108,7 +108,7 @@ Everything lives inside one [project](/docs/modules/projects).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "tool-context-tutorial" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "tool-context-tutorial" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -116,7 +116,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'tool-context-tutorial' },
 });
 const PROJECT_ID = project.id;
@@ -126,7 +126,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "tool-context-tutorial"}' | jq -r '.id')
@@ -146,7 +146,7 @@ Create a local Ollama [AI provider](/docs/modules/ai-providers#examples). For xA
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
@@ -158,7 +158,7 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: aiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: aiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'Local Ollama',
@@ -173,7 +173,7 @@ const AI_PROVIDER_ID = aiProvider.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" \
@@ -190,13 +190,13 @@ echo "AI_PROVIDER_ID: $AI_PROVIDER_ID"
 
 A local HTTP listener writes the headers of the last request it received to `tool-echo.json`.
 
-The automated tutorial tests inject `SOAT_TOOL_ECHO_BASE_URL` so the server container can reach the listener, as the [webhooks tutorial](/docs/tutorials/chat-with-llm) does. With the SOAT server in Docker and the listener on the host, use `http://host.docker.internal:8788` instead of `localhost`.
+The automated tutorial tests inject `NATURALI_ENGINE_TOOL_ECHO_BASE_URL` so the server container can reach the listener, as the [webhooks tutorial](/docs/tutorials/chat-with-llm) does. With the naturali engine server in Docker and the listener on the host, use `http://host.docker.internal:8788` instead of `localhost`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ECHO_URL="${SOAT_TOOL_ECHO_BASE_URL:-http://localhost:8788}/orders"
+ECHO_URL="${NATURALI_ENGINE_TOOL_ECHO_BASE_URL:-http://localhost:8788}/orders"
 
 node -e '
 const http = require("http");
@@ -227,7 +227,7 @@ The readiness probe is a `GET`; the listener records only `POST`s, so probing ne
 import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 
-const ECHO_URL = `${process.env.SOAT_TOOL_ECHO_BASE_URL ?? 'http://localhost:8788'}/orders`;
+const ECHO_URL = `${process.env.NATURALI_ENGINE_TOOL_ECHO_BASE_URL ?? 'http://localhost:8788'}/orders`;
 
 createServer((req, res) => {
   if (req.method === 'POST') {
@@ -242,7 +242,7 @@ createServer((req, res) => {
 <TabItem value="curl" label="curl">
 
 ```bash
-ECHO_URL="${SOAT_TOOL_ECHO_BASE_URL:-http://localhost:8788}/orders"
+ECHO_URL="${NATURALI_ENGINE_TOOL_ECHO_BASE_URL:-http://localhost:8788}/orders"
 
 node -e '
 const http = require("http");
@@ -270,13 +270,13 @@ ECHO_PID=$!
 One [tool definition](/docs/modules/tools#examples) carries both halves:
 
 - **`Authorization: Bearer {{context:userToken}}`** — a [context reference](/docs/advanced/expressions-and-templating#context-references-context); at call time the server substitutes the run's `tool_context.userToken`.
-- **`context_keys: ["tenant"]`** — the [containment allowlist](/docs/modules/tools#scoping-which-context-keys-reach-a-tool); only `tenant` is forwarded as a prefixed `X-Soat-Context-*` header, so the raw `userToken` header is never sent.
+- **`context_keys: ["tenant"]`** — the [containment allowlist](/docs/modules/tools#scoping-which-context-keys-reach-a-tool); only `tenant` is forwarded as a prefixed `X-Naturali-Engine-Context-*` header, so the raw `userToken` header is never sent.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ORDER_TOOL_ID=$(soat create-tool \
+ORDER_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "record_order" \
   --type "http" \
@@ -291,7 +291,7 @@ echo "ORDER_TOOL_ID: $ORDER_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: orderTool } = await adminSoat.tools.createTool({
+const { data: orderTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'record_order',
@@ -318,7 +318,7 @@ const ORDER_TOOL_ID = orderTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORDER_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+ORDER_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"record_order\",\"type\":\"http\",\"description\":\"Records an order for the signed-in user\",\"parameters\":{\"type\":\"object\",\"properties\":{\"note\":{\"type\":\"string\",\"description\":\"Free-text note for the order\"}}},\"execute\":{\"url\":\"$ECHO_URL\",\"method\":\"POST\",\"headers\":{\"Authorization\":\"Bearer {{context:userToken}}\"}},\"context_keys\":[\"tenant\"]}" \
@@ -335,14 +335,14 @@ Resolution happens at call time: reading the tool back returns the literal templ
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-tool --tool-id "$ORDER_TOOL_ID" | jq -e '.execute.headers.Authorization == "Bearer {{context:userToken}}"'
+naturali-engine get-tool --tool-id "$ORDER_TOOL_ID" | jq -e '.execute.headers.Authorization == "Bearer {{context:userToken}}"'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: readBack } = await adminSoat.tools.getTool({
+const { data: readBack } = await adminNaturaliEngine.tools.getTool({
   path: { tool_id: ORDER_TOOL_ID },
 });
 console.log(readBack.execute?.headers?.Authorization);
@@ -353,7 +353,7 @@ console.log(readBack.execute?.headers?.Authorization);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/tools/$ORDER_TOOL_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tools/$ORDER_TOOL_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq -e '.execute.headers.Authorization == "Bearer {{context:userToken}}"'
 ```
@@ -377,7 +377,7 @@ A step-1 [`step_rules`](/docs/modules/agents) entry forces the first model call 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Order Clerk" \
@@ -392,7 +392,7 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: AI_PROVIDER_ID,
@@ -413,7 +413,7 @@ const AGENT_ID = agent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Order Clerk\",\"instructions\":\"You record orders. Call the record_order tool exactly once, then reply with a one-line confirmation. Never ask follow-up questions.\",\"tool_bindings\":[{ \"tool_id\": \"$ORDER_TOOL_ID\" }],\"step_rules\":[{\"step\":1,\"tool_choice\":{\"type\":\"tool\",\"tool_name\":\"record_order\"}}],\"max_steps\":3}" \
@@ -434,7 +434,7 @@ A [`human` node](/docs/modules/orchestrations#human-nodes) parks the run, then a
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ORCHESTRATION_ID=$(soat create-orchestration \
+ORCHESTRATION_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name "Record Order For User" \
   --nodes '[
@@ -449,7 +449,7 @@ echo "ORCHESTRATION_ID: $ORCHESTRATION_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: orchestration } = await adminSoat.orchestrations.createOrchestration({
+const { data: orchestration } = await adminNaturaliEngine.orchestrations.createOrchestration({
   body: {
     project_id: PROJECT_ID,
     name: 'Record Order For User',
@@ -477,7 +477,7 @@ const ORCHESTRATION_ID = orchestration.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCHESTRATION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+ORCHESTRATION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Record Order For User\",\"nodes\":[{\"id\":\"confirm\",\"type\":\"human\",\"prompt\":\"Proceed with recording the order?\",\"options\":[\"proceed\",\"cancel\"]},{\"id\":\"record\",\"type\":\"agent\",\"agent_id\":\"$AGENT_ID\",\"prompt\":\"Record order #1234 for the signed-in user.\"}],\"edges\":[{\"from\":\"confirm\",\"to\":\"record\"}]}" \
@@ -498,7 +498,7 @@ Pass `tool_context` when starting the run ([Run Tool Context](/docs/modules/orch
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RUN=$(soat start-orchestration-run \
+RUN=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCHESTRATION_ID" \
   --input '{}' \
   --tool-context '{"userToken":"alice-token-123","tenant":"acme"}' \
@@ -513,7 +513,7 @@ printf '%s' "$RUN" | jq -e '.status == "awaiting_input"'
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: run } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: run } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCHESTRATION_ID,
     input: {},
@@ -529,7 +529,7 @@ console.log(run.status); // "awaiting_input"
 <TabItem value="curl" label="curl">
 
 ```bash
-RUN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+RUN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{},\"tool_context\":{\"userToken\":\"alice-token-123\",\"tenant\":\"acme\"},\"wait\":true}")
@@ -565,15 +565,15 @@ Expected output (parked, holding the bag, no generation yet):
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat submit-human-input \
+naturali-engine submit-human-input \
   --orchestration-run-id "$RUN_ID" \
   --node-id "confirm" \
   --output '{"choice":"proceed"}' | jq '{status}'
 
 # → retry 120
-soat get-orchestration-run --orchestration-run-id "$RUN_ID" | jq -e '.status == "completed"'
+naturali-engine get-orchestration-run --orchestration-run-id "$RUN_ID" | jq -e '.status == "completed"'
 
-soat list-orchestration-run-node-executions --orchestration-run-id "$RUN_ID" \
+naturali-engine list-orchestration-run-node-executions --orchestration-run-id "$RUN_ID" \
   | jq '[.data[] | {node_id, node_type, status}]'
 ```
 
@@ -581,7 +581,7 @@ soat list-orchestration-run-node-executions --orchestration-run-id "$RUN_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.orchestrations.submitHumanInput({
+await adminNaturaliEngine.orchestrations.submitHumanInput({
   path: { orchestration_run_id: RUN_ID },
   body: { node_id: 'confirm', output: { choice: 'proceed' } },
 });
@@ -590,14 +590,14 @@ await adminSoat.orchestrations.submitHumanInput({
 let finished;
 do {
   await new Promise((r) => setTimeout(r, 1000));
-  ({ data: finished } = await adminSoat.orchestrations.getOrchestrationRun({
+  ({ data: finished } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
     path: { orchestration_run_id: RUN_ID },
   }));
 } while (!['completed', 'failed'].includes(finished.status));
 console.log(finished.status); // "completed"
 
 const { data: executions } =
-  await adminSoat.orchestrations.listOrchestrationRunNodeExecutions({
+  await adminNaturaliEngine.orchestrations.listOrchestrationRunNodeExecutions({
     path: { orchestration_run_id: RUN_ID },
   });
 console.log(executions.data.map((n) => ({ node_id: n.node_id, node_type: n.node_type, status: n.status })));
@@ -607,15 +607,15 @@ console.log(executions.data.map((n) => ({ node_id: n.node_id, node_type: n.node_
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID/human-input" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID/human-input" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"node_id":"confirm","output":{"choice":"proceed"}}' | jq '{status}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status}'
 
-curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '[.data[] | {node_id, node_type, status}]'
 ```
@@ -630,18 +630,18 @@ curl -s "$SOAT_BASE_URL/api/v1/orchestration-runs/$RUN_ID/node-executions" \
 Three assertions on the recorded headers:
 
 1. **Credential in the real header** — `Authorization: Bearer alice-token-123`, substituted by `{{context:userToken}}`.
-2. **Allowlisted key as a context header** — `x-soat-context-tenant: acme`. Header names arrive lowercased; [read them case-insensitively](/docs/advanced/tool-context#read-the-header-case-insensitively).
-3. **Raw token absent** — no `x-soat-context-usertoken`, because `context_keys: ["tenant"]` does not list it. The credential reaches only the header this tool declared, and no other tool.
+2. **Allowlisted key as a context header** — `x-naturali-engine-context-tenant: acme`. Header names arrive lowercased; [read them case-insensitively](/docs/advanced/tool-context#read-the-header-case-insensitively).
+3. **Raw token absent** — no `x-naturali-engine-context-usertoken`, because `context_keys: ["tenant"]` does not list it. The credential reaches only the header this tool declared, and no other tool.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-jq '.headers | {authorization, "x-soat-context-tenant": .["x-soat-context-tenant"]}' tool-echo.json
+jq '.headers | {authorization, "x-naturali-engine-context-tenant": .["x-naturali-engine-context-tenant"]}' tool-echo.json
 
 jq -e '.headers.authorization == "Bearer alice-token-123"' tool-echo.json
-jq -e '.headers["x-soat-context-tenant"] == "acme"' tool-echo.json
-jq -e '.headers | has("x-soat-context-usertoken") | not' tool-echo.json
+jq -e '.headers["x-naturali-engine-context-tenant"] == "acme"' tool-echo.json
+jq -e '.headers | has("x-naturali-engine-context-usertoken") | not' tool-echo.json
 ```
 
 </TabItem>
@@ -653,15 +653,15 @@ import { readFileSync } from 'node:fs';
 const { headers } = JSON.parse(readFileSync('tool-echo.json', 'utf8'));
 
 console.log(headers['authorization']); // "Bearer alice-token-123"
-console.log(headers['x-soat-context-tenant']); // "acme"
-console.log('x-soat-context-usertoken' in headers); // false — contained
+console.log(headers['x-naturali-engine-context-tenant']); // "acme"
+console.log('x-naturali-engine-context-usertoken' in headers); // false — contained
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-jq '.headers | {authorization, "x-soat-context-tenant": .["x-soat-context-tenant"]}' tool-echo.json
+jq '.headers | {authorization, "x-naturali-engine-context-tenant": .["x-naturali-engine-context-tenant"]}' tool-echo.json
 ```
 
 </TabItem>
@@ -672,13 +672,13 @@ Expected output:
 ```json
 {
   "authorization": "Bearer alice-token-123",
-  "x-soat-context-tenant": "acme"
+  "x-naturali-engine-context-tenant": "acme"
 }
 ```
 
 :::tip[Self-hosting under your own brand?]
 
-Set [`SOAT_HEADER_PREFIX`](/docs/advanced/tool-context#configuring-the-header-prefix) (e.g. `X-Acme-`) to rename the `X-Soat-Context-` prefix to `X-Acme-Context-`. `{{context:...}}` never uses the prefix.
+Set [`NATURALI_ENGINE_HEADER_PREFIX`](/docs/advanced/tool-context#configuring-the-header-prefix) (e.g. `X-Acme-`) to rename the `X-Naturali-Engine-Context-` prefix to `X-Acme-Context-`. `{{context:...}}` never uses the prefix.
 
 :::
 
@@ -693,14 +693,14 @@ With no `userToken` to resolve, the call fails with `MISSING_TOOL_CONTEXT_KEY` (
 
 ```bash
 # → expect-fail
-soat call-tool --tool-id "$ORDER_TOOL_ID" --input '{"note":"direct call"}'
+naturali-engine call-tool --tool-id "$ORDER_TOOL_ID" --input '{"note":"direct call"}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error } = await adminSoat.tools.callTool({
+const { error } = await adminNaturaliEngine.tools.callTool({
   path: { tool_id: ORDER_TOOL_ID },
   body: { input: { note: 'direct call' } },
 });
@@ -711,7 +711,7 @@ console.log(error?.error?.code); // "MISSING_TOOL_CONTEXT_KEY"
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/tools/$ORDER_TOOL_ID/call" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools/$ORDER_TOOL_ID/call" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"input":{"note":"direct call"}}' | jq '.error.code'

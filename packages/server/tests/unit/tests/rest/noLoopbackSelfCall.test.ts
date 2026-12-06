@@ -24,7 +24,7 @@ import { stripComments } from '../../../../../../tests/harness/sourceText.mjs';
  * call pays a process hop plus a JSON round trip.
  *
  * The check is deliberately narrow — it looks only at how the tool surfaces
- * reach **SOAT itself**. Fetching an *external* URL is what `http` and `mcp`
+ * reach **naturali engine itself**. Fetching an *external* URL is what `http` and `mcp`
  * tools are for, and `agentToolResolverExternalTools` is full of legitimate
  * outbound `fetch` calls to caller-supplied hosts.
  */
@@ -32,7 +32,7 @@ import { stripComments } from '../../../../../../tests/harness/sourceText.mjs';
 const SRC_DIR = join(__dirname, '../../../../src');
 
 /**
- * Files that own how a tool surface reaches SOAT. A self-call would be written
+ * Files that own how a tool surface reaches naturali engine. A self-call would be written
  * here, next to the in-process dispatch, which is what makes a path list
  * enough — and keeps the check from flagging outbound calls elsewhere.
  */
@@ -40,7 +40,7 @@ const TOOL_SURFACE_FILES = [
   'mcp/server.ts',
   'mcp/dispatchApi.ts',
   'mcp/toMcpText.ts',
-  'lib/soatTools.ts',
+  'lib/naturaliEngineTools.ts',
   'lib/toolsCall.ts',
   'lib/inProcessApi.ts',
 ];
@@ -75,7 +75,7 @@ describe('tool surfaces do not self-call over the loopback', () => {
     );
 
     // Outbound `fetch` to a caller-supplied host stays — that is what `http`
-    // and `mcp` tools do. What must not come back is a fetch of a SOAT URL.
+    // and `mcp` tools do. What must not come back is a fetch of a naturali engine URL.
     expect(code).toContain('dispatchApiRequestOrThrow');
     expect(code).not.toMatch(SELF_CALL_URL);
   });

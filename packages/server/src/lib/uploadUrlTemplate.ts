@@ -11,7 +11,7 @@ export const readUploadUrlTemplate = (): string | undefined => {
 
 /**
  * `upload_url` for a token: the template when one is set, else this server's
- * own route, absolute when `SOAT_BASE_URL` is set.
+ * own route, absolute when `NATURALI_ENGINE_BASE_URL` is set.
  */
 export const buildUploadUrl = (args: {
   projectPublicId: string;
@@ -24,6 +24,7 @@ export const buildUploadUrl = (args: {
       values: { project_id: args.projectPublicId, token: args.token },
     });
   }
-  const baseUrl = process.env.SOAT_BASE_URL?.replace(/\/$/, '') ?? '';
+  const baseUrl =
+    process.env.NATURALI_ENGINE_BASE_URL?.replace(/\/$/, '') ?? '';
   return `${baseUrl}/api/v1/files/upload/${args.token}`;
 };

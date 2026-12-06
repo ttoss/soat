@@ -1,4 +1,4 @@
-import type { MemorySource } from '@soat/postgresdb';
+import type { MemorySource } from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 import { DomainError, notFound } from 'src/errors';
@@ -17,7 +17,7 @@ import {
 import type { RequestPrincipal } from 'src/lib/principals';
 import { withIterativeVectorScan } from 'src/lib/vectorSearch';
 
-const log = createDebug('soat:memories');
+const log = createDebug('naturali-engine:memories');
 
 /**
  * The algorithm's own thresholds, used when neither the request nor the store

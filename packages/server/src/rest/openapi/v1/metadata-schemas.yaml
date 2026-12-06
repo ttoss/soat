@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Metadata Schemas API
+  title: naturali engine Metadata Schemas API
   version: 1.0.0
   description: >-
     Declare what a resource's `metadata` must satisfy in a project. A write
@@ -8,14 +8,14 @@ info:
     resource's own write path, so the rule holds whichever door the write came
     through.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Metadata Schemas
@@ -127,7 +127,7 @@ paths:
                 - schema
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: >-
                     Project the declaration governs. Optional for a
@@ -236,7 +236,7 @@ paths:
                 - path
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   example: proj_V1StGXR8Z5jdHi6B
                 path:
@@ -543,7 +543,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         resource_type:

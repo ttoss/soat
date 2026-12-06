@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_ingestion_rules_converter_${process.pid}`;
+const DATABASE = `naturali_engine_migration_ingestion_rules_converter_${process.pid}`;
 const NAME = '2026-09-30-ingestion-rules-outlive-converter';
 
 const runnerFor = (args: { client: Sequelize }) => {

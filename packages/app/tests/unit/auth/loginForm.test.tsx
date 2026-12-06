@@ -17,7 +17,7 @@ const renderLogin = () => {
 describe('LoginForm', () => {
   test('renders the username and password fields', () => {
     renderLogin();
-    expect(screen.getByText('Sign in to SOAT')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to naturali engine')).toBeInTheDocument();
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
   });
@@ -30,9 +30,9 @@ describe('LoginForm', () => {
     expect(await screen.findByText('Invalid credentials')).toBeInTheDocument();
   });
 
-  test('renders the SOAT wordmark from the brand masters', () => {
+  test('renders the naturali engine wordmark from the brand masters', () => {
     renderLogin();
-    const wordmark = screen.getByRole('img', { name: 'SOAT' });
+    const wordmark = screen.getByRole('img', { name: 'naturali engine' });
     expect(wordmark.getAttribute('src')).toBe(BRAND_ASSETS.wordmark.light);
     const darkSource = wordmark.parentElement?.querySelector('source');
     expect(darkSource?.getAttribute('media')).toBe(

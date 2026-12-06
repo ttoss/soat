@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Audit Log API
+  title: naturali engine Audit Log API
   version: 1.0.0
   description: >-
     Read-only access to the append-only audit log — one entry per mutating
@@ -8,14 +8,14 @@ info:
     request. The action string is the permission-action that authorized the
     request; the resource SRN is the target it was authorized against.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Audit Log
@@ -165,7 +165,7 @@ paths:
       # no `limit` — so the callable form of "read the audit log" is
       # `listAuditEntries`, which is paged. Bulk export stays a REST/CLI/SDK
       # operation, where the caller controls where the bytes go.
-      x-soat-mcp-exclude: true
+      x-naturali-engine-mcp-exclude: true
       parameters:
         - name: project_id
           in: query
@@ -315,7 +315,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           nullable: true
           description: Project the action targeted; null for global actions

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { AI_PROVIDER_SLUGS } from '@soat/postgresdb';
+import { AI_PROVIDER_SLUGS } from '@naturali/engine-postgresdb';
 import { load } from 'js-yaml';
 
 /**

@@ -266,7 +266,7 @@ Both vector columns carry an HNSW index, so `query` search is **approximate near
 
 - **Recall against the true top-k is below 1.0.** A result that would rank 10th can be missed. Both fields keep their meaning; the set being ordered is not guaranteed to be the exact best k.
 - **`min_similarity` needs re-tuning**: the candidate set feeding it changed.
-- **Filters do not silently shrink the result set.** Scope, `paths`, `document_ids` and permission filters apply *after* the index proposes candidates, so a narrow scope could return fewer than `limit` rows; SOAT enables pgvector's iterative index scan on every search, widening the candidate list until `limit` is satisfied post-filter.
+- **Filters do not silently shrink the result set.** Scope, `paths`, `document_ids` and permission filters apply *after* the index proposes candidates, so a narrow scope could return fewer than `limit` rows; naturali engine enables pgvector's iterative index scan on every search, widening the candidate list until `limit` is satisfied post-filter.
 
 The last guarantee needs **pgvector 0.8 or newer** (`hnsw.iterative_scan`). On an older extension PostgreSQL discards the setting with a warning and a filtered search can come back short; see [Configuration](../self-hosting/configuration.md).
 
@@ -306,8 +306,8 @@ Without `project_id` the same filter applies across every project in scope.
 Ranking changes are gated on a versioned golden query set (`packages/server/tests/eval/knowledge/golden.json`, figures in `baseline.json`); the run exits non-zero when recall@10 or MRR drops below the baseline, overall or for any single kind. It is a contributor harness, not a way to measure a deployment.
 
 ```bash
-pnpm --filter @soat/server eval:knowledge                    # score and gate
-pnpm --filter @soat/server eval:knowledge --update-baseline  # rewrite the baseline
+pnpm --filter @naturali/engine-server eval:knowledge                    # score and gate
+pnpm --filter @naturali/engine-server eval:knowledge --update-baseline  # rewrite the baseline
 ```
 
 Each query carries a `kind`, and the gate applies per kind as well as overall, so a change that lifts the headline number while breaking one kind still fails. Two kinds are worth knowing before reading a result:
@@ -338,7 +338,7 @@ Metric definitions, the baseline table, its caveats and the per-deployment metho
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id proj_ABC \
   --query "quarterly revenue" \
   --memory-store-ids mstore_xyz \
@@ -349,13 +349,13 @@ soat search-knowledge \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.knowledge.searchKnowledge({
+const { data, error } = await naturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: 'proj_ABC',
     query: 'quarterly revenue',
@@ -391,7 +391,7 @@ curl -X POST https://api.example.com/api/v1/knowledge/search \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id proj_ABC \
   --similar-to-document-id doc_XYZ \
   --include-memories false \
@@ -402,7 +402,7 @@ soat search-knowledge \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.knowledge.searchKnowledge({
+const { data, error } = await naturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: 'proj_ABC',
     similar_to_document_id: 'doc_XYZ',
@@ -438,7 +438,7 @@ curl -X POST https://api.example.com/api/v1/knowledge/search \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id proj_ABC \
   --document-paths /docs/products/
 ```
@@ -447,13 +447,13 @@ soat search-knowledge \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.knowledge.searchKnowledge({
+const { data, error } = await naturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: 'proj_ABC',
     document_paths: ['/docs/products/'],

@@ -1,7 +1,7 @@
 {
-  "name": "@soat/sdk",
+  "name": "@naturali/engine-sdk",
   "version": "0.152.3",
-  "description": "TypeScript SDK for SOAT — open-source infrastructure for production-ready AI agents.",
+  "description": "TypeScript SDK for naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing.",
   "keywords": [
     "ai-agents",
     "ai-infrastructure",
@@ -9,12 +9,12 @@
     "llm",
     "rag",
     "self-hosted",
-    "soat"
+    "naturali-engine"
   ],
-  "homepage": "https://soat.ttoss.dev",
+  "homepage": "https://naturali.ai/engine",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ttoss/soat",
+    "url": "https://github.com/naturali-ai/engine",
     "directory": "packages/sdk"
   },
   "license": "Apache-2.0",

@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 /**
  * Clears the copied output of every eval result linking one of these

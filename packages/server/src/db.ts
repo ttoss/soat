@@ -1,4 +1,4 @@
-import { models, SCHEMA_SYNC_OPTIONS } from '@soat/postgresdb';
+import { models, SCHEMA_SYNC_OPTIONS } from '@naturali/engine-postgresdb';
 import type { App } from '@ttoss/http-server';
 import type { Sequelize } from '@ttoss/postgresdb';
 import { initialize, syncWithAdvisoryLock } from '@ttoss/postgresdb';
@@ -6,7 +6,7 @@ import createDebug from 'debug';
 
 import { loggableError } from './lib/loggableError';
 
-const log = createDebug('soat:db');
+const log = createDebug('naturali-engine:db');
 
 export { models };
 
@@ -20,7 +20,7 @@ export let db: DB;
  * Every process that syncs contends on this one constant so exactly one
  * performs the DDL — it must stay identical across releases, otherwise
  * concurrent runs would take different locks and stop serializing. Arbitrary
- * but stable value standing for "soat schema sync".
+ * but stable value standing for "naturali-engine schema sync".
  *
  * Distinct from the migration runner's own lock key, which the two take
  * sequentially and never nested (`schema.ts`).

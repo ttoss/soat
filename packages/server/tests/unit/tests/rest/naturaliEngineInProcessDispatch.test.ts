@@ -19,7 +19,7 @@ import { authenticatedTestClient, workAuthorityOf } from '../../testClient';
  * cost: the same permission evaluation, on the caller's live policies, and the
  * same error contract.
  */
-describe('SOAT in-process dispatch', () => {
+describe('naturali engine in-process dispatch', () => {
   let adminToken: string;
   let userToken: string;
   let userId: string;
@@ -29,7 +29,7 @@ describe('SOAT in-process dispatch', () => {
 
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
-      prefix: 'soatinproc',
+      prefix: 'naturaliengineinproc',
       policyActions: [
         'tools:CreateTool',
         'tools:ListTools',
@@ -59,7 +59,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-list-tools',
+        name: 'naturali-engine-inproc-list-tools',
         type: 'builtin',
         actions: ['list-tools'],
       });
@@ -67,7 +67,7 @@ describe('SOAT in-process dispatch', () => {
     listToolsId = toolRes.body.id;
   });
 
-  test('a soat action resolves with no HTTP listener bound', async () => {
+  test('a builtin action resolves with no HTTP listener bound', async () => {
     // Nothing is listening on the server's port in this file, so a loopback
     // self-call could not have produced this listing.
     const response = await authenticatedTestClient(userToken)
@@ -79,12 +79,12 @@ describe('SOAT in-process dispatch', () => {
     expect(Array.isArray(listing.data)).toBe(true);
     expect(
       listing.data!.some((entry) => {
-        return entry.name === 'soat-inproc-list-tools';
+        return entry.name === 'naturali-engine-inproc-list-tools';
       })
     ).toBe(true);
   });
 
-  test('a soat action makes no outbound request', async () => {
+  test('a builtin action makes no outbound request', async () => {
     // The network boundary is not ours, so observing it is fair game — and it
     // is the only direct evidence that the hop is gone rather than merely
     // pointed somewhere else. `fetch` stays real: this asserts on calls, it
@@ -107,7 +107,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-get-agent',
+        name: 'naturali-engine-inproc-get-agent',
         type: 'builtin',
         actions: ['get-agent'],
       });
@@ -129,7 +129,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-doomed-tool',
+        name: 'naturali-engine-inproc-doomed-tool',
         type: 'builtin',
         actions: ['list-tools'],
       });
@@ -139,7 +139,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-delete-tool',
+        name: 'naturali-engine-inproc-delete-tool',
         type: 'builtin',
         actions: ['delete-tool'],
       });
@@ -169,7 +169,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-download',
+        name: 'naturali-engine-inproc-download',
         type: 'builtin',
         actions: ['download-file'],
       });
@@ -185,7 +185,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-download-base64',
+        name: 'naturali-engine-inproc-download-base64',
         type: 'builtin',
         actions: ['download-file-base64'],
       });
@@ -223,7 +223,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-create-tool',
+        name: 'naturali-engine-inproc-create-tool',
         type: 'builtin',
         actions: ['create-tool'],
       });
@@ -243,9 +243,11 @@ describe('SOAT in-process dispatch', () => {
 
     const allowed = await authenticatedTestClient(userToken)
       .post(`/api/v1/tools/${creatorRes.body.id}/call`)
-      .send(createInput('soat-inproc-created-while-allowed'));
+      .send(createInput('naturali-engine-inproc-created-while-allowed'));
     expect(allowed.status).toBe(200);
-    expect(allowed.body.name).toBe('soat-inproc-created-while-allowed');
+    expect(allowed.body.name).toBe(
+      'naturali-engine-inproc-created-while-allowed'
+    );
 
     // Keeps `tools:CallTool` — so the outer route still authorizes — and drops
     // `tools:CreateTool`, which only the self-call needs. Without that split the
@@ -269,13 +271,13 @@ describe('SOAT in-process dispatch', () => {
       // than any snapshot taken when the tool was resolved.
       const denied = await authenticatedTestClient(userToken)
         .post(`/api/v1/tools/${creatorRes.body.id}/call`)
-        .send(createInput('soat-inproc-created-while-denied'));
+        .send(createInput('naturali-engine-inproc-created-while-denied'));
       expect(denied.status).toBe(403);
       expect(denied.body.error.code).toBe('FORBIDDEN');
       expect(denied.body.error.meta.action).toBe('tools:CreateTool');
 
       const neverCreated = await db.Tool.findOne({
-        where: { name: 'soat-inproc-created-while-denied' },
+        where: { name: 'naturali-engine-inproc-created-while-denied' },
       });
       expect(neverCreated).toBeNull();
     } finally {
@@ -290,7 +292,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/workflows')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-pingpong',
+        name: 'naturali-engine-inproc-pingpong',
         states: [{ name: 'ping', initial: true }, { name: 'pong' }],
         transitions: [{ name: 'to_pong', from: ['ping'], to: 'pong' }],
       });
@@ -309,7 +311,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-transition',
+        name: 'naturali-engine-inproc-transition',
         type: 'builtin',
         actions: ['transition-task'],
       });
@@ -348,7 +350,7 @@ describe('SOAT in-process dispatch', () => {
       .post('/api/v1/tools')
       .send({
         project_id: projectId,
-        name: 'soat-inproc-unauth',
+        name: 'naturali-engine-inproc-unauth',
         type: 'builtin',
         actions: ['list-tools'],
       });

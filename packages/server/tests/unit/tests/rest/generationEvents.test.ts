@@ -1,4 +1,8 @@
-import { droppedEventCount, eventBus, type SoatEvent } from 'src/lib/eventBus';
+import {
+  droppedEventCount,
+  eventBus,
+  type NaturaliEngineEvent,
+} from 'src/lib/eventBus';
 import * as generationsModule from 'src/lib/generations';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -76,12 +80,12 @@ describe('generation lifecycle events', () => {
   const captureEvents = async (args: {
     type: string;
     action: () => Promise<string>;
-  }): Promise<{ generationId: string; events: SoatEvent[] }> => {
-    const captured: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+  }): Promise<{ generationId: string; events: NaturaliEngineEvent[] }> => {
+    const captured: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.type === args.type) captured.push(event);
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     try {
       const generationId = await args.action();
       const mine = () => {
@@ -97,7 +101,7 @@ describe('generation lifecycle events', () => {
       });
       return { generationId, events };
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
   };
 
@@ -109,7 +113,7 @@ describe('generation lifecycle events', () => {
   };
 
   /** An event's data as a webhook delivers it: serialized to JSON. */
-  const wire = (event: SoatEvent): Record<string, unknown> => {
+  const wire = (event: NaturaliEngineEvent): Record<string, unknown> => {
     return JSON.parse(JSON.stringify(event.data));
   };
 

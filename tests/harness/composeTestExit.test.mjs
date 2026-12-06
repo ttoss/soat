@@ -45,13 +45,15 @@ describe('compose-test.sh', () => {
       'package.json',
       ...fs
         .readdirSync(path.join(repoRoot, '.github/workflows'))
-        .map((file) => `.github/workflows/${file}`),
+        .map((file) => {
+          return `.github/workflows/${file}`;
+        }),
     ];
-    const bypasses = files.filter((file) =>
-      fs
+    const bypasses = files.filter((file) => {
+      return fs
         .readFileSync(path.join(repoRoot, file), 'utf-8')
-        .includes('--exit-code-from')
-    );
+        .includes('--exit-code-from');
+    });
     assert.deepEqual(bypasses, []);
   });
 });

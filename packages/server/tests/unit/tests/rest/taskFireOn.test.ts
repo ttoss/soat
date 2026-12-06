@@ -1,4 +1,4 @@
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import { flushTaskAutomations } from 'src/lib/tasks';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -119,18 +119,18 @@ describe('Workflow transitions fired on a dependency moment', () => {
     taskId: string;
     types: string[];
     action: () => Promise<unknown>;
-  }): Promise<SoatEvent[]> => {
-    const seen: SoatEvent[] = [];
-    const handler = (event: SoatEvent) => {
+  }): Promise<NaturaliEngineEvent[]> => {
+    const seen: NaturaliEngineEvent[] = [];
+    const handler = (event: NaturaliEngineEvent) => {
       if (event.resourceId === args.taskId && args.types.includes(event.type)) {
         seen.push(event);
       }
     };
-    eventBus.on('soat:event', handler);
+    eventBus.on('naturali-engine:event', handler);
     try {
       await args.action();
     } finally {
-      eventBus.off('soat:event', handler);
+      eventBus.off('naturali-engine:event', handler);
     }
     return seen;
   };

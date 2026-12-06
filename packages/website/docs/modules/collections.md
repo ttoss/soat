@@ -114,14 +114,14 @@ To confine a principal to one actor's items, grant the collections and deny the 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-collection --project-id proj_V1StGXR8Z5jdHi6B --name support-tickets
+naturali-engine create-collection --project-id proj_V1StGXR8Z5jdHi6B --name support-tickets
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.collections.createCollection({
+const { data } = await naturaliEngine.collections.createCollection({
   body: { project_id: 'proj_V1StGXR8Z5jdHi6B', name: 'support-tickets' },
 });
 ```
@@ -130,8 +130,8 @@ const { data } = await soat.collections.createCollection({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_BASE_URL/api/v1/collections" \
-  -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/collections" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"proj_V1StGXR8Z5jdHi6B","name":"support-tickets"}'
 ```
@@ -145,7 +145,7 @@ curl -X POST "$SOAT_BASE_URL/api/v1/collections" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat put-collection-item \
+naturali-engine put-collection-item \
   --collection-id coll_V1StGXR8Z5jdHi6B \
   --key ticket-1042 \
   --data '{"status":"open","priority":2}' \
@@ -156,7 +156,7 @@ soat put-collection-item \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.collections.putCollectionItem({
+const { data } = await naturaliEngine.collections.putCollectionItem({
   path: { collection_id: 'coll_V1StGXR8Z5jdHi6B', key: 'ticket-1042' },
   body: {
     data: { status: 'open', priority: 2 },
@@ -169,8 +169,8 @@ const { data } = await soat.collections.putCollectionItem({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X PUT "$SOAT_BASE_URL/api/v1/collections/coll_V1StGXR8Z5jdHi6B/items/ticket-1042" \
-  -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/collections/coll_V1StGXR8Z5jdHi6B/items/ticket-1042" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"data":{"status":"open","priority":2},"tags":{"actor_id":"actor_V1StGXR8Z5jdHi6B"}}'
 ```
@@ -184,7 +184,7 @@ curl -X PUT "$SOAT_BASE_URL/api/v1/collections/coll_V1StGXR8Z5jdHi6B/items/ticke
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-collection-items \
+naturali-engine list-collection-items \
   --collection-id coll_V1StGXR8Z5jdHi6B \
   --data '{"status":"open","priority":{"gte":2}}'
 ```
@@ -193,7 +193,7 @@ soat list-collection-items \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.collections.listCollectionItems({
+const { data } = await naturaliEngine.collections.listCollectionItems({
   path: { collection_id: 'coll_V1StGXR8Z5jdHi6B' },
   query: { data: JSON.stringify({ status: 'open', priority: { gte: 2 } }) },
 });
@@ -203,9 +203,9 @@ const { data } = await soat.collections.listCollectionItems({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -G "$SOAT_BASE_URL/api/v1/collections/coll_V1StGXR8Z5jdHi6B/items" \
+curl -G "$NATURALI_ENGINE_BASE_URL/api/v1/collections/coll_V1StGXR8Z5jdHi6B/items" \
   --data-urlencode 'data={"status":"open","priority":{"gte":2}}' \
-  -H "Authorization: Bearer $SOAT_TOKEN"
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN"
 ```
 
 </TabItem>

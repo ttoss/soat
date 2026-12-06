@@ -1,6 +1,6 @@
 {
   "private": true,
-  "name": "ttoss-soat",
+  "name": "naturali-engine",
   "version": "1.0.0",
   "license": "Apache-2.0",
   "contributors": [
@@ -8,15 +8,15 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ttoss/soat.git"
+    "url": "git+https://github.com/naturali-ai/engine.git"
   },
   "bugs": {
-    "url": "https://github.com/ttoss/soat/issues"
+    "url": "https://github.com/naturali-ai/engine/issues"
   },
   "type": "module",
   "scripts": {
     "prepare": "husky",
-    "docs-lint": "pnpm --filter @soat/cli generate && node scripts/docs-lint.mjs && pnpm --filter @soat/website check-client-examples",
+    "docs-lint": "pnpm --filter @naturali/engine-cli generate && node scripts/docs-lint.mjs && pnpm --filter @naturali/engine-website check-client-examples",
     "test:harness": "node --test \"tests/harness/*.test.mjs\"",
     "declare-error-codes": "node scripts/declareRouteErrorCodes.mjs",
     "design-bundle": "node scripts/buildDesignBundle.mjs",

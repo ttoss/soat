@@ -1,5 +1,5 @@
 ---
-description: 'Standalone, reusable tool definitions that SOAT agents call during generation.'
+description: 'Standalone, reusable tool definitions that naturali engine agents call during generation.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -11,7 +11,7 @@ Standalone, reusable tool definitions that agents call during generation.
 
 ## Overview
 
-A tool is one project-scoped record of type, input schema and execution config, shareable across agents and callable directly via the API. Types: `http` (external HTTP endpoint), `client` (executed locally by the calling application), `mcp` (proxies an MCP server), `builtin` (SOAT platform action), `pipeline` (fixed sequence of other tools as one call). Any other `type` is `400 VALIDATION_FAILED` on create and update.
+A tool is one project-scoped record of type, input schema and execution config, shareable across agents and callable directly via the API. Types: `http` (external HTTP endpoint), `client` (executed locally by the calling application), `mcp` (proxies an MCP server), `builtin` (naturali engine platform action), `pipeline` (fixed sequence of other tools as one call). Any other `type` is `400 VALIDATION_FAILED` on create and update.
 
 A [Trigger](./triggers.md) with `target_type: tool` invokes a tool automatically. A [Guardrail](./guardrails.md) on the tool (every agent) or on the agent classifies calls and routes them to the [approval queue](./approvals.md).
 
@@ -21,8 +21,8 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ## Related Tutorials
 
-- [Execute Agent Tool Calls in Your Own App - Step 4 (Declare the function as a client tool)](/docs/tutorials/client-tools#step-4--declare-the-function-as-a-client-tool)
-- [Agent SOAT Tools and Preset Parameters - Step 6 (Create builtin tools)](/docs/tutorials/agent-soat-tools#step-6--create-builtin-tools)
+- [Client Tools: Run Agent Tool Calls in Your App - Step 4 (Declare the function as a client tool)](/docs/tutorials/client-tools#step-4--declare-the-function-as-a-client-tool)
+- [Agent Builtin Tools and Preset Parameters - Step 6 (Create builtin tools)](/docs/tutorials/agent-builtin-tools#step-6--create-builtin-tools)
 - [Orchestrate a Sonnet - Step 4 (Create the fixed write tool)](/docs/tutorials/orchestrate-a-sonnet#step-4--create-the-poem-document-and-a-fixed-write-tool)
 - [Multi-Agent Sonnet with Nested Agent Calls - Step 5 (Create fixed builtin tools)](/docs/tutorials/multi-agent-orchestration#step-5--create-fixed-builtin-tools-for-stanza-agents)
 - [Agent over a Library of PDFs - Step 12 (Give the agent a knowledge tool)](/docs/tutorials/agent-with-pdfs#step-12--give-the-agent-a-knowledge-tool-plan-d)
@@ -51,7 +51,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `mcp.pin_definitions`   | `boolean`                                                        | Pin each action's definition and withhold any action that drifts from its pin (default `false`). See [Pinning MCP definitions](#pinning-mcp-definitions).                                                                                                                                  |
 | `mcp.forward_principal` | `boolean`                                                        | Sign the principal the call's chain of work acts for into the assertion as `acts_for` (default `false`). See [Tool assertions](#tool-assertions).                                                                                                                                           |
 | `mcp_pins`              | `object \| null`                                                 | Read-only: action name → SHA-256 digest of its pinned definition. `null` until the first listing pins; `PATCH` with `mcp_pins: null` clears it. See [Pinning MCP definitions](#pinning-mcp-definitions).                                                                                   |
-| `actions`               | `string[] \| null`                                               | Allowlist of actions to expose. `builtin`: SOAT platform action names, e.g. `["search-knowledge"]` (required). `mcp`: optional allowlist of MCP tool names to scope the server surface — `null` exposes every tool. See [mcp action scoping](#scoping-an-mcp-tool-to-a-subset-of-actions). |
+| `actions`               | `string[] \| null`                                               | Allowlist of actions to expose. `builtin`: naturali engine platform action names, e.g. `["search-knowledge"]` (required). `mcp`: optional allowlist of MCP tool names to scope the server surface — `null` exposes every tool. See [mcp action scoping](#scoping-an-mcp-tool-to-a-subset-of-actions). |
 | `denied_actions`        | `string[] \| null`                                               | `mcp` only: optional denylist of MCP tool names to hide, applied after `actions` and taking precedence over it. `null` denies nothing. See [mcp action scoping](#scoping-an-mcp-tool-to-a-subset-of-actions).                                                                              |
 | `context_keys`          | `string[] \| null`                                               | Allowlist of [`tool_context`](../advanced/tool-context.md) keys forwarded to this tool as context headers. `null` forwards every key (the default); `[]` forwards none. See [Scoping which context keys reach a tool](#scoping-which-context-keys-reach-a-tool).                           |
 | `preset_parameters`     | `object \| null`                                                 | Fixed parameter values pinned on every call. Keys are hidden from the model, and a pinned value wins over one the caller sends. Values accept [`{{context:<key>}}`](../advanced/tool-context.md#pinning-a-parameter-to-the-runs-value) so a pin can be the _run's_ value.                  |
@@ -77,13 +77,13 @@ Header names in `execute.headers` and `mcp.headers` are preserved verbatim (`Aut
 
 Every request an `http` or `mcp` tool sends carries the [`X-Request-Id`](./audit-log.md#request-correlation-x-request-id) of the API request it runs for, so the server's log and the runtime's name the same request. Work no request started — a scheduled trigger, a queued orchestration or evaluation step — runs under a fresh id per job. A header of that name in `execute.headers` or `mcp.headers` is kept.
 
-### Causation (`X-Soat-Causation`)
+### Causation (`X-Naturali-Engine-Causation`)
 
-A request an `http` or `mcp` tool sends while serving an [event trigger](./triggers.md#loops-and-cost) carries the trigger chain that led to it in `X-Soat-Causation` (prefixed by [`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)), a token SOAT signs that expires after `SOAT_TOOL_CALL_TIMEOUT_MS`. A tool server that writes back into SOAT forwards it unchanged on that write, so the events the write emits continue the chain and the trigger's loop guard sees the cycle. A tool whose URL is the SOAT API forwards it by itself. SOAT ignores a missing, altered or expired value: the write starts a fresh chain. A header of that name in `execute.headers` or `mcp.headers` is replaced.
+A request an `http` or `mcp` tool sends while serving an [event trigger](./triggers.md#loops-and-cost) carries the trigger chain that led to it in `X-Naturali-Engine-Causation` (prefixed by [`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)), a token naturali engine signs that expires after `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS`. A tool server that writes back into naturali engine forwards it unchanged on that write, so the events the write emits continue the chain and the trigger's loop guard sees the cycle. A tool whose URL is the naturali engine API forwards it by itself. naturali engine ignores a missing, altered or expired value: the write starts a fresh chain. A header of that name in `execute.headers` or `mcp.headers` is replaced.
 
-### Context Headers (`X-Soat-Context-*`)
+### Context Headers (`X-Naturali-Engine-Context-*`)
 
-Every `http` and `mcp` call carries the generation's [`tool_context`](../advanced/tool-context.md) as `X-Soat-Context-*` headers (plus the auto-populated `session_id`, `actor_id` and `actor_external_id`), injected after the configured headers. The prefix is deployment configuration ([`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)), so a caller cannot overwrite a tool's own credential. A [`{{context:<key>}}` token](#context-references-in-headers) places a context value in a header the target expects; [`context_keys`](#scoping-which-context-keys-reach-a-tool) bounds which keys reach a tool (default: all, for `http`, `mcp` and `builtin`). Key→header rule and security notes: [Tool Context reference](../advanced/tool-context.md).
+Every `http` and `mcp` call carries the generation's [`tool_context`](../advanced/tool-context.md) as `X-Naturali-Engine-Context-*` headers (plus the auto-populated `session_id`, `actor_id` and `actor_external_id`), injected after the configured headers. The prefix is deployment configuration ([`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)), so a caller cannot overwrite a tool's own credential. A [`{{context:<key>}}` token](#context-references-in-headers) places a context value in a header the target expects; [`context_keys`](#scoping-which-context-keys-reach-a-tool) bounds which keys reach a tool (default: all, for `http`, `mcp` and `builtin`). Key→header rule and security notes: [Tool Context reference](../advanced/tool-context.md).
 
 ### Tool ID vs Tool Name
 
@@ -108,7 +108,7 @@ An `http` tool without a non-empty `execute.url` is `400 VALIDATION_FAILED` on c
 
 :::caution Pointing a `GET` tool at this API
 
-Every leftover argument becomes a query parameter, so a `GET` tool at a SOAT endpoint may only take arguments that endpoint declares; an undeclared one is a [`400`](./usage.md#narrowing-a-rollup), surfaced as `TOOL_HTTP_ERROR`. Prefer a `builtin` tool.
+Every leftover argument becomes a query parameter, so a `GET` tool at a naturali engine endpoint may only take arguments that endpoint declares; an undeclared one is a [`400`](./usage.md#narrowing-a-rollup), surfaced as `TOOL_HTTP_ERROR`. Prefer a `builtin` tool.
 
 :::
 
@@ -163,7 +163,7 @@ A `{{context:<key>}}` token in `execute.headers` or `mcp.headers` is substituted
 
 #### Scoping which context keys reach a tool
 
-`tool_context` is forwarded in full to every `http`, `mcp` and `builtin` tool; `context_keys` bounds it per tool. With `"context_keys": ["tenant"]` and `tool_context: { "ocaToken": "...", "tenant": "acme" }`, the tool receives `X-Soat-Context-tenant`, not `X-Soat-Context-ocaToken`.
+`tool_context` is forwarded in full to every `http`, `mcp` and `builtin` tool; `context_keys` bounds it per tool. With `"context_keys": ["tenant"]` and `tool_context: { "ocaToken": "...", "tenant": "acme" }`, the tool receives `X-Naturali-Engine-Context-tenant`, not `X-Naturali-Engine-Context-ocaToken`.
 
 |                            |                                                                                                                                        |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -215,7 +215,7 @@ Credential values take [secret references](./secrets.md#secret-references-secret
 }
 ```
 
-- **Signing happens last**, over the final method, URL, headers and body. Only SOAT-controlled headers are signed (`host`, `content-type`, `x-amz-*`); [context headers](#context-headers-x-soat-context-) and `Idempotency-Key` go unsigned (AWS permits it).
+- **Signing happens last**, over the final method, URL, headers and body. Only naturali engine-controlled headers are signed (`host`, `content-type`, `x-amz-*`); [context headers](#context-headers-x-naturali-engine-context-) and `Idempotency-Key` go unsigned (AWS permits it).
 - **`aws_sigv4` with `body_mode: "multipart"`** is `400 VALIDATION_FAILED` at create/update: the body bytes are unknown at signing time.
 - **Path encoding follows the service**: segments are URI-encoded twice except for `s3` (once), per the SigV4 spec.
 - **GCP tokens are cached** per service account, token endpoint and scope set, refreshed shortly before expiry. A token response over 8 MiB is `502 TOOL_AUTH_FAILED`.
@@ -351,7 +351,7 @@ Omitted or `null` exposes everything; `[]` nothing. MCP names are discovered at 
 
 `denied_actions` is a denylist (for a read+write server where enumerating every read tool would drift), enforced at the same points, applied after `actions` and winning: a name in both is denied. Omitted or `null` denies nothing.
 
-A server that defers its tools behind `search` / `describe` / `call` (SOAT's own [MCP server](/docs/mcp) among them) lists only those three, so both lists name the tools behind `call`, never the proxies. With `actions`, the named tools are described and registered under their own names and the proxies are not exposed; with only `denied_actions`, the proxies are exposed and `call` refuses a denied tool before contacting the server. [`POST /tools/{id}/call`](/docs/api/tools/call-tool) takes the tool's own name as `action` and sends it through `call`; an `action` of `call` is held to the lists by the tool it names.
+A server that defers its tools behind `search` / `describe` / `call` (naturali engine's own [MCP server](/docs/mcp) among them) lists only those three, so both lists name the tools behind `call`, never the proxies. With `actions`, the named tools are described and registered under their own names and the proxies are not exposed; with only `denied_actions`, the proxies are exposed and `call` refuses a denied tool before contacting the server. [`POST /tools/{id}/call`](/docs/api/tools/call-tool) takes the tool's own name as `action` and sends it through `call`; an `action` of `call` is held to the lists by the tool it names.
 
 #### Pinning MCP definitions
 
@@ -379,7 +379,7 @@ Drift is checked where a listing is already fetched for a model: [`POST /tools/{
 
 ### builtin
 
-A `builtin` tool exposes the SOAT platform actions listed in `actions`, named as the platform's MCP tools (`get-document`, `search-knowledge`, `create-file`), not REST operationIds (`search-knowledge`, not `searchKnowledge`). Worked example: [Orchestrate a Sonnet - Step 4 (Create the fixed write tool)](/docs/tutorials/orchestrate-a-sonnet#step-4--create-the-poem-document-and-a-fixed-write-tool).
+A `builtin` tool exposes the naturali engine platform actions listed in `actions`, named as the platform's MCP tools (`get-document`, `search-knowledge`, `create-file`), not REST operationIds (`search-knowledge`, not `searchKnowledge`). Worked example: [Orchestrate a Sonnet - Step 4 (Create the fixed write tool)](/docs/tutorials/orchestrate-a-sonnet#step-4--create-the-poem-document-and-a-fixed-write-tool).
 
 Create/update validates every entry against the deployment's [builtin catalog](./iam.md#the-builtin-catalog), on REST, inline on an agent and in a formation: an unknown name, or a native action the deployment does not offer, is `400 VALIDATION_FAILED`; a camelCase name matching a kebab-cased action gets a suggestion (`"searchKnowledge" (did you mean "search-knowledge"?)`).
 
@@ -421,7 +421,7 @@ On every action that takes `project_id` the server pins it to the agent's own pr
 
 #### How a builtin action is executed
 
-The action runs in-process through the same middleware stack and route handler as a client request (no network hop): per-call permission check against the caller's policies, strict field validation, audit logging, metering and quotas, and the snake_case response contract all apply. No ambient authority: an action the credential cannot perform fails with `502 TOOL_HTTP_ERROR` / `meta.tool_status_code: 403`. A call not settled within `SOAT_TOOL_CALL_TIMEOUT_MS` (default `300000`) fails with a timeout error. From an orchestration the tool acts as the run's own identity — [Run identity](./orchestrations.md#durable-background-execution). Work that stores no authority, or whose authority names a user or key that no longer exists, makes no tool call of any type: each is refused `409 WORK_AUTHORITY_MISSING`.
+The action runs in-process through the same middleware stack and route handler as a client request (no network hop): per-call permission check against the caller's policies, strict field validation, audit logging, metering and quotas, and the snake_case response contract all apply. No ambient authority: an action the credential cannot perform fails with `502 TOOL_HTTP_ERROR` / `meta.tool_status_code: 403`. A call not settled within `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS` (default `300000`) fails with a timeout error. From an orchestration the tool acts as the run's own identity — [Run identity](./orchestrations.md#durable-background-execution). Work that stores no authority, or whose authority names a user or key that no longer exists, makes no tool call of any type: each is refused `409 WORK_AUTHORITY_MISSING`.
 
 Mid-turn agent calls inject `tool_context`, `parent_trace_id`, `root_trace_id` and `max_call_depth` only for actions whose REST schema declares them (`tool_context` on `create-agent-generation` and `call-tool`; the trace fields and depth on `create-agent-generation`).
 
@@ -527,7 +527,7 @@ Without `output_mapping` the raw result is returned unchanged.
 
 ### Preset Parameters
 
-`preset_parameters` pins fixed values: a key matching an input-schema field is removed from the schema shown to the model and merged into every call before dispatch. On an `mcp` tool, a preset reaches only the actions whose input schema declares it, so one tool can pin `folder` for its `search` action and still call `fetch`; an action that publishes no `properties` receives every preset. Several tools can target different resources from one action: two `builtin` tools binding `update-document`, one with `"preset_parameters": { "document_id": "doc_abc123" }`, one with `{ "document_id": "doc_xyz789" }`. End to end: [Agent SOAT Tools and Preset Parameters - Step 6 (Create builtin tools)](/docs/tutorials/agent-soat-tools#step-6--create-builtin-tools).
+`preset_parameters` pins fixed values: a key matching an input-schema field is removed from the schema shown to the model and merged into every call before dispatch. On an `mcp` tool, a preset reaches only the actions whose input schema declares it, so one tool can pin `folder` for its `search` action and still call `fetch`; an action that publishes no `properties` receives every preset. Several tools can target different resources from one action: two `builtin` tools binding `update-document`, one with `"preset_parameters": { "document_id": "doc_abc123" }`, one with `{ "document_id": "doc_xyz789" }`. End to end: [Agent Builtin Tools and Preset Parameters - Step 6 (Create builtin tools)](/docs/tutorials/agent-builtin-tools#step-6--create-builtin-tools).
 
 On a `builtin` tool, `preset_parameters_by_action` gives an action presets of its own: the action receives `preset_parameters` with its entry's keys over them, key by key, and an action with no entry receives `preset_parameters` alone. Each action's schema hides only its own effective keys. One tool can pin `tags` as `list-documents`' query filter and as `update-document`'s body bag:
 
@@ -585,23 +585,23 @@ An `http` or `mcp` tool's target is bounded by the deployment, not the tool defi
 
 The resolved address is checked on the first request and every redirect hop, and again on the address the connection dials, so a hostname that resolves differently at connect is refused too; credential headers (`Authorization`, `Cookie`, `Proxy-Authorization`, the `aws_sigv4` session token `X-Amz-Security-Token`, and every `execute.headers` or `mcp.headers` entry whose value names a `{{secret:...}}`) are dropped when a redirect changes origin. A public hostname resolving to `169.254.169.254` and a `302 Location: http://169.254.169.254/…` are both refused.
 
-The operator allows internal services in [`TOOL_EGRESS_ALLOWED_HOSTS`](../self-hosting/configuration.md#outbound-egress), deployment-wide, not per project. For SOAT's own API use a [`builtin` tool](#builtin): in-process, under the caller's permissions.
+The operator allows internal services in [`TOOL_EGRESS_ALLOWED_HOSTS`](../self-hosting/configuration.md#outbound-egress), deployment-wide, not per project. For naturali engine's own API use a [`builtin` tool](#builtin): in-process, under the caller's permissions.
 
 ### Tool Assertions
 
-When the deployment sets [`TOOL_ASSERTION_PRIVATE_KEY`](#configuration), every request an `mcp` tool sends (`tools/list`, a deferred server's `describe`, `tools/call`) carries a JWT in `X-Soat-Tool-Assertion` (prefixed by [`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)), so the server can tell which tool of which project called it without holding a secret of SOAT's. A header the tool defines under that name, in any casing, is replaced, and a [redirect to another origin](#where-a-tool-may-reach-egress) drops it like `Authorization`.
+When the deployment sets [`TOOL_ASSERTION_PRIVATE_KEY`](#configuration), every request an `mcp` tool sends (`tools/list`, a deferred server's `describe`, `tools/call`) carries a JWT in `X-Naturali-Engine-Tool-Assertion` (prefixed by [`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)), so the server can tell which tool of which project called it without holding a secret of naturali engine's. A header the tool defines under that name, in any casing, is replaced, and a [redirect to another origin](#where-a-tool-may-reach-egress) drops it like `Authorization`.
 
 The JWT is signed with EdDSA (Ed25519). The public key is published, unauthenticated, at `GET /.well-known/tool-assertion-jwks.json` under the header's `kid` (the key's RFC 7638 thumbprint); with no key configured the set is empty and no header is sent.
 
 {/* single-client: the key set is a public well-known document, not an API operation */}
 
 ```bash
-curl "$SOAT_BASE_URL/.well-known/tool-assertion-jwks.json"
+curl "$NATURALI_ENGINE_BASE_URL/.well-known/tool-assertion-jwks.json"
 ```
 
 | Claim                                         | Value                                                                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `iss`                                         | The deployment's `SOAT_BASE_URL`                                                                                         |
+| `iss`                                         | The deployment's `NATURALI_ENGINE_BASE_URL`                                                                                         |
 | `aud`                                         | The target URL's origin and path; the query string is left out                                                           |
 | `iat`, `exp`                                  | Issue time and expiry, 60 seconds apart                                                                                  |
 | `jti`                                         | Unique per request                                                                                                       |
@@ -612,7 +612,7 @@ curl "$SOAT_BASE_URL/.well-known/tool-assertion-jwks.json"
 | `calling_project_id`                          | The caller's project, on a call through a [share](./shares.md)                                                           |
 | `session_id`, `actor_id`, `actor_external_id` | The [server-derived identity](../advanced/tool-context.md#auto-populated-keys-sessions), when the call runs in a session |
 | `acts_for`                                    | `{ "type", "id" }`: the `principal` of the [IAM token](./iam.md#iam-tokens) the call's chain of work started on, when it names one and the tool sets `mcp.forward_principal` |
-| `ath`                                         | The authority the call was sent with, encrypted with a key only SOAT holds; opaque to the receiver                       |
+| `ath`                                         | The authority the call was sent with, encrypted with a key only naturali engine holds; opaque to the receiver                       |
 | `body_sha256`                                 | Base64url SHA-256 of the request body                                                                                    |
 
 A receiver checks the signature against the key set, `aud` against its own URL, `exp`, and `body_sha256` against the bytes it read. The identity claims are the [reserved context keys](../advanced/tool-context.md#auto-populated-keys-sessions), which no caller can set; a caller-supplied value never reaches a claim.
@@ -621,7 +621,7 @@ A receiver checks the signature against the key set, `aud` against its own URL, 
 
 ### Writing on behalf of a tool call
 
-A tool server that writes back into SOAT with its project's API key, or an [IAM token](./iam.md#iam-tokens) that key issued, can send the assertion of the call it is serving, unchanged, in `X-Soat-On-Behalf-Of` (prefixed by [`SOAT_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)). The write then records the call beside `created_by_principal_type` / `created_by_principal_id` as `on_behalf_of` (`tool_id`, `agent_id`, `generation_id`, `work_id`, `session_id`, `actor_id`): on [playbook](./playbooks.md) entries, executions, exports and upgrades, and on every [audit log](./audit-log.md) entry of the request. It never widens a request: the principal stays `api_key` and the key's own id. It narrows every one:
+A tool server that writes back into naturali engine with its project's API key, or an [IAM token](./iam.md#iam-tokens) that key issued, can send the assertion of the call it is serving, unchanged, in `X-Naturali-Engine-On-Behalf-Of` (prefixed by [`NATURALI_ENGINE_HEADER_PREFIX`](../self-hosting/configuration.md#header-prefix)). The write then records the call beside `created_by_principal_type` / `created_by_principal_id` as `on_behalf_of` (`tool_id`, `agent_id`, `generation_id`, `work_id`, `session_id`, `actor_id`): on [playbook](./playbooks.md) entries, executions, exports and upgrades, and on every [audit log](./audit-log.md) entry of the request. It never widens a request: the principal stays `api_key` and the key's own id. It narrows every one:
 
 - The request is capped by the authority the call was sent with, carried encrypted in the assertion's `ath`: every check, list filter and project scope must be allowed by the key **and** the credential that made the call (the request of a [direct call](#calling-a-tool-directly), narrowings included, or the credential a generation's turn runs on, which under [`run_as: agent`](./agents.md#execution-identity) is the agent's grant, not the caller's) **and** the calling agent's `policy_ids`. A credential with no reach in the tool's project allows nothing. A call made on an [IAM token](./iam.md#iam-tokens) carries its bound and `principal`; the records the request writes serve `principal` as [`acts_for`](./audit-log.md#acting-for-a-principal). A receiver that opts in reads `principal` in the `acts_for` claim; no receiver reads the bound.
 - An assertion naming a `generation_id` is further capped by that generation's [execution identity](./agents.md#execution-identity): its caller (its `acted_as` principal) and the agent's `policy_ids`, `${iam:ActorId}` bound to the generation's actor. A [trigger](./triggers.md)-fired generation's caller is the trigger's `policy_ids`. A generation outside the key's project allows nothing.
@@ -632,7 +632,7 @@ A tool server that writes back into SOAT with its project's API key, or an [IAM 
 - Refusals are the route's own (`403`, `404` where the caller may not read the resource).
 - A playbook case refuses a write carrying the assertion of a call its own work made ([own work](./playbooks.md#writes-from-a-cases-own-work)).
 
-SOAT verifies the assertion against its own key, `iss` and `exp`, and requires an API key scoped to the project the assertion names, or an IAM token that key issued, and an `ath` it can read. On an IAM token the request, and work it starts, is held to the key ∩ the token's bound ∩ the assertion's authority; a refusal names `iam_token` or `on_behalf_of` for the set that refused, and `agent` or `project` for the calling agent's `policy_ids` or its project's `agent_policy_ids`. Anything else is `400 ON_BEHALF_OF_INVALID`, `meta.reason` `unverified`, `project` or `bound`, and nothing is written. A deployment that configures no [`TOOL_ASSERTION_PRIVATE_KEY`](#configuration) signs nothing, so it verifies nothing.
+naturali engine verifies the assertion against its own key, `iss` and `exp`, and requires an API key scoped to the project the assertion names, or an IAM token that key issued, and an `ath` it can read. On an IAM token the request, and work it starts, is held to the key ∩ the token's bound ∩ the assertion's authority; a refusal names `iam_token` or `on_behalf_of` for the set that refused, and `agent` or `project` for the calling agent's `policy_ids` or its project's `agent_policy_ids`. Anything else is `400 ON_BEHALF_OF_INVALID`, `meta.reason` `unverified`, `project` or `bound`, and nothing is written. A deployment that configures no [`TOOL_ASSERTION_PRIVATE_KEY`](#configuration) signs nothing, so it verifies nothing.
 
 ### Calling a Tool Directly
 
@@ -723,7 +723,7 @@ Listing tools stays project-scoped: [`GET /api/v1/tools`](/docs/api/tools/list-t
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-tool \
+naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "get-weather" \
   --type http \
@@ -736,13 +736,13 @@ soat create-tool \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.tools.createTool({
+const { data, error } = await naturaliEngine.tools.createTool({
   body: {
     project_id: 'proj_ABC',
     name: 'get-weather',
@@ -797,7 +797,7 @@ Step one computes a sum, step two persists it, the first output mapped into the 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-tool \
+naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "compute-and-save" \
   --type pipeline \
@@ -810,7 +810,7 @@ soat create-tool \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tools.createTool({
+const { data, error } = await naturaliEngine.tools.createTool({
   body: {
     project_id: 'proj_ABC',
     name: 'compute-and-save',
@@ -873,14 +873,14 @@ curl -X POST https://api.example.com/api/v1/tools \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat call-tool --tool-id "$TOOL_ID" --input '{"city":"São Paulo"}'
+naturali-engine call-tool --tool-id "$TOOL_ID" --input '{"city":"São Paulo"}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.tools.callTool({
+const { data, error } = await naturaliEngine.tools.callTool({
   path: { tool_id: 'tool_abc' },
   body: { input: { city: 'São Paulo' } },
 });

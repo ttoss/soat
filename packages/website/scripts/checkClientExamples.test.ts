@@ -12,8 +12,8 @@ const tab = (value: string, lang: string, body: string) => {
 
 const full = [
   '<Tabs groupId="client">',
-  tab('cli', 'bash', 'soat list-agents'),
-  tab('sdk', 'ts', 'await soat.agents.listAgents({});'),
+  tab('cli', 'bash', 'naturali-engine list-agents'),
+  tab('sdk', 'ts', 'await naturaliEngine.agents.listAgents({});'),
   tab('curl', 'bash', 'curl https://api.example.com/api/v1/agents'),
   '</Tabs>',
 ].join('\n');
@@ -39,7 +39,7 @@ test('a missing or misordered tab fails', () => {
     IMPORTS +
     [
       '<Tabs groupId="client">',
-      tab('cli', 'bash', 'soat list-agents'),
+      tab('cli', 'bash', 'naturali-engine list-agents'),
       tab('curl', 'bash', 'curl https://x/api/v1/agents'),
       '</Tabs>',
     ].join('\n');
@@ -48,7 +48,8 @@ test('a missing or misordered tab fails', () => {
 });
 
 test('an example in the wrong tab fails', () => {
-  const source = IMPORTS + full.replace('soat list-agents', 'curl https://x');
+  const source =
+    IMPORTS + full.replace('naturali-engine list-agents', 'curl https://x');
   assert.match(
     checkSource({ file: 'modules/a.md', source }).join('\n'),
     /curl example inside the "cli" tab/
@@ -84,23 +85,23 @@ test('a third-party call to an inbound webhook is not a client call', () => {
 
 test('a block marked single-client with a reason passes', () => {
   const source =
-    '{/* single-client: CLI flag parsing */}\n```bash\nsoat create-formation --env-file .env\n```\n';
+    '{/* single-client: CLI flag parsing */}\n```bash\nnaturali-engine create-formation --env-file .env\n```\n';
   assert.deepEqual(checkSource({ file: 'advanced/a.md', source }), []);
 });
 
 test('blank lines between a single-client marker and its fence are skipped', () => {
   const source =
-    '{/* single-client: CLI flag parsing */}\n\n```bash\nsoat create-formation --env-file .env\n```\n';
+    '{/* single-client: CLI flag parsing */}\n\n```bash\nnaturali-engine create-formation --env-file .env\n```\n';
   assert.deepEqual(checkSource({ file: 'advanced/a.md', source }), []);
 });
 
 test('a single-client marker without a reason fails', () => {
   const source =
-    '{/* single-client: */}\n```bash\nsoat create-formation\n```\n';
+    '{/* single-client: */}\n```bash\nnaturali-engine create-formation\n```\n';
   assert.equal(checkSource({ file: 'advanced/a.md', source }).length, 1);
 });
 
-test('the local `soat listen` tool is not an API call', () => {
-  const source = '```bash\nsoat listen --port 8787\n```\n';
+test('the local `naturali-engine listen` tool is not an API call', () => {
+  const source = '```bash\nnaturali-engine listen --port 8787\n```\n';
   assert.deepEqual(checkSource({ file: 'advanced/a.md', source }), []);
 });

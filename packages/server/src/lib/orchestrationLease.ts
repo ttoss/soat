@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { durationFromEnv, leaseExpiry } from './leases';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 const DEFAULT_LEASE_TTL_MS = 600_000; // 10 minutes
 

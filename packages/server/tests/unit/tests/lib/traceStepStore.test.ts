@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import { db } from 'src/db';
 import { purgeTraceContent } from 'src/lib/contentPurge';

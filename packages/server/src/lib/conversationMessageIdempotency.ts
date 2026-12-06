@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { claimIdempotencyKey, idempotencyKeyReused } from './idempotencyClaim';
 
-const log = createDebug('soat:conversationMessages');
+const log = createDebug('naturali-engine:conversationMessages');
 
 type ConversationMessageRow = InstanceType<(typeof db)['ConversationMessage']>;
 

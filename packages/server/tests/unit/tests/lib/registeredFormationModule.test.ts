@@ -105,7 +105,9 @@ describe('the module contract holds for a direct caller', () => {
     // Without a resource key the idempotency anchor falls back to something
     // stable that is still available — the physical id, on update and delete.
     for (const request of handler.recorded) {
-      expect(typeof request.headers['x-soat-idempotency-key']).toBe('string');
+      expect(typeof request.headers['x-naturali-engine-idempotency-key']).toBe(
+        'string'
+      );
     }
   });
 
@@ -123,9 +125,9 @@ describe('the module contract holds for a direct caller', () => {
     });
 
     expect(handler.recorded[0].body.logical_id).toBe('OnlyLogicalId');
-    expect(typeof handler.recorded[0].headers['x-soat-idempotency-key']).toBe(
-      'string'
-    );
+    expect(
+      typeof handler.recorded[0].headers['x-naturali-engine-idempotency-key']
+    ).toBe('string');
   });
 
   test('a validate call against a non-object bag still reaches the handler', async () => {

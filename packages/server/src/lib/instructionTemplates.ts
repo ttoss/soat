@@ -9,7 +9,7 @@ import {
 } from './clockFormat';
 import { TEMPLATE_TOKEN_RE } from './toolTemplates';
 
-const log = createDebug('soat:instructionTemplates');
+const log = createDebug('naturali-engine:instructionTemplates');
 
 /**
  * The `{{generation:...}}` tokens an agent's `instructions` may hold, resolved

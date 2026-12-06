@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Conversations API
+  title: naturali engine Conversations API
   version: 1.0.0
   description: API for managing conversations and their messages
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Conversations
@@ -106,7 +106,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID. Required for JWT auth; omit when using an project key.
                   example: 'proj_V1StGXR8Z5jdHi6B'
@@ -120,7 +120,7 @@ paths:
                   nullable: true
                   description: Optional name for the conversation
                 actor_id:
-                  x-soat-ref: actors
+                  x-naturali-engine-ref: actors
                   type: string
                   nullable: true
                   description: Actor ID to associate with this conversation
@@ -492,7 +492,7 @@ paths:
                   description: Role of the message sender
                   example: 'user'
                 actor_id:
-                  x-soat-ref: actors
+                  x-naturali-engine-ref: actors
                   type: string
                   nullable: true
                   description: Optional actor ID to associate with this message (user identity)
@@ -516,7 +516,7 @@ paths:
                 file_ids:
                   type: array
                   items:
-                    x-soat-ref: files
+                    x-naturali-engine-ref: files
                     type: string
                   description: >-
                     Files a `user` turn sends the model natively, in this order, each a
@@ -674,7 +674,7 @@ paths:
           in: query
           required: false
           # Pinned to `true` for tool calls; see the agents generate operation.
-          x-soat-tool-forced: true
+          x-naturali-engine-tool-forced: true
           description: When omitted or `false` (default), the generation runs in the background and `202 Accepted` is returned immediately. Pass `true` to block until the generation settles and receive the result. A tool call, `builtin` or MCP, always waits.
           schema:
             type: boolean
@@ -690,7 +690,7 @@ paths:
               additionalProperties: false
               properties:
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   description: ID of the agent that will produce the next message.
                 model:
@@ -701,7 +701,7 @@ paths:
                   default: false
                   # A tool call is one request and one result: it cannot hold
                   # a stream open, so the mode is hidden and the call waits.
-                  x-soat-tool-unsupported: true
+                  x-naturali-engine-tool-unsupported: true
                   description: >-
                     When true, the response is the turn's event stream (SSE) at
                     step granularity. Implies waiting; `?wait=false` with it is
@@ -712,10 +712,10 @@ paths:
                     type: string
                   nullable: true
                   description: >-
-                    Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+                    Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
                     `http`, `mcp` and `builtin` tool call in this generation. The header
                     name is the deployment's configured context prefix
-                    (`X-Soat-Context-` by default) plus the key verbatim — no
+                    (`X-Naturali-Engine-Context-` by default) plus the key verbatim — no
                     character is re-cased and keys are never case-converted, so
                     they round-trip
                     exactly as sent. An invalid or colliding key is rejected with
@@ -1077,7 +1077,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Project ID
           example: 'proj_V1StGXR8Z5jdHi6B'
@@ -1099,7 +1099,7 @@ components:
           format: date-time
           description: Last update timestamp
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: Actor ID associated with this conversation
@@ -1115,7 +1115,7 @@ components:
       type: object
       properties:
         document_id:
-          x-soat-ref: documents
+          x-naturali-engine-ref: documents
           type: string
           description: Document ID
           example: 'doc_V1StGXR8Z5jdHi6B'
@@ -1127,13 +1127,13 @@ components:
           description: Role of the message sender
           example: 'user'
         actor_id:
-          x-soat-ref: actors
+          x-naturali-engine-ref: actors
           type: string
           nullable: true
           description: Optional actor ID associated with this message
           example: 'actor_V1StGXR8Z5jdHi6B'
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: Optional agent ID that generated this message (set for assistant messages produced by generate)
@@ -1156,7 +1156,7 @@ components:
         file_ids:
           type: array
           items:
-            x-soat-ref: files
+            x-naturali-engine-ref: files
             type: string
           description: Files the turn sends the model natively, in order; empty when none.
         citations:
@@ -1200,12 +1200,12 @@ components:
           allOf:
             - $ref: '#/components/schemas/ConversationMessageRecord'
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           description: ID of the underlying generation record.
           example: 'gen_V1StGXR8Z5jdHi6B'
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           description: Trace ID for observability.
           example: 'trace_V1StGXR8Z5jdHi6B'
@@ -1224,12 +1224,12 @@ components:
             Indicates the agent requires tool-call outputs before it can
             produce a reply. No message is persisted yet.
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           description: ID of the paused generation. Pass to the tool-outputs endpoint.
           example: 'gen_V1StGXR8Z5jdHi6B'
         trace_id:
-          x-soat-ref: traces
+          x-naturali-engine-ref: traces
           type: string
           description: Trace ID for observability.
           example: 'trace_V1StGXR8Z5jdHi6B'

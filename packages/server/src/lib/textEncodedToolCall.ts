@@ -4,7 +4,7 @@ import { DomainError } from '../errors';
 import { stripMarkdownJsonFence } from './outputSchema';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * Keys a text-encoded tool call names the tool with. `name` is what the

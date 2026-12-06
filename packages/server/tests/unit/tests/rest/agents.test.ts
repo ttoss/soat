@@ -192,9 +192,9 @@ describe('Agents', () => {
       const response = await authenticatedTestClient(userToken)
         .post('/api/v1/tools')
         .send({
-          name: 'soat-mcp-tool',
+          name: 'naturali-engine-mcp-tool',
           type: 'mcp',
-          description: 'SOAT MCP server',
+          description: 'naturali engine MCP server',
           mcp: {
             url: 'http://localhost:5047/mcp',
             headers: { Authorization: 'Bearer {{context:userToken}}' },
@@ -205,7 +205,7 @@ describe('Agents', () => {
       expect(response.status).toBe(201);
       expect(response.body.id).toMatch(/^tool_/);
       expect(response.body.type).toBe('mcp');
-      expect(response.body.description).toBe('SOAT MCP server');
+      expect(response.body.description).toBe('naturali engine MCP server');
       expect(response.body.mcp).toBeDefined();
       expect((response.body.mcp as { url: string }).url).toBe(
         'http://localhost:5047/mcp'
@@ -715,7 +715,7 @@ describe('Agents', () => {
     });
 
     test('rejects an active_tool_ids entry that names no tool in the project', async () => {
-      // `active_tool_ids` is a declared reference (`x-soat-ref: tools`) and
+      // `active_tool_ids` is a declared reference (`x-naturali-engine-ref: tools`) and
       // narrows the agent's tool surface at generation time, so an unknown id
       // has to fail on write rather than silently disarm a tool — the
       // same contract `guardrail_ids` already had.

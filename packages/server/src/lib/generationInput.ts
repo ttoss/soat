@@ -16,7 +16,7 @@ import {
 } from './conversationWindow';
 import { isPlainObject } from './plainObject';
 
-const log = createDebug('soat:generation-input');
+const log = createDebug('naturali-engine:generation-input');
 
 export type GenerationInputSource = {
   publicId: string;

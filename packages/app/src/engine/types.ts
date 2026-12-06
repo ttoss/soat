@@ -25,7 +25,7 @@ export type OpenApiSchema = {
    * `GET /api/v1/<ref>`, and list/detail cells render the id as a link that
    * opens that resource's detail view. Ignored by the SDK/CLI generators.
    */
-  'x-soat-ref'?: string;
+  'x-naturali-engine-ref'?: string;
 };
 
 export type OpenApiParameter = {

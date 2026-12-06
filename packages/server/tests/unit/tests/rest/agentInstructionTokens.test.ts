@@ -19,7 +19,7 @@ const pad = (value: number) => {
 };
 
 /** `instant` as ISO 8601 at a fixed offset, to the second. */
-const isoAtOffset = (instant: Date, offsetMinutes: number): string => {
+const isoStringAtOffset = (instant: Date, offsetMinutes: number): string => {
   const local = new Date(instant.getTime() + offsetMinutes * 60_000);
   const sign = offsetMinutes < 0 ? '-' : '+';
   const abs = Math.abs(offsetMinutes);
@@ -132,7 +132,7 @@ describe('Agent instruction tokens', () => {
 
       expect(generation.timezone).toBe('America/Sao_Paulo');
       expect(system).toEqual([
-        `${isoAtOffset(new Date(generation.started_at), -180)} | America/Sao_Paulo`,
+        `${isoStringAtOffset(new Date(generation.started_at), -180)} | America/Sao_Paulo`,
       ]);
     });
 
@@ -146,7 +146,7 @@ describe('Agent instruction tokens', () => {
         timezone: 'Asia/Tokyo',
       });
 
-      const tokyo = isoAtOffset(new Date(generation.started_at), 540);
+      const tokyo = isoStringAtOffset(new Date(generation.started_at), 540);
       const weekday = new Date(
         `${tokyo.slice(0, 10)}T00:00:00Z`
       ).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });

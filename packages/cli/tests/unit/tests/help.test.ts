@@ -21,10 +21,10 @@ describe('command help output', () => {
 
     const output = logSpy.mock.calls.flat().join('\n');
 
-    expect(output).toContain('Usage: soat list-actors [flags]');
+    expect(output).toContain('Usage: naturali-engine list-actors [flags]');
     expect(output).toContain('Returns all actors the caller has access to.');
     expect(output).toContain(
-      'Module docs: https://soat.ttoss.dev/docs/modules/actors'
+      'Module docs: https://naturali.ai/engine/docs/modules/actors'
     );
     // Flags are displayed kebab-case (the documented canonical convention),
     // matching the generated docs pages, not the underlying snake_case.
@@ -51,7 +51,7 @@ describe('command help output', () => {
     const output = stdoutWriteSpy.mock.calls.flat().join('');
 
     expect(output).toContain(
-      'Tip: Run `soat <command> --help` to see command-specific flags and docs.'
+      'Tip: Run `naturali-engine <command> --help` to see command-specific flags and docs.'
     );
     expect(cliTestClient.fetchMock).toHaveBeenCalledTimes(0);
   });
@@ -68,9 +68,9 @@ describe('command help output', () => {
 
     const output = logSpy.mock.calls.flat().join('\n');
 
-    expect(output).toContain('Usage: soat create-formation [flags]');
+    expect(output).toContain('Usage: naturali-engine create-formation [flags]');
     expect(output).toContain(
-      'Module docs: https://soat.ttoss.dev/docs/modules/formations'
+      'Module docs: https://naturali.ai/engine/docs/modules/formations'
     );
     // project_id is optional: it defaults to the project bound to a
     // project-scoped API key. Displayed kebab-case.

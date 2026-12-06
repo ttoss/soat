@@ -19,8 +19,8 @@ import { authenticatedTestClient } from '../../testClient';
  * presenting it in `On-Behalf-Of` is capped by it.
  */
 
-const ASSERTION = 'x-soat-tool-assertion';
-const ON_BEHALF_OF = 'X-Soat-On-Behalf-Of';
+const ASSERTION = 'x-naturali-engine-tool-assertion';
+const ON_BEHALF_OF = 'X-Naturali-Engine-On-Behalf-Of';
 
 let handler: FakeFormationHandler;
 let adminToken: string;

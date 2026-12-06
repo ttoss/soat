@@ -1,4 +1,4 @@
-import { models } from '@soat/postgresdb';
+import { models } from '@naturali/engine-postgresdb';
 import { App, Router } from '@ttoss/http-server';
 import { APICallError } from 'ai';
 import { docsUrlFor, DomainError, resolutionFor } from 'src/errors';
@@ -7,19 +7,20 @@ import { requestIdMiddleware } from 'src/middleware/requestId';
 import request from 'supertest';
 
 describe('errorLogger middleware', () => {
-  const previousErrorLogsEnabled = process.env.SOAT_ERROR_LOGS_ENABLED;
+  const previousErrorLogsEnabled =
+    process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
   afterEach(() => {
     if (previousErrorLogsEnabled === undefined) {
-      delete process.env.SOAT_ERROR_LOGS_ENABLED;
+      delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
       return;
     }
 
-    process.env.SOAT_ERROR_LOGS_ENABLED = previousErrorLogsEnabled;
+    process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED = previousErrorLogsEnabled;
   });
 
   test('logs unhandled errors with request context', async () => {
-    delete process.env.SOAT_ERROR_LOGS_ENABLED;
+    delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
     const app = new App();
     const router = new Router();
@@ -47,8 +48,8 @@ describe('errorLogger middleware', () => {
     });
   });
 
-  test('does not log unhandled errors when SOAT_ERROR_LOGS_ENABLED is false', async () => {
-    process.env.SOAT_ERROR_LOGS_ENABLED = 'false';
+  test('does not log unhandled errors when NATURALI_ENGINE_ERROR_LOGS_ENABLED is false', async () => {
+    process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED = 'false';
 
     const app = new App();
     const router = new Router();
@@ -77,7 +78,7 @@ describe('errorLogger middleware', () => {
   });
 
   test('logs APICallError fields (url, statusCode, responseBody) when error is APICallError', async () => {
-    delete process.env.SOAT_ERROR_LOGS_ENABLED;
+    delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
     const app = new App();
     const router = new Router();
@@ -113,7 +114,7 @@ describe('errorLogger middleware', () => {
   });
 
   test('logs DatabaseError fields (sql, dbError) when a real database error occurs', async () => {
-    delete process.env.SOAT_ERROR_LOGS_ENABLED;
+    delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
 
     const app = new App();
     const router = new Router();
@@ -142,7 +143,7 @@ describe('errorLogger middleware', () => {
   });
 
   test('names the request id the response echoes', async () => {
-    delete process.env.SOAT_ERROR_LOGS_ENABLED;
+    delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
     const consoleError = jest.spyOn(console, 'error').mockImplementation();
 
     const app = new App();
@@ -197,7 +198,7 @@ describe('every error response carries the object shape', () => {
 
   test('a plain Error is INTERNAL_ERROR and forwards no detail', async () => {
     const response = await appAnswering(
-      new Error('connection string: postgres://user:hunter2@db/soat')
+      new Error('connection string: postgres://user:hunter2@db/naturali-engine')
     );
 
     expect(response.status).toBe(500);
@@ -271,7 +272,7 @@ describe('every error response carries a resolution hint', () => {
       resolutionFor({ code: 'RESOURCE_NOT_FOUND' })
     );
     expect(response.body.error.docs_url).toBe(
-      'https://soat.ttoss.dev/docs/error-codes#resource_not_found'
+      'https://naturali.ai/engine/docs/error-codes#resource_not_found'
     );
   });
 
@@ -291,7 +292,7 @@ describe('every error response carries a resolution hint', () => {
       resolutionFor({ code: 'INTERNAL_ERROR' })
     );
     expect(response.body.error.docs_url).toBe(
-      'https://soat.ttoss.dev/docs/error-codes#internal_error'
+      'https://naturali.ai/engine/docs/error-codes#internal_error'
     );
   });
 

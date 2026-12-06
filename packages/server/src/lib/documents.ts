@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import {
   hasPolicyConstraints,
   referencesAssociation,
@@ -62,7 +65,7 @@ export type {
   QueryDocumentResult,
 } from './knowledgeDocuments';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 registerResourceFieldMap({
   resourceType: 'document',

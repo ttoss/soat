@@ -13,7 +13,7 @@ import { rowSrn } from './srnNames';
 import type { OwnStoredError } from './storedError';
 import { isUniqueViolation } from './uniqueViolation';
 
-const log = createDebug('soat:metadataSchemas');
+const log = createDebug('naturali-engine:metadataSchemas');
 
 /**
  * What a project says a resource's `metadata` must satisfy.

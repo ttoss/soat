@@ -7,7 +7,7 @@ import { applyTestEnv } from './testEnv';
 applyTestEnv();
 
 export const storageDir = fs.mkdtempSync(
-  path.join(os.tmpdir(), 'soat-convo-test-')
+  path.join(os.tmpdir(), 'naturali-engine-convo-test-')
 );
 
 process.env.FILES_STORAGE_DIR = storageDir;

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Usage Totals
+  title: naturali engine Usage Totals
   version: 1.0.0
   description: >-
     The token and cost roll-up every usage surface reports. This file declares
@@ -8,8 +8,8 @@ info:
     orchestration run, an aggregate bucket and a receipt, which is what lets a
     client sum across altitudes with one type.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:

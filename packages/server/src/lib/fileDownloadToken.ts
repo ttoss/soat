@@ -1,7 +1,7 @@
 import { DomainError } from '../errors';
 import { signToken, verifyToken } from './signedTokens';
 
-// Lets an external converter fetch one file without being a SOAT user. Scoped
+// Lets an external converter fetch one file without being a naturali engine user. Scoped
 // to a single file id, so it cannot read any other.
 
 const DEFAULT_TTL_SECONDS = 10 * 60; // 10 minutes
@@ -27,17 +27,17 @@ export const verifyFileDownloadToken = (args: {
 
 /**
  * Absolute, token-authenticated download URL for a file, fetched by an
- * external converter (`file_delivery: download_url`). Requires `SOAT_BASE_URL`
+ * external converter (`file_delivery: download_url`). Requires `NATURALI_ENGINE_BASE_URL`
  * — unlike an in-cluster/self URL, a relative path or `localhost` address is
  * meaningless to a third-party provider, so an unset base URL fails loudly
  * here rather than silently handing the converter an unreachable address.
  */
 export const buildFileDownloadUrl = (args: { fileId: string }): string => {
-  const base = process.env.SOAT_BASE_URL;
+  const base = process.env.NATURALI_ENGINE_BASE_URL;
   if (!base) {
     throw new DomainError(
       'FILE_DOWNLOAD_URL_NOT_CONFIGURED',
-      'SOAT_BASE_URL must be set to use file_delivery: download_url — the URL is fetched by an external converter.'
+      'NATURALI_ENGINE_BASE_URL must be set to use file_delivery: download_url — the URL is fetched by an external converter.'
     );
   }
   const token = signFileDownloadToken({ fileId: args.fileId });

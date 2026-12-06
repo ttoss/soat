@@ -18,7 +18,7 @@ Deploy the pipeline from [Multi-Agent Sonnet with Nested Agent Calls](/docs/tuto
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Multi-Agent Sonnet with Nested Agent Calls](/docs/tutorials/multi-agent-orchestration) for the same pipeline built step by step.
 - [CLI](/docs/cli) or [SDK](/docs/sdk).
 - [Ollama](https://ollama.com) with `qwen2.5:0.5b` pulled (`ollama pull qwen2.5:0.5b`).
@@ -27,27 +27,27 @@ Deploy the pipeline from [Multi-Agent Sonnet with Nested Agent Calls](/docs/tuto
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { createConfig, SoatClient } from '@soat/sdk';
+import { createConfig, NaturaliEngineClient } from '@naturali/engine-sdk';
 
 const config = createConfig({
   baseUrl: 'http://localhost:5047',
   auth: '',
 });
-const adminSoat = new SoatClient(config);
+const adminNaturaliEngine = new NaturaliEngineClient(config);
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_URL=http://localhost:5047
+export NATURALI_ENGINE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -63,15 +63,15 @@ See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: session } = await adminSoat.users.loginUser({
+const { data: session } = await adminNaturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 const ADMIN_TOKEN = session.token;
@@ -79,14 +79,14 @@ const authConfig = createConfig({
   baseUrl: 'http://localhost:5047',
   auth: ADMIN_TOKEN,
 });
-const authClient = new SoatClient(authConfig);
+const authClient = new NaturaliEngineClient(authConfig);
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -104,7 +104,7 @@ All resources are scoped to a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name 'Sonnet Workshop' | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name 'Sonnet Workshop' | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -122,7 +122,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Sonnet Workshop"}' | jq -r '.id')
@@ -842,7 +842,7 @@ Validation rules: [Formations](/docs/modules/formations#key-concepts).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat validate-formation --template "$TEMPLATE"
+naturali-engine validate-formation --template "$TEMPLATE"
 ```
 
 Expected output:
@@ -865,7 +865,7 @@ console.log('Valid:', validation.valid);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/formations/validate" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/formations/validate" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"template\": $TEMPLATE}" | jq '.'
@@ -884,7 +884,7 @@ The plan lists every resource the deploy will create ([Formations](/docs/modules
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat plan-formation --project_id "$PROJECT_ID" --template "$TEMPLATE" | jq '.'
+naturali-engine plan-formation --project_id "$PROJECT_ID" --template "$TEMPLATE" | jq '.'
 ```
 
 Expected output — 14 resources all marked as `create`:
@@ -930,7 +930,7 @@ for (const change of plan) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_URL/api/v1/formations/plan" \
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/formations/plan" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\": \"$PROJECT_ID\", \"template\": $TEMPLATE}" | jq '.'
@@ -949,7 +949,7 @@ All 14 resources are provisioned in dependency order; `outputs` surfaces the orc
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-FORMATION=$(soat create-formation \
+FORMATION=$(naturali-engine create-formation \
   --project_id "$PROJECT_ID" \
   --name "sonnet-workshop" \
   --template "$TEMPLATE")
@@ -987,7 +987,7 @@ console.log('Poem doc:', POEM_DOC_ID);
 <TabItem value="curl" label="curl">
 
 ```bash
-FORMATION=$(curl -s -X POST "$SOAT_URL/api/v1/formations" \
+FORMATION=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/formations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\": \"$PROJECT_ID\", \"name\": \"sonnet-workshop\", \"template\": $TEMPLATE}")
@@ -1010,7 +1010,7 @@ The formation's `resources` map, keyed by logical ID, holds each physical resour
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-formation --formation_id "$FORMATION_ID" | jq '{id, name, status, outputs}'
+naturali-engine get-formation --formation_id "$FORMATION_ID" | jq '{id, name, status, outputs}'
 ```
 
 </TabItem>
@@ -1033,7 +1033,7 @@ console.log(
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, name, status, outputs}'
 ```
 
@@ -1050,7 +1050,7 @@ The orchestrator calls each stanza agent in order via its fixed tools ([Agents �
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RESULT=$(soat create-agent-generation --wait true \
+RESULT=$(naturali-engine create-agent-generation --wait true \
   --agent-id "$ORCHESTRATOR_ID" \
   --messages '[{"role":"user","content":"Write a sonnet about the theme: artificial intelligence"}]')
 
@@ -1092,7 +1092,7 @@ console.log('Trace:', TRACE_ID);
 <TabItem value="curl" label="curl">
 
 ```bash
-RESULT=$(curl -s -X POST "$SOAT_URL/api/v1/agents/$ORCHESTRATOR_ID/generate?wait=true" \
+RESULT=$(curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/agents/$ORCHESTRATOR_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Write a sonnet about the theme: artificial intelligence"}]}')
@@ -1114,7 +1114,7 @@ The stanza agents accumulated the sonnet in the shared [document](/docs/modules/
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-document --document-id "$POEM_DOC_ID" | jq -r '.content'
+naturali-engine get-document --document-id "$POEM_DOC_ID" | jq -r '.content'
 ```
 
 Expected output — a complete Shakespearean sonnet:
@@ -1155,7 +1155,7 @@ console.log(doc.content);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/documents/$POEM_DOC_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/documents/$POEM_DOC_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.content'
 ```
 
@@ -1172,7 +1172,7 @@ curl -s "$SOAT_URL/api/v1/documents/$POEM_DOC_ID" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-trace-tree --trace-id "$TRACE_ID" | jq '{id, step_count, children_count: (.children | length)}'
+naturali-engine get-trace-tree --trace-id "$TRACE_ID" | jq '{id, step_count, children_count: (.children | length)}'
 ```
 
 Expected output — the orchestrator at the root with 4 stanza workers as children:
@@ -1188,7 +1188,7 @@ Expected output — the orchestrator at the root with 4 stanza workers as childr
 Every agent that ran, as a flat list:
 
 ```bash
-soat list-traces --project-id "$PROJECT_ID" | jq '.data[] | {id, agent_id, step_count, parent_trace_id}'
+naturali-engine list-traces --project-id "$PROJECT_ID" | jq '.data[] | {id, agent_id, step_count, parent_trace_id}'
 ```
 
 The orchestrator trace has `parent_trace_id: null`; each stanza worker trace references the orchestrator's trace ID as its parent.
@@ -1208,7 +1208,7 @@ console.log('Nested agent traces:', tree.children?.length ?? 0);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/traces/$TRACE_ID/tree" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/traces/$TRACE_ID/tree" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, step_count, children_count: (.children | length)}'
 ```
 
@@ -1228,7 +1228,7 @@ A modified template is diffed against current state and only the required change
 UPDATED_TEMPLATE=$(printf '%s' "$TEMPLATE" | jq \
   '.resources.orchestrator.properties.instructions = "Call tools in this exact order: call-stanza-1, call-stanza-2, call-stanza-3, call-stanza-4, then read-final-poem. Do not ask follow-up questions. Return ONLY the poem text. Focus on vivid imagery."')
 
-soat update-formation \
+naturali-engine update-formation \
   --formation_id "$FORMATION_ID" \
   --template "$UPDATED_TEMPLATE" | jq '{id, status}'
 ```
@@ -1255,7 +1255,7 @@ console.log('Status:', updated.status);
 UPDATED_TEMPLATE=$(printf '%s' "$TEMPLATE" | jq \
   '.resources.orchestrator.properties.instructions = "Call tools in this exact order: call-stanza-1, call-stanza-2, call-stanza-3, call-stanza-4, then read-final-poem. Do not ask follow-up questions. Return ONLY the poem text. Focus on vivid imagery."')
 
-curl -s -X PUT "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
+curl -s -X PUT "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"template\": $UPDATED_TEMPLATE}" | jq '{id, status}'
@@ -1274,7 +1274,7 @@ Each deployment and update appends events recording which resources were created
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-formation-events --formation_id "$FORMATION_ID" | jq '.data[] | {operation_type, status}'
+naturali-engine list-formation-events --formation_id "$FORMATION_ID" | jq '.data[] | {operation_type, status}'
 ```
 
 Expected output — one entry per deployment operation:
@@ -1300,7 +1300,7 @@ for (const op of events ?? []) {
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_URL/api/v1/formations/$FORMATION_ID/events" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID/events" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.[] | {operation_type, status}'
 ```
 
@@ -1318,10 +1318,10 @@ Deletion removes managed resources in reverse dependency order but never deletes
 
 ```bash
 # → expect-fail
-soat delete-formation --formation_id "$FORMATION_ID"
+naturali-engine delete-formation --formation_id "$FORMATION_ID"
 
 # The stack is left in delete_failed, with everything up to the agents removed.
-soat get-formation --formation_id "$FORMATION_ID" | jq '{id, status}'
+naturali-engine get-formation --formation_id "$FORMATION_ID" | jq '{id, status}'
 ```
 
 </TabItem>
@@ -1347,10 +1347,10 @@ console.log('Formation status:', remaining?.status); // 'delete_failed'
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X DELETE "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
+curl -s -X DELETE "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.error.meta.failures'
 
-curl -s "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
+curl -s "$NATURALI_ENGINE_URL/api/v1/formations/$FORMATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{id, status}'
 ```
 
@@ -1358,7 +1358,7 @@ curl -s "$SOAT_URL/api/v1/formations/$FORMATION_ID" \
 </Tabs>
 
 Resolve the blockers and delete again: for an agent, discard its history explicitly with
-`soat delete-agent --agent-id "$AGENT_ID" --force true`. Declare `deletion_policy: retain`
+`naturali-engine delete-agent --agent-id "$AGENT_ID" --force true`. Declare `deletion_policy: retain`
 if the stack should leave the agent standing.
 
 ---

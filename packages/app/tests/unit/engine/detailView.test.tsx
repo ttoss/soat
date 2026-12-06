@@ -54,7 +54,7 @@ describe('DetailView', () => {
     expect(screen.queryByText('sk_secret')).not.toBeInTheDocument();
   });
 
-  test('renders an x-soat-ref field as a link to the referenced resource', async () => {
+  test('renders an x-naturali-engine-ref field as a link to the referenced resource', async () => {
     server.use(
       http.get('*/api/v1/agents/:agent_id', () => {
         return HttpResponse.json({

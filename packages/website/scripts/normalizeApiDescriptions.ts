@@ -36,7 +36,7 @@ export const normalizeApiPage = (args: { source: string }): string => {
   const title = frontMatterValue({ frontMatter, key: 'title' }) ?? '';
   const fitted = fitDescription({
     text: plainText({ markdown: description || title }),
-    context: `${method[1].toUpperCase()} ${endpoint[1]} in the SOAT REST API.`,
+    context: `${method[1].toUpperCase()} ${endpoint[1]} in the naturali engine REST API.`,
   });
   const line = `description: ${JSON.stringify(fitted)}`;
   const nextFrontMatter = /^description: .*$/m.test(frontMatter)

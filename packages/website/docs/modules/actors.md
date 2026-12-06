@@ -1,5 +1,5 @@
 ---
-description: "The Actors module represents people, bots, and external participants within a SOAT project, correlating them with external systems via external_id."
+description: "The Actors module represents people, bots, and external participants within a naturali engine project, correlating them with external systems via external_id."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -44,7 +44,7 @@ An Actor belongs to a project and has a display name, an optional `external_id`,
 
 :::warning[Choose this value knowing it egresses]
 
-Whenever a generation runs in a [session](./sessions.md) bound to this actor, `external_id` is auto-populated into `tool_context` and sent as the `X-Soat-Context-actor_external_id` header to **every** `http` and `mcp` tool the agent calls, including endpoints you do not control.
+Whenever a generation runs in a [session](./sessions.md) bound to this actor, `external_id` is auto-populated into `tool_context` and sent as the `X-Naturali-Engine-Context-actor_external_id` header to **every** `http` and `mcp` tool the agent calls, including endpoints you do not control.
 
 With third-party endpoints in the tool set, prefer an opaque internal identifier and correlate on your side. See [Tool Context](../advanced/tool-context.md#security).
 
@@ -106,7 +106,7 @@ A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an
 
 ### Tags
 
-Key-value string pairs managed via `tags` or the tag sub-endpoints, matched by `iam:ResourceTag/<key>`. `tags` on [`PATCH /api/v1/actors/{actor_id}`](/docs/api/actors/update-actor) replaces the whole bag; omit it to keep the bag. [`GET /api/v1/actors`](/docs/api/actors/list-actors) filters by pair with `?tags=key:value` (repeatable, all must match). SRN type `actor` (`srn:project/proj_ABC/actor/actor_123`). See [IAM — Tags](iam.md#tags) and [SRNs](iam.md#soat-resource-names-srns).
+Key-value string pairs managed via `tags` or the tag sub-endpoints, matched by `iam:ResourceTag/<key>`. `tags` on [`PATCH /api/v1/actors/{actor_id}`](/docs/api/actors/update-actor) replaces the whole bag; omit it to keep the bag. [`GET /api/v1/actors`](/docs/api/actors/list-actors) filters by pair with `?tags=key:value` (repeatable, all must match). SRN type `actor` (`srn:project/proj_ABC/actor/actor_123`). See [IAM — Tags](iam.md#tags) and [SRNs](iam.md#naturali-engine-resource-names-srns).
 
 ## Examples
 
@@ -116,7 +116,7 @@ Key-value string pairs managed via `tags` or the tag sub-endpoints, matched by `
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-actor \
+naturali-engine create-actor \
   --project-id proj_ABC \
   --name Alice \
   --external-id +15551234567
@@ -127,13 +127,13 @@ soat create-actor \
 
 ```ts
 // SDK
-import { SoatClient } from '@soat/sdk';
-const soat = new SoatClient({
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const naturaliEngine = new NaturaliEngineClient({
   baseUrl: 'https://api.example.com',
   token: 'sk_...',
 });
 
-const { data, error } = await soat.actors.createActor({
+const { data, error } = await naturaliEngine.actors.createActor({
   body: {
     project_id: 'proj_ABC',
     name: 'Alice',
@@ -168,14 +168,14 @@ With `external_id` the call is an idempotent upsert: `201` first, `200` thereaft
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-actor --actor-id actor_123
+naturali-engine get-actor --actor-id actor_123
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.actors.getActor({
+const { data, error } = await naturaliEngine.actors.getActor({
   path: { actor_id: 'actor_123' },
 });
 if (error) throw new Error(JSON.stringify(error));

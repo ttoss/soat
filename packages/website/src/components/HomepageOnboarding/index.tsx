@@ -26,10 +26,10 @@ const HomepageOnboarding = (): React.ReactNode => {
               No signup. No sales call. No waitlist.
             </Heading>
             <p className={shared.lead}>
-              SOAT is Apache-2.0 software you run yourself. A local deployment
-              is the same software as a production one: the sandbox, the free
-              tier and the product are one thing. Keys are minted by an API
-              call, which matters because an agent cannot fill in a contact
+              naturali engine is Apache-2.0 software you run yourself. A local
+              deployment is the same software as a production one: the sandbox,
+              the free tier and the product are one thing. Keys are minted by an
+              API call, which matters because an agent cannot fill in a contact
               form.
             </p>
             <PrimaryAction className={styles.cta} />

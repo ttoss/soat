@@ -36,7 +36,7 @@ import { isPlainObject } from './plainObject';
 import { toResourceRef } from './resourceVersions';
 import type { RollingWindow } from './rollingWindows';
 
-const log = createDebug('soat:agents');
+const log = createDebug('naturali-engine:agents');
 
 /**
  * The claims an agent version holds (the agents module doc — Eval-gated

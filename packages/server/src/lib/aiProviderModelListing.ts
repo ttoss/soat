@@ -11,7 +11,7 @@ import { resolveAiProviderSecret } from './aiProviders';
 import { type ModelInputLimits, readModelInputLimits } from './inputLimits';
 import { type Page, pageOf } from './pagination';
 
-const log = createDebug('soat:provider-model-listing');
+const log = createDebug('naturali-engine:provider-model-listing');
 
 /** `q` as a case-insensitive substring of a model's id or display name. */
 const filterModels = (args: {

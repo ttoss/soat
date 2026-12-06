@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { peekBody, type StorageBody } from './storageBody';
 
-const log = createDebug('soat:file-content-type');
+const log = createDebug('naturali-engine:file-content-type');
 
 /** Each type a model reads natively, by the bytes its files start with. */
 const SIGNATURES: ReadonlyArray<{

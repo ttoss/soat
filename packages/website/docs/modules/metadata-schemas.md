@@ -70,7 +70,7 @@ Documents already stored keep the metadata they hold: the rule governed the writ
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-metadata-schema \
+naturali-engine create-metadata-schema \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --resource-type document \
   --path-prefix /reports \
@@ -81,7 +81,7 @@ soat create-metadata-schema \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.metadataSchemas.createMetadataSchema({
+const { data } = await naturaliEngine.metadataSchemas.createMetadataSchema({
   body: {
     project_id: 'proj_V1StGXR8Z5jdHi6B',
     resource_type: 'document',
@@ -101,8 +101,8 @@ const { data } = await soat.metadataSchemas.createMetadataSchema({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas" \
-  -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"proj_V1StGXR8Z5jdHi6B","resource_type":"document","path_prefix":"/reports","schema":{"type":"object","required":["quarter"],"properties":{"quarter":{"type":"string","enum":["Q1","Q2","Q3","Q4"]}}}}'
 ```
@@ -116,14 +116,14 @@ curl -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-metadata-schemas --project-id proj_V1StGXR8Z5jdHi6B --resource-type document
+naturali-engine list-metadata-schemas --project-id proj_V1StGXR8Z5jdHi6B --resource-type document
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.metadataSchemas.listMetadataSchemas({
+const { data } = await naturaliEngine.metadataSchemas.listMetadataSchemas({
   query: { project_id: 'proj_V1StGXR8Z5jdHi6B', resource_type: 'document' },
 });
 ```
@@ -132,8 +132,8 @@ const { data } = await soat.metadataSchemas.listMetadataSchemas({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl "$SOAT_BASE_URL/api/v1/metadata-schemas?project_id=proj_V1StGXR8Z5jdHi6B&resource_type=document" \
-  -H "Authorization: Bearer $SOAT_TOKEN"
+curl "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas?project_id=proj_V1StGXR8Z5jdHi6B&resource_type=document" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN"
 ```
 
 </TabItem>
@@ -147,7 +147,7 @@ A `metadata` that is not a JSON object is `400 VALIDATION_FAILED`, as on every w
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat validate-metadata \
+naturali-engine validate-metadata \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --path /reports/q1.txt \
   --metadata '{"owner":"finance"}'
@@ -157,7 +157,7 @@ soat validate-metadata \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data } = await soat.metadataSchemas.validateMetadata({
+const { data } = await naturaliEngine.metadataSchemas.validateMetadata({
   body: {
     project_id: 'proj_V1StGXR8Z5jdHi6B',
     path: '/reports/q1.txt',
@@ -170,8 +170,8 @@ const { data } = await soat.metadataSchemas.validateMetadata({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas/validate" \
-  -H "Authorization: Bearer $SOAT_TOKEN" \
+curl -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas/validate" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"proj_V1StGXR8Z5jdHi6B","path":"/reports/q1.txt","metadata":{"owner":"finance"}}'
 ```
@@ -203,14 +203,14 @@ curl -X POST "$SOAT_BASE_URL/api/v1/metadata-schemas/validate" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat delete-metadata-schema --metadata-schema-id mdschema_V1StGXR8Z5jdHi6B
+naturali-engine delete-metadata-schema --metadata-schema-id mdschema_V1StGXR8Z5jdHi6B
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await soat.metadataSchemas.deleteMetadataSchema({
+await naturaliEngine.metadataSchemas.deleteMetadataSchema({
   path: { metadata_schema_id: 'mdschema_V1StGXR8Z5jdHi6B' },
 });
 ```
@@ -219,8 +219,8 @@ await soat.metadataSchemas.deleteMetadataSchema({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -X DELETE "$SOAT_BASE_URL/api/v1/metadata-schemas/mdschema_V1StGXR8Z5jdHi6B" \
-  -H "Authorization: Bearer $SOAT_TOKEN"
+curl -X DELETE "$NATURALI_ENGINE_BASE_URL/api/v1/metadata-schemas/mdschema_V1StGXR8Z5jdHi6B" \
+  -H "Authorization: Bearer $NATURALI_ENGINE_TOKEN"
 ```
 
 </TabItem>

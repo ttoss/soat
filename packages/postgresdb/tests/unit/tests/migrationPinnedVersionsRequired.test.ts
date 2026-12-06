@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_pinned_versions_required_${process.pid}`;
+const DATABASE = `naturali_engine_migration_pinned_versions_required_${process.pid}`;
 const NAME = '2026-11-24-pinned-versions-required';
 
 const runnerFor = (args: { client: Sequelize }) => {

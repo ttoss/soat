@@ -1,5 +1,5 @@
 ---
-description: "Walk through a realistic SOAT permissions setup from scratch with users, policies, and API keys."
+description: "Walk through a realistic naturali engine permissions setup from scratch with users, policies, and API keys."
 keywords:
   - AI agent permissions
   - IAM policies
@@ -18,8 +18,8 @@ Two users (`alice`, project lead; `bob`, read-only analyst), an **Analytics** pr
 
 ## Prerequisites
 
-- SOAT running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
-- [Key Concepts](/docs/getting-started/concepts) if new to SOAT.
+- naturali engine running locally at `http://localhost:5047` ([Quick Start](/docs/getting-started)).
+- [Key Concepts](/docs/getting-started/concepts) if new to naturali engine.
 - [CLI](/docs/cli) or [SDK](/docs/sdk) set up.
 - [Configuration](/docs/self-hosting/configuration) for production hardening.
 
@@ -29,7 +29,7 @@ Two users (`alice`, project lead; `bob`, read-only analyst), an **Analytics** pr
 Export the server URL:
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 CLI path flags are kebab-cased per resource: `--user-id`, `--project-id`.
@@ -37,10 +37,10 @@ CLI path flags are kebab-cased per resource: `--user-id`, `--project-id`.
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
-Snippets use the authenticated `SoatClient` created in Step 1.
+Snippets use the authenticated `NaturaliEngineClient` created in Step 1.
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
@@ -49,7 +49,7 @@ import { SoatClient } from '@soat/sdk';
 Export the server URL:
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -65,13 +65,13 @@ Admin is the built-in superuser role and bypasses policy evaluation ([IAM — Au
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat login-user --username admin --password Admin1234!
+naturali-engine login-user --username admin --password Admin1234!
 ```
 
 Save the token and update the profile:
 
 ```bash
-soat configure
+naturali-engine configure
 # Token: <paste token here>
 ```
 
@@ -79,16 +79,16 @@ soat configure
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: session, error } = await soat.users.loginUser({
+const { data: session, error } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
 if (error) throw new Error(JSON.stringify(error));
 
 // Rebuild with admin credentials
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: session.token,
 });
@@ -98,7 +98,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 
@@ -118,8 +118,8 @@ Only admins can create [users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ALICE_ID=$(soat create-user --username alice --password Alice1234! | jq -r '.id')
-BOB_ID=$(soat create-user --username bob --password Bob1234! | jq -r '.id')
+ALICE_ID=$(naturali-engine create-user --username alice --password Alice1234! | jq -r '.id')
+BOB_ID=$(naturali-engine create-user --username bob --password Bob1234! | jq -r '.id')
 echo "alice: $ALICE_ID"
 echo "bob  : $BOB_ID"
 ```
@@ -130,13 +130,13 @@ Keep each `id` (`user_…`) for attaching policies.
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: alice, error: aliceErr } = await adminSoat.users.createUser({
+const { data: alice, error: aliceErr } = await adminNaturaliEngine.users.createUser({
   body: { username: 'alice', password: 'Alice1234!' },
 });
 
 if (aliceErr) throw new Error(JSON.stringify(aliceErr));
 
-const { data: bob, error: bobErr } = await adminSoat.users.createUser({
+const { data: bob, error: bobErr } = await adminNaturaliEngine.users.createUser({
   body: { username: 'bob', password: 'Bob1234!' },
 });
 
@@ -150,12 +150,12 @@ console.log('bob id  :', bob.id); // user_…
 <TabItem value="curl" label="curl">
 
 ```bash
-ALICE_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users" \
+ALICE_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"username":"alice","password":"Alice1234!"}' | jq -r '.id')
 
-BOB_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users" \
+BOB_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"username":"bob","password":"Bob1234!"}' | jq -r '.id')
@@ -177,7 +177,7 @@ See [Projects](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Analytics" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Analytics" | jq -r '.id')
 echo "project: $PROJECT_ID"
 ```
 
@@ -187,7 +187,7 @@ Keep the returned `id` (`proj_…`).
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project, error } = await adminSoat.projects.createProject({
+const { data: project, error } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Analytics' },
 });
 
@@ -201,7 +201,7 @@ console.log('project id:', PROJECT_ID);
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Analytics"}' | jq -r '.id')
@@ -216,7 +216,7 @@ echo "project: $PROJECT_ID"
 
 ## Step 4 — Create policies
 
-Policies are global; the `resource` field uses [SRNs](/docs/modules/iam#soat-resource-names-srns) to restrict which projects a policy covers. Format and evaluation rules: [IAM — Policy Documents](/docs/modules/iam#policy-documents).
+Policies are global; the `resource` field uses [SRNs](/docs/modules/iam#naturali-engine-resource-names-srns) to restrict which projects a policy covers. Format and evaluation rules: [IAM — Policy Documents](/docs/modules/iam#policy-documents).
 
 ### 4a — Full-access policy (for Alice)
 
@@ -226,7 +226,7 @@ All actions on every resource inside the Analytics project.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-FULL_POLICY_ID=$(soat create-policy \
+FULL_POLICY_ID=$(naturali-engine create-policy \
   --name "analytics-full-access" \
   --description "Full access to the Analytics project" \
   --document '{
@@ -246,7 +246,7 @@ echo "full-access policy: $FULL_POLICY_ID"
 
 ```ts
 const { data: fullPolicy, error: fullErr } =
-  await adminSoat.policies.createPolicy({
+  await adminNaturaliEngine.policies.createPolicy({
     body: {
       name: 'analytics-full-access',
       description: 'Full access to the Analytics project',
@@ -271,7 +271,7 @@ const FULL_POLICY_ID = fullPolicy.id; // pol_…
 <TabItem value="curl" label="curl">
 
 ```bash
-FULL_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+FULL_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -302,7 +302,7 @@ Read actions on files inside the project only. `files:*` and `documents:*` actio
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-READ_POLICY_ID=$(soat create-policy \
+READ_POLICY_ID=$(naturali-engine create-policy \
   --name "analytics-read-only" \
   --description "Read-only access to files and documents in Analytics" \
   --document '{
@@ -326,7 +326,7 @@ echo "read-only policy: $READ_POLICY_ID"
 
 ```ts
 const { data: readPolicy, error: readErr } =
-  await adminSoat.policies.createPolicy({
+  await adminNaturaliEngine.policies.createPolicy({
     body: {
       name: 'analytics-read-only',
       description: 'Read-only access to files and documents in Analytics',
@@ -351,7 +351,7 @@ const READ_POLICY_ID = readPolicy.id; // pol_…
 <TabItem value="curl" label="curl">
 
 ```bash
-READ_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+READ_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
@@ -393,12 +393,12 @@ Full-access to Alice, read-only to Bob ([Policies — Attaching Policies to User
 
 ```bash
 # Give Alice full access
-soat attach-user-policies \
+naturali-engine attach-user-policies \
   --user-id "$ALICE_ID" \
   --policy-ids '["'"$FULL_POLICY_ID"'"]'
 
 # Give Bob read-only access
-soat attach-user-policies \
+naturali-engine attach-user-policies \
   --user-id "$BOB_ID" \
   --policy-ids '["'"$READ_POLICY_ID"'"]'
 ```
@@ -407,14 +407,14 @@ soat attach-user-policies \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error: attachAlice } = await adminSoat.users.attachUserPolicies({
+const { error: attachAlice } = await adminNaturaliEngine.users.attachUserPolicies({
   path: { user_id: alice.id },
   body: { policy_ids: [FULL_POLICY_ID] },
 });
 
 if (attachAlice) throw new Error(JSON.stringify(attachAlice));
 
-const { error: attachBob } = await adminSoat.users.attachUserPolicies({
+const { error: attachBob } = await adminNaturaliEngine.users.attachUserPolicies({
   path: { user_id: bob.id },
   body: { policy_ids: [READ_POLICY_ID] },
 });
@@ -427,13 +427,13 @@ if (attachBob) throw new Error(JSON.stringify(attachBob));
 
 ```bash
 # Alice — full access
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/users/$ALICE_ID/policies" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/users/$ALICE_ID/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"policy_ids\":[\"$FULL_POLICY_ID\"]}" | jq .
 
 # Bob — read-only
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/users/$BOB_ID/policies" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/users/$BOB_ID/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"policy_ids\":[\"$READ_POLICY_ID\"]}" | jq .
@@ -453,20 +453,20 @@ curl -s -X PUT "$SOAT_BASE_URL/api/v1/users/$BOB_ID/policies" \
 
 ```bash
 # Log in as Alice and save her token to a named profile
-soat login-user --username alice --password Alice1234!
-soat configure --profile alice
+naturali-engine login-user --username alice --password Alice1234!
+naturali-engine configure --profile alice
 
 # Log in as Bob and save his token
-soat login-user --username bob --password Bob1234!
-soat configure --profile bob
+naturali-engine login-user --username bob --password Bob1234!
+naturali-engine configure --profile bob
 
 # Create Alice's API key (using her profile)
-ALICE_API_KEY=$(soat --profile alice create-api-key \
+ALICE_API_KEY=$(naturali-engine --profile alice create-api-key \
   --name "alice-analytics-key" \
   --project-id "$PROJECT_ID" | jq -r '.key')
 
 # Create Bob's API key, explicitly restricting it to the read-only policy
-BOB_API_KEY=$(soat --profile bob create-api-key \
+BOB_API_KEY=$(naturali-engine --profile bob create-api-key \
   --name "bob-analytics-key" \
   --project-id "$PROJECT_ID" \
   --policy-ids '["'"$READ_POLICY_ID"'"]' | jq -r '.key')
@@ -480,28 +480,28 @@ echo "Bob key  : $BOB_API_KEY"
 
 ```ts
 // Log in as Alice
-const { data: aliceSession } = await soat.users.loginUser({
+const { data: aliceSession } = await naturaliEngine.users.loginUser({
   body: { username: 'alice', password: 'Alice1234!' },
 });
 
-const aliceSoat = new SoatClient({
+const aliceNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: aliceSession.token,
 });
 
 // Log in as Bob
-const { data: bobSession } = await soat.users.loginUser({
+const { data: bobSession } = await naturaliEngine.users.loginUser({
   body: { username: 'bob', password: 'Bob1234!' },
 });
 
-const bobSoat = new SoatClient({
+const bobNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: bobSession.token,
 });
 
 // Alice creates her key — inherits full-access policy via user policies
 const { data: aliceKey, error: aliceKeyErr } =
-  await aliceSoat.apiKeys.createApiKey({
+  await aliceNaturaliEngine.apiKeys.createApiKey({
     body: {
       name: 'alice-analytics-key',
       project_id: PROJECT_ID,
@@ -511,7 +511,7 @@ const { data: aliceKey, error: aliceKeyErr } =
 if (aliceKeyErr) throw new Error(JSON.stringify(aliceKeyErr));
 
 // Bob creates his key — further restricted to read-only policy
-const { data: bobKey, error: bobKeyErr } = await bobSoat.apiKeys.createApiKey({
+const { data: bobKey, error: bobKeyErr } = await bobNaturaliEngine.apiKeys.createApiKey({
   body: {
     name: 'bob-analytics-key',
     project_id: PROJECT_ID,
@@ -531,24 +531,24 @@ const BOB_API_KEY = bobKey.key; // sk_…
 
 ```bash
 # Log in as Alice
-ALICE_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ALICE_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"alice","password":"Alice1234!"}' | jq -r '.token')
 
 # Log in as Bob
-BOB_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+BOB_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"bob","password":"Bob1234!"}' | jq -r '.token')
 
 # Alice's API key — inherits full-access
-ALICE_API_KEY=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/api-keys" \
+ALICE_API_KEY=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/api-keys" \
   -H "Authorization: Bearer $ALICE_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"alice-analytics-key\",\"project_id\":\"$PROJECT_ID\"}" \
   | jq -r '.key')
 
 # Bob's API key — further restricted to read-only
-BOB_API_KEY=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/api-keys" \
+BOB_API_KEY=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/api-keys" \
   -H "Authorization: Bearer $BOB_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"bob-analytics-key\",\"project_id\":\"$PROJECT_ID\",\"policy_ids\":[\"$READ_POLICY_ID\"]}" \
@@ -579,14 +579,14 @@ Upload and list operations are from the [Files](/docs/modules/files#examples) mo
 ```bash
 echo "hello world" > sample.txt
 
-SOAT_TOKEN="$ALICE_API_KEY" soat upload-file-base64 \
+NATURALI_ENGINE_TOKEN="$ALICE_API_KEY" naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --content "$(base64 -w 0 sample.txt)" \
   --filename "sample.txt"
 
 # Switch to Bob's profile to test his permissions
 # → expect-fail
-SOAT_TOKEN="$BOB_API_KEY" soat upload-file-base64 \
+NATURALI_ENGINE_TOKEN="$BOB_API_KEY" naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --content "$(base64 -w 0 sample.txt)" \
   --filename "sample.txt"
@@ -596,14 +596,14 @@ SOAT_TOKEN="$BOB_API_KEY" soat upload-file-base64 \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const aliceKeySoat = new SoatClient({
+const aliceKeyNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: ALICE_API_KEY,
 });
 
 // Alice can upload
 const { data: uploadedFile, error: uploadErr } =
-  await aliceKeySoat.files.uploadFile({
+  await aliceKeyNaturaliEngine.files.uploadFile({
     body: {
       file: new Blob(['hello world'], { type: 'text/plain' }),
       project_id: PROJECT_ID,
@@ -613,12 +613,12 @@ const { data: uploadedFile, error: uploadErr } =
 if (uploadErr) throw new Error(JSON.stringify(uploadErr)); // should not throw
 
 // Bob cannot upload — his policy allows only files:GetFile
-const bobKeySoat = new SoatClient({
+const bobKeyNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: BOB_API_KEY,
 });
 
-const { error: bobUploadErr } = await bobKeySoat.files.uploadFile({
+const { error: bobUploadErr } = await bobKeyNaturaliEngine.files.uploadFile({
   body: {
     file: new Blob(['hello world'], { type: 'text/plain' }),
     project_id: PROJECT_ID,
@@ -636,14 +636,14 @@ echo "hello world" > sample.txt
 
 # Alice uploads — expect 201
 curl -s -o /dev/null -w "%{http_code}\n" \
-  -X POST "$SOAT_BASE_URL/api/v1/files/upload" \
+  -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/files/upload" \
   -H "Authorization: Bearer $ALICE_API_KEY" \
   -F "project_id=$PROJECT_ID" \
   -F "file=@sample.txt"
 
 # Bob tries to upload — expect 403
 curl -s -o /dev/null -w "%{http_code}\n" \
-  -X POST "$SOAT_BASE_URL/api/v1/files/upload" \
+  -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/files/upload" \
   -H "Authorization: Bearer $BOB_API_KEY" \
   -F "project_id=$PROJECT_ID" \
   -F "file=@sample.txt"
@@ -659,14 +659,14 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 
 ```bash
 # Bob can list files — read is allowed
-SOAT_TOKEN="$BOB_API_KEY" soat list-files --project-id "$PROJECT_ID"
+NATURALI_ENGINE_TOKEN="$BOB_API_KEY" naturali-engine list-files --project-id "$PROJECT_ID"
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: files, error: listErr } = await bobKeySoat.files.listFiles({
+const { data: files, error: listErr } = await bobKeyNaturaliEngine.files.listFiles({
   query: { project_id: PROJECT_ID },
 });
 
@@ -679,7 +679,7 @@ console.log('files visible to bob:', files.length);
 
 ```bash
 # Bob lists files — expect 200
-curl -s "$SOAT_BASE_URL/api/v1/files?project_id=$PROJECT_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/files?project_id=$PROJECT_ID" \
   -H "Authorization: Bearer $BOB_API_KEY" | jq '.[] | .id'
 ```
 
@@ -697,13 +697,13 @@ Assigning `FULL_POLICY_ID` to Bob's API key grants nothing beyond Bob's user pol
 # Attempt to create a key for Bob with the full-access policy
 # Key is created, but when used it is still limited to Bob's read-only permissions
 # because Bob's user policies are the ceiling.
-ESCALATED_KEY=$(soat --profile bob create-api-key \
+ESCALATED_KEY=$(naturali-engine --profile bob create-api-key \
   --name "bob-escalation-attempt" \
   --project-id "$PROJECT_ID" \
   --policy-ids '["'"$FULL_POLICY_ID"'"]' | jq -r '.key')
 
 # → expect-fail
-SOAT_TOKEN="$ESCALATED_KEY" soat upload-file-base64 \
+NATURALI_ENGINE_TOKEN="$ESCALATED_KEY" naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --content "$(base64 -w 0 sample.txt)" \
   --filename "sample.txt"
@@ -714,7 +714,7 @@ SOAT_TOKEN="$ESCALATED_KEY" soat upload-file-base64 \
 
 ```ts
 // Bob creates a key referencing the full-access policy
-const { data: escalatedKey } = await bobSoat.apiKeys.createApiKey({
+const { data: escalatedKey } = await bobNaturaliEngine.apiKeys.createApiKey({
   body: {
     name: 'bob-escalation-attempt',
     project_id: PROJECT_ID,
@@ -722,13 +722,13 @@ const { data: escalatedKey } = await bobSoat.apiKeys.createApiKey({
   },
 });
 
-const escalatedSoat = new SoatClient({
+const escalatedNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: escalatedKey.key,
 });
 
 // Still gets 403 — the intersection with Bob's read-only user policy wins
-const { error } = await escalatedSoat.files.uploadFile({
+const { error } = await escalatedNaturaliEngine.files.uploadFile({
   body: {
     file: new Blob(['hello world'], { type: 'text/plain' }),
     project_id: PROJECT_ID,
@@ -742,7 +742,7 @@ console.log(error?.status); // 403
 <TabItem value="curl" label="curl">
 
 ```bash
-ESCALATED_KEY=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/api-keys" \
+ESCALATED_KEY=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/api-keys" \
   -H "Authorization: Bearer $BOB_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"bob-escalation-attempt\",\"project_id\":\"$PROJECT_ID\",\"policy_ids\":[\"$FULL_POLICY_ID\"]}" \
@@ -750,7 +750,7 @@ ESCALATED_KEY=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/api-keys" \
 
 # Still 403 — Bob's user policies are the ceiling
 curl -s -o /dev/null -w "%{http_code}\n" \
-  -X POST "$SOAT_BASE_URL/api/v1/files/upload" \
+  -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/files/upload" \
   -H "Authorization: Bearer $ESCALATED_KEY" \
   -F "project_id=$PROJECT_ID" \
   -F "file=@sample.txt"

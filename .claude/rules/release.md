@@ -27,7 +27,7 @@ paths:
 ### npm trusted publishing
 
 No `NPM_TOKEN`; `id-token: write` on the `release` job. Each package registers
-`ttoss` / `soat` / `main.yml` as trusted publisher on npmjs.com: update it there
+`naturali-ai` / `engine` / `main.yml` as trusted publisher on npmjs.com: update it there
 before renaming `main.yml` or adding a package. A missing publisher is `404` on
 the OIDC exchange (`ERR_PNPM_AUTH_TOKEN_EXCHANGE`), then `404` on the `PUT`.
 

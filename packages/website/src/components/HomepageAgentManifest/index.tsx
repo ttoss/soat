@@ -29,7 +29,8 @@ const HomepageAgentManifest = (): React.ReactNode => {
               <span className={styles.prompt} aria-hidden="true">
                 $
               </span>
-              curl -H &quot;Accept: text/markdown&quot; https://soat.ttoss.dev/
+              curl -H &quot;Accept: text/markdown&quot;
+              https://naturali.ai/engine/
             </span>
             <span className={styles.listingCount}>
               {AGENT_RESOURCES.length} entries

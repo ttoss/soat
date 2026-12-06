@@ -55,14 +55,14 @@ const generate = () => {
 
   const content = `---
 title: OpenAPI Specifications
-description: Machine-readable OpenAPI specifications for the SOAT REST API, as one merged bundle or one file per module.
+description: Machine-readable OpenAPI specifications for the naturali engine REST API, as one merged bundle or one file per module.
 ---
 
 # OpenAPI Specifications
 
-The SOAT REST API is fully documented using OpenAPI 3.x specifications. They are
+The naturali engine REST API is fully documented using OpenAPI 3.x specifications. They are
 the source of truth for the [TypeScript SDK](./sdk/introduction.md), the
-[\`soat\` CLI](./cli/introduction.md) and the [MCP tool surface](./mcp/introduction.md), and they
+[\`naturali-engine\` CLI](./cli/introduction.md) and the [MCP tool surface](./mcp/introduction.md), and they
 are published here for any OpenAPI-compatible tool — Postman, Swagger UI, code
 generators, AI agents.
 
@@ -77,7 +77,7 @@ Every module in one document, with all \`$ref\`s resolved inside the bundle:
 | OpenAPI (YAML, \`/api\` path) | [/api/openapi.yaml](/api/openapi.yaml) |
 | Error-code catalog (JSON) | [/errors.json](/errors.json) |
 
-The bundle's \`servers\` entry is a \`baseUrl\` variable: SOAT is self-hosted, so
+The bundle's \`servers\` entry is a \`baseUrl\` variable: naturali engine is self-hosted, so
 point it at your own deployment. A running deployment serves the same merged
 document at \`/api/v1/openapi.json\` (authenticated).
 

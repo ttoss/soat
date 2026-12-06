@@ -23,7 +23,7 @@ export default function Home(): React.ReactNode {
           (`cloudfront/viewerRequest.js`), so what the page advertises and what
           negotiation returns are one thing. */}
       <Head>
-        {/* Layout appends " | SOAT" to any title it is given; the homepage
+        {/* Layout appends " | naturali engine" to any title it is given; the homepage
             title already opens with the name, so it is set here whole. */}
         <title>{HOME_META.title}</title>
         <meta property="og:title" content={HOME_META.title} />

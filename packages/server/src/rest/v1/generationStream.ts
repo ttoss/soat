@@ -14,7 +14,7 @@ import { traceRows } from 'src/lib/traces';
 import { loggableError } from '../../lib/loggableError';
 import { authorizeResource } from './resourceAccess';
 
-const log = createDebug('soat:generation-stream');
+const log = createDebug('naturali-engine:generation-stream');
 
 /**
  * Whether this request blocks. Background is the default; a stream holds the

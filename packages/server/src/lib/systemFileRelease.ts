@@ -7,7 +7,7 @@ import { pathPrefixPattern, type SystemModule, systemPath } from './filePaths';
 import { deleteFile } from './files';
 import { deleteStorageObjects } from './fileStorage';
 
-const log = createDebug('soat:systemFileRelease');
+const log = createDebug('naturali-engine:systemFileRelease');
 
 const RELEASE_BATCH = 50;
 

@@ -657,9 +657,9 @@ describe('Files', () => {
       );
     });
 
-    test('upload_url is absolute when SOAT_BASE_URL is set', async () => {
-      const originalBaseUrl = process.env.SOAT_BASE_URL;
-      process.env.SOAT_BASE_URL = 'https://api.example.com';
+    test('upload_url is absolute when NATURALI_ENGINE_BASE_URL is set', async () => {
+      const originalBaseUrl = process.env.NATURALI_ENGINE_BASE_URL;
+      process.env.NATURALI_ENGINE_BASE_URL = 'https://api.example.com';
 
       try {
         const response = await authenticatedTestClient(userToken)
@@ -672,9 +672,9 @@ describe('Files', () => {
         );
       } finally {
         if (originalBaseUrl === undefined) {
-          delete process.env.SOAT_BASE_URL;
+          delete process.env.NATURALI_ENGINE_BASE_URL;
         } else {
-          process.env.SOAT_BASE_URL = originalBaseUrl;
+          process.env.NATURALI_ENGINE_BASE_URL = originalBaseUrl;
         }
       }
     });

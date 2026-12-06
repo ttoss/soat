@@ -8,14 +8,14 @@ info:
     guard, and is attached to projects, agents, or tools. This API manages the
     guardrail resource and its archived document versions.
   contact:
-    name: SOAT API Support
+    name: naturali engine API Support
 
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 
 tags:
@@ -807,7 +807,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the owning project
           example: proj_V1StGXR8Z5jdHi6B
@@ -826,7 +826,7 @@ components:
         document:
           $ref: '#/components/schemas/GuardrailDocument'
         context_tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: >
@@ -858,7 +858,7 @@ components:
           type: string
           description: Always `guardrail_evaluation`.
         guardrail_id:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: string
           example: guard_V1StGXR8Z5jdHi6B
         guardrail_version:
@@ -928,7 +928,7 @@ components:
           description: Public ID of the archived version
           example: guard_ver_V1StGXR8Z5jdHi6B
         guardrail_id:
-          x-soat-ref: guardrails
+          x-naturali-engine-ref: guardrails
           type: string
           description: Public ID of the guardrail this version belongs to
           example: guard_V1StGXR8Z5jdHi6B
@@ -948,7 +948,7 @@ components:
 
 
             Deliberately open rather than a fixed schema: an archive written by an
-            earlier release of SOAT reflects the guardrail surface **of its own
+            earlier release of naturali engine reflects the guardrail surface **of its own
             time**, so it may carry fields the current API no longer documents.
           properties:
             document:
@@ -1000,7 +1000,7 @@ components:
       additionalProperties: false
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Public ID of the project
         name:
@@ -1013,7 +1013,7 @@ components:
         document:
           $ref: '#/components/schemas/GuardrailDocument'
         context_tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
         context_mode:
@@ -1041,7 +1041,7 @@ components:
         document:
           $ref: '#/components/schemas/GuardrailDocument'
         context_tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
         context_mode:

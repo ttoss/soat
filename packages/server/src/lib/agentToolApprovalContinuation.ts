@@ -38,7 +38,7 @@ import {
   type WorkAuthority,
 } from './workAuthority';
 
-const log = createDebug('soat:approvals');
+const log = createDebug('naturali-engine:approvals');
 
 const errorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : String(error);

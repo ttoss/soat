@@ -25,7 +25,7 @@ import {
 import type { WorkAuthority } from './workAuthority';
 import type { RetryPolicy, WorkflowDispatch } from './workflowsValidation';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Outcome of running a state's dispatch under its (optional) retry policy.

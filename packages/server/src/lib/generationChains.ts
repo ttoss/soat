@@ -18,7 +18,10 @@
  *   generation to record a chain status would trade the thing that matters for
  *   the thing that describes it.
  */
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -28,7 +31,7 @@ import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 export const CHAIN_STATUSES = [
   'active',

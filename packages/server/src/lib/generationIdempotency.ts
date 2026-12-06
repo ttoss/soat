@@ -12,7 +12,7 @@ import { announceGenerationRecorded } from './generationRecorded';
 import { claimIdempotencyKey, idempotencyKeyReused } from './idempotencyClaim';
 import { stableDigest } from './stableDigest';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /** What the generation record claims: the key and the request it names. */
 export type GenerationIdempotency = { key: string; digest: string };

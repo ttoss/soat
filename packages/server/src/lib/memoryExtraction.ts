@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { loggableError } from './loggableError';
 import * as extractionCompletion from './memoryExtractionCompletion';
 
-const log = createDebug('soat:memory-extraction');
+const log = createDebug('naturali-engine:memory-extraction');
 
 const MAX_EXTRACTION_CANDIDATES = 20;
 

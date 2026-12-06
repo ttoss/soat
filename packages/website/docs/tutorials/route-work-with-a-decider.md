@@ -19,7 +19,7 @@ An orchestration that asks a [decider](/docs/modules/deciders) whether to pay a 
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [Conditional Branching in Orchestrations](/docs/tutorials/conditional-orchestration) for condition nodes.
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
 
@@ -27,21 +27,21 @@ An orchestration that asks a [decider](/docs/modules/deciders) whether to pay a 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -57,21 +57,21 @@ See [Users](/docs/modules/users#examples) for authentication.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login!.token,
 });
@@ -81,7 +81,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -99,7 +99,7 @@ Every resource below belongs to one [project](/docs/modules/projects).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "refund-desk" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "refund-desk" | jq -r '.id')
 echo "Project: $PROJECT_ID"
 ```
 
@@ -107,7 +107,7 @@ echo "Project: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'refund-desk' },
 });
 const PROJECT_ID = project!.id;
@@ -117,7 +117,7 @@ const PROJECT_ID = project!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"refund-desk"}' | jq -r '.id')
@@ -136,11 +136,11 @@ Each customer is an [actor](/docs/modules/actors) whose `tier` [tag](/docs/modul
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RITA_ID=$(soat create-actor --project-id "$PROJECT_ID" --name Rita | jq -r '.id')
-GIL_ID=$(soat create-actor --project-id "$PROJECT_ID" --name Gil | jq -r '.id')
+RITA_ID=$(naturali-engine create-actor --project-id "$PROJECT_ID" --name Rita | jq -r '.id')
+GIL_ID=$(naturali-engine create-actor --project-id "$PROJECT_ID" --name Gil | jq -r '.id')
 
-soat replace-actor-tags --actor-id "$RITA_ID" --tags '{"tier": "standard"}'
-soat replace-actor-tags --actor-id "$GIL_ID" --tags '{"tier": "gold"}'
+naturali-engine replace-actor-tags --actor-id "$RITA_ID" --tags '{"tier": "standard"}'
+naturali-engine replace-actor-tags --actor-id "$GIL_ID" --tags '{"tier": "gold"}'
 echo "Rita: $RITA_ID  Gil: $GIL_ID"
 ```
 
@@ -148,20 +148,20 @@ echo "Rita: $RITA_ID  Gil: $GIL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: rita } = await adminSoat.actors.createActor({
+const { data: rita } = await adminNaturaliEngine.actors.createActor({
   body: { project_id: PROJECT_ID, name: 'Rita' },
 });
-const { data: gil } = await adminSoat.actors.createActor({
+const { data: gil } = await adminNaturaliEngine.actors.createActor({
   body: { project_id: PROJECT_ID, name: 'Gil' },
 });
 const RITA_ID = rita!.id;
 const GIL_ID = gil!.id;
 
-await adminSoat.actors.replaceActorTags({
+await adminNaturaliEngine.actors.replaceActorTags({
   path: { actor_id: RITA_ID },
   body: { tier: 'standard' },
 });
-await adminSoat.actors.replaceActorTags({
+await adminNaturaliEngine.actors.replaceActorTags({
   path: { actor_id: GIL_ID },
   body: { tier: 'gold' },
 });
@@ -171,22 +171,22 @@ await adminSoat.actors.replaceActorTags({
 <TabItem value="curl" label="curl">
 
 ```bash
-RITA_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/actors" \
+RITA_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/actors" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Rita"}' | jq -r '.id')
 
-GIL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/actors" \
+GIL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/actors" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"Gil"}' | jq -r '.id')
 
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/actors/$RITA_ID/tags" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/actors/$RITA_ID/tags" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"tier":"standard"}'
 
-curl -s -X PUT "$SOAT_BASE_URL/api/v1/actors/$GIL_ID/tags" \
+curl -s -X PUT "$NATURALI_ENGINE_BASE_URL/api/v1/actors/$GIL_ID/tags" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"tier":"gold"}'
@@ -205,7 +205,7 @@ A decider sends its tool `{ input, questions }` and reads back `{ answers: [...]
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-RULES_ID=$(soat create-tool \
+RULES_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name refund-rules \
   --type pipeline \
@@ -244,7 +244,7 @@ echo "Rules: $RULES_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: rules } = await adminSoat.tools.createTool({
+const { data: rules } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'refund-rules',
@@ -292,7 +292,7 @@ const RULES_ID = rules!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-RULES_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+RULES_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -331,11 +331,11 @@ The decider holds one `choice` [question](/docs/modules/deciders#questions) and 
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-POLICY_ID=$(soat create-policy \
+POLICY_ID=$(naturali-engine create-policy \
   --name "refund-route-backend" \
   --document '{"statement":[{"effect":"Allow","action":["tools:CallTool","actors:GetActor"]}]}' | jq -r '.id')
 
-DECIDER_ID=$(soat create-decider \
+DECIDER_ID=$(naturali-engine create-decider \
   --project-id "$PROJECT_ID" \
   --name refund-route \
   --policy-ids '["'"$POLICY_ID"'"]' \
@@ -358,7 +358,7 @@ echo "Decider: $DECIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: policy } = await adminSoat.policies.createPolicy({
+const { data: policy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'refund-route-backend',
     document: {
@@ -367,7 +367,7 @@ const { data: policy } = await adminSoat.policies.createPolicy({
   },
 });
 
-const { data: decider } = await adminSoat.deciders.createDecider({
+const { data: decider } = await adminNaturaliEngine.deciders.createDecider({
   body: {
     project_id: PROJECT_ID,
     name: 'refund-route',
@@ -393,12 +393,12 @@ const DECIDER_ID = decider!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"refund-route-backend","document":{"statement":[{"effect":"Allow","action":["tools:CallTool","actors:GetActor"]}]}}' | jq -r '.id')
 
-DECIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/deciders" \
+DECIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/deciders" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -433,7 +433,7 @@ An orchestration reaches the decider through a [builtin tool](/docs/modules/tool
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-DECIDE_TOOL_ID=$(soat create-tool \
+DECIDE_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name request-decision \
   --type builtin \
@@ -446,7 +446,7 @@ echo "Decide tool: $DECIDE_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: decideTool } = await adminSoat.tools.createTool({
+const { data: decideTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'request-decision',
@@ -462,7 +462,7 @@ const DECIDE_TOOL_ID = decideTool!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-DECIDE_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+DECIDE_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"project_id":"'"$PROJECT_ID"'","name":"request-decision","type":"builtin","description":"Requests a decision from a decider","actions":["create-decision"]}' \
@@ -489,7 +489,7 @@ A [tool call waits for its decision](/docs/advanced/sync-and-async#two-combinati
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ORCH_ID=$(soat create-orchestration \
+ORCH_ID=$(naturali-engine create-orchestration \
   --project-id "$PROJECT_ID" \
   --name refund-desk \
   --nodes '[
@@ -529,7 +529,7 @@ echo "Orchestration: $ORCH_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: orch } = await adminSoat.orchestrations.createOrchestration({
+const { data: orch } = await adminNaturaliEngine.orchestrations.createOrchestration({
   body: {
     project_id: PROJECT_ID,
     name: 'refund-desk',
@@ -579,7 +579,7 @@ const ORCH_ID = orch!.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-ORCH_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestrations" \
+ORCH_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestrations" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -612,11 +612,11 @@ Rita's 30 is under the limit and is paid; her 400 is sent to review; Gil's 400 i
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SMALL_RUN=$(soat start-orchestration-run --orchestration-id "$ORCH_ID" \
+SMALL_RUN=$(naturali-engine start-orchestration-run --orchestration-id "$ORCH_ID" \
   --input '{"customer_id": "'"$RITA_ID"'", "amount": 30}' --wait true)
-LARGE_RUN=$(soat start-orchestration-run --orchestration-id "$ORCH_ID" \
+LARGE_RUN=$(naturali-engine start-orchestration-run --orchestration-id "$ORCH_ID" \
   --input '{"customer_id": "'"$RITA_ID"'", "amount": 400}' --wait true)
-GOLD_RUN=$(soat start-orchestration-run --orchestration-id "$ORCH_ID" \
+GOLD_RUN=$(naturali-engine start-orchestration-run --orchestration-id "$ORCH_ID" \
   --input '{"customer_id": "'"$GIL_ID"'", "amount": 400}' --wait true)
 
 SUMMARY='{status, route: .state.nodes.decide.answers_by_name.route.choice, result: .state.result}'
@@ -644,7 +644,7 @@ const runs = [
 ];
 
 for (const input of runs) {
-  const { data: run } = await adminSoat.orchestrations.startOrchestrationRun({
+  const { data: run } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
     body: { orchestration_id: ORCH_ID, input, wait: true },
   });
   console.log(run!.status, run!.state);
@@ -659,7 +659,7 @@ for INPUT in \
   '{"customer_id":"'"$RITA_ID"'","amount":30}' \
   '{"customer_id":"'"$RITA_ID"'","amount":400}' \
   '{"customer_id":"'"$GIL_ID"'","amount":400}'; do
-  curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+  curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{"orchestration_id":"'"$ORCH_ID"'","input":'"$INPUT"',"wait":true}' \
@@ -682,7 +682,7 @@ Every run's `decide` artifact carries the decision's `id`; the decision is its o
 ```bash
 DECISION_ID=$(echo "$LARGE_RUN" | jq -r '.state.nodes.decide.id')
 
-soat get-decision --decision-id "$DECISION_ID" \
+naturali-engine get-decision --decision-id "$DECISION_ID" \
   | jq '{status, decider_id, decider_version, answers}'
 ```
 
@@ -701,7 +701,7 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: largeRun } = await adminSoat.orchestrations.startOrchestrationRun({
+const { data: largeRun } = await adminNaturaliEngine.orchestrations.startOrchestrationRun({
   body: {
     orchestration_id: ORCH_ID,
     input: { customer_id: RITA_ID, amount: 400 },
@@ -710,7 +710,7 @@ const { data: largeRun } = await adminSoat.orchestrations.startOrchestrationRun(
 });
 const decide = largeRun!.state?.nodes as { decide: { id: string } };
 
-const { data: decision } = await adminSoat.deciders.getDecision({
+const { data: decision } = await adminNaturaliEngine.deciders.getDecision({
   path: { decision_id: decide.decide.id },
 });
 console.log(decision!.answers);
@@ -720,13 +720,13 @@ console.log(decision!.answers);
 <TabItem value="curl" label="curl">
 
 ```bash
-DECISION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/orchestration-runs" \
+DECISION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"orchestration_id":"'"$ORCH_ID"'","input":{"customer_id":"'"$RITA_ID"'","amount":400},"wait":true}' \
   | jq -r '.state.nodes.decide.id')
 
-curl -s "$SOAT_BASE_URL/api/v1/decisions/$DECISION_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, decider_id, decider_version, answers}'
 ```
 

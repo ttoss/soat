@@ -95,7 +95,7 @@ describe('error resolutions', () => {
 
   test('the docs URL is the reference-page anchor for the code', () => {
     expect(docsUrlFor({ code: 'QUOTA_EXCEEDED' })).toBe(
-      'https://soat.ttoss.dev/docs/error-codes#quota_exceeded'
+      'https://naturali.ai/engine/docs/error-codes#quota_exceeded'
     );
   });
 
@@ -108,24 +108,24 @@ describe('error resolutions', () => {
   });
 
   /**
-   * A deployment that fronts SOAT and relays its error envelope must be able
+   * A deployment that fronts naturali engine and relays its error envelope must be able
    * to point `hint` and `docs_url` at its own documentation instead of
-   * soat.ttoss.dev. `SOAT_DOCS_BASE_URL` is the self-hosting knob for the MCP
+   * naturali.ai/engine. `NATURALI_ENGINE_DOCS_BASE_URL` is the self-hosting knob for the MCP
    * docs tools (`src/lib/docs.ts`); this pins that the error envelope reads
    * the same one.
    */
-  describe('with SOAT_DOCS_BASE_URL set', () => {
-    const ORIGINAL_ENV = process.env.SOAT_DOCS_BASE_URL;
+  describe('with NATURALI_ENGINE_DOCS_BASE_URL set', () => {
+    const ORIGINAL_ENV = process.env.NATURALI_ENGINE_DOCS_BASE_URL;
 
     beforeEach(() => {
-      process.env.SOAT_DOCS_BASE_URL = 'https://docs.example.com';
+      process.env.NATURALI_ENGINE_DOCS_BASE_URL = 'https://docs.example.com';
     });
 
     afterEach(() => {
       if (ORIGINAL_ENV === undefined) {
-        delete process.env.SOAT_DOCS_BASE_URL;
+        delete process.env.NATURALI_ENGINE_DOCS_BASE_URL;
       } else {
-        process.env.SOAT_DOCS_BASE_URL = ORIGINAL_ENV;
+        process.env.NATURALI_ENGINE_DOCS_BASE_URL = ORIGINAL_ENV;
       }
     });
 
@@ -144,17 +144,17 @@ describe('error resolutions', () => {
 
   /**
    * Every hint the registry serves must be relayable by a deployment that
-   * fronts SOAT — naming the product or hardcoding a URL that is not derived
-   * from `SOAT_DOCS_BASE_URL` would leak the substrate onto that deployment's
+   * fronts naturali engine — naming the product or hardcoding a URL that is not derived
+   * from `NATURALI_ENGINE_DOCS_BASE_URL` would leak the substrate onto that deployment's
    * own error responses. This is the guard that keeps the property true as the
-   * registry grows: it fails on the *next* hint that names SOAT.
+   * registry grows: it fails on the *next* hint that names naturali engine.
    */
-  test('no hint names SOAT or hardcodes a URL', () => {
-    // The default base legitimately contains "soat", so checking it would flag
+  test('no hint names naturali engine or hardcodes a URL', () => {
+    // The default base legitimately contains "naturali-engine", so checking it would flag
     // the configured case too. A non-default base isolates the property: text a
     // deployment cannot relocate.
-    const original = process.env.SOAT_DOCS_BASE_URL;
-    process.env.SOAT_DOCS_BASE_URL = 'https://docs.example.com';
+    const original = process.env.NATURALI_ENGINE_DOCS_BASE_URL;
+    process.env.NATURALI_ENGINE_DOCS_BASE_URL = 'https://docs.example.com';
     let allHints: string[];
     try {
       allHints = [
@@ -164,21 +164,21 @@ describe('error resolutions', () => {
       ];
     } finally {
       if (original === undefined) {
-        delete process.env.SOAT_DOCS_BASE_URL;
+        delete process.env.NATURALI_ENGINE_DOCS_BASE_URL;
       } else {
-        process.env.SOAT_DOCS_BASE_URL = original;
+        process.env.NATURALI_ENGINE_DOCS_BASE_URL = original;
       }
     }
 
     const branded = allHints.filter((hint) => {
-      return /\bsoat\b/i.test(hint);
+      return /naturali/i.test(hint);
     });
     expect(branded).toEqual([]);
 
     // A hint may reference the docs site, but only through the overridable
-    // base — never a URL hardcoded to soat.ttoss.dev.
+    // base — never a URL hardcoded to naturali.ai/engine.
     const hardcoded = allHints.filter((hint) => {
-      return /https?:\/\/soat\.ttoss\.dev/i.test(hint);
+      return /https?:\/\/naturali\.ai/i.test(hint);
     });
     expect(hardcoded).toEqual([]);
   });

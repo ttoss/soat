@@ -20,14 +20,14 @@ import {
   type ModelRouteErrorClass,
 } from './modelRouteErrors';
 
-const log = createDebug('soat:model-routes:executor');
+const log = createDebug('naturali-engine:model-routes:executor');
 
 /**
  * `provider` reported by the composite model. Distinct from any real provider
  * slug, so a caller inspecting the model sees the route rather than whichever
  * target happens to serve.
  */
-export const ROUTED_PROVIDER_LABEL = 'soat.model-route';
+export const ROUTED_PROVIDER_LABEL = 'naturali-engine.model-route';
 
 // The provider-level model interface, derived from the SDK's own union instead
 // of importing @ai-sdk/provider directly — the composite must implement exactly
@@ -328,7 +328,7 @@ const runWithFallback = async <T>(args: {
  *
  * The failover happens at the **individual LLM call**, not around the caller's
  * `generateText` — agent generation is a multi-step loop whose tools have real
- * side effects (HTTP, MCP, SOAT actions, `write_memory`), so restarting the
+ * side effects (HTTP, MCP, naturali engine actions, `write_memory`), so restarting the
  * loop on another provider would re-execute every completed tool call. Failing
  * over one call keeps the earlier steps' tool results in the message history.
  */
@@ -342,7 +342,7 @@ export const createRoutedModel = (spec: RoutedModelSpec): LanguageModel => {
 
   const composite: RoutedInnerModel = {
     specificationVersion: 'v4',
-    provider: 'soat.model-route',
+    provider: 'naturali-engine.model-route',
     modelId: spec.routeId,
     // Only a file reference: targets may disagree about which URLs they can
     // fetch natively, so the SDK downloads every other input; every target

@@ -5,10 +5,10 @@ import {
 } from './testDatabase';
 
 const globalTeardown = async () => {
-  const container = globalThis.soatTestPostgresContainer;
+  const container = globalThis.naturaliEngineTestPostgresContainer;
 
   if (container) {
-    globalThis.soatTestPostgresContainer = undefined;
+    globalThis.naturaliEngineTestPostgresContainer = undefined;
     // Stopping the container discards the template with it.
     await container.stop();
     return;

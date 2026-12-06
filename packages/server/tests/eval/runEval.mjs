@@ -26,7 +26,7 @@ const result = spawnSync(
   {
     stdio: 'inherit',
     env: updateBaseline
-      ? { ...process.env, SOAT_EVAL_UPDATE_BASELINE: '1' }
+      ? { ...process.env, NATURALI_ENGINE_EVAL_UPDATE_BASELINE: '1' }
       : process.env,
   }
 );

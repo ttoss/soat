@@ -25,7 +25,7 @@ export const AGENT_RESOURCES: AgentResource[] = [
     href: '/agents.md',
     title: 'agents.md',
     description:
-      'Instructions for an agent: which jobs SOAT is the right tool for, which it is not, how to authenticate and call it, and how to get access.',
+      'Instructions for an agent: which jobs naturali engine is the right tool for, which it is not, how to authenticate and call it, and how to get access.',
     mediaType: 'text/markdown',
   },
   {
@@ -46,7 +46,7 @@ export const AGENT_RESOURCES: AgentResource[] = [
     href: '/openapi.json',
     title: 'openapi.json',
     description:
-      'Every REST operation of the SOAT API in a single OpenAPI 3.0 description — paths, schemas, and security schemes.',
+      'Every REST operation of the naturali engine API in a single OpenAPI 3.0 description — paths, schemas, and security schemes.',
     mediaType: 'application/json',
   },
   {
@@ -108,7 +108,7 @@ export const RECOVERY_TARGETS: RecoveryTarget[] = [
   {
     href: '/agents.md',
     label: 'agents.md',
-    hint: 'when to use SOAT, and how to call it',
+    hint: 'when to use naturali engine, and how to call it',
   },
   {
     href: '/llms.txt',
@@ -159,7 +159,7 @@ export const buildNotFoundMarkdown = (args: { pathname?: string }): string => {
 
   return `# 404 — Not Found
 
-${target} does not exist on soat.ttoss.dev. This is a real HTTP 404: no page was
+${target} does not exist on naturali.ai/engine. This is a real HTTP 404: no page was
 served, and no other path should be inferred from it.
 
 ## Where to look next
@@ -170,7 +170,7 @@ ${links}
 
 - Every documentation page has a Markdown twin: send \`Accept: text/markdown\` to
   the page URL, or append \`.md\` to it (\`/docs/introduction.md\`).
-- The docs site is static. The SOAT REST API described in \`openapi.json\` runs
+- The docs site is static. The naturali engine REST API described in \`openapi.json\` runs
   on your own deployment, not on this domain.
 `;
 };

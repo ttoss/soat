@@ -35,7 +35,7 @@ import { declaredFor, type ModelInputModalities } from './inputModalityGate';
 import { withInputBoundary } from './modelInputBoundary';
 import { getEffectivePrice } from './priceBook';
 
-const log = createDebug('soat:model-pricing-gate');
+const log = createDebug('naturali-engine:model-pricing-gate');
 
 /**
  * The components every token event bills. The two cache dimensions are left

@@ -127,9 +127,9 @@ tsup.config.bundled*.mjs
 .playwright-mcp/
 .claude/worktrees/
 
-# Written by `pnpm --filter @soat/server eval:knowledge`; `baseline.json` beside
+# Written by `pnpm --filter @naturali/engine-server eval:knowledge`; `baseline.json` beside
 # it is the committed artifact.
 packages/server/tests/eval/knowledge/report.json
 
-# Copies `pnpm --filter @soat/server test:heap` writes and removes.
+# Copies `pnpm --filter @naturali/engine-server test:heap` writes and removes.
 packages/server/tests/unit/tests/rest/*.heap-check.test.ts

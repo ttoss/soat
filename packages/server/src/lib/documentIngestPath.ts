@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { normalizeCallerPath } from './filePaths';
 
-const log = createDebug('soat:documents');
+const log = createDebug('naturali-engine:documents');
 
 export const sourceFilename = (file: { filename?: string | null }): string => {
   return file.filename ?? 'document';

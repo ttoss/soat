@@ -20,7 +20,7 @@ import {
   type WorkAuthority,
 } from './workAuthority';
 
-const log = createDebug('soat:playbookExecutions');
+const log = createDebug('naturali-engine:playbookExecutions');
 
 /**
  * The authority a case's executions run under: its pinned version's grant,

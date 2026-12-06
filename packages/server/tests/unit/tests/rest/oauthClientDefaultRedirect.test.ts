@@ -1,4 +1,4 @@
-import { resolveSoatTools } from 'src/lib/agentToolResolverExternalTools';
+import { resolveNaturaliEngineTools } from 'src/lib/agentToolResolverExternalTools';
 import type { WorkAuthority } from 'src/lib/workAuthority';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -76,7 +76,7 @@ describe('the deployment default redirect_uri', () => {
   };
 
   const createOverBuiltin = async (overrides: Record<string, unknown> = {}) => {
-    const tools = resolveSoatTools({
+    const tools = resolveNaturaliEngineTools({
       meter: UNMETERED,
       typedTool: {
         name: 'oauth',

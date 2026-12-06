@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { createScheduler } from './scheduler';
 import { flushRequestCounters } from './usageRequests';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 // Flush aggregated request counts once a minute by default. Configurable via
 // USAGE_REQUEST_FLUSH_INTERVAL_MS; the value is a freshness-vs-row-volume

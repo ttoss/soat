@@ -18,7 +18,7 @@ const FACTS = [
   {
     value: 'Apache 2.0',
     label: 'licensed, nothing withheld',
-    href: 'https://github.com/ttoss/soat/blob/main/LICENSE',
+    href: 'https://github.com/naturali-ai/engine/blob/main/LICENSE',
   },
   {
     value: '1 process',
@@ -33,7 +33,7 @@ const FACTS = [
   {
     value: RELEASE,
     label: 'latest release, pre-1.0',
-    href: `https://github.com/ttoss/soat/releases/tag/${RELEASE}`,
+    href: `https://github.com/naturali-ai/engine/releases/tag/${RELEASE}`,
   },
 ];
 
@@ -54,7 +54,7 @@ const HomepageHero = (): React.ReactNode => {
             <PrimaryAction />
             <Link
               className={shared.ghostButton}
-              to="https://github.com/ttoss/soat"
+              to="https://github.com/naturali-ai/engine"
             >
               Star on GitHub
             </Link>

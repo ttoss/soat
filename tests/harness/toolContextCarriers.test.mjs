@@ -60,10 +60,10 @@ describe('tool_context carriers', () => {
 
   /**
    * The one module that builds `tool_context` into an outbound body: the
-   * arguments of a nested `soat` tool call, which is a write the caller's bag
+   * arguments of a nested `naturali-engine` tool call, which is a write the caller's bag
    * is forwarded on, not a read of a stored one.
    */
-  const FORWARDS_THE_BAG = ['agentToolResolverSoatBody.ts'];
+  const FORWARDS_THE_BAG = ['agentToolResolverNaturaliEngineBody.ts'];
 
   /**
    * A stored `WorkAuthority` holds an IAM token's layer under the same name;

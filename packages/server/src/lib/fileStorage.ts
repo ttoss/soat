@@ -17,7 +17,7 @@ import type { StorageObjectPath } from './fileStorageLayout';
 import { loggableError } from './loggableError';
 import type { StorageBody } from './storageBody';
 
-const log = createDebug('soat:file-storage');
+const log = createDebug('naturali-engine:file-storage');
 
 /**
  * Joins a backend's configured key prefix onto logical object paths. Any

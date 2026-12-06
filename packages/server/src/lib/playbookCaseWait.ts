@@ -11,7 +11,7 @@ import {
 } from './playbookCases';
 import { EXECUTION_LEASE_MS } from './playbookExecutionLease';
 
-const log = createDebug('soat:playbookCases');
+const log = createDebug('naturali-engine:playbookCases');
 
 const POLL_MIN_MS = 50;
 const POLL_MAX_MS = 1000;

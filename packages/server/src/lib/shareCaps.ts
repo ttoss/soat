@@ -14,7 +14,7 @@ import type { SharedUseType } from './resourceReferences';
 import { parseShareCap } from './shareCapShape';
 import { shareResourceSrn } from './shares';
 
-const log = createDebug('soat:shares');
+const log = createDebug('naturali-engine:shares');
 
 type CappedAcceptance = InstanceType<(typeof db)['ShareAcceptance']> & {
   share: InstanceType<(typeof db)['Share']> & {

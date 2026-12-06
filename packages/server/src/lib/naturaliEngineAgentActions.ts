@@ -1,12 +1,12 @@
 import createDebug from 'debug';
 
-import { soatTools } from './soatTools';
+import { naturaliEngineTools } from './naturaliEngineTools';
 
-const log = createDebug('soat:tools');
+const log = createDebug('naturali-engine:tools');
 
 /**
  * The platform actions an agent's `builtin` tool may not be bound to, declared
- * per operation in the OpenAPI specs as `x-soat-agent-exclude` so the exclusion
+ * per operation in the OpenAPI specs as `x-naturali-engine-agent-exclude` so the exclusion
  * lives beside the route it protects rather than in a list that drifts from it.
  *
  * Derived from the same catalog the tool surface is built from, so an action
@@ -14,7 +14,7 @@ const log = createDebug('soat:tools');
  * no second place to remember.
  */
 export const AGENT_EXCLUDED_ACTIONS: ReadonlySet<string> = new Set(
-  soatTools
+  naturaliEngineTools
     .filter((tool) => {
       return tool.agentExcluded;
     })
@@ -40,7 +40,7 @@ export const withoutAgentExcludedActions = (args: {
   return args.actions.filter((action) => {
     if (!isAgentExcludedAction(action)) return true;
     log(
-      'resolveSoatTools: dropping excluded action %s from tool %s',
+      'resolveNaturaliEngineTools: dropping excluded action %s from tool %s',
       action,
       args.toolName
     );

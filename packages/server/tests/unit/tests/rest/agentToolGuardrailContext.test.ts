@@ -214,13 +214,13 @@ describe('POST /api/v1/agents/:agent_id/generate — guardrail context', () => {
     expect(results).toEqual([{ ok: true }]);
   });
 
-  describe('SOAT_GUARDRAIL_CONTEXT_TIMEOUT_MS', () => {
+  describe('NATURALI_ENGINE_GUARDRAIL_CONTEXT_TIMEOUT_MS', () => {
     afterEach(() => {
-      delete process.env.SOAT_GUARDRAIL_CONTEXT_TIMEOUT_MS;
+      delete process.env.NATURALI_ENGINE_GUARDRAIL_CONTEXT_TIMEOUT_MS;
     });
 
     test('a context tool slower than the timeout fails closed', async () => {
-      process.env.SOAT_GUARDRAIL_CONTEXT_TIMEOUT_MS = '50';
+      process.env.NATURALI_ENGINE_GUARDRAIL_CONTEXT_TIMEOUT_MS = '50';
       const gate = await gateWithContextTool({ document: TIER_ROUTES });
       turn.target.reply(gate.contextPath, {
         body: { tier: 'high' },

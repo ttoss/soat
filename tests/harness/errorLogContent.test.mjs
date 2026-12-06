@@ -41,8 +41,7 @@ const isDebugLogCall = (node) => {
     ts.isPropertyAccessExpression(callee) &&
     callee.name.text === 'log' &&
     !(
-      ts.isIdentifier(callee.expression) &&
-      callee.expression.text === 'console'
+      ts.isIdentifier(callee.expression) && callee.expression.text === 'console'
     )
   );
 };
@@ -124,11 +123,9 @@ const isAllowedArgument = (argument, file) => {
 
 const logCallsReadingErrors = (isLogCall) => {
   const offenders = [];
-  const files = fs
-    .readdirSync(srcDir, { recursive: true })
-    .filter((entry) => {
-      return entry.endsWith('.ts');
-    });
+  const files = fs.readdirSync(srcDir, { recursive: true }).filter((entry) => {
+    return entry.endsWith('.ts');
+  });
   for (const entry of files) {
     const source = ts.createSourceFile(
       entry,

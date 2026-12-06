@@ -1,6 +1,6 @@
 import { DomainError } from '../errors';
 import { findBuiltinAction, isNativeAction } from './builtinActionCatalog';
-import { isAgentExcludedAction } from './soatAgentActions';
+import { isAgentExcludedAction } from './naturaliEngineAgentActions';
 
 /**
  * What a `builtin` tool's `actions` array may name (`findBuiltinAction`),
@@ -18,7 +18,9 @@ const camelToKebab = (value: string): string => {
   return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 };
 
-export const validateSoatActions = (actions: string[] | null | undefined) => {
+export const validateNaturaliEngineActions = (
+  actions: string[] | null | undefined
+) => {
   if (!actions) return;
 
   // Named before the unknown-action check: an excluded action exists and the

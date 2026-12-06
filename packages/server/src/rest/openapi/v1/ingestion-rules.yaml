@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Ingestion Rules API
+  title: naturali engine Ingestion Rules API
   version: 1.0.0
   description: >-
     API for managing ingestion rules, which route a file content_type to a
     converter (tool or agent) so non-text files (images, audio, scanned PDFs)
     can be ingested into Documents.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Ingestion Rules
@@ -124,7 +124,7 @@ paths:
                   allOf:
                     - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID (required if not using project key auth)
                   example: proj_V1StGXR8Z5jdHi6B
@@ -137,12 +137,12 @@ paths:
                   maxLength: 255
                   example: image/*
                 tool_id:
-                  x-soat-ref: tools
+                  x-naturali-engine-ref: tools
                   type: string
                   description: Converter tool id (mutually exclusive with agent_id)
                   example: tool_V1StGXR8Z5jdHi6B
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   description: Converter agent id (mutually exclusive with tool_id)
                   example: agent_V1StGXR8Z5jdHi6B
@@ -326,11 +326,11 @@ paths:
                     most 4 wildcards and 255 characters.
                   maxLength: 255
                 tool_id:
-                  x-soat-ref: tools
+                  x-naturali-engine-ref: tools
                   type: string
                   nullable: true
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   nullable: true
                 action:
@@ -478,7 +478,7 @@ components:
             run until a write gives it one.
           type: array
           items:
-            x-soat-ref: policies
+            x-naturali-engine-ref: policies
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
         id:
@@ -487,17 +487,17 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
         content_type_glob:
           type: string
           example: image/*
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
         action:

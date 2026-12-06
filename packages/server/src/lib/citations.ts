@@ -22,7 +22,7 @@ import type {
   KnowledgeRetrievalEntry,
 } from './knowledgeRetrievalRecord';
 
-const log = createDebug('soat:citations');
+const log = createDebug('naturali-engine:citations');
 
 export const assertValidCitationConfig = (value: unknown): void => {
   assertValidEnabledConfig({ field: 'citation_config', value });

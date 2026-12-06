@@ -5,7 +5,7 @@ import { type LiveCounts, liveCountsOf } from './claimLiveEvidence';
 import { VERIFICATION_USAGE_SOURCES } from './evaluationRunExecution';
 import { type RollingWindow, rollingWindowStart } from './rollingWindows';
 
-const log = createDebug('soat:agents');
+const log = createDebug('naturali-engine:agents');
 
 /** A generation that reached one of these served traffic; the rest is in flight. */
 const SERVED_STATUSES = ['completed', 'failed'];

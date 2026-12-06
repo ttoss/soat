@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: SOAT Actors API
+  title: naturali engine Actors API
   version: 1.0.0
   description: API for managing actors (e.g. WhatsApp contacts) associated with projects
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Actors
@@ -141,7 +141,7 @@ paths:
               additionalProperties: false
               properties:
                 project_id:
-                  x-soat-ref: projects
+                  x-naturali-engine-ref: projects
                   type: string
                   description: Project ID. Required for JWT auth; omit when using an project key.
                   example: 'proj_V1StGXR8Z5jdHi6B'
@@ -157,12 +157,12 @@ paths:
                   nullable: true
                   description: Persona-specific instructions composed into the effective system prompt during conversation generation.
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   description: Agent to link this actor to. Mutually exclusive with chat_id.
                   example: 'agent_V1StGXR8Z5jdHi6B'
                 chat_id:
-                  x-soat-ref: chats
+                  x-naturali-engine-ref: chats
                   type: string
                   description: Chat to link this actor to. Mutually exclusive with agent_id.
                   example: 'chat_V1StGXR8Z5jdHi6B'
@@ -373,12 +373,12 @@ paths:
                   type: string
                   description: Persona-specific instructions
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   nullable: true
                   description: Agent to link this actor to. Mutually exclusive with chat_id.
                 chat_id:
-                  x-soat-ref: chats
+                  x-naturali-engine-ref: chats
                   type: string
                   nullable: true
                   description: Chat to link this actor to. Mutually exclusive with agent_id.
@@ -621,7 +621,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Project ID
           example: 'proj_V1StGXR8Z5jdHi6B'
@@ -638,12 +638,12 @@ components:
           nullable: true
           description: Persona-specific instructions composed into the effective system prompt during conversation generation.
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: Agent this actor is linked to (mutually exclusive with chatId).
         chat_id:
-          x-soat-ref: chats
+          x-naturali-engine-ref: chats
           type: string
           nullable: true
           description: Chat this actor is linked to (mutually exclusive with agentId).

@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT IAM API
+  title: naturali engine IAM API
   version: 1.0.0
   description: >-
     Ask the policy engine whether the calling credential may perform an
     action, built-in or one a deployment registered, and issue short-lived tokens that hold an
     API key to a narrower policy.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: IAM
@@ -95,7 +95,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: iam:CreateToken
       x-iam-resource-type: iam_token
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       requestBody:
         required: true
         content:
@@ -151,7 +151,7 @@ paths:
         - VALIDATION_FAILED
       x-iam-action: iam:RevokePrincipal
       x-iam-resource-type: iam_principal
-      x-soat-agent-exclude: true
+      x-naturali-engine-agent-exclude: true
       requestBody:
         required: true
         content:
@@ -289,7 +289,7 @@ components:
                 action: ['agents:CreateAgentGeneration']
         policy_ids:
           type: array
-          x-soat-ref: policies
+          x-naturali-engine-ref: policies
           description: >-
             Policies of the key's project or global ones, read as they stand at
             each request. An unknown id is `400 IAM_TOKEN_POLICY_INVALID`.
@@ -310,7 +310,7 @@ components:
             instead. Admission sees the caller's own bag. Keys follow the
             `tool_context` key grammar and may not be a server identity key
             (`INVALID_TOOL_CONTEXT_KEY`). A key under the deployment's reserved
-            prefix (`SOAT_RESERVED_TOOL_CONTEXT_PREFIX`) needs
+            prefix (`NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX`) needs
             `iam:PinReservedToolContext` on `srn:project/<project_id>/iam_token`,
             else `400 INVALID_TOOL_CONTEXT_KEY`.
           example:

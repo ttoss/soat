@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -13,7 +16,7 @@ import { emitChainLimitEvent } from './exceptionAutoFile';
 import { findOrCreateChain, markChainStatus } from './generationChains';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * How many continuations one chain may spawn before the platform stops

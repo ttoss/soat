@@ -1,5 +1,5 @@
 ---
-description: "The mental model behind SOAT and how its core resources — projects, agents, sessions, and more — fit together."
+description: "The mental model behind naturali engine and how its core resources — projects, agents, sessions, and more — fit together."
 sidebar_position: 2
 ---
 
@@ -50,13 +50,13 @@ An **agent** is a named, reusable assistant in a project: an AI provider referen
 - **`http`** — call any HTTP endpoint
 - **`mcp`** — connect to an external MCP server
 - **`client`** — pause for client-side execution and resume with the result
-- **`builtin`** — call SOAT platform actions, including invoking other agents
+- **`builtin`** — call naturali engine platform actions, including invoking other agents
 
 Tools are shared across agents. The reasoning loop is controlled by `tool_choice`, `step_rules`, `active_tool_ids`, `policy_ids`, and `max_steps`. Generations are **asynchronous by default**: start one, poll for status, or receive a webhook on completion.
 
 ## Agent Formations
 
-[Agent Formations](/docs/modules/formations): a template declares providers, memories, tools, agents, and related resources; SOAT resolves references, provisions in dependency order, and logs operations and events for each create, update, or delete.
+[Agent Formations](/docs/modules/formations): a template declares providers, memories, tools, agents, and related resources; naturali engine resolves references, provisions in dependency order, and logs operations and events for each create, update, or delete.
 
 ## Observability
 
@@ -65,14 +65,14 @@ Every generation produces a **trace** record with the model, tool calls, duratio
 ## Resource hierarchy at a glance
 
 ```
-SOAT instance
+naturali engine instance
 ├── Users, Policies, API keys (global)
 └── Project
     ├── Members (users with roles)
     ├── Project keys (API keys scoped to the project)
     ├── Secrets (encrypted values)
     ├── AI Providers (LLM connections)
-    ├── Agent tools (http, mcp, client, soat)
+    ├── Agent tools (http, mcp, client, builtin)
     ├── Agent formations
     ├── Agents
     │   └── Sessions → Messages

@@ -10,7 +10,7 @@ import type { GenerationEndUser } from './generationAttribution';
 import { resolveBedrockCredentials } from './linkedProviderSecret';
 import { recordEmbeddingUsage } from './usageEmbeddingRecording';
 
-const log = createDebug('soat:embedding');
+const log = createDebug('naturali-engine:embedding');
 
 export type EmbeddingProvider = 'ollama' | 'openai' | 'bedrock';
 

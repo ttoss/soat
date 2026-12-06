@@ -1,9 +1,9 @@
 /**
- * Instructions for an agent deciding whether — and how — to use SOAT.
+ * Instructions for an agent deciding whether — and how — to use naturali engine.
  *
  * The audit that prompted this file read the site as having "no agent
  * instruction file with when-to-use guidance", and it was right: every page
- * explained *what* SOAT is, and none of them said *which jobs to reach for it
+ * explained *what* naturali engine is, and none of them said *which jobs to reach for it
  * on*. Marketing prose does not read as guidance to a model choosing between
  * tools; a named list of jobs, with the call to make for each, does.
  *
@@ -11,13 +11,13 @@
  *
  *   static/agents.md  the standalone instruction file
  *   llms.txt          the same guidance as the `rootContent` preamble
- *   the homepage      the "When to use SOAT" and onboarding sections
+ *   the homepage      the "When to use naturali engine" and onboarding sections
  */
 
 export type UseCase = {
   /** The job to be done, phrased as a job and not as a feature. */
   job: string;
-  /** What SOAT does about it, and the concrete call that does it. */
+  /** What naturali engine does about it, and the concrete call that does it. */
   how: string;
   /**
    * `how`, minus the trailing endpoint clause — the prose the homepage card
@@ -34,7 +34,7 @@ export type UseCase = {
 };
 
 /**
- * The jobs SOAT is the right tool for. Each names an operation, because a
+ * The jobs naturali engine is the right tool for. Each names an operation, because a
  * use case an agent cannot act on is a claim, not guidance.
  */
 export const USE_CASES: UseCase[] = [
@@ -110,14 +110,14 @@ export const USE_CASES: UseCase[] = [
 ];
 
 /**
- * Where SOAT is the wrong answer. Stated because an instruction file that only
+ * Where naturali engine is the wrong answer. Stated because an instruction file that only
  * says yes is useless for choosing between tools — and because two of these
  * are the mistakes callers actually make.
  */
 export const NOT_FOR: string[] = [
-  'You need a model. SOAT ships none and hosts none: it calls the provider you configure (OpenAI, Anthropic, Google, Bedrock, Ollama, or any OpenAI-compatible endpoint).',
-  'You need one stateless completion and nothing else. Call the provider directly; SOAT earns its place once state, permissions, retrieval, or evidence are involved.',
-  'You want a hosted control plane with no infrastructure of your own. SOAT is self-hosted software, not a SaaS — you run the server and the database.',
+  'You need a model. naturali engine ships none and hosts none: it calls the provider you configure (OpenAI, Anthropic, Google, Bedrock, Ollama, or any OpenAI-compatible endpoint).',
+  'You need one stateless completion and nothing else. Call the provider directly; naturali engine earns its place once state, permissions, retrieval, or evidence are involved.',
+  'You want a hosted control plane with no infrastructure of your own. naturali engine is self-hosted software, not a SaaS — you run the server and the database.',
 ];
 
 export type CallingRule = {
@@ -125,19 +125,19 @@ export type CallingRule = {
   rule: string;
 };
 
-/** How to call SOAT once you have decided to. */
+/** How to call naturali engine once you have decided to. */
 export const CALLING_RULES: CallingRule[] = [
   {
     topic: 'Surfaces',
-    rule: 'One API, four ways in: REST under `/api/v1`, the MCP endpoint at `POST /mcp`, the `@soat/sdk` TypeScript client, and the `soat` CLI. The last three are generated from the same OpenAPI documents, so an operation that exists in one exists in all of them.',
+    rule: 'One API, four ways in: REST under `/api/v1`, the MCP endpoint at `POST /mcp`, the `@naturali/engine-sdk` TypeScript client, and the `naturali-engine` CLI. The last three are generated from the same OpenAPI documents, so an operation that exists in one exists in all of them.',
   },
   {
     topic: 'Contract',
-    rule: 'Read <https://soat.ttoss.dev/openapi.json> — every operation, schema, and security scheme in one OpenAPI 3.0 document. MCP tool names are the kebab-cased `operationId`.',
+    rule: 'Read <https://naturali.ai/engine/openapi.json> — every operation, schema, and security scheme in one OpenAPI 3.0 document. MCP tool names are the kebab-cased `operationId`.',
   },
   {
     topic: 'Base URL',
-    rule: 'Your own deployment (`http://localhost:5047` out of the box). `soat.ttoss.dev` serves documentation only — there is no API behind it, so do not send calls there.',
+    rule: 'Your own deployment (`http://localhost:5047` out of the box). `naturali.ai/engine` serves documentation only — there is no API behind it, so do not send calls there.',
   },
   {
     topic: 'Authentication',
@@ -149,7 +149,7 @@ export const CALLING_RULES: CallingRule[] = [
   },
   {
     topic: 'Errors',
-    rule: 'Every failure answers `{ "error": { "code", "message", "hint", "docs_url", "meta"? } }`. Branch on `code`, act on `hint`. The full catalog is at <https://soat.ttoss.dev/errors.json>.',
+    rule: 'Every failure answers `{ "error": { "code", "message", "hint", "docs_url", "meta"? } }`. Branch on `code`, act on `hint`. The full catalog is at <https://naturali.ai/engine/errors.json>.',
   },
   {
     topic: 'Long operations',
@@ -175,12 +175,12 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     step: 'Nothing to sign up for',
     detail:
-      'SOAT is Apache-2.0 licensed and self-hosted. There is no account to create, no key to request, no trial to start, and no quota you have to ask anyone to raise.',
+      'naturali engine is Apache-2.0 licensed and self-hosted. There is no account to create, no key to request, no trial to start, and no quota you have to ask anyone to raise.',
   },
   {
     step: 'Run the stack',
     detail:
-      'Copy the Compose file from the quick start and run `docker compose up -d`. It brings up PostgreSQL with pgvector, a local Ollama for models, and the SOAT server on port 5047 — so the whole platform runs offline, with no third-party credential.',
+      'Copy the Compose file from the quick start and run `docker compose up -d`. It brings up PostgreSQL with pgvector, a local Ollama for models, and the naturali engine server on port 5047 — so the whole platform runs offline, with no third-party credential.',
   },
   {
     step: 'Get the first credential',
@@ -190,7 +190,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     step: 'Issue your own API key',
     detail:
-      '`POST /api/v1/api-keys` (or `soat create-api-key`) mints a project-scoped `sk_…` key with exactly the actions of the policy you attach. Keys are self-serve and rotatable — `POST /api/v1/api-keys/{api_key_id}/rotate`.',
+      '`POST /api/v1/api-keys` (or `naturali-engine create-api-key`) mints a project-scoped `sk_…` key with exactly the actions of the policy you attach. Keys are self-serve and rotatable — `POST /api/v1/api-keys/{api_key_id}/rotate`.',
   },
   {
     step: 'The sandbox is the same software',
@@ -209,9 +209,9 @@ const bulleted = (lines: string[]): string => {
 
 /** The "when to use" block, shared by `agents.md` and the llms.txt preamble. */
 export const buildWhenToUseMarkdown = (): string => {
-  return `## When to use SOAT
+  return `## When to use naturali engine
 
-Reach for SOAT when the job is one of these. Each line names the operation that
+Reach for naturali engine when the job is one of these. Each line names the operation that
 does it, so the decision and the call are in the same place.
 
 ${bulleted(
@@ -220,14 +220,14 @@ ${bulleted(
   })
 )}
 
-## When not to use SOAT
+## When not to use naturali engine
 
 ${bulleted(NOT_FOR)}`;
 };
 
 /** The "how to call it" block. */
 export const buildHowToCallMarkdown = (): string => {
-  return `## How an agent should call SOAT
+  return `## How an agent should call naturali engine
 
 ${bulleted(
   CALLING_RULES.map((rule) => {
@@ -252,16 +252,16 @@ ${bulleted(
  * llms.txt, the homepage, robots.txt and the 404 recovery map.
  */
 export const buildAgentInstructionsMarkdown = (): string => {
-  return `# SOAT — instructions for agents
+  return `# naturali engine — instructions for agents
 
-SOAT is open-source infrastructure for production-ready AI agents: durable
+naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing. It is durable
 sessions, multi-agent orchestration, knowledge retrieval, memory, guardrails,
 IAM, quotas, and traces, in one self-hosted Node.js server backed by PostgreSQL
 and pgvector.
 
-This file is written for a machine deciding whether to use SOAT and how to call
-it. Everything below is true of any SOAT deployment; the documentation site at
-<https://soat.ttoss.dev> is static and serves no API.
+This file is written for a machine deciding whether to use naturali engine and how to call
+it. Everything below is true of any naturali engine deployment; the documentation site at
+<https://naturali.ai/engine> is static and serves no API.
 
 ${buildWhenToUseMarkdown()}
 
@@ -271,21 +271,21 @@ ${buildOnboardingMarkdown()}
 
 ## Machine-readable surfaces
 
-- <https://soat.ttoss.dev/llms.txt> — every documentation page, one line each
-- <https://soat.ttoss.dev/llms-full.txt> — the whole prose corpus, ready to embed
-- <https://soat.ttoss.dev/openapi.json> — the entire REST surface in one document
-- <https://soat.ttoss.dev/errors.json> — every error code, its status, and what to do about it
-- <https://soat.ttoss.dev/sitemap.xml> — every canonical URL with its last-modified date
+- <https://naturali.ai/engine/llms.txt> — every documentation page, one line each
+- <https://naturali.ai/engine/llms-full.txt> — the whole prose corpus, ready to embed
+- <https://naturali.ai/engine/openapi.json> — the entire REST surface in one document
+- <https://naturali.ai/engine/errors.json> — every error code, its status, and what to do about it
+- <https://naturali.ai/engine/sitemap.xml> — every canonical URL with its last-modified date
 
 Append \`.md\` to any documentation URL for its Markdown source, e.g.
-<https://soat.ttoss.dev/docs/introduction.md>. Each HTML page advertises its own
+<https://naturali.ai/engine/docs/introduction.md>. Each HTML page advertises its own
 twin with \`<link rel="alternate" type="text/markdown">\`, and sending
 \`Accept: text/markdown\` to the page URL itself returns that Markdown — no URL
 rewriting on your side.
 
 ## Source
 
-Apache-2.0, developed in the open at <https://github.com/ttoss/soat>.
+Apache-2.0, developed in the open at <https://github.com/naturali-ai/engine>.
 `;
 };
 
@@ -301,5 +301,5 @@ ${buildHowToCallMarkdown()}
 
 ${buildOnboardingMarkdown()}
 
-Full agent instructions: <https://soat.ttoss.dev/agents.md>`;
+Full agent instructions: <https://naturali.ai/engine/agents.md>`;
 };

@@ -5,7 +5,7 @@ import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 const DEFAULT_HEARTBEAT_STALE_MS = 30_000;
 

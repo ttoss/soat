@@ -200,7 +200,7 @@ const actionIn = (bag: unknown): string | undefined => {
 
 /**
  * The tool's presets for this call: a `builtin` action's own over the tool's,
- * the action selected as `callSoatTool` selects it.
+ * the action selected as `callNaturaliEngineTool` selects it.
  */
 const storedPresetsOf = (args: {
   call: CallResolvedToolArgs;

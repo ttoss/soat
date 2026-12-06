@@ -59,13 +59,13 @@ describe('IAM', () => {
       }
     );
 
-    test('the retired soat: resource prefix is rejected', () => {
+    test('the retired naturali-engine: resource prefix is rejected', () => {
       const result = validatePolicyDocument({
         statement: [
           {
             effect: 'Allow',
             action: ['files:GetFile'],
-            resource: ['soat:proj_123:file:*'],
+            resource: ['naturali-engine:proj_123:file:*'],
           },
         ],
       });
@@ -118,10 +118,10 @@ describe('IAM', () => {
 
     test.each([
       ['iam:ResourceTags/env', 'a plural typo'],
-      ['soat:resourcetype', 'the wrong case'],
+      ['naturali-engine:resourcetype', 'the wrong case'],
       ['iam:ResourceTag', 'the tag prefix with no tag'],
       ['iam:ResourceTag/', 'an empty tag name'],
-      ['soat:PrincipalTag/team', 'a key no resource supplies'],
+      ['naturali-engine:PrincipalTag/team', 'a key no resource supplies'],
       ['env', 'a key outside the namespace'],
     ])('the unknown condition key %s fails (%s)', (key) => {
       const result = validatePolicyDocument(conditionDoc(key));
@@ -150,9 +150,11 @@ describe('IAM', () => {
     });
 
     test('a condition value naming an unknown variable is invalid', () => {
-      const result = validatePolicyDocument(ownedBy('${soat:UserId}'));
+      const result = validatePolicyDocument(
+        ownedBy('${naturali-engine:UserId}')
+      );
       expect(result.valid).toBe(false);
-      expect(result.errors[0]).toContain('${soat:UserId}');
+      expect(result.errors[0]).toContain('${naturali-engine:UserId}');
     });
 
     test('binding the actor makes the condition compare its id', () => {

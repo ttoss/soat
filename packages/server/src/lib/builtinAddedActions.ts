@@ -16,7 +16,7 @@ import type { LogToolCallingError } from './externalToolCall';
 import { openMcpTransport } from './mcpTransport';
 import type { ToolExecutionMeter } from './usageToolRecording';
 
-const log = createDebug('soat:tools');
+const log = createDebug('naturali-engine:tools');
 
 type AddedBinding = {
   meter: ToolExecutionMeter;
@@ -36,7 +36,7 @@ const openTransport = (args: AddedBinding & { url: string }) => {
 
 /**
  * The added actions among a `builtin` tool's `actions`, each named
- * `<toolName>_<action>` like a native one; `resolveSoatTools` resolves the
+ * `<toolName>_<action>` like a native one; `resolveNaturaliEngineTools` resolves the
  * native ones.
  */
 export const resolveAddedBuiltinActions = async (

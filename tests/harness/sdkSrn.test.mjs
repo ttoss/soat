@@ -9,7 +9,7 @@ import url from 'node:url';
 import { sdkSrnTypes } from '../../packages/sdk/scripts/srnTypes.ts';
 
 /**
- * `@soat/sdk` ships the server's `lib/srn.ts` verbatim, so a client builds, parses and matches
+ * `@naturali/engine-sdk` ships the server's `lib/srn.ts` verbatim, so a client builds, parses and matches
  * names exactly as the server does, and types its builder on a table generated from the
  * registry's built-in types.
  */
@@ -143,7 +143,9 @@ describe('SDK SRN type table', () => {
   });
 
   test('the SDK build reruns when a server source it generates from changes', () => {
-    const { inputs } = JSON.parse(read('turbo.json')).tasks['@soat/sdk#build'];
+    const { inputs } = JSON.parse(read('turbo.json')).tasks[
+      '@naturali/engine-sdk#build'
+    ];
     for (const file of [...SRN_MODULES, 'srnRegistry.ts']) {
       assert.ok(inputs.includes(`../server/src/lib/${file}`), file);
     }

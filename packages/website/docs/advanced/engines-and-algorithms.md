@@ -1,5 +1,5 @@
 ---
-description: "The two-layer pattern behind SOAT's intelligence modules: a mechanical engine, a swappable algorithm layer, and tools as the seam for your own."
+description: "The two-layer pattern behind naturali engine's intelligence modules: a mechanical engine, a swappable algorithm layer, and tools as the seam for your own."
 sidebar_label: Engines & Algorithms
 title: Engines & Algorithms
 ---

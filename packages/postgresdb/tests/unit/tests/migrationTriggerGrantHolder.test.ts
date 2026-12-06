@@ -7,7 +7,7 @@ import { createDatabase, dropDatabase, selectRows } from './migrationFixtures';
 
 jest.setTimeout(180_000);
 
-const DATABASE = `soat_migration_trigger_grant_holder_${process.pid}`;
+const DATABASE = `naturali_engine_migration_trigger_grant_holder_${process.pid}`;
 const NAME = '2026-12-03-trigger-grant-holder';
 
 const AUTHORITY_TABLES = [

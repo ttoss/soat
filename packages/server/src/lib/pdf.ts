@@ -4,7 +4,7 @@ import { extractText, getDocumentProxy } from 'unpdf';
 import { DomainError } from '../errors';
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:pdf');
+const log = createDebug('naturali-engine:pdf');
 
 export const extractPdfPages = async (args: {
   buffer: Buffer;

@@ -25,7 +25,7 @@ import {
 import type { TurnSystemAdditions } from './turnSystemPrompt';
 import { splitVendorOptions } from './vendorOptions';
 
-const log = createDebug('soat:traces');
+const log = createDebug('naturali-engine:traces');
 
 const OMITTED_PREFIX = '[omitted:';
 

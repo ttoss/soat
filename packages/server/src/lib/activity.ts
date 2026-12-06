@@ -2,17 +2,20 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 
 import { APPROVAL_EVENT_TYPES } from './approvals';
-import type { SoatEvent } from './eventBus';
+import type { NaturaliEngineEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
 import { EXCEPTION_EVENT_TYPES } from './exceptions';
+import {
+  isNaturaliEngineEventType,
+  type NaturaliEngineEventType,
+} from './naturaliEngineEvents';
 import { type Page, type PageRequest, paginatedList } from './pagination';
 import { isPlainObject } from './plainObject';
 import { type ProjectScope, projectScopeWhere } from './projectScope';
 import { camelToSnakeKey, convertKeys } from './resource-inputs/normalizers';
-import { isSoatEventType, type SoatEventType } from './soatEvents';
 import { retryTransient } from './transientRetry';
 
-const log = createDebug('soat:activity');
+const log = createDebug('naturali-engine:activity');
 
 export const ACTIVITY_SEVERITIES = ['info', 'warning', 'critical'] as const;
 export type ActivitySeverity = (typeof ACTIVITY_SEVERITIES)[number];
@@ -248,7 +251,7 @@ const asSeverityOrUndefined = (
 };
 
 const fileApprovalActivity = async (args: {
-  event: SoatEvent;
+  event: NaturaliEngineEvent;
   kind: 'approval_created' | 'approval_resolved';
   summarize: (approvalId: string | null, status: string) => string;
 }): Promise<void> => {
@@ -274,7 +277,9 @@ const fileApprovalActivity = async (args: {
 
 // Filed on creation so a pending approval is discoverable from the feed the
 // way a created exception is.
-const fileApprovalCreatedActivity = async (event: SoatEvent): Promise<void> => {
+const fileApprovalCreatedActivity = async (
+  event: NaturaliEngineEvent
+): Promise<void> => {
   await fileApprovalActivity({
     event,
     kind: 'approval_created',
@@ -285,7 +290,7 @@ const fileApprovalCreatedActivity = async (event: SoatEvent): Promise<void> => {
 };
 
 const fileApprovalResolvedActivity = async (
-  event: SoatEvent
+  event: NaturaliEngineEvent
 ): Promise<void> => {
   await fileApprovalActivity({
     event,
@@ -297,7 +302,7 @@ const fileApprovalResolvedActivity = async (
 };
 
 const fileExceptionCreatedActivity = async (
-  event: SoatEvent
+  event: NaturaliEngineEvent
 ): Promise<void> => {
   const record = event.data;
   const exceptionId = asStringOrNull(record.id);
@@ -328,8 +333,8 @@ const fileExceptionCreatedActivity = async (
  * here instead of quietly never matching.
  */
 const ACTIVITY_HANDLERS = new Map<
-  SoatEventType,
-  (event: SoatEvent) => Promise<void>
+  NaturaliEngineEventType,
+  (event: NaturaliEngineEvent) => Promise<void>
 >([
   [APPROVAL_EVENT_TYPES.created, fileApprovalCreatedActivity],
   [APPROVAL_EVENT_TYPES.approved, fileApprovalResolvedActivity],
@@ -340,8 +345,8 @@ const ACTIVITY_HANDLERS = new Map<
 // No `.catch()` here: every handler above terminates in `emitActivityEntry`,
 // which already swallows and logs its own failures (see its docstring) and
 // never rejects, so there is nothing left for this dispatcher to catch.
-const handleEvent = (event: SoatEvent): void => {
-  const handler = isSoatEventType(event.type)
+const handleEvent = (event: NaturaliEngineEvent): void => {
+  const handler = isNaturaliEngineEventType(event.type)
     ? ACTIVITY_HANDLERS.get(event.type)
     : undefined;
   if (!handler) return;

@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
 import { declareDenialCodes, parseDenialCodes } from 'src/errors';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 
 import {
   createProjectPolicy,
@@ -647,11 +647,11 @@ describe('Decisions', () => {
     });
 
     test('settling fires decisions.completed once', async () => {
-      const captured: SoatEvent[] = [];
-      const handler = (event: SoatEvent) => {
+      const captured: NaturaliEngineEvent[] = [];
+      const handler = (event: NaturaliEngineEvent) => {
         if (event.type.startsWith('decisions.')) captured.push(event);
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         const res = await decide({});
         await pollUntil({
@@ -668,7 +668,7 @@ describe('Decisions', () => {
         expect(mine).toHaveLength(1);
         expect(mine[0].type).toBe('decisions.completed');
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
     });
 

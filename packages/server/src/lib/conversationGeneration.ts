@@ -25,7 +25,7 @@ import {
 import { agentReferences } from './resourceReferences';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 type GenerationRecorded = CreateGenerationArgs['onRecorded'];
 

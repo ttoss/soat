@@ -13,7 +13,7 @@ import {
 } from './shareReferenceVersions';
 import { shares } from './shares';
 
-const log = createDebug('soat:shares');
+const log = createDebug('naturali-engine:shares');
 
 /** A resource of the grantee project that reaches a shared resource. */
 export type ShareReference = {

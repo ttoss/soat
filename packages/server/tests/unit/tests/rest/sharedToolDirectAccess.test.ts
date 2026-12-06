@@ -169,9 +169,9 @@ describe('Shared resources on their own routes', () => {
           tool_context: { calling_project_id: 'proj_forged' },
         });
 
-      expect(toolHits.at(-1)?.['x-soat-context-calling_project_id']).toBe(
-        granteeId
-      );
+      expect(
+        toolHits.at(-1)?.['x-naturali-engine-context-calling_project_id']
+      ).toBe(granteeId);
     });
 
     test("a call in the tool's own project names no calling project", async () => {
@@ -183,7 +183,7 @@ describe('Shared resources on their own routes', () => {
         });
 
       expect(
-        toolHits.at(-1)?.['x-soat-context-calling_project_id']
+        toolHits.at(-1)?.['x-naturali-engine-context-calling_project_id']
       ).toBeUndefined();
     });
 

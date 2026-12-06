@@ -17,7 +17,7 @@ import {
   type WorkAuthority,
 } from './workAuthority';
 
-const log = createDebug('soat:triggers');
+const log = createDebug('naturali-engine:triggers');
 
 registerResourceFieldMap({
   resourceType: 'trigger_firing',

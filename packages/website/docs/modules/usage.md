@@ -45,7 +45,7 @@ Every metered occurrence writes one **usage event** (attribution, total cost) pl
 | `outcome`        | string \| null  | How a `tool_execution` call ended: `ok`, `error` or `timeout`; `null` on every other meter |
 | `source`         | string \| null  | The workload behind the spend when it is not ordinary agent traffic; see [Workload source](#workload-source) |
 | `meter_type`     | string          | What the event measures: `llm_tokens`, `compute_execution`, `api_request`, `storage`, or `tool_execution` |
-| `provider`       | string          | As-billed SKU vendor slug (e.g. `openai`); `soat` for platform meter types                   |
+| `provider`       | string          | As-billed SKU vendor slug (e.g. `openai`); `naturali-engine` for platform meter types                   |
 | `model`          | string          | Model identifier the provider billed; the billable SKU for platform meter types              |
 | `cost_usd`       | number \| null  | Total cost in USD — the sum of the priced component costs, frozen at write time; `null` when nothing is priced |
 | `components`     | array           | The priced dimensions of this event (see UsageComponent)                                     |
@@ -75,7 +75,7 @@ A versioned unit price for one billable **component** of a SKU. Three scopes liv
 | `ai_provider_id` | string \| null  | Set for a per-provider override; `null` otherwise                   |
 | `project_id`     | string \| null  | Set for a project + provider-slug price; `null` otherwise           |
 | `meter_type`     | string          | Meter type this SKU belongs to (`llm_tokens`, `compute_execution`, …) |
-| `provider`       | string          | SKU vendor slug (e.g. `openai`); `soat` for platform SKUs          |
+| `provider`       | string          | SKU vendor slug (e.g. `openai`); `naturali-engine` for platform SKUs          |
 | `model`          | string          | Model identifier, or the billable SKU for platform meter types    |
 | `component`      | string          | The component this row prices (`input_tokens`, `compute_second`, …)   |
 | `unit`           | string          | Unit `unit_price` is denominated in (`token`, `compute_second`, …)   |
@@ -112,11 +112,11 @@ A per-project alert rule: when `metric` over `window` crosses `threshold`, a `us
 | `storage`        | One project's stored footprint for one day          | `gb_day`, `chunk_count`, `record_gb_day`          |
 | `tool_execution` | One outbound [tool](./tools.md) call                | `tool_call` (quantity `1`)                        |
 
-For platform meter types `(provider, model)` is a **SKU**: `provider` is `soat`, `model` the billable unit (`compute-second`, `gb-day`, `request`, `tool-call`).
+For platform meter types `(provider, model)` is a **SKU**: `provider` is `naturali-engine`, `model` the billable unit (`compute-second`, `gb-day`, `request`, `tool-call`).
 
 #### Token components
 
-Token components are disjoint and additive. The provider reports one prompt figure covering three different prices, and SOAT splits it into three components so each is priced at the rate it is actually charged at:
+Token components are disjoint and additive. The provider reports one prompt figure covering three different prices, and naturali engine splits it into three components so each is priced at the rate it is actually charged at:
 
 | Component | What it counts | How it prices against uncached input |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ A provider invoice therefore exceeds `/usage` by these calls; reconcile a route 
 
 ### Compute metering
 
-Every orchestration node execution that actively ran writes one `compute_execution` event with a `compute_second` component of wall-clock seconds (`completed_at − started_at`). Non-agent nodes meter compute too; an agent node produces both an `llm_tokens` and a `compute_execution` event. Attribution is run/node level (`generation_id`, `agent_id`, `trace_id` `null`). Priced from a `soat`/`compute-second` SKU when effective; idempotent on `compute:<orchestration_run_id>:node:<node_id>:attempt:<n>`. A skipped node is not metered.
+Every orchestration node execution that actively ran writes one `compute_execution` event with a `compute_second` component of wall-clock seconds (`completed_at − started_at`). Non-agent nodes meter compute too; an agent node produces both an `llm_tokens` and a `compute_execution` event. Attribution is run/node level (`generation_id`, `agent_id`, `trace_id` `null`). Priced from a `naturali-engine`/`compute-second` SKU when effective; idempotent on `compute:<orchestration_run_id>:node:<node_id>:attempt:<n>`. A skipped node is not metered.
 
 ### Tool executions
 
@@ -180,7 +180,7 @@ A generation through an AI provider another project [shares](./shares.md#using-a
 
 ### Storage metering
 
-A daily snapshot writes one `storage` event per project per UTC day with three components: `gb_day` (stored gigabytes) and `chunk_count` (indexed rows behind them), measured in one statement, and [`record_gb_day`](#records-of-work) (gigabytes of records of work done). No principal/agent/run attribution. Each is priced from the `soat`/`gb-day` SKU from its own component row; the event's cost is their sum. Idempotent on `storage:<project>:<YYYY-MM-DD>`, so the run at server startup re-samples the current day; intra-day churn meters zero; an unpriced component records its quantity with `cost_usd` null. A project whose snapshot cannot be written is logged at error level; only a later sweep inside the same UTC day writes that day.
+A daily snapshot writes one `storage` event per project per UTC day with three components: `gb_day` (stored gigabytes) and `chunk_count` (indexed rows behind them), measured in one statement, and [`record_gb_day`](#records-of-work) (gigabytes of records of work done). No principal/agent/run attribution. Each is priced from the `naturali-engine`/`gb-day` SKU from its own component row; the event's cost is their sum. Idempotent on `storage:<project>:<YYYY-MM-DD>`, so the run at server startup re-samples the current day; intra-day churn meters zero; an unpriced component records its quantity with `cost_usd` null. A project whose snapshot cannot be written is logged at error level; only a later sweep inside the same UTC day writes that day.
 
 `gb_day` sums eight terms:
 
@@ -223,7 +223,7 @@ A daily snapshot writes one `storage` event per project per UTC day with three c
 
 ### API-request metering
 
-Requests are counted in memory per (project, API key); a periodic flush writes one `api_request` event per counter per window, never one row per request. Counting scope mirrors [quotas](./quotas.md#which-project-a-request-counts-against): only API-key-authenticated requests count, a project-scoped key against its bound project, an unscoped key against the project the route resolved and authorized, none when no single project resolves. Enforcement stays with quotas; this only prices (`soat`/`request` SKU). The flush-window idempotency key includes a per-instance id; the last open window is lost on an unclean shutdown (a bounded undercount). A counter whose write fails is logged at error level and stays buffered, so the next flush writes its count.
+Requests are counted in memory per (project, API key); a periodic flush writes one `api_request` event per counter per window, never one row per request. Counting scope mirrors [quotas](./quotas.md#which-project-a-request-counts-against): only API-key-authenticated requests count, a project-scoped key against its bound project, an unscoped key against the project the route resolved and authorized, none when no single project resolves. Enforcement stays with quotas; this only prices (`naturali-engine`/`request` SKU). The flush-window idempotency key includes a per-instance id; the last open window is lost on an unclean shutdown (a bounded undercount). A counter whose write fails is logged at error level and stays buffered, so the next flush writes its count.
 
 ### Trigger and action attribution
 
@@ -281,7 +281,7 @@ Each component's cost is computed at write time from the effective price row for
 - **Pricing is not retroactive.** A component metered before any row priced it stays `cost_usd: null`; there is no backfill. The [first-price exception](#pricing) lets the first row be dated now or earlier, so write it before the traffic. Quantities survive, so an unpriced window can still be costed outside the platform.
 - **Embeddings are the one exception.** No tier prices an embedding call: it carries no provider record and its rate is deployment configuration (`EMBEDDING_INPUT_1M_TOKEN_PRICE_USD`), so a price book row naming the embedding model is ignored. See [Pricing embeddings](./embeddings.md#pricing-embeddings).
 
-SOAT ships **no default prices**. Prices are managed where their scope lives:
+naturali engine ships **no default prices**. Prices are managed where their scope lives:
 
 - **Global defaults** — admins via [`PUT /api/v1/usage/prices`](/docs/api/usage/upsert-price-book). [`GET /api/v1/usage/prices`](/docs/api/usage/get-price-book) lists only these.
 - **Project + provider-slug** — project members via [`PUT /api/v1/projects/{project_id}/prices`](./projects.md).
@@ -359,7 +359,7 @@ Token counts are reported in one schema, `UsageTotals`, wherever they appear —
 
 `input_tokens` is the **full prompt** at every altitude, and `uncached_input_tokens` is what is left after the two cache dimensions — so `input_tokens` = `uncached_input_tokens` + `cached_tokens` + `cache_write_tokens`, checkable by the caller. Mind the one collision: the `input_tokens` **component** on a usage event is the uncached figure, because components are what get priced. Price the components; read the fields.
 
-The single exception is [`POST /chat/completions`](/docs/api/chats/create-chat-completion), which reports `usage` in OpenAI's field names (`prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens`, …). That endpoint exists so an OpenAI SDK can target SOAT by base URL alone, and compatibility wins there.
+The single exception is [`POST /chat/completions`](/docs/api/chats/create-chat-completion), which reports `usage` in OpenAI's field names (`prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens`, …). That endpoint exists so an OpenAI SDK can target naturali engine by base URL alone, and compatibility wins there.
 
 ### Receipts and reconciliation
 
@@ -529,7 +529,7 @@ scoped to another project is `403 API_KEY_PROJECT_SCOPE`.
 | `USAGE_STORAGE_SNAPSHOT_DISABLED` | No | `true` disables the storage snapshot. |
 | `USAGE_REQUEST_FLUSH_INTERVAL_MS` | No | API-request counter flush interval (default 60000). A freshness-vs-row-volume trade-off. |
 | `USAGE_REQUEST_METERING_DISABLED` | No | `true` disables API-request metering (middleware stops counting and the flush timer stops). |
-| `SOAT_INSTANCE_ID` | No | Per-instance id folded into the request-flush idempotency key so multiple instances don't collide (falls back to `HOSTNAME`, then `default`). |
+| `NATURALI_ENGINE_INSTANCE_ID` | No | Per-instance id folded into the request-flush idempotency key so multiple instances don't collide (falls back to `HOSTNAME`, then `default`). |
 
 ## Examples
 
@@ -539,14 +539,14 @@ List a generation's raw meter rows:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-usage-events --generation-id gen_V1StGXR8Z5jdHi6B
+naturali-engine list-usage-events --generation-id gen_V1StGXR8Z5jdHi6B
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.usage.listUsageEvents({
+const { data, error } = await naturaliEngine.usage.listUsageEvents({
   query: { generation_id: 'gen_V1StGXR8Z5jdHi6B' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -569,14 +569,14 @@ Get a generation's receipt (pass `orchestration_run_id` instead for a whole run,
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-usage-receipt --generation-id gen_V1StGXR8Z5jdHi6B
+naturali-engine get-usage-receipt --generation-id gen_V1StGXR8Z5jdHi6B
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.usage.getUsageReceipt({
+const { data, error } = await naturaliEngine.usage.getUsageReceipt({
   query: { generation_id: 'gen_V1StGXR8Z5jdHi6B' },
 });
 if (error) throw new Error(JSON.stringify(error));
@@ -599,7 +599,7 @@ Aggregate a project's usage by meter type over a window:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-usage-aggregate \
+naturali-engine get-usage-aggregate \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --group-by meter_type \
   --from 2026-07-01T00:00:00Z \
@@ -610,7 +610,7 @@ soat get-usage-aggregate \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.usage.getUsageAggregate({
+const { data, error } = await naturaliEngine.usage.getUsageAggregate({
   query: {
     project_id: 'proj_V1StGXR8Z5jdHi6B',
     group_by: 'meter_type',
@@ -638,7 +638,7 @@ Count the runs in a billing cycle without listing them: `totals.distinct` is the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat get-usage-aggregate \
+naturali-engine get-usage-aggregate \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --group-by orchestration_run \
   --from 2026-07-01T00:00:00Z \
@@ -651,7 +651,7 @@ soat get-usage-aggregate \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.usage.getUsageAggregate({
+const { data, error } = await naturaliEngine.usage.getUsageAggregate({
   query: {
     project_id: 'proj_V1StGXR8Z5jdHi6B',
     group_by: 'orchestration_run',
@@ -682,7 +682,7 @@ Create a usage threshold (alerts when monthly cost crosses 100 USD):
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-usage-threshold \
+naturali-engine create-usage-threshold \
   --project-id proj_V1StGXR8Z5jdHi6B \
   --metric cost_usd \
   --window calendar_month \
@@ -693,7 +693,7 @@ soat create-usage-threshold \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await soat.usage.createUsageThreshold({
+const { data, error } = await naturaliEngine.usage.createUsageThreshold({
   body: {
     project_id: 'proj_V1StGXR8Z5jdHi6B',
     metric: 'cost_usd',

@@ -8,7 +8,7 @@ import { SYSTEM_FILE_RELEASES } from './systemFileRelease';
  * document goes with the last message that references it.
  */
 
-const log = createDebug('soat:conversationTurnDocuments');
+const log = createDebug('naturali-engine:conversationTurnDocuments');
 
 /** Deletes a conversation; its messages and its session cascade with it. */
 export const destroyConversation = async (args: {

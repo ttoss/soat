@@ -31,7 +31,7 @@ import {
 } from './principals';
 import { assertProjectAcceptsWork } from './projectPause';
 
-const log = createDebug('soat:playbookExports');
+const log = createDebug('naturali-engine:playbookExports');
 
 type ExportRow = InstanceType<(typeof db)['PlaybookExport']> & {
   file?: { publicId: string } | null;

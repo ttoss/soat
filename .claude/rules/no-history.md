@@ -1,7 +1,7 @@
 # No Historical Narration
 
-- Docs, comments and messages describe **what SOAT is now** — never what it
-  was, what changed, or when. SOAT is pre-v1; readers have no old behaviour to
+- Docs, comments and messages describe **what naturali engine is now** — never what it
+  was, what changed, or when. naturali engine is pre-v1; readers have no old behaviour to
   unlearn.
 - History belongs in git, commit messages and pull requests; keep the working
   tree in the present tense.

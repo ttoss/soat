@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { db } from 'src/db';
 import { emitApproval } from 'src/lib/approvals';
 import { expireDueApprovals } from 'src/lib/approvalScheduler';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import { storedAuthority } from 'src/lib/workAuthority';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -690,7 +690,7 @@ describe('Tool-call approval continuation', () => {
       body?: Record<string, unknown>;
     }): Promise<ReleasedCall> => {
       const released: ReleasedCall[] = [];
-      const handler = (event: SoatEvent) => {
+      const handler = (event: NaturaliEngineEvent) => {
         if (event.type !== 'generations.requires_action') return;
         const requiredAction = event.data.required_action as {
           tool_calls: Array<{
@@ -708,7 +708,7 @@ describe('Tool-call approval continuation', () => {
           });
         }
       };
-      eventBus.on('soat:event', handler);
+      eventBus.on('naturali-engine:event', handler);
       try {
         const res = await approve(args.approvalId, args.body);
         expect(res.status).toBe(200);
@@ -722,7 +722,7 @@ describe('Tool-call approval continuation', () => {
           },
         });
       } finally {
-        eventBus.off('soat:event', handler);
+        eventBus.off('naturali-engine:event', handler);
       }
     };
 
@@ -836,7 +836,7 @@ describe('Tool-call approval continuation', () => {
             return body.amount === 42;
           })
         ];
-      expect(headers['x-soat-context-turn_token']).toBe('fresh-456');
+      expect(headers['x-naturali-engine-context-turn_token']).toBe('fresh-456');
     });
 
     test('a session deleted while the call waited leaves the release unattributed', async () => {
@@ -885,7 +885,7 @@ describe('Tool-call approval continuation', () => {
             return body.amount === 43;
           })
         ];
-      expect(headers['x-soat-context-turn_token']).toBe('fresh-789');
+      expect(headers['x-naturali-engine-context-turn_token']).toBe('fresh-789');
     });
   });
 });

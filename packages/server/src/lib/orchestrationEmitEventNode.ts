@@ -42,8 +42,8 @@ export const executeEmitEventNode = async (args: {
       ],
     }),
   ]);
-  // The name is the template author's, not SOAT's, so this is the one emit
-  // site that cannot draw from the event registry (`soatEvents.ts`).
+  // The name is the template author's, not naturali engine's, so this is the one emit
+  // site that cannot draw from the event registry (`naturaliEngineEvents.ts`).
   emitCustomEvent({
     type: eventType,
     projectId,

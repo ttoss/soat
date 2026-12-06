@@ -6,13 +6,13 @@ services:
     image: pgvector/pgvector:0.8.2-pg18-trixie
     stop_grace_period: 2s
     environment:
-      POSTGRES_DB: soat_test
-      POSTGRES_USER: soat_user
-      POSTGRES_PASSWORD: soat_password
+      POSTGRES_DB: naturali_engine_test
+      POSTGRES_USER: naturali_engine_user
+      POSTGRES_PASSWORD: naturali_engine_password
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U soat_user -d soat_test']
+      test: ['CMD-SHELL', 'pg_isready -U naturali_engine_user -d naturali_engine_test']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -57,10 +57,10 @@ services:
       # Only these tools have their forcing honored deterministically: the
       # client-tool step (get_weather), the activity-feed step
       # (activity-project-detail) and the mid-turn builtin step
-      # (soat-platform_list-projects), whose assertions are about dispatch, not
+      # (naturali-engine-platform_list-projects), whose assertions are about dispatch, not
       # about argument quality. Every other forced tool still goes to the real
       # model.
-      TOOL_CHOICE_TOOLS: 'get_weather,activity-project-detail,soat-platform_list-projects'
+      TOOL_CHOICE_TOOLS: 'get_weather,activity-project-detail,naturali-engine-platform_list-projects'
       # Nothing bounds how many tokens qwen2.5:0.5b emits (agents have no max_tokens
       # field) and the smoke assertions are structural, so cap the output here. 256
       # leaves room for a volunteered tool call's JSON while bounding the runaway
@@ -81,8 +81,8 @@ services:
 
   # A stand-in for the service a deployment operator runs behind a registered
   # formation resource type (`FORMATION_RESOURCE_TYPES_CONFIG`). It owns the
-  # lifecycle of a resource SOAT knows nothing about — `smoke_channel` — while
-  # SOAT keeps the deploy engine, and it verifies the request signature so the
+  # lifecycle of a resource naturali engine knows nothing about — `smoke_channel` — while
+  # naturali engine keeps the deploy engine, and it verifies the request signature so the
   # smoke step proves the signing half too.
   # See tests/mocks/formationResourceHandler.mjs.
   formation-handler:
@@ -112,7 +112,7 @@ services:
     # identical `build:`. Two build blocks with the same context and target
     # produce byte-identical images, but Compose still builds and exports both —
     # ~20s of the job spent writing the same layers to the daemon twice.
-    image: soat-smoke-server
+    image: naturali-engine-smoke-server
     build:
       context: ..
       target: production
@@ -146,9 +146,9 @@ services:
       PORT: 50477
       DATABASE_HOST: database
       DATABASE_PORT: '5432'
-      DATABASE_NAME: soat_test
-      DATABASE_USER: soat_user
-      DATABASE_PASSWORD: soat_password
+      DATABASE_NAME: naturali_engine_test
+      DATABASE_USER: naturali_engine_user
+      DATABASE_PASSWORD: naturali_engine_password
       # Egress is default-deny for non-public destinations (see
       # packages/server/src/lib/toolEgress.ts). These suites point http and mcp
       # tools, and the AI providers they create, at sibling containers — which
@@ -168,7 +168,7 @@ services:
       # let the cost assertion below pass without the conversion running.
       EMBEDDING_INPUT_1M_TOKEN_PRICE_USD: '0.02'
       NODE_OPTIONS: '--max-old-space-size=768'
-      SOAT_BASE_URL: 'http://server:50477'
+      NATURALI_ENGINE_BASE_URL: 'http://server:50477'
       # Worker-fleet topology: the API tier stays request-only and the
       # standalone `worker` service below owns draining the orchestration queue.
       ORCHESTRATION_WORKER_DISABLED: 'true'
@@ -201,7 +201,7 @@ services:
   worker:
     # Same image as `server` — only the entrypoint differs, and `command`
     # overrides that at runtime. Compose builds it once, under `server`.
-    image: soat-smoke-server
+    image: naturali-engine-smoke-server
     stop_grace_period: 2s
     # The tag is local-only, produced by `server`'s build. Without this Compose
     # would try the registry when it is missing and fail with a misleading
@@ -222,9 +222,9 @@ services:
     environment:
       DATABASE_HOST: database
       DATABASE_PORT: '5432'
-      DATABASE_NAME: soat_test
-      DATABASE_USER: soat_user
-      DATABASE_PASSWORD: soat_password
+      DATABASE_NAME: naturali_engine_test
+      DATABASE_USER: naturali_engine_user
+      DATABASE_PASSWORD: naturali_engine_password
       # Egress is default-deny for non-public destinations (see
       # packages/server/src/lib/toolEgress.ts). These suites point http and mcp
       # tools, and the AI providers they create, at sibling containers — which
@@ -244,10 +244,10 @@ services:
       # let the cost assertion below pass without the conversion running.
       EMBEDDING_INPUT_1M_TOKEN_PRICE_USD: '0.02'
       NODE_OPTIONS: '--max-old-space-size=768'
-      SOAT_BASE_URL: 'http://server:50477'
+      NATURALI_ENGINE_BASE_URL: 'http://server:50477'
       ORCHESTRATION_WORKER_INTERVAL_MS: '1000'
       ORCHESTRATION_SCHEDULER_INTERVAL_MS: '1000'
-      ORCHESTRATION_WORKER_HEARTBEAT_FILE: /tmp/soat-orchestration-worker.heartbeat
+      ORCHESTRATION_WORKER_HEARTBEAT_FILE: /tmp/naturali-engine-orchestration-worker.heartbeat
       ORCHESTRATION_WORKER_HEARTBEAT_STALE_MS: '15000'
     # The worker serves no HTTP, so liveness is the freshness of the heartbeat
     # it republishes after every successful queue claim.

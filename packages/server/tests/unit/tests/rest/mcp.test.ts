@@ -32,7 +32,7 @@ const STANDALONE_TOOLS = new Set([
  *
  * No `app.listen(process.env.PORT)` is needed to match a base URL frozen at
  * import time, because nothing here goes out through `fetch` — the same
- * property `soatInProcessDispatch.test.ts` pins for the agent-side `builtin`
+ * property `naturaliEngineInProcessDispatch.test.ts` pins for the agent-side `builtin`
  * tool.
  */
 describe('MCP tools - happy path', () => {
@@ -2480,7 +2480,7 @@ describe('MCP tools - happy path', () => {
       expect(stored?.toolContext).toEqual({ userId: 'u1' });
     });
 
-    // A `toolContext` key is an HTTP header name, not a SOAT field name, so
+    // A `toolContext` key is an HTTP header name, not a naturali engine field name, so
     // rewriting it on the way in changes which header the tool receives.
     test('create-session preserves non-camelCase toolContext keys verbatim', async () => {
       const toolContext = {
@@ -2904,7 +2904,7 @@ describe('MCP tools - happy path', () => {
 
   describe('Docs tools', () => {
     const MOCK_LLMS_TXT =
-      '# SOAT Documentation\n\n- [Agents](https://soat.ttoss.dev/docs/modules/agents)\n';
+      '# naturali engine Documentation\n\n- [Agents](https://naturali.ai/engine/docs/modules/agents)\n';
     const MOCK_PAGE = '# Agents\n\nAgents are the core reasoning units.\n';
 
     let fetchSpy: jest.SpyInstance;
@@ -2917,7 +2917,7 @@ describe('MCP tools - happy path', () => {
           if (urlStr.endsWith('/llms.txt')) {
             return new Response(MOCK_LLMS_TXT, { status: 200 });
           }
-          if (urlStr.includes('soat.ttoss.dev')) {
+          if (urlStr.includes('naturali.ai/engine')) {
             return new Response(MOCK_PAGE, { status: 200 });
           }
           return new Response('Not Found', { status: 404 });
@@ -2933,12 +2933,12 @@ describe('MCP tools - happy path', () => {
       expect(res.status).toBe(200);
       const text = res.body.result?.content?.[0]?.text;
       expect(typeof text).toBe('string');
-      expect(text).toContain('SOAT Documentation');
+      expect(text).toContain('naturali engine Documentation');
     });
 
     test('get-doc-page returns page content for a valid docs URL', async () => {
       const res = await mcpCall('get-doc-page', {
-        url: 'https://soat.ttoss.dev/docs/modules/agents',
+        url: 'https://naturali.ai/engine/docs/modules/agents',
       });
       expect(res.status).toBe(200);
       const text = res.body.result?.content?.[0]?.text;
@@ -2974,7 +2974,7 @@ describe('MCP tools - happy path', () => {
         return new Response('Not Found', { status: 404 });
       });
       const res = await mcpCall('get-doc-page', {
-        url: 'https://soat.ttoss.dev/docs/modules/missing',
+        url: 'https://naturali.ai/engine/docs/modules/missing',
       });
       expect(res.status).toBe(200);
       expect(res.body.result?.isError).toBe(true);
@@ -3208,7 +3208,7 @@ describe('MCP tools - happy path', () => {
       expect(result.document.expires_in).toBe(259200);
       expect(result.document.defaultClass).toBeUndefined();
       expect(result.document.expiresIn).toBeUndefined();
-      // The guardrail's own SOAT fields are snake_case too.
+      // The guardrail's own naturali engine fields are snake_case too.
       expect(result.context_mode).toBe('merge');
     });
 
@@ -4420,7 +4420,7 @@ describe('MCP OAuth discovery (RFC 9728)', () => {
         },
       });
     expect(res.status).toBe(200);
-    expect(res.body.result.serverInfo.name).toBe('soat');
+    expect(res.body.result.serverInfo.name).toBe('naturali-engine');
   });
 
   test('tools/list without a token returns 401', async () => {

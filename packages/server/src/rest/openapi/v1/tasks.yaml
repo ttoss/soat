@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Tasks API
+  title: naturali engine Tasks API
   version: 1.0.0
   description: >-
     API for managing tasks — durable, stateful work items bound to a workflow.
     A task moves between named states over time (including backward), driven by
     a mix of agents and humans, with a full, audited transition history.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Tasks
@@ -46,7 +46,7 @@ paths:
         - name: workflow_id
           in: query
           required: false
-          x-soat-pin:
+          x-naturali-engine-pin:
             field: workflow_id
             match: equals
           description: >-
@@ -2480,11 +2480,11 @@ components:
           additionalProperties:
             type: string
           description: >-
-            Key-value pairs forwarded as `X-Soat-Context-<key>` headers on every
+            Key-value pairs forwarded as `X-Naturali-Engine-Context-<key>` headers on every
             `http`, `mcp` and `builtin` tool call made by this task's automation
             dispatches — the agent generations a state's `on_enter` starts, and
             the agent nodes of any orchestration run it starts. The header name
-            is `X-Soat-Context-` plus the key verbatim; no character is re-cased.
+            is `X-Naturali-Engine-Context-` plus the key verbatim; no character is re-cased.
 
             Creation is the task's first move, so this is the bag the entry
             state's `on_enter` runs with. Each transition may replace it (see
@@ -2667,7 +2667,7 @@ components:
             type: string
           description: >-
             Caller context for the automation dispatches the task makes from
-            here on, forwarded as `X-Soat-Context-<key>` headers on their tool
+            here on, forwarded as `X-Naturali-Engine-Context-<key>` headers on their tool
             calls.
 
             Supplying it **replaces** the task's stored bag wholesale; omitting

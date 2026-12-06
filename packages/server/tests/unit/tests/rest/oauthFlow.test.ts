@@ -69,7 +69,7 @@ describe('OAuth authorization server (SPA consent)', () => {
       const cookies = res.headers['set-cookie'];
       const consentCookie = Array.isArray(cookies)
         ? cookies.find((c: string) => {
-            return c.startsWith('soat_consent=');
+            return c.startsWith('naturali_engine_consent=');
           })
         : undefined;
       expect(consentCookie).toBeUndefined();

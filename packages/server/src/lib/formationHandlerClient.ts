@@ -2,12 +2,12 @@
  * The wire half of an operator-registered formation resource type: one
  * signed `POST` per lifecycle operation to the URL the registration names.
  * Ordering, `{ref}` resolution, apply, rollback, recording and drift stay in
- * SOAT; the handler owns only what its resource means.
+ * naturali engine; the handler owns only what its resource means.
  *
  * No retries. A create that timed out may well have created the resource, and a
  * blind retry would provision a second one with no id the engine knows. The
  * failure enters the normal apply-failure path instead.
- * `X-Soat-Idempotency-Key` covers the case that is safe to repeat — an operator
+ * `X-Naturali-Engine-Idempotency-Key` covers the case that is safe to repeat — an operator
  * re-running a failed deploy.
  */
 
@@ -18,7 +18,7 @@ import type { AssertionAuthority } from './assertionAuthority';
 import { readCappedText } from './cappedBody';
 import { withOutboundToolHeaders } from './causationHeader';
 import type { FormationResourceTypeRegistration } from './formationResourceTypeConfig';
-import { soatHeader } from './headerPrefix';
+import { naturaliEngineHeader } from './headerPrefix';
 import {
   hmacHex,
   signatureHeader,
@@ -29,18 +29,18 @@ import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 import { isTimeoutError } from './timeoutError';
 import { toolAssertionHeaders } from './toolAssertion';
 
-const log = createDebug('soat:formations:handler');
+const log = createDebug('naturali-engine:formations:handler');
 
-/** `<SOAT_HEADER_PREFIX>Idempotency-Key`. */
+/** `<NATURALI_ENGINE_HEADER_PREFIX>Idempotency-Key`. */
 export const idempotencyHeader = (): string => {
-  return soatHeader('Idempotency-Key');
+  return naturaliEngineHeader('Idempotency-Key');
 };
 
 export type HandlerRequestType =
   'create' | 'update' | 'delete' | 'validate' | 'read';
 
 /**
- * The request body, in the snake_case every other SOAT wire surface uses. It is
+ * The request body, in the snake_case every other naturali engine wire surface uses. It is
  * built key by key here — the properties bag is copied as a **value**, so a
  * handler-owned key inside it is never inspected or rewritten
  * (`.claude/rules/case-convention.md`).

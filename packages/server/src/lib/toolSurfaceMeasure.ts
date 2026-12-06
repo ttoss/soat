@@ -15,7 +15,7 @@ import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * Bytes per token, measured rather than assumed: 152,161 bytes of tool

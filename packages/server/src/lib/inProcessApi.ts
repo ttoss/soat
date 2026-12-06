@@ -10,7 +10,7 @@ import type { ParentToolCall } from './generationProgress';
 import { attachWork } from './inProcessAuthority';
 import { type WorkAuthority, workAuthorityMissing } from './workAuthority';
 
-const log = createDebug('soat:inprocess');
+const log = createDebug('naturali-engine:inprocess');
 
 /**
  * The host a synthetic request reports. Nothing routes on it — the app matches
@@ -20,7 +20,7 @@ const log = createDebug('soat:inprocess');
 const SYNTHETIC_HOST = 'localhost';
 
 /**
- * Bounds how long a caller waits for a SOAT action.
+ * Bounds how long a caller waits for a naturali engine action.
  *
  * It bounds the *wait*, not the work: a timed-out call is not abandoned (a
  * generation it started is handed off), so the request's signal is not
@@ -40,7 +40,7 @@ export const withCallTimeout = async <T>(args: {
         timer = setTimeout(() => {
           reject(
             new Error(`${args.label} timed out after ${args.ms}ms`, {
-              cause: 'SOAT_TOOL_CALL_TIMEOUT_MS',
+              cause: 'NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS',
             })
           );
         }, args.ms);

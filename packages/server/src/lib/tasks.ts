@@ -39,7 +39,7 @@ export {
 } from './tasksTransitionCheck';
 export { mergeTaskPayload, updateTask } from './tasksUpdate';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * Who moved a task. `principal`, not `actor`: the ids here come from Users and
@@ -342,7 +342,7 @@ export type CreateTaskArgs = {
   state?: string | null;
   /**
    * Caller context for the automation dispatches this task makes, forwarded as
-   * `X-Soat-Context-*` headers on their tool calls. Creation is the first
+   * `X-Naturali-Engine-Context-*` headers on their tool calls. Creation is the first
    * move, so this is the bag the entry state's `on_enter` runs with; each later
    * transition may replace it.
    */

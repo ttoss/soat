@@ -19,7 +19,7 @@ import {
 import { findSrnType } from '../lib/srnRegistry';
 import { scopingPathSrn, scopingSrn } from './authProjectResolvers';
 
-const log = createDebug('soat:audit');
+const log = createDebug('naturali-engine:audit');
 
 /** A route-supplied hint for an item-scoped mutation's target project/resource. */
 export type AuditResourceHint = {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { db } from 'src/db';
 import { emitEvent } from 'src/lib/eventBus';
-import { asCustomEventName } from 'src/lib/soatEvents';
+import { asCustomEventName } from 'src/lib/naturaliEngineEvents';
 import {
   EVENT_FIRING_LEASE_MS,
   failExhaustedEventFirings,

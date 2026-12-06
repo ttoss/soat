@@ -13,7 +13,7 @@ import type {
   WorkflowTransition,
 } from './workflowsTypes';
 
-const log = createDebug('soat:workflows');
+const log = createDebug('naturali-engine:workflows');
 
 const isNonEmptyString = (value: unknown): value is string => {
   return typeof value === 'string' && value.length > 0;

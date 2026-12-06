@@ -1,4 +1,7 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -12,7 +15,7 @@ import type {
 import { loggableError } from './loggableError';
 import { projectSrn } from './srnNames';
 
-const log = createDebug('soat:guardrails');
+const log = createDebug('naturali-engine:guardrails');
 
 // No principal authorizes an evaluation — it is a platform decision — so
 // entries carry this action with null principal columns, as

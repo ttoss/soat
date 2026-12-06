@@ -18,7 +18,7 @@ import { renderHint } from './hintRoutes';
 /**
  * Where the generated per-code reference page is published, resolved at call
  * time from `docsBaseUrl()` — never a constant, so a deployment that sets
- * `SOAT_DOCS_BASE_URL` (or a test that sets it per-case) is not stuck with
+ * `NATURALI_ENGINE_DOCS_BASE_URL` (or a test that sets it per-case) is not stuck with
  * whatever value existed at import time.
  */
 export const errorCodesDocsUrl = (): string => {

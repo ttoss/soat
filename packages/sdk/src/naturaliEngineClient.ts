@@ -80,9 +80,9 @@ const bindResource = <T>(SdkClass: T, client: Client): T => {
   }) as T;
 };
 
-export interface SoatClientOptions {
+export interface NaturaliEngineClientOptions {
   /**
-   * Base URL of the SOAT API host.
+   * Base URL of the naturali engine API host.
    * Defaults to the current origin when not provided.
    *
    * @example 'https://api.example.com'
@@ -101,14 +101,14 @@ export interface SoatClientOptions {
 }
 
 /**
- * Stripe-style SOAT client. Create an instance once and reuse it:
+ * Stripe-style naturali engine client. Create an instance once and reuse it:
  *
  * ```ts
- * import { SoatClient } from '@soat/sdk';
+ * import { NaturaliEngineClient } from '@naturali/engine-sdk';
  *
- * const soat = new SoatClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
+ * const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'https://api.example.com', token: 'sk_...' });
  *
- * const { data, error } = await soat.sessions.addSessionMessage({
+ * const { data, error } = await naturaliEngine.sessions.addSessionMessage({
  *   path: { agent_id: AGENT_ID, session_id: SESSION_ID },
  *   body: { message: 'What is the capital of France?' },
  * });
@@ -122,7 +122,7 @@ export interface SoatClientOptions {
  * of this file fails `pnpm typecheck` when a spec adds a resource this class
  * does not expose.
  */
-export class SoatClient {
+export class NaturaliEngineClient {
   readonly activity: typeof ActivitySdk;
   readonly actorIssuer: typeof ActorIssuerSdk;
   readonly actors: typeof ActorsSdk;
@@ -174,7 +174,7 @@ export class SoatClient {
   readonly webhooks: typeof WebhooksSdk;
   readonly workflows: typeof WorkflowsSdk;
 
-  constructor({ baseUrl, token, headers }: SoatClientOptions = {}) {
+  constructor({ baseUrl, token, headers }: NaturaliEngineClientOptions = {}) {
     const authHeaders: Record<string, string> = token
       ? { Authorization: `Bearer ${token}` }
       : {};
@@ -240,7 +240,7 @@ export class SoatClient {
 }
 
 /**
- * Every resource class the generator emits, keyed the way `SoatClient` exposes
+ * Every resource class the generator emits, keyed the way `NaturaliEngineClient` exposes
  * it (`Evaluations` → `evaluations`, `AgentVersions` → `agentVersions`).
  */
 type GeneratedResourceKey = Uncapitalize<
@@ -260,7 +260,7 @@ type GeneratedResourceKey = Uncapitalize<
 
 /**
  * Fails `pnpm typecheck` when a generated resource is missing from
- * `SoatClient`, naming the missing keys in the error.
+ * `NaturaliEngineClient`, naming the missing keys in the error.
  *
  * The property list above is written out by hand so the class reads clearly and
  * its `.d.ts` stays stable; this keeps that list honest. Fifteen resources had
@@ -269,5 +269,5 @@ type GeneratedResourceKey = Uncapitalize<
  * is only ever discovered by a caller reaching for it.
  */
 export type NoUnregisteredResource<
-  T extends never = Exclude<GeneratedResourceKey, keyof SoatClient>,
+  T extends never = Exclude<GeneratedResourceKey, keyof NaturaliEngineClient>,
 > = T;

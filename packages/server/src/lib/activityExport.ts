@@ -11,7 +11,7 @@ import {
   whereAfterCursor,
 } from 'src/lib/ndjsonExport';
 
-const log = createDebug('soat:activity');
+const log = createDebug('naturali-engine:activity');
 
 /**
  * Streams a project's activity feed as NDJSON, in the read shape the listing

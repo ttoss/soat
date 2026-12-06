@@ -152,7 +152,7 @@ describe('tool_execution usage', () => {
         meter_type: 'tool_execution',
         tool_id: toolId,
         outcome: 'ok',
-        provider: 'soat',
+        provider: 'naturali-engine',
         cost_usd: null,
       });
       expect(events[0].components).toEqual([

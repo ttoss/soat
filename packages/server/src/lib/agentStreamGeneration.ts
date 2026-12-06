@@ -51,7 +51,7 @@ import { turnStepTarget } from './traceStepStore';
 import { carrySpentUsage, reportedModelOf, spentUsageOf } from './turnSpend';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:generation');
+const log = createDebug('naturali-engine:generation');
 
 /**
  * Records a streamed generation that ended on a text-encoded tool call as

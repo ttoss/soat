@@ -2,7 +2,7 @@ import type { OwnedPolicy } from 'src/lib/iam';
 import { createPolicySetsIsAllowed } from 'src/lib/permissions';
 
 /**
- * The project guards and wiring SOAT puts around `@ttoss/iam`'s authorizer;
+ * The project guards and wiring naturali engine puts around `@ttoss/iam`'s authorizer;
  * the decision itself is the library's. No entry point can produce a check
  * naming no project on purpose, so it is covered here rather than through REST.
  */

@@ -29,7 +29,7 @@ import { isErrorCode } from './storedError';
 import { assertValidToolContextAllowlist } from './toolContext';
 import { throwValidationProblems } from './validationProblems';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 // ── Types ─────────────────────────────────────────────────────────────────
 

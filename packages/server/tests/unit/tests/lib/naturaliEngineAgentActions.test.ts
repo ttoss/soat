@@ -1,10 +1,10 @@
-import { resolveSoatTools } from 'src/lib/agentToolResolverExternalTools';
+import { resolveNaturaliEngineTools } from 'src/lib/agentToolResolverExternalTools';
 import {
   AGENT_EXCLUDED_ACTIONS,
   isAgentExcludedAction,
   withoutAgentExcludedActions,
-} from 'src/lib/soatAgentActions';
-import { soatTools } from 'src/lib/soatTools';
+} from 'src/lib/naturaliEngineAgentActions';
+import { naturaliEngineTools } from 'src/lib/naturaliEngineTools';
 
 import { ORPHAN_AUTHORITY } from '../../fixtures/workAuthority';
 
@@ -70,7 +70,7 @@ describe('actions withheld from the agent tool surface', () => {
   test('every excluded action is still in the catalog', () => {
     for (const action of AGENT_EXCLUDED_ACTIONS) {
       expect(
-        soatTools.some((tool) => {
+        naturaliEngineTools.some((tool) => {
           return tool.name === action;
         })
       ).toBe(true);
@@ -91,7 +91,7 @@ describe('actions withheld from the agent tool surface', () => {
   // secret's metadata is not reading its material — which is why the three
   // writes are excluded and the read is not.
   test('get-secret returns no secret material', () => {
-    const def = soatTools.find((tool) => {
+    const def = naturaliEngineTools.find((tool) => {
       return tool.name === 'get-secret';
     });
     expect(def?.acceptedBodyFields ?? []).not.toContain('value');
@@ -118,7 +118,7 @@ describe('actions withheld from the agent tool surface', () => {
   // The write refuses these, so a stored row can only name one by having been
   // written elsewhere — the surface must still not carry it.
   test('a stored binding naming an excluded action resolves without it', () => {
-    const resolved = resolveSoatTools({
+    const resolved = resolveNaturaliEngineTools({
       authority: null,
       meter: UNMETERED,
       typedTool: {

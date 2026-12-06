@@ -28,7 +28,7 @@ import {
 } from './storedError';
 import { getTask } from './tasks';
 
-const log = createDebug('soat:playbookExecutions');
+const log = createDebug('naturali-engine:playbookExecutions');
 
 type ExecutionRow = InstanceType<(typeof db)['PlaybookExecution']>;
 

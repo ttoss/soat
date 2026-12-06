@@ -523,11 +523,11 @@ describe('the worker', () => {
 
 describe('run lifecycle events', () => {
   test('a lookup failure drops the event and leaves the run unaffected', async () => {
-    const events: eventBusModule.SoatEvent[] = [];
-    const capture = (event: eventBusModule.SoatEvent) => {
+    const events: eventBusModule.NaturaliEngineEvent[] = [];
+    const capture = (event: eventBusModule.NaturaliEngineEvent) => {
       events.push(event);
     };
-    eventBusModule.eventBus.on('soat:event', capture);
+    eventBusModule.eventBus.on('naturali-engine:event', capture);
     jest
       .spyOn(eventBusModule, 'resolveProjectPublicId')
       .mockRejectedValueOnce(new Error('database unavailable'));
@@ -565,7 +565,7 @@ describe('run lifecycle events', () => {
         });
       expect(types).toEqual(['orchestration_runs.completed']);
     } finally {
-      eventBusModule.eventBus.off('soat:event', capture);
+      eventBusModule.eventBus.off('naturali-engine:event', capture);
     }
   });
 });

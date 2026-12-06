@@ -16,7 +16,7 @@ import { paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 
-const log = createDebug('soat:actorTokens');
+const log = createDebug('naturali-engine:actorTokens');
 
 /**
  * An actor token: a short-lived access token from the project's actor issuer

@@ -1,5 +1,5 @@
 import type { db } from '../db';
-import { type SoatEventTypeFor } from './eventBus';
+import { type NaturaliEngineEventTypeFor } from './eventBus';
 import { filenameFromPath, prefixFromPath } from './filePaths';
 import { emitLoadedRecordEvent } from './recordEvents';
 import { projectResourceSrn } from './srnNames';
@@ -36,7 +36,7 @@ export const mapFile = (args: {
  * the instance in hand, so a deleted file is announced as it stood.
  */
 export const emitFileEvent = (args: {
-  type: SoatEventTypeFor<'file'>;
+  type: NaturaliEngineEventTypeFor<'file'>;
   file: InstanceType<(typeof db)['File']>;
   projectPublicId?: string;
   /** The path the file left, on a move. */

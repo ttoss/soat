@@ -16,7 +16,7 @@ import {
   type ModelRouteTarget,
 } from './modelRouteValidation';
 
-const log = createDebug('soat:model-routes');
+const log = createDebug('naturali-engine:model-routes');
 
 // ── Resolution ───────────────────────────────────────────────────────────
 

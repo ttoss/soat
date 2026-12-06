@@ -48,7 +48,7 @@ import {
 } from './storedError';
 import { parseWorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:evaluations');
+const log = createDebug('naturali-engine:evaluations');
 
 const DEFAULT_WORKER_BATCH = 5;
 const DEFAULT_ABANDONED_AFTER_MS = 1_800_000;

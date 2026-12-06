@@ -1,6 +1,10 @@
-import { droppedEventCount, eventBus, type SoatEvent } from 'src/lib/eventBus';
+import {
+  droppedEventCount,
+  eventBus,
+  type NaturaliEngineEvent,
+} from 'src/lib/eventBus';
 import { eventNameType } from 'src/lib/eventPlacement';
-import { isSoatEventType } from 'src/lib/soatEvents';
+import { isNaturaliEngineEventType } from 'src/lib/naturaliEngineEvents';
 import { parseSrn } from 'src/lib/srn';
 import { srnPlacementError } from 'src/lib/srnRegistry';
 
@@ -29,7 +33,7 @@ const IDENTITY_KEY: Readonly<Record<string, string>> = {
   conversation_message: 'document_id',
 };
 
-const nameFinding = (event: SoatEvent): string | null => {
+const nameFinding = (event: NaturaliEngineEvent): string | null => {
   const parsed = parseSrn(event.name);
   if (!parsed.ok || parsed.value.kind !== 'name') return 'is not a name';
   const placement = srnPlacementError(parsed.value);
@@ -47,13 +51,13 @@ const isCamelCase = (key: string): boolean => {
 };
 
 /** What is wrong with one event's `data`; empty when it holds the contract. */
-export const eventRecordFindings = (event: SoatEvent): string[] => {
+export const eventRecordFindings = (event: NaturaliEngineEvent): string[] => {
   const where = `${event.type} (${event.resourceId})`;
   const misnamed = nameFinding(event);
   const named = misnamed ? [`${where}: name '${event.name}' ${misnamed}`] : [];
 
   // A user-authored `emit_event` name carries whatever its template wrote.
-  if (!isSoatEventType(event.type)) return named;
+  if (!isNaturaliEngineEventType(event.type)) return named;
 
   const { data } = event;
 
@@ -106,7 +110,7 @@ const placementFindings = (): string[] => {
  */
 export const installEventRecordContract = (): void => {
   const findings: string[] = [];
-  const listener = (event: SoatEvent) => {
+  const listener = (event: NaturaliEngineEvent) => {
     findings.push(...eventRecordFindings(event));
   };
 
@@ -120,15 +124,15 @@ export const installEventRecordContract = (): void => {
   // Re-attached per test: a test that clears the bus's listeners would
   // otherwise switch the check off for the rest of its file.
   beforeEach(() => {
-    if (!eventBus.listeners('soat:event').includes(listener)) {
-      eventBus.on('soat:event', listener);
+    if (!eventBus.listeners('naturali-engine:event').includes(listener)) {
+      eventBus.on('naturali-engine:event', listener);
     }
   });
 
   afterEach(report);
 
   afterAll(() => {
-    eventBus.off('soat:event', listener);
+    eventBus.off('naturali-engine:event', listener);
     report();
   });
 };

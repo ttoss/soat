@@ -1,4 +1,4 @@
-import type { AiProviderSlug } from '@soat/postgresdb';
+import type { AiProviderSlug } from '@naturali/engine-postgresdb';
 import { buildModel } from 'src/lib/agentModel';
 
 /** `buildModel` for a provider row that declares no `model_aliases`. */

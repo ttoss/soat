@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-const log = createDebug('soat:embeddings');
+const log = createDebug('naturali-engine:embeddings');
 
 /**
  * The permission that lets a caller spend a project's embedding budget. Every

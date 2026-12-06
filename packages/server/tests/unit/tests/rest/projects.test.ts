@@ -1016,7 +1016,7 @@ describe('Projects', () => {
         const usageEvent = await db.UsageEvent.create({
           projectId: project?.get('id'),
           meterType: 'api_request',
-          provider: 'soat',
+          provider: 'naturali-engine',
           model: 'api_request',
           costUsd,
           idempotencyKey: `${label}-usage-${unpricedProjectId}`,

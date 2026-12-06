@@ -46,7 +46,7 @@ export const MIRRORED_BRAND_FILES = {
  * matched by host, since a base URL joined to a path never spells the path.
  */
 const REMOTE_BRAND_ORIGINS = [
-  'soat.ttoss.dev',
+  'naturali.ai/engine',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
 ];

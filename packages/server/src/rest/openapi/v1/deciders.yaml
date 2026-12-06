@@ -1,20 +1,20 @@
 openapi: 3.0.3
 info:
-  title: SOAT Deciders API
+  title: naturali engine Deciders API
   version: 1.0.0
   description: >-
     API for deciders — versioned question sets answered against a caller's
     input — and the append-only decisions they produce. Questions, input and
     answers follow the shapes of OpenAI's Decisions API.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Deciders
@@ -1122,7 +1122,7 @@ components:
             write gives it one.
           type: array
           items:
-            x-soat-ref: policies
+            x-naturali-engine-ref: policies
             type: string
           example: ['pol_V1StGXR8Z5jdHi6B']
         id:
@@ -1131,7 +1131,7 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         name:
@@ -1141,13 +1141,13 @@ components:
           type: string
           nullable: true
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           nullable: true
           description: The tool-less agent that answers; null when a tool does
           example: agent_V1StGXR8Z5jdHi6B
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           nullable: true
           description: The tool that answers, run with no action; null when an agent does
@@ -1180,7 +1180,7 @@ components:
           allOf:
             - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Project ID (required if not using project key auth)
           example: proj_V1StGXR8Z5jdHi6B
@@ -1192,12 +1192,12 @@ components:
           type: string
           nullable: true
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: A tool-less agent that answers
           example: agent_V1StGXR8Z5jdHi6B
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: A tool that answers, run with no action
           example: tool_V1StGXR8Z5jdHi6B
@@ -1221,11 +1221,11 @@ components:
           type: string
           nullable: true
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: Replaces the backend with this agent
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: Replaces the backend with this tool
         questions:
@@ -1248,7 +1248,7 @@ components:
           type: string
           example: dcd_ver_V1StGXR8Z5jdHi6B
         decider_id:
-          x-soat-ref: deciders
+          x-naturali-engine-ref: deciders
           type: string
           example: dcd_V1StGXR8Z5jdHi6B
         version:
@@ -1318,7 +1318,7 @@ components:
           default: false
           # Pinned to `true` for tool calls: a tool caller wants the answer,
           # and an orchestration node reading a queued decision finds none.
-          x-soat-tool-forced: true
+          x-naturali-engine-tool-forced: true
           description: >-
             True evaluates before answering and returns the settled decision.
             False — the default — returns the `queued` decision at once. A tool
@@ -1333,17 +1333,17 @@ components:
         - input
       properties:
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           description: Project ID (required if not using project key auth)
           example: proj_V1StGXR8Z5jdHi6B
         agent_id:
-          x-soat-ref: agents
+          x-naturali-engine-ref: agents
           type: string
           description: A tool-less agent that answers
           example: agent_V1StGXR8Z5jdHi6B
         tool_id:
-          x-soat-ref: tools
+          x-naturali-engine-ref: tools
           type: string
           description: A tool that answers, run with no action
           example: tool_V1StGXR8Z5jdHi6B
@@ -1363,7 +1363,7 @@ components:
           type: boolean
           default: false
           # Pinned to `true` for tool calls, as on a decider's decision.
-          x-soat-tool-forced: true
+          x-naturali-engine-tool-forced: true
           description: >-
             True evaluates before answering and returns the settled decision.
             False — the default — returns the `queued` decision at once. A tool
@@ -1395,7 +1395,7 @@ components:
         no calibrated probability. A `choice` carries the chosen `choice`. A
         `score` carries the level index, or from a tool a probability-weighted
         value between levels. `probabilities` and `confidence` are present only
-        when a tool backend supplied them, carried as supplied; SOAT does not
+        when a tool backend supplied them, carried as supplied; naturali engine does not
         vouch for their meaning.
       properties:
         type:
@@ -1435,11 +1435,11 @@ components:
         srn:
           $ref: './srn.yaml#/components/schemas/ResourceSrn'
         project_id:
-          x-soat-ref: projects
+          x-naturali-engine-ref: projects
           type: string
           example: proj_V1StGXR8Z5jdHi6B
         decider_id:
-          x-soat-ref: deciders
+          x-naturali-engine-ref: deciders
           type: string
           nullable: true
           description: >-
@@ -1486,7 +1486,7 @@ components:
           nullable: true
           description: Why a `failed` decision failed.
         generation_id:
-          x-soat-ref: generations
+          x-naturali-engine-ref: generations
           type: string
           nullable: true
           description: >-

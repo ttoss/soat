@@ -17,9 +17,9 @@ https://ttoss.dev/docs/modules/packages/http-server-mcp/.
 - `src/rest/v1/<resource>.ts` — handlers: parse, call lib, set status/body. No
   DB calls. Mounted via `src/rest/router.ts`; `src/index.ts` is app setup only.
 - `src/rest/openapi/v1/<resource>.yaml` — source of truth for the SDK
-  (`pnpm --filter @soat/sdk generate`), CLI manifest
-  (`pnpm --filter @soat/cli generate`) and the MCP tool registry
-  (`src/lib/soatTools.ts`, at runtime). Update it with every endpoint change.
+  (`pnpm --filter @naturali/engine-sdk generate`), CLI manifest
+  (`pnpm --filter @naturali/engine-cli generate`) and the MCP tool registry
+  (`src/lib/naturaliEngineTools.ts`, at runtime). Update it with every endpoint change.
 - `src/mcp/` — `index.ts`, `server.ts`, `toMcpText.ts`. No per-module tool files.
 
 ## Paths
@@ -39,9 +39,9 @@ Register a literal before the parameter route it shares a prefix with
 ## Commands
 
 ```bash
-pnpm --filter @soat/server dev      # tsx watch
-pnpm --filter @soat/server build    # tsup
-pnpm --filter @soat/server test --testPathPatterns=users.test.ts
+pnpm --filter @naturali/engine-server dev      # tsx watch
+pnpm --filter @naturali/engine-server build    # tsup
+pnpm --filter @naturali/engine-server test --testPathPatterns=users.test.ts
 pnpm run -w dev                     # then curl http://0.0.0.0:5047/api/v1/... (not localhost)
 ```
 

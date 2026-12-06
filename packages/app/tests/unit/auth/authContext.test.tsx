@@ -54,13 +54,13 @@ describe('AuthProvider', () => {
   });
 
   test('restores an authenticated session from a stored token', async () => {
-    localStorage.setItem('soat_token', 'test-token');
+    localStorage.setItem('naturali_engine_token', 'test-token');
     renderAuth();
     expect(await screen.findByTestId('user')).toHaveTextContent('tester');
   });
 
   test('clears an invalid stored token', async () => {
-    localStorage.setItem('soat_token', 'bad');
+    localStorage.setItem('naturali_engine_token', 'bad');
     server.use(
       http.get('*/api/v1/users/me', () => {
         return HttpResponse.json({ error: 'nope' }, { status: 401 });
@@ -68,7 +68,7 @@ describe('AuthProvider', () => {
     );
     renderAuth();
     expect(await screen.findByText('unauthenticated')).toBeInTheDocument();
-    expect(localStorage.getItem('soat_token')).toBeNull();
+    expect(localStorage.getItem('naturali_engine_token')).toBeNull();
   });
 
   test('login stores the token and authenticates', async () => {
@@ -76,7 +76,7 @@ describe('AuthProvider', () => {
     await screen.findByText('unauthenticated');
     await userEvent.click(screen.getByRole('button', { name: 'login' }));
     expect(await screen.findByTestId('user')).toHaveTextContent('tester');
-    expect(localStorage.getItem('soat_token')).toBe('test-token');
+    expect(localStorage.getItem('naturali_engine_token')).toBe('test-token');
   });
 
   test('login surfaces an error for bad credentials', async () => {
@@ -89,11 +89,11 @@ describe('AuthProvider', () => {
   });
 
   test('logout clears the session', async () => {
-    localStorage.setItem('soat_token', 'test-token');
+    localStorage.setItem('naturali_engine_token', 'test-token');
     renderAuth();
     await screen.findByTestId('user');
     await userEvent.click(screen.getByRole('button', { name: 'logout' }));
     expect(await screen.findByText('unauthenticated')).toBeInTheDocument();
-    expect(localStorage.getItem('soat_token')).toBeNull();
+    expect(localStorage.getItem('naturali_engine_token')).toBeNull();
   });
 });

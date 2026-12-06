@@ -1,7 +1,7 @@
 import {
   hashMemoryContent,
   hashNormalizedMemoryContent,
-} from '@soat/postgresdb';
+} from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
 import type { MemoryAssertionSource } from 'src/lib/memoryAssertions';
 

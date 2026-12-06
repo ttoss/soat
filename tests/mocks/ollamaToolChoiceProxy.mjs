@@ -161,7 +161,7 @@ const forcedToolName = (toolChoice) => {
     return undefined;
   }
   // OpenAI wire shape is {type:'function', function:{name}}; accept the
-  // SOAT-facing {type:'tool', tool_name} spelling too so the shim keeps
+  // naturali engine-facing {type:'tool', tool_name} spelling too so the shim keeps
   // working if the provider layer changes how it serializes the field.
   return (
     toolChoice.function?.name ?? toolChoice.tool_name ?? toolChoice.toolName

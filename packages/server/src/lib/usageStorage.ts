@@ -1,7 +1,11 @@
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '@soat/postgresdb';
+import {
+  generatePublicId,
+  PUBLIC_ID_PREFIXES,
+} from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
+import { PLATFORM_PROVIDER } from './platformProvider';
 import { getEffectivePrice } from './priceBook';
 import { computeComponentCostUsd, sumComponentCostUsd } from './priceCompute';
 import { insertUsageEvent, reportLostUsageEvent } from './usageEventWrite';
@@ -11,7 +15,7 @@ import {
 } from './usageRecordFootprint';
 import { evaluateProjectThresholds } from './usageThresholds';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 // Two components per event: the day's sampled gigabytes, and the indexed rows
 // behind them. Bytes alone cannot price a vector corpus — an HNSW element costs
@@ -22,7 +26,6 @@ const log = createDebug('soat:usage');
 //
 // A separate meterType and idempotency namespace from tokens/compute, so a
 // day's snapshot never collides with another meter's key.
-const STORAGE_PROVIDER = 'soat';
 const STORAGE_MODEL = 'gb-day';
 const GB_DAY_COMPONENT = 'gb_day';
 const CHUNK_COUNT_COMPONENT = 'chunk_count';
@@ -315,7 +318,7 @@ const priceStorageComponents = async (args: {
   return Promise.all(
     args.components.map(async (component) => {
       const price = await getEffectivePrice({
-        provider: STORAGE_PROVIDER,
+        provider: PLATFORM_PROVIDER,
         model: STORAGE_MODEL,
         component: component.component,
         aiProviderId: null,
@@ -356,7 +359,7 @@ const persistStorageEvent = async (args: {
         triggerId: null,
         actionId: null,
         meterType: 'storage',
-        provider: STORAGE_PROVIDER,
+        provider: PLATFORM_PROVIDER,
         model: STORAGE_MODEL,
         costUsd: args.costUsd,
         idempotencyKey: args.idempotencyKey,
@@ -391,7 +394,7 @@ const persistStorageEvent = async (args: {
  * for `now`'s UTC day: a `gb_day` component whose quantity is bytes ÷ 1e9, a
  * `chunk_count` component whose quantity is the indexed rows behind them, and a
  * `record_gb_day` component for the records of work beside them. Each
- * is priced at write time from its own `soat`/`gb-day` price-book row when one
+ * is priced at write time from its own `naturali-engine`/`gb-day` price-book row when one
  * is effective (`cost_usd = null` otherwise), and the event's cost is their sum.
  * Idempotent on `storage:{project}:{YYYY-MM-DD}` — a re-run for the same day is
  * a no-op. Returns whether this call wrote the event. Callers wrap per project

@@ -16,13 +16,13 @@ import TabItem from '@theme/TabItem';
 
 # Data Retention and Zero-Retention
 
-SOAT separates **content** ([trace](/docs/modules/traces) steps, a [generation](/docs/modules/generations)'s `metadata`, `error` and `extraction`) from **skeleton** (ids, timestamps, `status`, `stop_reason`, token counts, cost, usage-attribution fields). Every mechanism here destroys or never writes the first and preserves the second, so an erasure never costs a billing record.
+naturali engine separates **content** ([trace](/docs/modules/traces) steps, a [generation](/docs/modules/generations)'s `metadata`, `error` and `extraction`) from **skeleton** (ids, timestamps, `status`, `stop_reason`, token counts, cost, usage-attribution fields). Every mechanism here destroys or never writes the first and preserves the second, so an erasure never costs a billing record.
 
 ## Prerequisites
 
-- SOAT running locally. Follow the [Quick Start](/docs/getting-started) guide to bring the stack up with Docker Compose.
+- naturali engine running locally. Follow the [Quick Start](/docs/getting-started) guide to bring the stack up with Docker Compose.
 - [Ollama](https://ollama.com) running locally with `qwen2.5:0.5b` available. To connect xAI, OpenAI, Anthropic, or Amazon Bedrock instead, see [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
-- New to SOAT? Read [Key Concepts](/docs/getting-started/concepts) to understand projects, agents, and sessions first.
+- New to naturali engine? Read [Key Concepts](/docs/getting-started/concepts) to understand projects, agents, and sessions first.
 - CLI installed and configured, or SDK set up. See [CLI](/docs/cli) or [SDK](/docs/sdk).
 - For production hardening (secrets, env vars), see [Configuration](/docs/self-hosting/configuration).
 - Server is at `http://localhost:5047`.
@@ -31,21 +31,21 @@ SOAT separates **content** ([trace](/docs/modules/traces) steps, a [generation](
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-import { SoatClient } from '@soat/sdk';
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047
 ```
 
 </TabItem>
@@ -61,21 +61,21 @@ Changing a project requires the admin role. See [Users](/docs/modules/users#exam
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
 
-const { data: login } = await soat.users.loginUser({
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
 
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -85,7 +85,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -103,15 +103,15 @@ Retention is scoped to the [project](/docs/modules/projects).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Retention Demo" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Retention Demo" | jq -r '.id')
 
-AI_PROVIDER_ID=$(soat create-ai-provider \
+AI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-AGENT_ID=$(soat create-agent \
+AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Support Bot" \
@@ -125,11 +125,11 @@ echo "AGENT_ID: $AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Retention Demo' },
 });
 
-const { data: provider } = await adminSoat.aiProviders.createAiProvider({
+const { data: provider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: project.id,
     name: 'Local Ollama',
@@ -138,7 +138,7 @@ const { data: provider } = await adminSoat.aiProviders.createAiProvider({
   },
 });
 
-const { data: agent } = await adminSoat.agents.createAgent({
+const { data: agent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -152,15 +152,15 @@ const { data: agent } = await adminSoat.agents.createAgent({
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Retention Demo"}' | jq -r '.id')
 
-AI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+AI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"Local Ollama\",\"provider\":\"ollama\",\"default_model\":\"qwen2.5:0.5b\"}" | jq -r '.id')
 
-AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Support Bot\",\"instructions\":\"You are a concise assistant. Answer in one short sentence.\"}" | jq -r '.id')
 ```
@@ -178,26 +178,26 @@ Send a message with sensitive content, then read the trace back. `content_redact
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-SESSION_ID=$(soat create-session --agent-id "$AGENT_ID" \
+SESSION_ID=$(naturali-engine create-session --agent-id "$AGENT_ID" \
   --name "Retention session" --auto-generate false | jq -r '.id')
 
-soat add-session-message --session-id "$SESSION_ID" \
+naturali-engine add-session-message --session-id "$SESSION_ID" \
   --message "My account number is 4455-9982. What are your support hours?" > /dev/null
 
-TURN=$(soat generate-session-response --wait true --session-id "$SESSION_ID")
+TURN=$(naturali-engine generate-session-response --wait true --session-id "$SESSION_ID")
 GENERATION_ID=$(printf '%s\n' "$TURN" | jq -r '.generation_id')
 TRACE_ID=$(printf '%s\n' "$TURN" | jq -r '.trace_id')
 
-soat get-trace --trace-id "$TRACE_ID" \
+naturali-engine get-trace --trace-id "$TRACE_ID" \
   | jq '{id, step_count, content_redacted_at}'
 ```
 
 Each step is its own [file](/docs/modules/traces#step-storage) under `/.system/traces/$TRACE_ID/`, holding the exchange, account number included:
 
 ```bash
-TRACE_FILE_ID=$(soat list-files --project-id "$PROJECT_ID" \
+TRACE_FILE_ID=$(naturali-engine list-files --project-id "$PROJECT_ID" \
   --path-prefix "/.system/traces/$TRACE_ID/" | jq -r '.data[0].id')
-soat download-file-base64 --file-id "$TRACE_FILE_ID" \
+naturali-engine download-file-base64 --file-id "$TRACE_FILE_ID" \
   | jq -r '.content' | base64 -d | jq '.content'
 ```
 
@@ -205,34 +205,34 @@ soat download-file-base64 --file-id "$TRACE_FILE_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: session } = await adminSoat.sessions.createSession({
+const { data: session } = await adminNaturaliEngine.sessions.createSession({
   body: { agent_id: agent.id, name: 'Retention session', auto_generate: false },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: session.id },
   body: { message: 'My account number is 4455-9982. What are your support hours?' },
 });
 
-const { data: turn } = await adminSoat.sessions.generateSessionResponse({
+const { data: turn } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: session.id },
   query: { wait: true },
   body: {},
 });
 
-const { data: trace } = await adminSoat.traces.getTrace({
+const { data: trace } = await adminNaturaliEngine.traces.getTrace({
   path: { trace_id: turn.trace_id },
 });
 console.log(trace.content_redacted_at); // null
 
-const { data: stepFiles } = await adminSoat.files.listFiles({
+const { data: stepFiles } = await adminNaturaliEngine.files.listFiles({
   query: {
     project_id: project.id,
     path_prefix: `/.system/traces/${turn.trace_id}/`,
   },
 });
 const stepFileId = stepFiles.data[0].id;
-const { data: stepFile } = await adminSoat.files.downloadFileBase64({
+const { data: stepFile } = await adminNaturaliEngine.files.downloadFileBase64({
   path: { file_id: stepFileId },
 });
 const step = JSON.parse(Buffer.from(stepFile.content, 'base64').toString('utf8'));
@@ -242,29 +242,29 @@ const step = JSON.parse(Buffer.from(stepFile.content, 'base64').toString('utf8')
 <TabItem value="curl" label="curl">
 
 ```bash
-SESSION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+SESSION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$AGENT_ID\",\"name\":\"Retention session\",\"auto_generate\":false}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"My account number is 4455-9982. What are your support hours?"}' > /dev/null
 
-TURN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$SESSION_ID/generate?wait=true" \
+TURN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" -d '{}')
 
 GENERATION_ID=$(printf '%s\n' "$TURN" | jq -r '.generation_id')
 TRACE_ID=$(printf '%s\n' "$TURN" | jq -r '.trace_id')
 
-curl -s "$SOAT_BASE_URL/api/v1/traces/$TRACE_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/traces/$TRACE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id, step_count, content_redacted_at}'
 
-TRACE_FILE_ID=$(curl -s -G "$SOAT_BASE_URL/api/v1/files" \
+TRACE_FILE_ID=$(curl -s -G "$NATURALI_ENGINE_BASE_URL/api/v1/files" \
   --data-urlencode "project_id=$PROJECT_ID" \
   --data-urlencode "path_prefix=/.system/traces/$TRACE_ID/" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
-curl -s "$SOAT_BASE_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.content' | base64 -d | jq '.content'
 ```
 
@@ -291,7 +291,7 @@ Expected output (ids will differ):
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat purge-trace-content --trace-id "$TRACE_ID" \
+naturali-engine purge-trace-content --trace-id "$TRACE_ID" \
   | jq '{id, step_count, content_redacted_at, content_redacted_by_principal_type, content_redacted_by_principal_id}'
 ```
 
@@ -299,7 +299,7 @@ soat purge-trace-content --trace-id "$TRACE_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: purgedTrace } = await adminSoat.traces.purgeTraceContent({
+const { data: purgedTrace } = await adminNaturaliEngine.traces.purgeTraceContent({
   path: { trace_id: turn.trace_id },
 });
 
@@ -311,7 +311,7 @@ console.log(purgedTrace.content_redacted_by_principal_type); // 'user'
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X DELETE "$SOAT_BASE_URL/api/v1/traces/$TRACE_ID/content" \
+curl -s -X DELETE "$NATURALI_ENGINE_BASE_URL/api/v1/traces/$TRACE_ID/content" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id, step_count, content_redacted_at, content_redacted_by_principal_type, content_redacted_by_principal_id}'
 ```
@@ -341,26 +341,26 @@ Three things happened:
 
 ```bash
 # → expect-fail
-soat download-file-base64 --file-id "$TRACE_FILE_ID"
+naturali-engine download-file-base64 --file-id "$TRACE_FILE_ID"
 ```
 
 Purging again is an idempotent no-op that keeps the original timestamp:
 
 ```bash
-soat purge-trace-content --trace-id "$TRACE_ID" | jq '{content_redacted_at}'
+naturali-engine purge-trace-content --trace-id "$TRACE_ID" | jq '{content_redacted_at}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { error } = await adminSoat.files.downloadFileBase64({
+const { error } = await adminNaturaliEngine.files.downloadFileBase64({
   path: { file_id: stepFileId },
 });
 console.log(error); // 404 — the file and its File row are gone
 
 // Idempotent: a second purge keeps the original content_redacted_at.
-await adminSoat.traces.purgeTraceContent({ path: { trace_id: turn.trace_id } });
+await adminNaturaliEngine.traces.purgeTraceContent({ path: { trace_id: turn.trace_id } });
 ```
 
 </TabItem>
@@ -368,10 +368,10 @@ await adminSoat.traces.purgeTraceContent({ path: { trace_id: turn.trace_id } });
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' \
-  "$SOAT_BASE_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
+  "$NATURALI_ENGINE_BASE_URL/api/v1/files/$TRACE_FILE_ID/download/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN"   # 404
 
-curl -s -X DELETE "$SOAT_BASE_URL/api/v1/traces/$TRACE_ID/content" \
+curl -s -X DELETE "$NATURALI_ENGINE_BASE_URL/api/v1/traces/$TRACE_ID/content" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{content_redacted_at}'
 ```
 
@@ -390,7 +390,7 @@ curl -s -X DELETE "$SOAT_BASE_URL/api/v1/traces/$TRACE_ID/content" \
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat purge-generation-content --generation-id "$GENERATION_ID" \
+naturali-engine purge-generation-content --generation-id "$GENERATION_ID" \
   | jq '{id, status, stop_reason, metadata, content_redacted_at}'
 ```
 
@@ -399,7 +399,7 @@ soat purge-generation-content --generation-id "$GENERATION_ID" \
 
 ```ts
 const { data: purgedGeneration } =
-  await adminSoat.generations.purgeGenerationContent({
+  await adminNaturaliEngine.generations.purgeGenerationContent({
     path: { generation_id: turn.generation_id },
   });
 
@@ -411,7 +411,7 @@ console.log(purgedGeneration.status); // 'completed' — skeleton preserved
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X DELETE "$SOAT_BASE_URL/api/v1/generations/$GENERATION_ID/content" \
+curl -s -X DELETE "$NATURALI_ENGINE_BASE_URL/api/v1/generations/$GENERATION_ID/content" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id, status, stop_reason, metadata, content_redacted_at}'
 ```
@@ -433,10 +433,10 @@ The [usage](/docs/modules/usage) meter for the purged generation is intact.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-usage-events --generation-id "$GENERATION_ID" \
+naturali-engine list-usage-events --generation-id "$GENERATION_ID" \
   | jq '.data[0] | {generation_id, model, meter_type, components}'
 
-soat get-generation --generation-id "$GENERATION_ID" \
+naturali-engine get-generation --generation-id "$GENERATION_ID" \
   | jq '{id, status, agent_version, created_at, content_redacted_at, metadata}'
 ```
 
@@ -444,12 +444,12 @@ soat get-generation --generation-id "$GENERATION_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: meters } = await adminSoat.usage.listUsageEvents({
+const { data: meters } = await adminNaturaliEngine.usage.listUsageEvents({
   query: { generation_id: turn.generation_id },
 });
 console.log(meters.data[0].components); // token counts, still there
 
-const { data: skeleton } = await adminSoat.generations.getGeneration({
+const { data: skeleton } = await adminNaturaliEngine.generations.getGeneration({
   path: { generation_id: turn.generation_id },
 });
 console.log(skeleton.status, skeleton.metadata); // 'completed', null
@@ -459,11 +459,11 @@ console.log(skeleton.status, skeleton.metadata); // 'completed', null
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/usage/events?generation_id=$GENERATION_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/usage/events?generation_id=$GENERATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '.data[0] | {generation_id, model, meter_type, components}'
 
-curl -s "$SOAT_BASE_URL/api/v1/generations/$GENERATION_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/generations/$GENERATION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id, status, agent_version, created_at, content_redacted_at, metadata}'
 ```
@@ -483,7 +483,7 @@ Ids, timestamps, `status`, `stop_reason`, token counts, cost, and every attribut
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id "$PROJECT_ID" \
+naturali-engine update-project --project-id "$PROJECT_ID" \
   --trace-content-retention-days 30 \
   | jq '{id, trace_content_retention_days}'
 ```
@@ -492,7 +492,7 @@ soat update-project --project-id "$PROJECT_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: withRetention } = await adminSoat.projects.updateProject({
+const { data: withRetention } = await adminNaturaliEngine.projects.updateProject({
   path: { project_id: project.id },
   body: { trace_content_retention_days: 30 },
 });
@@ -503,7 +503,7 @@ console.log(withRetention.trace_content_retention_days); // 30
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/projects/$PROJECT_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/projects/$PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"trace_content_retention_days":30}' \
   | jq '{id, trace_content_retention_days}'
@@ -527,7 +527,7 @@ Clear the window with `null` to keep content until purged on demand:
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat update-project --project-id "$PROJECT_ID" \
+naturali-engine update-project --project-id "$PROJECT_ID" \
   --trace-content-retention-days null \
   | jq '{trace_content_retention_days}'
 ```
@@ -536,7 +536,7 @@ soat update-project --project-id "$PROJECT_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.projects.updateProject({
+await adminNaturaliEngine.projects.updateProject({
   path: { project_id: project.id },
   body: { trace_content_retention_days: null },
 });
@@ -546,7 +546,7 @@ await adminSoat.projects.updateProject({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/projects/$PROJECT_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/projects/$PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"trace_content_retention_days":null}' | jq '{trace_content_retention_days}'
 ```
@@ -564,13 +564,13 @@ Retention deletes content after the fact; zero-retention never writes it. Create
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-INTAKE_AGENT_ID=$(soat create-agent \
+INTAKE_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$AI_PROVIDER_ID" \
   --name "Regulated Intake" \
   --instructions "You are a concise intake assistant. Answer in one short sentence." | jq -r '.id')
 
-soat patch-agent --agent-id "$INTAKE_AGENT_ID" --trace-content-mode none \
+naturali-engine patch-agent --agent-id "$INTAKE_AGENT_ID" --trace-content-mode none \
   | jq '{id, trace_content_mode}'
 ```
 
@@ -578,7 +578,7 @@ soat patch-agent --agent-id "$INTAKE_AGENT_ID" --trace-content-mode none \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: intakeAgent } = await adminSoat.agents.createAgent({
+const { data: intakeAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: project.id,
     ai_provider_id: provider.id,
@@ -588,7 +588,7 @@ const { data: intakeAgent } = await adminSoat.agents.createAgent({
   },
 });
 
-await adminSoat.agents.patchAgent({
+await adminNaturaliEngine.agents.patchAgent({
   path: { agent_id: intakeAgent.id },
   body: { trace_content_mode: 'none' },
 });
@@ -598,11 +598,11 @@ await adminSoat.agents.patchAgent({
 <TabItem value="curl" label="curl">
 
 ```bash
-INTAKE_AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+INTAKE_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$AI_PROVIDER_ID\",\"name\":\"Regulated Intake\",\"instructions\":\"You are a concise intake assistant. Answer in one short sentence.\"}" | jq -r '.id')
 
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/agents/$INTAKE_AGENT_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$INTAKE_AGENT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"trace_content_mode":"none"}' | jq '{id, trace_content_mode}'
 ```
@@ -616,22 +616,22 @@ Run a turn through it. The reply still reaches the caller; only the durable reco
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-INTAKE_SESSION_ID=$(soat create-session --agent-id "$INTAKE_AGENT_ID" \
+INTAKE_SESSION_ID=$(naturali-engine create-session --agent-id "$INTAKE_AGENT_ID" \
   --name "Intake session" --auto-generate false | jq -r '.id')
 
-soat add-session-message --session-id "$INTAKE_SESSION_ID" \
+naturali-engine add-session-message --session-id "$INTAKE_SESSION_ID" \
   --message "My card ends in 4242. Is my payment late?" > /dev/null
 
-INTAKE_TURN=$(soat generate-session-response --wait true --session-id "$INTAKE_SESSION_ID")
+INTAKE_TURN=$(naturali-engine generate-session-response --wait true --session-id "$INTAKE_SESSION_ID")
 INTAKE_GENERATION_ID=$(printf '%s\n' "$INTAKE_TURN" | jq -r '.generation_id')
 INTAKE_TRACE_ID=$(printf '%s\n' "$INTAKE_TURN" | jq -r '.trace_id')
 
 printf '%s\n' "$INTAKE_TURN" | jq '{status}'
 
-soat get-trace --trace-id "$INTAKE_TRACE_ID" \
+naturali-engine get-trace --trace-id "$INTAKE_TRACE_ID" \
   | jq '{id, content_redacted_at, content_redacted_by_principal_type, content_redacted_by_principal_id}'
 
-soat get-generation --generation-id "$INTAKE_GENERATION_ID" \
+naturali-engine get-generation --generation-id "$INTAKE_GENERATION_ID" \
   | jq '{id, status, metadata, content_redacted_by_principal_id}'
 ```
 
@@ -639,7 +639,7 @@ soat get-generation --generation-id "$INTAKE_GENERATION_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: intakeSession } = await adminSoat.sessions.createSession({
+const { data: intakeSession } = await adminNaturaliEngine.sessions.createSession({
   body: {
     agent_id: intakeAgent.id,
     name: 'Intake session',
@@ -647,18 +647,18 @@ const { data: intakeSession } = await adminSoat.sessions.createSession({
   },
 });
 
-await adminSoat.sessions.addSessionMessage({
+await adminNaturaliEngine.sessions.addSessionMessage({
   path: { session_id: intakeSession.id },
   body: { message: 'My card ends in 4242. Is my payment late?' },
 });
 
-const { data: intakeTurn } = await adminSoat.sessions.generateSessionResponse({
+const { data: intakeTurn } = await adminNaturaliEngine.sessions.generateSessionResponse({
   path: { session_id: intakeSession.id },
   query: { wait: true },
   body: {},
 });
 
-const { data: intakeTrace } = await adminSoat.traces.getTrace({
+const { data: intakeTrace } = await adminNaturaliEngine.traces.getTrace({
   path: { trace_id: intakeTurn.trace_id },
 });
 console.log(intakeTrace.content_redacted_by_principal_id); // 'zero_retention'
@@ -668,20 +668,20 @@ console.log(intakeTrace.content_redacted_by_principal_id); // 'zero_retention'
 <TabItem value="curl" label="curl">
 
 ```bash
-INTAKE_SESSION_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions" \
+INTAKE_SESSION_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d "{\"agent_id\":\"$INTAKE_AGENT_ID\",\"name\":\"Intake session\",\"auto_generate\":false}" | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$INTAKE_SESSION_ID/messages" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$INTAKE_SESSION_ID/messages" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"message":"My card ends in 4242. Is my payment late?"}' > /dev/null
 
-INTAKE_TURN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/sessions/$INTAKE_SESSION_ID/generate?wait=true" \
+INTAKE_TURN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$INTAKE_SESSION_ID/generate?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" -d '{}')
 
 INTAKE_TRACE_ID=$(printf '%s\n' "$INTAKE_TURN" | jq -r '.trace_id')
 
-curl -s "$SOAT_BASE_URL/api/v1/traces/$INTAKE_TRACE_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/traces/$INTAKE_TRACE_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id, content_redacted_at, content_redacted_by_principal_id}'
 ```
@@ -706,7 +706,7 @@ The principal id distinguishes never stored (`zero_retention`) from stored-then-
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat list-usage-events --generation-id "$INTAKE_GENERATION_ID" \
+naturali-engine list-usage-events --generation-id "$INTAKE_GENERATION_ID" \
   | jq '.data[0] | {model, meter_type, components}'
 ```
 
@@ -714,7 +714,7 @@ soat list-usage-events --generation-id "$INTAKE_GENERATION_ID" \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: intakeMeters } = await adminSoat.usage.listUsageEvents({
+const { data: intakeMeters } = await adminNaturaliEngine.usage.listUsageEvents({
   query: { generation_id: intakeTurn.generation_id },
 });
 console.log(intakeMeters.data[0].components); // metered exactly as usual
@@ -724,7 +724,7 @@ console.log(intakeMeters.data[0].components); // metered exactly as usual
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$SOAT_BASE_URL/api/v1/usage/events?generation_id=$(printf '%s\n' "$INTAKE_TURN" | jq -r '.generation_id')" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/usage/events?generation_id=$(printf '%s\n' "$INTAKE_TURN" | jq -r '.generation_id')" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data[0] | {model, meter_type, components}'
 ```
 
@@ -745,18 +745,18 @@ The state that resumes a generation paused on a [client tool](/docs/tutorials/cl
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-REGULATED_PROJECT_ID=$(soat create-project --name "Regulated Tenant" | jq -r '.id')
+REGULATED_PROJECT_ID=$(naturali-engine create-project --name "Regulated Tenant" | jq -r '.id')
 
-soat update-project --project-id "$REGULATED_PROJECT_ID" \
+naturali-engine update-project --project-id "$REGULATED_PROJECT_ID" \
   --trace-content-mode none | jq '{id, trace_content_mode}'
 
-REGULATED_PROVIDER_ID=$(soat create-ai-provider \
+REGULATED_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$REGULATED_PROJECT_ID" \
   --name "Local Ollama" \
   --provider "ollama" \
   --default-model "qwen2.5:0.5b" | jq -r '.id')
 
-REGULATED_AGENT_ID=$(soat create-agent \
+REGULATED_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$REGULATED_PROJECT_ID" \
   --ai-provider-id "$REGULATED_PROVIDER_ID" \
   --name "Tenant Agent" \
@@ -767,23 +767,23 @@ The project is a floor: an agent may tighten to `none` but cannot loosen back to
 
 ```bash
 # → expect-fail
-soat patch-agent --agent-id "$REGULATED_AGENT_ID" --trace-content-mode full
+naturali-engine patch-agent --agent-id "$REGULATED_AGENT_ID" --trace-content-mode full
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: regulatedProject } = await adminSoat.projects.createProject({
+const { data: regulatedProject } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Regulated Tenant' },
 });
 
-await adminSoat.projects.updateProject({
+await adminNaturaliEngine.projects.updateProject({
   path: { project_id: regulatedProject.id },
   body: { trace_content_mode: 'none' },
 });
 
-const { data: regulatedProvider } = await adminSoat.aiProviders.createAiProvider(
+const { data: regulatedProvider } = await adminNaturaliEngine.aiProviders.createAiProvider(
   {
     body: {
       project_id: regulatedProject.id,
@@ -794,7 +794,7 @@ const { data: regulatedProvider } = await adminSoat.aiProviders.createAiProvider
   }
 );
 
-const { data: tenantAgent } = await adminSoat.agents.createAgent({
+const { data: tenantAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: regulatedProject.id,
     ai_provider_id: regulatedProvider.id,
@@ -804,7 +804,7 @@ const { data: tenantAgent } = await adminSoat.agents.createAgent({
 });
 
 // The project is a floor — loosening back to `full` is refused.
-const { error } = await adminSoat.agents.patchAgent({
+const { error } = await adminNaturaliEngine.agents.patchAgent({
   path: { agent_id: tenantAgent.id },
   body: { trace_content_mode: 'full' },
 });
@@ -815,16 +815,16 @@ console.log(error); // 400 VALIDATION_FAILED
 <TabItem value="curl" label="curl">
 
 ```bash
-REGULATED_PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+REGULATED_PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Regulated Tenant"}' | jq -r '.id')
 
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/projects/$REGULATED_PROJECT_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/projects/$REGULATED_PROJECT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"trace_content_mode":"none"}' | jq '{id, trace_content_mode}'
 
 # ... create a provider and an agent in that project, then:
-curl -s -X PATCH "$SOAT_BASE_URL/api/v1/agents/$REGULATED_AGENT_ID" \
+curl -s -X PATCH "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$REGULATED_AGENT_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"trace_content_mode":"full"}' | jq '{error, code}'   # 400 VALIDATION_FAILED
 ```

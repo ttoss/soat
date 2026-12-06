@@ -1,6 +1,7 @@
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { isLogic } from './jsonLogicMapping';
+import { PLATFORM_PROVIDER } from './platformProvider';
 import { DEFAULT_METER_TYPE } from './priceCompute';
 import { agentReferences, toolReferences } from './resourceReferences';
 import { srnChain } from './srnNames';
@@ -12,9 +13,6 @@ export const RESOURCE_METER_TYPES = {
 } as const;
 
 type PriceableType = keyof typeof RESOURCE_METER_TYPES;
-
-/** The SKU vendor a resource row is filed under; `model` carries the SRN. */
-export const RESOURCE_PROVIDER = 'soat';
 
 // No execution of its own to meter: a client tool runs in the caller.
 const UNPRICEABLE_TOOL_TYPES = new Set(['client']);
@@ -140,7 +138,7 @@ const resourceKey = async (args: {
   }
   return {
     meterType,
-    provider: RESOURCE_PROVIDER,
+    provider: PLATFORM_PROVIDER,
     model: args.resource,
     resource: args.resource,
     quantity: args.quantity ?? null,

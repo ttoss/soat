@@ -7,7 +7,7 @@ import { newLeaseExpiry } from './orchestrationLease';
 import { kickWorker } from './orchestrationWorker';
 import { createScheduler, createSweep } from './scheduler';
 
-const log = createDebug('soat:orchestrations');
+const log = createDebug('naturali-engine:orchestrations');
 
 /**
  * Finds sleeping runs whose wake is due (`status = 'sleeping'` and

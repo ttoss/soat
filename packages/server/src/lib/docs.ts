@@ -6,7 +6,7 @@ import {
   notFound,
 } from '../errors';
 
-const log = createDebug('soat:docs');
+const log = createDebug('naturali-engine:docs');
 
 export const getDocsIndex = async (): Promise<string> => {
   const url = `${getDocsBaseUrl()}/llms.txt`;

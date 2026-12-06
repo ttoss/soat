@@ -163,7 +163,7 @@ describe('FormView (create)', () => {
     expect(await screen.findByText('name taken')).toBeInTheDocument();
   });
 
-  test('renders a project selector populated from the API for x-soat-ref fields', async () => {
+  test('renders a project selector populated from the API for x-naturali-engine-ref fields', async () => {
     server.use(
       http.get('*/api/v1/projects', () => {
         return HttpResponse.json([
@@ -204,7 +204,7 @@ describe('FormView (create)', () => {
   });
 });
 
-describe('FormView — array x-soat-ref field (multi-select picker)', () => {
+describe('FormView — array x-naturali-engine-ref field (multi-select picker)', () => {
   const policyHandler = http.get('*/api/v1/policies', () => {
     return HttpResponse.json([
       { id: 'pol_1', name: 'Read Only' },

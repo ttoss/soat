@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Workflows API
+  title: naturali engine Workflows API
   version: 1.0.0
   description: >-
     API for managing workflows — state-machine definitions (named states,
@@ -8,14 +8,14 @@ info:
     An orchestration is a pipeline that ends; a workflow is a state graph a task
     lives in.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 servers:
   - url: '{baseUrl}'
-    description: Base URL of your SOAT deployment (e.g. https://your-soat.com or http://localhost:5047)
+    description: Base URL of your naturali engine deployment (e.g. https://your-naturali-engine.com or http://localhost:5047)
     variables:
       baseUrl:
-        description: The base URL of your SOAT deployment
+        description: The base URL of your naturali engine deployment
         default: http://localhost:5047
 tags:
   - name: Workflows
@@ -592,7 +592,7 @@ paths:
         See [Migrating every open task](/docs/modules/workflows#migrating-every-open-task).
       tags:
         - Workflows
-      summary: Migrate a workflow's open tasks to one of its versions
+      summary: Migrate a workflow's open tasks to a version
       operationId: createWorkflowMigration
       x-raises:
         - FORBIDDEN
@@ -811,20 +811,20 @@ components:
                     - tool
                   description: Which target is dispatched.
                 agent_id:
-                  x-soat-ref: agents
+                  x-naturali-engine-ref: agents
                   type: string
                   nullable: true
                   description: >-
                     The agent a `kind: agent` dispatch generates with.
                 orchestration_id:
-                  x-soat-ref: orchestrations
+                  x-naturali-engine-ref: orchestrations
                   type: string
                   nullable: true
                   description: >-
                     The orchestration a `kind: orchestration` dispatch starts a
                     run of.
                 tool_id:
-                  x-soat-ref: tools
+                  x-naturali-engine-ref: tools
                   type: string
                   nullable: true
                   description: >-
@@ -1054,7 +1054,7 @@ components:
           description: Public ID of the archived version
           example: wfl_ver_V1StGXR8Z5jdHi6B
         workflow_id:
-          x-soat-ref: workflows
+          x-naturali-engine-ref: workflows
           type: string
           description: Public ID of the workflow this version belongs to
           example: wfl_V1StGXR8Z5jdHi6B
@@ -1074,7 +1074,7 @@ components:
 
 
             Deliberately open rather than a fixed schema: an archive written by an
-            earlier release of SOAT reflects the workflow surface **of its own
+            earlier release of naturali engine reflects the workflow surface **of its own
             time**, so it may carry fields the current API no longer documents.
           properties:
             states:

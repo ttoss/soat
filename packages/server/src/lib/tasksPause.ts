@@ -4,7 +4,7 @@ import { db } from '../db';
 import { adoptProjectPause } from './projectPause';
 import { applyLocked, stillInState } from './tasksAutomationLocking';
 
-const log = createDebug('soat:tasks');
+const log = createDebug('naturali-engine:tasks');
 
 /**
  * An operator pause on a workflow instance.

@@ -1,5 +1,5 @@
 import { DomainError } from '../errors';
-import { HEADER_TOKEN_CHARS, soatHeader } from './headerPrefix';
+import { HEADER_TOKEN_CHARS, naturaliEngineHeader } from './headerPrefix';
 import { readStringBag } from './stringBag';
 
 /**
@@ -24,18 +24,18 @@ export const TOOL_CONTEXT_KEY_CHARS = HEADER_TOKEN_CHARS;
 const HEADER_TOKEN_RE = new RegExp(`^[${TOOL_CONTEXT_KEY_CHARS}]+$`);
 
 /**
- * `<SOAT_HEADER_PREFIX>Context-`, so a platform fronting SOAT keeps the
+ * `<NATURALI_ENGINE_HEADER_PREFIX>Context-`, so a platform fronting naturali engine keeps the
  * substrate's name out of the requests its agents send to third-party tool
  * providers. Never empty: an unprefixed key would let a caller-supplied entry
  * land on an arbitrary header name, `Authorization` included.
  */
 const getContextHeaderPrefix = (): string => {
-  return soatHeader('Context-');
+  return naturaliEngineHeader('Context-');
 };
 
 /**
  * The key → header-name rule: prepend the configured context prefix
- * (`X-Soat-Context-` by default) and transform **no character**, so the header
+ * (`X-Naturali-Engine-Context-` by default) and transform **no character**, so the header
  * is a concatenation the caller can compute from the prefix alone.
  *
  * Deliberately neither title-casing nor uppercasing the first character.
@@ -185,16 +185,16 @@ const RESERVED_LOWER = new Set(
 
 /**
  * The key prefix the deployment reserves to an IAM token's `tool_context`
- * layer (`SOAT_RESERVED_TOOL_CONTEXT_PREFIX`), or null when it reserves none.
- * Read per call, like `SOAT_HEADER_PREFIX`; `loadBootConfig` reads it at boot,
+ * layer (`NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX`), or null when it reserves none.
+ * Read per call, like `NATURALI_ENGINE_HEADER_PREFIX`; `loadBootConfig` reads it at boot,
  * so a malformed value stops the process instead of failing a request.
  */
 export const reservedToolContextPrefix = (): string | null => {
-  const configured = process.env.SOAT_RESERVED_TOOL_CONTEXT_PREFIX;
+  const configured = process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX;
   if (!configured) return null;
   if (!HEADER_TOKEN_RE.test(configured)) {
     throw new Error(
-      `SOAT_RESERVED_TOOL_CONTEXT_PREFIX '${configured}' is not a valid tool_context key prefix — it may only contain letters, digits and the characters !#$%&'*+-.^_\`|~.`
+      `NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX '${configured}' is not a valid tool_context key prefix — it may only contain letters, digits and the characters !#$%&'*+-.^_\`|~.`
     );
   }
   return configured.toLowerCase();

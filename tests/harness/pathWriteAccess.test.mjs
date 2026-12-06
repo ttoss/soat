@@ -234,9 +234,6 @@ describe('path moves and formation writes', () => {
       sourceOf('lib/formation-modules/defineFormationModule.ts'),
       /await checkCreateTarget\(/
     );
-    assert.match(
-      sourceOf('lib/formationTarget.ts'),
-      /path\.key\(properties\)/
-    );
+    assert.match(sourceOf('lib/formationTarget.ts'), /path\.key\(properties\)/);
   });
 });

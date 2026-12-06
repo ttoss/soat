@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import type { BedrockCredentials } from './linkedProviderSecret';
 
-const log = createDebug('soat:provider-models');
+const log = createDebug('naturali-engine:provider-models');
 
 /** A Bedrock `ListFoundationModels` summary, as the AWS SDK returns one. */
 export type BedrockModelSummary = {

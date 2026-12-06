@@ -1,6 +1,6 @@
 import { db } from 'src/db';
 import { DomainError } from 'src/errors';
-import { eventBus, type SoatEvent } from 'src/lib/eventBus';
+import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import { parseDuration } from 'src/lib/orchestrationDuration';
 import { executeEmitEventNode } from 'src/lib/orchestrationEmitEventNode';
 import {
@@ -201,11 +201,11 @@ describe('a node executing after its project was deleted', () => {
   });
 
   test('an emit_event node completes, emitting nothing: the run has no name left', async () => {
-    const events: SoatEvent[] = [];
-    const capture = (event: SoatEvent) => {
+    const events: NaturaliEngineEvent[] = [];
+    const capture = (event: NaturaliEngineEvent) => {
       events.push(event);
     };
-    eventBus.on('soat:event', capture);
+    eventBus.on('naturali-engine:event', capture);
     try {
       let result: unknown;
       await expectPlacementDrop(async () => {
@@ -227,7 +227,7 @@ describe('a node executing after its project was deleted', () => {
         })
       ).toEqual([]);
     } finally {
-      eventBus.off('soat:event', capture);
+      eventBus.off('naturali-engine:event', capture);
     }
   });
 

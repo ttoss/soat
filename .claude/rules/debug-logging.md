@@ -6,12 +6,12 @@ paths:
 # Debug Logging
 
 Use the `debug` package, never `console.*`, in lib and route code. One
-namespace per module file, `soat:<module>` (`soat:actors`, `soat:generation`):
+namespace per module file, `naturali-engine:<module>` (`naturali-engine:actors`, `naturali-engine:generation`):
 
 ```ts
 import createDebug from 'debug';
 
-const log = createDebug('soat:<module>');
+const log = createDebug('naturali-engine:<module>');
 ```
 
 Log at the entry of every exported lib function and at significant branches
@@ -23,7 +23,7 @@ numbers, `%o` objects, `%O` multiline objects.
 log('createActor: projectId=%d name=%s', args.projectId, args.name);
 ```
 
-Enable: `DEBUG=soat:actors`, `DEBUG=soat:*`, or `DEBUG=*`.
+Enable: `DEBUG=naturali-engine:actors`, `DEBUG=naturali-engine:*`, or `DEBUG=*`.
 
 Never log secrets (passwords, tokens, keys). Never log inside tests; add lib
 logging instead.

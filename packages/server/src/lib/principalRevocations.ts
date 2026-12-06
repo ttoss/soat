@@ -3,7 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { requirePrincipal } from './iamTokens';
 
-const log = createDebug('soat:principalRevocations');
+const log = createDebug('naturali-engine:principalRevocations');
 
 type OpaquePrincipal = { type: string; id: string };
 

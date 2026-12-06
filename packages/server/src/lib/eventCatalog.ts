@@ -1,19 +1,19 @@
 /**
- * Every event a subscriber may name: the runtime's own (`SOAT_EVENTS`) and
+ * Every event a subscriber may name: the runtime's own (`NATURALI_ENGINE_EVENTS`) and
  * those a fronting deployment registers (`eventRegistrations.ts`). Pattern
  * validation, the read guard at delivery and the read check at a subscriber's
  * write all ask here, so a registered event is matched and guarded exactly as
- * a built-in one. The exported runtime catalog stays `SOAT_EVENTS` alone.
+ * a built-in one. The exported runtime catalog stays `NATURALI_ENGINE_EVENTS` alone.
  */
 import { EVENT_READ_ACTIONS } from './eventReadActions';
 import {
   type EventResourceType,
+  NATURALI_ENGINE_EVENT_TYPES,
+  NATURALI_ENGINE_EVENTS,
+  type NaturaliEngineResourceType,
   type RegisteredEventName,
   type RegisteredResourceType,
-  SOAT_EVENT_TYPES,
-  SOAT_EVENTS,
-  type SoatResourceType,
-} from './soatEvents';
+} from './naturaliEngineEvents';
 
 /** One event a deployment registered, and the read a subscriber must hold. */
 export type RegisteredEvent = {
@@ -37,13 +37,15 @@ const namespaceOf = (eventType: string): string => {
   return eventType.split('.')[0];
 };
 
-const BUILT_IN_EVENTS: ReadonlySet<string> = new Set(SOAT_EVENT_TYPES);
+const BUILT_IN_EVENTS: ReadonlySet<string> = new Set(
+  NATURALI_ENGINE_EVENT_TYPES
+);
 
 /** Built-in read groups: each namespace is one resource type's events. */
 const BUILT_IN_GROUPS: readonly EventReadGroup[] = (
-  Object.keys(SOAT_EVENTS) as SoatResourceType[]
+  Object.keys(NATURALI_ENGINE_EVENTS) as NaturaliEngineResourceType[]
 ).map((resourceType) => {
-  const eventTypes = Object.keys(SOAT_EVENTS[resourceType]);
+  const eventTypes = Object.keys(NATURALI_ENGINE_EVENTS[resourceType]);
   return {
     namespace: namespaceOf(eventTypes[0]),
     resourceType,
@@ -85,7 +87,7 @@ export const findRegisteredEvent = (
 
 /** Every event name, built-in and registered. */
 export const listCatalogEventTypes = (): string[] => {
-  return [...SOAT_EVENT_TYPES, ...registered.keys()];
+  return [...NATURALI_ENGINE_EVENT_TYPES, ...registered.keys()];
 };
 
 /** Whether `namespace` holds a built-in or registered event. */
@@ -112,7 +114,9 @@ export const listEventReadGroups = (): EventReadGroup[] => {
   return [...BUILT_IN_GROUPS, ...groups.values()];
 };
 
-const isSoatResourceType = (value: string): value is SoatResourceType => {
+const isNaturaliEngineResourceType = (
+  value: string
+): value is NaturaliEngineResourceType => {
   return value in EVENT_READ_ACTIONS;
 };
 
@@ -129,7 +133,7 @@ export const eventReadAction = (event: {
   if (entry && entry.resourceType === event.resourceType) {
     return entry.readAction;
   }
-  return isSoatResourceType(event.resourceType)
+  return isNaturaliEngineResourceType(event.resourceType)
     ? EVENT_READ_ACTIONS[event.resourceType]
     : undefined;
 };

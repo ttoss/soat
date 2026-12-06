@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { models } from '@soat/postgresdb';
+import { models } from '@naturali/engine-postgresdb';
 import { App, Router } from '@ttoss/http-server';
 import { db } from 'src/db';
 import { recordClaimLatency } from 'src/lib/orchestrationQueueMetrics';
@@ -41,12 +41,13 @@ describe('Secret hygiene', () => {
   });
 
   describe('error logs', () => {
-    const previousErrorLogsEnabled = process.env.SOAT_ERROR_LOGS_ENABLED;
+    const previousErrorLogsEnabled =
+      process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
     let logged: string[];
     let consoleError: jest.SpyInstance;
 
     beforeEach(() => {
-      delete process.env.SOAT_ERROR_LOGS_ENABLED;
+      delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
       logged = [];
       consoleError = jest
         .spyOn(console, 'error')
@@ -64,9 +65,10 @@ describe('Secret hygiene', () => {
     afterEach(() => {
       consoleError.mockRestore();
       if (previousErrorLogsEnabled === undefined) {
-        delete process.env.SOAT_ERROR_LOGS_ENABLED;
+        delete process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
       } else {
-        process.env.SOAT_ERROR_LOGS_ENABLED = previousErrorLogsEnabled;
+        process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED =
+          previousErrorLogsEnabled;
       }
     });
 

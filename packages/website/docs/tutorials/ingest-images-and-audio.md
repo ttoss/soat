@@ -39,7 +39,7 @@ canned text after verifying the received bytes match the checked-in fixtures.
 
 ## Prerequisites
 
-- SOAT running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
+- naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts); [Configuration](/docs/self-hosting/configuration).
 - [CLI](/docs/cli) or [SDK](/docs/sdk).
 - For real runs: an [OpenAI API key](https://platform.openai.com/docs) with a vision
   model (`gpt-4o` or similar) and an [xAI API key](https://docs.x.ai/docs/overview) with
@@ -47,11 +47,11 @@ canned text after verifying the received bytes match the checked-in fixtures.
   access ([Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms)). Neither is
   needed against the mock providers.
 - Fixtures `receipt.png` and `meeting.mp3` live at
-  `packages/website/docs/tutorials/fixtures/` in the [SOAT repo](https://github.com/ttoss/soat);
+  `packages/website/docs/tutorials/fixtures/` in the [naturali engine repo](https://github.com/naturali-ai/engine);
   run from the repo root, where `$FIXTURES_DIR` points by default.
 
 ```bash
-export SOAT_BASE_URL=http://localhost:5047   # CLI, SDK, and curl — do NOT append /api/v1
+export NATURALI_ENGINE_BASE_URL=http://localhost:5047   # CLI, SDK, and curl — do NOT append /api/v1
 
 # Provider endpoints and keys. The defaults are the real providers; each is
 # overridable so the tutorial can also run against local mocks (see the tip above).
@@ -75,19 +75,19 @@ See [Users](/docs/modules/users#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-ADMIN_TOKEN=$(soat login-user --username admin --password Admin1234! | jq -r '.token')
-export SOAT_TOKEN=$ADMIN_TOKEN
+ADMIN_TOKEN=$(naturali-engine login-user --username admin --password Admin1234! | jq -r '.token')
+export NATURALI_ENGINE_TOKEN=$ADMIN_TOKEN
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const soat = new SoatClient({ baseUrl: 'http://localhost:5047' });
-const { data: login } = await soat.users.loginUser({
+const naturaliEngine = new NaturaliEngineClient({ baseUrl: 'http://localhost:5047' });
+const { data: login } = await naturaliEngine.users.loginUser({
   body: { username: 'admin', password: 'Admin1234!' },
 });
-const adminSoat = new SoatClient({
+const adminNaturaliEngine = new NaturaliEngineClient({
   baseUrl: 'http://localhost:5047',
   token: login.token,
 });
@@ -97,7 +97,7 @@ const adminSoat = new SoatClient({
 <TabItem value="curl" label="curl">
 
 ```bash
-ADMIN_TOKEN=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/users/login" \
+ADMIN_TOKEN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/users/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"Admin1234!"}' | jq -r '.token')
 ```
@@ -115,7 +115,7 @@ Every resource lives inside a [project](/docs/modules/projects#examples).
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-PROJECT_ID=$(soat create-project --name "Media Ingestion" | jq -r '.id')
+PROJECT_ID=$(naturali-engine create-project --name "Media Ingestion" | jq -r '.id')
 echo "PROJECT_ID: $PROJECT_ID"
 ```
 
@@ -123,7 +123,7 @@ echo "PROJECT_ID: $PROJECT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: project } = await adminSoat.projects.createProject({
+const { data: project } = await adminNaturaliEngine.projects.createProject({
   body: { name: 'Media Ingestion' },
 });
 const PROJECT_ID = project.id;
@@ -133,7 +133,7 @@ const PROJECT_ID = project.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-PROJECT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/projects" \
+PROJECT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/projects" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Media Ingestion"}' | jq -r '.id')
@@ -160,7 +160,7 @@ The [AI provider](/docs/modules/ai-providers#examples) reads its credentials fro
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-OPENAI_SECRET_ID=$(soat create-secret \
+OPENAI_SECRET_ID=$(naturali-engine create-secret \
   --project-id "$PROJECT_ID" \
   --name "openai-api-key" \
   --value "$OPENAI_API_KEY" | jq -r '.id')
@@ -171,7 +171,7 @@ echo "OPENAI_SECRET_ID: $OPENAI_SECRET_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: openaiSecret } = await adminSoat.secrets.createSecret({
+const { data: openaiSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'openai-api-key',
@@ -185,7 +185,7 @@ const OPENAI_SECRET_ID = openaiSecret.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-OPENAI_SECRET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+OPENAI_SECRET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"openai-api-key\",\"value\":\"$OPENAI_API_KEY\"}" \
@@ -207,7 +207,7 @@ An OpenAI [AI provider](/docs/modules/ai-providers#examples) with a vision-capab
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-OPENAI_PROVIDER_ID=$(soat create-ai-provider \
+OPENAI_PROVIDER_ID=$(naturali-engine create-ai-provider \
   --project-id "$PROJECT_ID" \
   --name "OpenAI Vision" \
   --provider "openai" \
@@ -221,7 +221,7 @@ echo "OPENAI_PROVIDER_ID: $OPENAI_PROVIDER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: openaiProvider } = await adminSoat.aiProviders.createAiProvider({
+const { data: openaiProvider } = await adminNaturaliEngine.aiProviders.createAiProvider({
   body: {
     project_id: PROJECT_ID,
     name: 'OpenAI Vision',
@@ -238,7 +238,7 @@ const OPENAI_PROVIDER_ID = openaiProvider.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-OPENAI_PROVIDER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/ai-providers" \
+OPENAI_PROVIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ai-providers" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"OpenAI Vision\",\"provider\":\"openai\",\"default_model\":\"gpt-4o\",\"base_url\":\"$OPENAI_BASE_URL\",\"secret_id\":\"$OPENAI_SECRET_ID\"}" \
@@ -260,7 +260,7 @@ commenting, so the document text is the raw extracted content.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-OCR_AGENT_ID=$(soat create-agent \
+OCR_AGENT_ID=$(naturali-engine create-agent \
   --project-id "$PROJECT_ID" \
   --ai-provider-id "$OPENAI_PROVIDER_ID" \
   --name "OCR Agent" \
@@ -273,7 +273,7 @@ echo "OCR_AGENT_ID: $OCR_AGENT_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: ocrAgent } = await adminSoat.agents.createAgent({
+const { data: ocrAgent } = await adminNaturaliEngine.agents.createAgent({
   body: {
     project_id: PROJECT_ID,
     ai_provider_id: OPENAI_PROVIDER_ID,
@@ -289,7 +289,7 @@ const OCR_AGENT_ID = ocrAgent.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-OCR_AGENT_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/agents" \
+OCR_AGENT_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"ai_provider_id\":\"$OPENAI_PROVIDER_ID\",\"name\":\"OCR Agent\",\"instructions\":\"Extract all text from the provided file verbatim. Return plain text only — no commentary, no summary, no markdown fences.\"}" \
@@ -314,11 +314,11 @@ the policy below lets it start the agent and nothing else.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-OCR_POLICY_ID=$(soat create-policy \
+OCR_POLICY_ID=$(naturali-engine create-policy \
   --name "ocr-converter" \
   --document '{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}' | jq -r '.id')
 
-soat create-ingestion-rule \
+naturali-engine create-ingestion-rule \
   --project-id "$PROJECT_ID" \
   --content-type-glob "image/*" \
   --policy-ids '["'"$OCR_POLICY_ID"'"]' \
@@ -330,7 +330,7 @@ soat create-ingestion-rule \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: ocrPolicy } = await adminSoat.policies.createPolicy({
+const { data: ocrPolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'ocr-converter',
     document: {
@@ -341,7 +341,7 @@ const { data: ocrPolicy } = await adminSoat.policies.createPolicy({
 
 const OCR_POLICY_ID = ocrPolicy!.id;
 
-await adminSoat.ingestionRules.createIngestionRule({
+await adminNaturaliEngine.ingestionRules.createIngestionRule({
   body: {
     project_id: PROJECT_ID,
     content_type_glob: 'image/*',
@@ -356,12 +356,12 @@ await adminSoat.ingestionRules.createIngestionRule({
 <TabItem value="curl" label="curl">
 
 ```bash
-OCR_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+OCR_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"ocr-converter","document":{"statement":[{"effect":"Allow","action":["agents:CreateAgentGeneration"]}]}}' | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/ingestion-rules" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ingestion-rules" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"content_type_glob\":\"image/*\",\"policy_ids\":[\"$OCR_POLICY_ID\"],\"agent_id\":\"$OCR_AGENT_ID\",\"chunk_strategy\":\"whole\"}" \
@@ -385,7 +385,7 @@ converter. `native_extraction: skip` on the rule OCRs every PDF.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-soat create-ingestion-rule \
+naturali-engine create-ingestion-rule \
   --project-id "$PROJECT_ID" \
   --content-type-glob "application/pdf" \
   --policy-ids '["'"$OCR_POLICY_ID"'"]' \
@@ -397,7 +397,7 @@ soat create-ingestion-rule \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminSoat.ingestionRules.createIngestionRule({
+await adminNaturaliEngine.ingestionRules.createIngestionRule({
   body: {
     project_id: PROJECT_ID,
     content_type_glob: 'application/pdf',
@@ -412,7 +412,7 @@ await adminSoat.ingestionRules.createIngestionRule({
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/ingestion-rules" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ingestion-rules" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"content_type_glob\":\"application/pdf\",\"policy_ids\":[\"$OCR_POLICY_ID\"],\"agent_id\":\"$OCR_AGENT_ID\",\"chunk_strategy\":\"whole\"}" \
@@ -429,27 +429,27 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/ingestion-rules" \
 Upload an image as a [File](/docs/modules/files#examples), then ingest it like a PDF.
 [`POST /documents/ingest`](/docs/api/documents/ingest-document) resolves the rule from
 the file's `content_type`; the base64 upload sets it explicitly to `image/png`.
-[`$FIXTURES_DIR/receipt.png`](https://github.com/ttoss/soat/blob/main/packages/website/docs/tutorials/fixtures/receipt.png)
+[`$FIXTURES_DIR/receipt.png`](https://github.com/naturali-ai/engine/blob/main/packages/website/docs/tutorials/fixtures/receipt.png)
 is a small receipt image.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-IMAGE_FILE_ID=$(soat upload-file-base64 \
+IMAGE_FILE_ID=$(naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --filename "receipt.png" \
   --content-type "image/png" \
   --content "$(base64 -w0 "$FIXTURES_DIR/receipt.png")" | jq -r '.id')
 echo "IMAGE_FILE_ID: $IMAGE_FILE_ID"
 
-soat ingest-document \
+naturali-engine ingest-document \
   --project-id "$PROJECT_ID" \
   --file-id "$IMAGE_FILE_ID" \
   --path-prefix "/images/" \
   --wait true | jq -e '.status == "ready"'
 # prints `true` once the image is OCR'd, chunked, and embedded
-# (chunk_count is reported by `soat get-document-status`; Step 14 confirms the text is searchable)
+# (chunk_count is reported by `naturali-engine get-document-status`; Step 14 confirms the text is searchable)
 ```
 
 </TabItem>
@@ -463,7 +463,7 @@ const RECEIPT_PNG_B64 = fs
   .readFileSync(path.join(process.env.FIXTURES_DIR!, 'receipt.png'))
   .toString('base64');
 
-const { data: imageFile } = await adminSoat.files.uploadFileBase64({
+const { data: imageFile } = await adminNaturaliEngine.files.uploadFileBase64({
   body: {
     project_id: PROJECT_ID,
     filename: 'receipt.png',
@@ -472,11 +472,11 @@ const { data: imageFile } = await adminSoat.files.uploadFileBase64({
   },
 });
 
-const { data: imageDoc } = await adminSoat.documents.ingestDocument({
+const { data: imageDoc } = await adminNaturaliEngine.documents.ingestDocument({
   query: { wait: true },
   body: { project_id: PROJECT_ID, file_id: imageFile.id, path_prefix: '/images/' },
 });
-const { data: imageStatus } = await adminSoat.documents.getDocumentStatus({
+const { data: imageStatus } = await adminNaturaliEngine.documents.getDocumentStatus({
   path: { document_id: imageDoc.id },
 });
 console.log(imageStatus.status, imageStatus.chunk_count); // "ready" 1
@@ -488,18 +488,18 @@ console.log(imageStatus.status, imageStatus.chunk_count); // "ready" 1
 ```bash
 RECEIPT_PNG_B64=$(base64 -w0 "$FIXTURES_DIR/receipt.png")
 
-IMAGE_FILE_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/files/upload/base64" \
+IMAGE_FILE_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/files/upload/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"filename\":\"receipt.png\",\"content_type\":\"image/png\",\"content\":\"$RECEIPT_PNG_B64\"}" \
   | jq -r '.id')
 
-IMAGE_DOC_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents/ingest?wait=true" \
+IMAGE_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents/ingest?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"file_id\":\"$IMAGE_FILE_ID\",\"path_prefix\":\"/images/\"}" \
   | jq -r '.id')
-curl -s "$SOAT_BASE_URL/api/v1/documents/$IMAGE_DOC_ID/status" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$IMAGE_DOC_ID/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 ```
@@ -508,7 +508,7 @@ curl -s "$SOAT_BASE_URL/api/v1/documents/$IMAGE_DOC_ID/status" \
 </Tabs>
 
 Against a real OpenAI account the model occasionally returns a non-answer; re-ingest
-with `soat reingest-document` if `.status` is `failed`.
+with `naturali-engine reingest-document` if `.status` is `failed`.
 
 ---
 
@@ -532,7 +532,7 @@ As in Step 3. The tool's `execute.headers` will reference the
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-XAI_SECRET_ID=$(soat create-secret \
+XAI_SECRET_ID=$(naturali-engine create-secret \
   --project-id "$PROJECT_ID" \
   --name "xai-api-key" \
   --value "$XAI_API_KEY" | jq -r '.id')
@@ -543,7 +543,7 @@ echo "XAI_SECRET_ID: $XAI_SECRET_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: xaiSecret } = await adminSoat.secrets.createSecret({
+const { data: xaiSecret } = await adminNaturaliEngine.secrets.createSecret({
   body: {
     project_id: PROJECT_ID,
     name: 'xai-api-key',
@@ -557,7 +557,7 @@ const XAI_SECRET_ID = xaiSecret.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-XAI_SECRET_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/secrets" \
+XAI_SECRET_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/secrets" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"xai-api-key\",\"value\":\"$XAI_API_KEY\"}" \
@@ -586,7 +586,7 @@ in CI via `$XAI_BASE_URL`):
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STT_TOOL_ID=$(soat create-tool \
+STT_TOOL_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "xai-stt" \
   --type http \
@@ -601,7 +601,7 @@ echo "STT_TOOL_ID: $STT_TOOL_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: sttTool } = await adminSoat.tools.createTool({
+const { data: sttTool } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'xai-stt',
@@ -626,7 +626,7 @@ const STT_TOOL_ID = sttTool.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-STT_TOOL_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+STT_TOOL_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"xai-stt\",\"type\":\"http\",\"description\":\"Transcribes audio via xAI's speech-to-text API\",\"execute\":{\"url\":\"$XAI_BASE_URL/stt\",\"method\":\"POST\",\"body_mode\":\"multipart\",\"headers\":{\"Authorization\":\"Bearer {{secret:$XAI_SECRET_ID}}\"}},\"parameters\":{\"type\":\"object\",\"properties\":{\"file\":{\"type\":\"object\"},\"language\":{\"type\":\"string\"}}}}" \
@@ -651,7 +651,7 @@ alone; the two-tool version shows chaining.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STT_CONVERTER_ID=$(soat create-tool \
+STT_CONVERTER_ID=$(naturali-engine create-tool \
   --project-id "$PROJECT_ID" \
   --name "xai-stt-converter" \
   --type pipeline \
@@ -665,7 +665,7 @@ echo "STT_CONVERTER_ID: $STT_CONVERTER_ID"
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: sttConverter } = await adminSoat.tools.createTool({
+const { data: sttConverter } = await adminNaturaliEngine.tools.createTool({
   body: {
     project_id: PROJECT_ID,
     name: 'xai-stt-converter',
@@ -690,7 +690,7 @@ const STT_CONVERTER_ID = sttConverter.id;
 <TabItem value="curl" label="curl">
 
 ```bash
-STT_CONVERTER_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/tools" \
+STT_CONVERTER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tools" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"name\":\"xai-stt-converter\",\"type\":\"pipeline\",\"description\":\"Calls the xAI STT tool and extracts the transcript as a bare string\",\"pipeline\":{\"steps\":[{\"id\":\"call\",\"tool_id\":\"$STT_TOOL_ID\",\"input\":{\"file\":{\"var\":\"input.file\"},\"language\":{\"var\":\"input.language\"}}}],\"output\":{\"var\":\"steps.call.text\"}}}" \
@@ -715,11 +715,11 @@ conversion call the pipeline, and the pipeline its step, and nothing else.
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-STT_POLICY_ID=$(soat create-policy \
+STT_POLICY_ID=$(naturali-engine create-policy \
   --name "stt-converter" \
   --document '{"statement":[{"effect":"Allow","action":["tools:CallTool"]}]}' | jq -r '.id')
 
-soat create-ingestion-rule \
+naturali-engine create-ingestion-rule \
   --project-id "$PROJECT_ID" \
   --content-type-glob "audio/*" \
   --policy-ids '["'"$STT_POLICY_ID"'"]' \
@@ -735,7 +735,7 @@ soat create-ingestion-rule \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: sttPolicy } = await adminSoat.policies.createPolicy({
+const { data: sttPolicy } = await adminNaturaliEngine.policies.createPolicy({
   body: {
     name: 'stt-converter',
     document: {
@@ -744,7 +744,7 @@ const { data: sttPolicy } = await adminSoat.policies.createPolicy({
   },
 });
 
-await adminSoat.ingestionRules.createIngestionRule({
+await adminNaturaliEngine.ingestionRules.createIngestionRule({
   body: {
     project_id: PROJECT_ID,
     content_type_glob: 'audio/*',
@@ -763,12 +763,12 @@ await adminSoat.ingestionRules.createIngestionRule({
 <TabItem value="curl" label="curl">
 
 ```bash
-STT_POLICY_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/policies" \
+STT_POLICY_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/policies" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"stt-converter","document":{"statement":[{"effect":"Allow","action":["tools:CallTool"]}]}}' | jq -r '.id')
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/ingestion-rules" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/ingestion-rules" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"content_type_glob\":\"audio/*\",\"policy_ids\":[\"$STT_POLICY_ID\"],\"tool_id\":\"$STT_CONVERTER_ID\",\"file_delivery\":\"base64\",\"preset_parameters\":{\"language\":\"en\"},\"chunk_strategy\":\"size\",\"chunk_size\":1000,\"chunk_overlap\":200}" \
@@ -783,27 +783,27 @@ curl -s -X POST "$SOAT_BASE_URL/api/v1/ingestion-rules" \
 ## Step 13 — Ingest audio the same way
 
 Same call shape as the image; the `audio/*` rule routes it ([Documents](/docs/modules/documents#examples)).
-[`$FIXTURES_DIR/meeting.mp3`](https://github.com/ttoss/soat/blob/main/packages/website/docs/tutorials/fixtures/meeting.mp3)
+[`$FIXTURES_DIR/meeting.mp3`](https://github.com/naturali-ai/engine/blob/main/packages/website/docs/tutorials/fixtures/meeting.mp3)
 is a few seconds of real speech.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-AUDIO_FILE_ID=$(soat upload-file-base64 \
+AUDIO_FILE_ID=$(naturali-engine upload-file-base64 \
   --project-id "$PROJECT_ID" \
   --filename "meeting.mp3" \
   --content-type "audio/mpeg" \
   --content "$(base64 -w0 "$FIXTURES_DIR/meeting.mp3")" | jq -r '.id')
 echo "AUDIO_FILE_ID: $AUDIO_FILE_ID"
 
-soat ingest-document \
+naturali-engine ingest-document \
   --project-id "$PROJECT_ID" \
   --file-id "$AUDIO_FILE_ID" \
   --path-prefix "/audio/" \
   --wait true | jq -e '.status == "ready"'
 # prints `true` once the audio is transcribed, chunked, and embedded
-# (chunk_count is reported by `soat get-document-status`; Step 14 confirms the text is searchable)
+# (chunk_count is reported by `naturali-engine get-document-status`; Step 14 confirms the text is searchable)
 ```
 
 </TabItem>
@@ -817,7 +817,7 @@ const MEETING_MP3_B64 = fs
   .readFileSync(path.join(process.env.FIXTURES_DIR!, 'meeting.mp3'))
   .toString('base64');
 
-const { data: audioFile } = await adminSoat.files.uploadFileBase64({
+const { data: audioFile } = await adminNaturaliEngine.files.uploadFileBase64({
   body: {
     project_id: PROJECT_ID,
     filename: 'meeting.mp3',
@@ -826,11 +826,11 @@ const { data: audioFile } = await adminSoat.files.uploadFileBase64({
   },
 });
 
-const { data: audioDoc } = await adminSoat.documents.ingestDocument({
+const { data: audioDoc } = await adminNaturaliEngine.documents.ingestDocument({
   query: { wait: true },
   body: { project_id: PROJECT_ID, file_id: audioFile.id, path_prefix: '/audio/' },
 });
-const { data: audioStatus } = await adminSoat.documents.getDocumentStatus({
+const { data: audioStatus } = await adminNaturaliEngine.documents.getDocumentStatus({
   path: { document_id: audioDoc.id },
 });
 console.log(audioStatus.status, audioStatus.chunk_count);
@@ -842,18 +842,18 @@ console.log(audioStatus.status, audioStatus.chunk_count);
 ```bash
 MEETING_MP3_B64=$(base64 -w0 "$FIXTURES_DIR/meeting.mp3")
 
-AUDIO_FILE_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/files/upload/base64" \
+AUDIO_FILE_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/files/upload/base64" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"filename\":\"meeting.mp3\",\"content_type\":\"audio/mpeg\",\"content\":\"$MEETING_MP3_B64\"}" \
   | jq -r '.id')
 
-AUDIO_DOC_ID=$(curl -s -X POST "$SOAT_BASE_URL/api/v1/documents/ingest?wait=true" \
+AUDIO_DOC_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/documents/ingest?wait=true" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"file_id\":\"$AUDIO_FILE_ID\",\"path_prefix\":\"/audio/\"}" \
   | jq -r '.id')
-curl -s "$SOAT_BASE_URL/api/v1/documents/$AUDIO_DOC_ID/status" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$AUDIO_DOC_ID/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   | jq '{id: .id, status: .status, chunk_count: .chunk_count}'
 ```
@@ -873,14 +873,14 @@ Both documents are chunked and embedded like any other; query them through
 
 ```bash
 # The OCR'd receipt text is retrievable
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id "$PROJECT_ID" \
   --query "total amount on the receipt" \
   --document-paths '["/images/"]' \
   --limit 3 | jq -e '[.results[].content] | join(" ") | test("Total amount")'
 
 # The transcribed audio is retrievable
-soat search-knowledge \
+naturali-engine search-knowledge \
   --project-id "$PROJECT_ID" \
   --query "when is the launch scheduled" \
   --document-paths '["/audio/"]' \
@@ -891,7 +891,7 @@ soat search-knowledge \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: imageSearch } = await adminSoat.knowledge.searchKnowledge({
+const { data: imageSearch } = await adminNaturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: PROJECT_ID,
     query: 'total amount on the receipt',
@@ -901,7 +901,7 @@ const { data: imageSearch } = await adminSoat.knowledge.searchKnowledge({
 });
 for (const r of imageSearch.results) console.log(r.document_id, r.similarity_score);
 
-const { data: audioSearch } = await adminSoat.knowledge.searchKnowledge({
+const { data: audioSearch } = await adminNaturaliEngine.knowledge.searchKnowledge({
   body: {
     project_id: PROJECT_ID,
     query: 'when is the launch scheduled',
@@ -916,13 +916,13 @@ for (const r of audioSearch.results) console.log(r.document_id, r.similarity_sco
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$SOAT_BASE_URL/api/v1/knowledge/search" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/knowledge/search" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"query\":\"total amount on the receipt\",\"document_paths\":[\"/images/\"],\"limit\":3}" \
   | jq '[.results[] | {document_id, similarity_score, content}]'
 
-curl -s -X POST "$SOAT_BASE_URL/api/v1/knowledge/search" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/knowledge/search" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"project_id\":\"$PROJECT_ID\",\"query\":\"when is the launch scheduled\",\"document_paths\":[\"/audio/\"],\"limit\":3}" \

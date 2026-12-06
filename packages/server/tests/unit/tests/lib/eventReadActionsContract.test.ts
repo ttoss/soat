@@ -1,6 +1,6 @@
 import { EVENT_READ_ACTIONS } from 'src/lib/eventReadActions';
+import { NATURALI_ENGINE_EVENTS } from 'src/lib/naturaliEngineEvents';
 import { listAllActions } from 'src/lib/permissionCatalog';
-import { SOAT_EVENTS } from 'src/lib/soatEvents';
 
 /**
  * An event trigger receives an event only when its policies allow the read
@@ -10,7 +10,7 @@ import { SOAT_EVENTS } from 'src/lib/soatEvents';
 describe('EVENT_READ_ACTIONS', () => {
   test('names a read action for every resource type the bus carries', () => {
     expect(Object.keys(EVENT_READ_ACTIONS).sort()).toEqual(
-      Object.keys(SOAT_EVENTS).sort()
+      Object.keys(NATURALI_ENGINE_EVENTS).sort()
     );
   });
 

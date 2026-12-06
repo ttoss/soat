@@ -151,7 +151,7 @@ const sidebars: SidebarsConfig = {
         'advanced/choosing-an-automation-model',
         'advanced/debugging-a-run',
         'advanced/engines-and-algorithms',
-        'advanced/building-on-soat',
+        'advanced/building-on-naturali-engine',
         'advanced/expressions-and-templating',
         'advanced/sync-and-async',
         'advanced/concurrent-writes',
@@ -188,7 +188,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Agents',
       items: [
-        'tutorials/agent-soat-tools',
+        'tutorials/agent-builtin-tools',
         'tutorials/client-tools',
         'tutorials/memories-agent',
         'tutorials/debug-session-generation-trace-history',

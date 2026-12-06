@@ -31,9 +31,9 @@ ttoss ecosystem conventions: https://ttoss.dev/ttoss-instructions.txt
    caller path; every caller-supplied path goes through `assertCallerPath`.
 2. Routes in `packages/server/src/rest/v1/<module>.ts` with `@openapi` JSDoc;
    spec in `packages/server/src/rest/openapi/v1/<module>.yaml` kept in sync.
-   After a spec change: `pnpm --filter @soat/sdk generate` and
-   `pnpm --filter @soat/cli generate`. Never add per-module MCP files; tools
-   derive from the specs (`packages/server/src/lib/soatTools.ts`).
+   After a spec change: `pnpm --filter @naturali/engine-sdk generate` and
+   `pnpm --filter @naturali/engine-cli generate`. Never add per-module MCP files; tools
+   derive from the specs (`packages/server/src/lib/naturaliEngineTools.ts`).
 3. Module docs: `packages/website/docs/modules/<module>.md`.
 4. Tests in `packages/server/tests/unit/tests/rest/<module>.test.ts`: happy
    path, `401`, `403`, edge cases, for every new route and changed lib function.

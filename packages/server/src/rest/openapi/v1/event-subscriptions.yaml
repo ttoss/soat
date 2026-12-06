@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SOAT Event Subscriptions
+  title: naturali engine Event Subscriptions
   version: 1.0.0
   description: >-
     Shared components for a resource that subscribes to platform events — an
@@ -8,8 +8,8 @@ info:
     acts under. This file declares no paths, so each field means the same on
     every subscriber.
   contact:
-    name: SOAT Team
-    url: https://github.com/ttoss/soat
+    name: naturali engine Team
+    url: https://github.com/naturali-ai/engine
 paths: {}
 components:
   schemas:
@@ -44,7 +44,7 @@ components:
       type: array
       minItems: 1
       items:
-        x-soat-ref: policies
+        x-naturali-engine-ref: policies
         type: string
       description: >-
         The policies the resource acts under; an event subscriber receives an

@@ -1,7 +1,7 @@
 ---
-description: 'End-to-end SOAT tutorials that walk through complete workflows from scratch — agents, tools, RAG, orchestration, guardrails, and cost controls.'
+description: 'End-to-end naturali engine tutorials that walk through complete workflows from scratch — agents, tools, RAG, orchestration, guardrails, and cost controls.'
 keywords:
-  - SOAT tutorials
+  - naturali engine tutorials
   - AI agent tutorials
   - self-hosted AI agents
   - AI agent infrastructure
@@ -14,14 +14,14 @@ End-to-end workflows with CLI, SDK, and curl examples at every step, each valida
 
 ## Before you begin
 
-- A running SOAT instance ([Quick Start](/docs/getting-started)).
+- A running naturali engine instance ([Quick Start](/docs/getting-started)).
 - [Key Concepts](/docs/getting-started/concepts).
 - The CLI installed, or the SDK in a TypeScript project.
 
 ## Pick a path
 
-- **New to SOAT?** [Permissions in Practice](/docs/tutorials/permissions), [Chat with an LLM](/docs/tutorials/chat-with-llm), then [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
-- **Building an agent?** [Agent SOAT Tools](/docs/tutorials/agent-soat-tools), [client tools](/docs/tutorials/client-tools), [persistent memory](/docs/tutorials/memories-agent), and [debug sessions, generations, and traces](/docs/tutorials/debug-session-generation-trace-history).
+- **New to naturali engine?** [Permissions in Practice](/docs/tutorials/permissions), [Chat with an LLM](/docs/tutorials/chat-with-llm), then [Connect Third-Party LLMs](/docs/tutorials/connect-third-party-llms).
+- **Building an agent?** [Agent Builtin Tools](/docs/tutorials/agent-builtin-tools), [client tools](/docs/tutorials/client-tools), [persistent memory](/docs/tutorials/memories-agent), and [debug sessions, generations, and traces](/docs/tutorials/debug-session-generation-trace-history).
 - **Locking an agent down?** [Bound an Agent with Its Policies](/docs/tutorials/agent-policies), [Tag-Based Access Control](/docs/tutorials/tag-based-access-control) to grant by attribute, then [Guardrails](/docs/tutorials/gate-a-tool-with-guardrails) for the tool types a boundary cannot reach, and [Defend an Agent Against Indirect Prompt Injection](/docs/tutorials/defend-an-agent-against-prompt-injection) to layer provenance, screening and a project cap.
 - **Retrieval and RAG?** [Embeddings](/docs/tutorials/embeddings), an [agent over a library of PDFs](/docs/tutorials/agent-with-pdfs), and [ingest images and audio](/docs/tutorials/ingest-images-and-audio); then [measure retrieval quality](/docs/tutorials/measure-retrieval-quality) with recall@k and MRR on your own corpus.
 - **Many agents writing one corpus?** [Govern Metadata with Schemas](/docs/tutorials/govern-metadata-with-schemas) for what a report must say, then [Single Source of Truth](/docs/tutorials/single-source-of-truth): conditional writes, versions, withdrawal, retraction, relations and export.

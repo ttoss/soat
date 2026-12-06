@@ -1,5 +1,5 @@
 ---
-description: "SOAT's AWS-inspired IAM engine for authentication and fine-grained authorization with Effect, Action, Resource, and Condition policy statements."
+description: "naturali engine's AWS-inspired IAM engine for authentication and fine-grained authorization with Effect, Action, Resource, and Condition policy statements."
 ---
 
 # IAM
@@ -86,7 +86,7 @@ A token may carry `tool_context`, a layer of keys its issuer pins for everything
 - A tool server calling back with the [assertion](./tools.md#tool-assertions) of a call the token or its work made, in [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call), carries the layer too, stamped over its own credential's: its tool calls and the work it starts send the layer's value. A scheduled trigger firing carries no layer.
 - The stamp happens where the call enters the tool, after [admission](#admission): admission sees the caller's own `tool_context`.
 - Keys follow the [`tool_context` key grammar](./tools.md); a server identity key (`session_id`, `actor_id`, `actor_external_id`, `calling_project_id`) is `400 INVALID_TOOL_CONTEXT_KEY`.
-- A deployment may reserve a key prefix to token layers (`SOAT_RESERVED_TOOL_CONTEXT_PREFIX`, see [Configuration](#configuration)). A key under it, in any casing, is `400 INVALID_TOOL_CONTEXT_KEY` on every request that carries a `tool_context` (a generation, a session message, an approval, a trigger firing, a write that stores one, and the same requests made by a `builtin` tool), and in a formation template at validate, plan and deploy, at any depth (a loop node's `item_tool_context`). A direct tool call's `tool_context` is the exception: the key is dropped there, and the token's layer stamped over it. A token layer may carry one only when the issuing key's grant allows `iam:PinReservedToolContext` on `srn:project/<project_id>/iam_token`, else `400 INVALID_TOOL_CONTEXT_KEY`.
+- A deployment may reserve a key prefix to token layers (`NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX`, see [Configuration](#configuration)). A key under it, in any casing, is `400 INVALID_TOOL_CONTEXT_KEY` on every request that carries a `tool_context` (a generation, a session message, an approval, a trigger firing, a write that stores one, and the same requests made by a `builtin` tool), and in a formation template at validate, plan and deploy, at any depth (a loop node's `item_tool_context`). A direct tool call's `tool_context` is the exception: the key is dropped there, and the token's layer stamped over it. A token layer may carry one only when the issuing key's grant allows `iam:PinReservedToolContext` on `srn:project/<project_id>/iam_token`, else `400 INVALID_TOOL_CONTEXT_KEY`.
 
 ### Revoking a principal
 
@@ -137,7 +137,7 @@ A policy write refuses a document with `400 VALIDATION_FAILED` (an IAM token's i
 
 Documents are managed globally via [Policies](./policies.md) and attached to users or API keys. Worked example: [Permissions in Practice - Step 4 (Create policies)](/docs/tutorials/permissions#step-4--create-policies).
 
-## SOAT Resource Names (SRNs)
+## naturali engine Resource Names (SRNs)
 
 Every addressable entity has an SRN, its containment chain from the top:
 
@@ -260,8 +260,8 @@ Every action maps to one operation reachable through every client surface, e.g. 
 | **Permission**    | `module:OperationName`        | `actors:CreateActor`                                   |
 | **REST endpoint** | `METHOD /api/v1/...`          | [`POST /api/v1/actors`](/docs/api/actors/create-actor) |
 | **MCP tool**      | kebab-case operation name     | `create-actor`                                         |
-| **CLI command**   | `soat <kebab-case>`           | `soat create-actor`                                    |
-| **SDK method**    | `soat.<module>.<camelCase>()` | `soat.actors.createActor()`                            |
+| **CLI command**   | `naturali-engine <kebab-case>`           | `naturali-engine create-actor`                                    |
+| **SDK method**    | `naturali-engine.<module>.<camelCase>()` | `naturaliEngine.actors.createActor()`                            |
 
 A caller may invoke an operation iff the resolved policy grants the action, on any surface.
 
@@ -272,7 +272,7 @@ A caller may invoke an operation iff the resolved policy grants the action, on a
 
 ### Deployment-registered Actions
 
-A deployment fronting SOAT with routes of its own registers their actions and resource types in the file `IAM_REGISTRATIONS_CONFIG` names (see [Configuration](#configuration)). Policies may then name them like built-in ones (`channels:GetChannel`, `channels:*`, `srn:project/<project_id>/channel/<id>`), and the deployment asks the engine before serving its own route with [`POST /api/v1/iam/check`](/docs/api/iam/check-iam-permission):
+A deployment fronting naturali engine with routes of its own registers their actions and resource types in the file `IAM_REGISTRATIONS_CONFIG` names (see [Configuration](#configuration)). Policies may then name them like built-in ones (`channels:GetChannel`, `channels:*`, `srn:project/<project_id>/channel/<id>`), and the deployment asks the engine before serving its own route with [`POST /api/v1/iam/check`](/docs/api/iam/check-iam-permission):
 
 ```json
 {
@@ -368,7 +368,7 @@ An added action is named in `actions` like a native one; its writer must hold ev
 
 ### Admission
 
-A deployment that gates runtime writes for its own reasons (a plan limit, a cap) registers an admission service (`admission`, see [Configuration](#configuration)) and the runtime writes it is asked about. Before a declared write executes, after its authorization allowed it, the runtime `POST`s the service a signed question (`X-Soat-Signature`, the [webhook scheme](./webhooks.md)):
+A deployment that gates runtime writes for its own reasons (a plan limit, a cap) registers an admission service (`admission`, see [Configuration](#configuration)) and the runtime writes it is asked about. Before a declared write executes, after its authorization allowed it, the runtime `POST`s the service a signed question (`X-Naturali-Engine-Signature`, the [webhook scheme](./webhooks.md)):
 
 ```json
 {
@@ -900,7 +900,7 @@ For user identity management, roles, authentication, and bootstrap, see the [Use
 | Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`), [denial codes](#denial-codes) (`denial_codes`) and [events](#registered-events) (`events`). Unset (the default) registers none and offers every native action. |
-| `SOAT_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                                                          |
+| `NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                                                          |
 
 ```json
 {

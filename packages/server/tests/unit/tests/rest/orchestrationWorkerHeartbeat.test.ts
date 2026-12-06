@@ -19,7 +19,9 @@ describe('the worker heartbeat sweep', () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'soat-worker-heartbeat-'));
+    dir = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'naturali-engine-worker-heartbeat-')
+    );
   });
 
   afterEach(async () => {

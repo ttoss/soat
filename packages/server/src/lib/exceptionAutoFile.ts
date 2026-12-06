@@ -11,12 +11,19 @@
  * only its `fileException` writer.
  */
 import { db } from '../db';
-import { onEvent, retryOrRecordDrop, type SoatEvent } from './eventBus';
+import {
+  type NaturaliEngineEvent,
+  onEvent,
+  retryOrRecordDrop,
+} from './eventBus';
 import { fileException } from './exceptions';
 import { generations, getGeneration } from './generations';
 import { guardrails, mapGuardrail } from './guardrails';
+import {
+  isNaturaliEngineEventType,
+  type NaturaliEngineEventType,
+} from './naturaliEngineEvents';
 import { emitLoadedRecordEvent } from './recordEvents';
-import { isSoatEventType, type SoatEventType } from './soatEvents';
 
 const asRecord = (value: unknown): Record<string, unknown> => {
   return typeof value === 'object' && value !== null
@@ -48,7 +55,9 @@ const generationActorId = async (
   return generation?.startedByActor?.publicId ?? null;
 };
 
-const fileRunFailedException = async (event: SoatEvent): Promise<void> => {
+const fileRunFailedException = async (
+  event: NaturaliEngineEvent
+): Promise<void> => {
   // A child run's failure is its parent node's to answer: `collect` records it
   // in the node's results, anything else fails the parent, which files it.
   if (asStringOrNull(event.data.parent_orchestration_run_id)) return;
@@ -67,7 +76,7 @@ const fileRunFailedException = async (event: SoatEvent): Promise<void> => {
 };
 
 const fileApprovalExpiredException = async (
-  event: SoatEvent
+  event: NaturaliEngineEvent
 ): Promise<void> => {
   const approval = event.data;
   const approvalId = event.resourceId;
@@ -87,7 +96,7 @@ const fileApprovalExpiredException = async (
 };
 
 const fileGuardrailTripwireException = async (
-  event: SoatEvent
+  event: NaturaliEngineEvent
 ): Promise<void> => {
   const data = asRecord(event.data);
   const orchestrationRunId = asStringOrNull(data.orchestration_run_id);
@@ -119,7 +128,9 @@ const fileGuardrailTripwireException = async (
   });
 };
 
-const fileChainLimitException = async (event: SoatEvent): Promise<void> => {
+const fileChainLimitException = async (
+  event: NaturaliEngineEvent
+): Promise<void> => {
   const data = asRecord(event.data);
   const rootGenerationId = event.resourceId;
   const agentId = asStringOrNull(data.refused_agent_id);
@@ -156,8 +167,8 @@ const fileChainLimitException = async (event: SoatEvent): Promise<void> => {
  * here instead of a filer that quietly stops firing.
  */
 const EXCEPTION_FILERS = new Map<
-  SoatEventType,
-  (event: SoatEvent) => Promise<void>
+  NaturaliEngineEventType,
+  (event: NaturaliEngineEvent) => Promise<void>
 >([
   ['orchestration_runs.failed', fileRunFailedException],
   ['approvals.expired', fileApprovalExpiredException],
@@ -165,8 +176,8 @@ const EXCEPTION_FILERS = new Map<
   ['generations.chain_limit', fileChainLimitException],
 ]);
 
-const handleEvent = (event: SoatEvent): void => {
-  const filer = isSoatEventType(event.type)
+const handleEvent = (event: NaturaliEngineEvent): void => {
+  const filer = isNaturaliEngineEventType(event.type)
     ? EXCEPTION_FILERS.get(event.type)
     : undefined;
   if (!filer) return;

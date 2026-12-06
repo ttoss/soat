@@ -11,7 +11,9 @@ const cliTestClient = createCliTestClient();
 
 describe('formation wrapper endpoint integration', () => {
   beforeAll(async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'soat-cli-test-'));
+    tmpDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'naturali-engine-cli-test-')
+    );
     templatePath = path.join(tmpDir, 'formation.yaml');
     envFilePath = path.join(tmpDir, '.env.local');
 
@@ -203,8 +205,8 @@ describe('formation wrapper endpoint integration', () => {
   });
 
   test('--parameter KEY (no =) reads value from process.env when not in env file', async () => {
-    const originalValue = process.env['SOAT_TEST_PROCESS_ENV_VAR'];
-    process.env['SOAT_TEST_PROCESS_ENV_VAR'] = 'from-process-env';
+    const originalValue = process.env['NATURALI_ENGINE_TEST_PROCESS_ENV_VAR'];
+    process.env['NATURALI_ENGINE_TEST_PROCESS_ENV_VAR'] = 'from-process-env';
     try {
       const requests = await cliTestClient.call([
         'create-formation',
@@ -215,21 +217,21 @@ describe('formation wrapper endpoint integration', () => {
         '--template-path',
         templatePath,
         '--parameter',
-        'SOAT_TEST_PROCESS_ENV_VAR',
+        'NATURALI_ENGINE_TEST_PROCESS_ENV_VAR',
       ]);
 
       expect(requests).toHaveLength(1);
       const body = requests[0]?.body as {
         parameters?: Record<string, string>;
       };
-      expect(body.parameters?.SOAT_TEST_PROCESS_ENV_VAR).toBe(
+      expect(body.parameters?.NATURALI_ENGINE_TEST_PROCESS_ENV_VAR).toBe(
         'from-process-env'
       );
     } finally {
       if (originalValue === undefined) {
-        delete process.env['SOAT_TEST_PROCESS_ENV_VAR'];
+        delete process.env['NATURALI_ENGINE_TEST_PROCESS_ENV_VAR'];
       } else {
-        process.env['SOAT_TEST_PROCESS_ENV_VAR'] = originalValue;
+        process.env['NATURALI_ENGINE_TEST_PROCESS_ENV_VAR'] = originalValue;
       }
     }
   });

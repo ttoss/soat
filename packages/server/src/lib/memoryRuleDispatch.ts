@@ -1,5 +1,5 @@
-import type { MemoryRuleEvent } from '@soat/postgresdb';
-import { MEMORY_RULE_EVENTS } from '@soat/postgresdb';
+import type { MemoryRuleEvent } from '@naturali/engine-postgresdb';
+import { MEMORY_RULE_EVENTS } from '@naturali/engine-postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -7,7 +7,7 @@ import type { ActsFor } from './actsFor';
 import { readGeneratedMessageContent } from './conversationMessages';
 import { conversationProvenanceTags } from './conversationSystemTags';
 import { generationPrincipal } from './embeddingAdmission';
-import type { SoatEvent } from './eventBus';
+import type { NaturaliEngineEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
 import { readGenerationInputMessages } from './generationInput';
 import { updateGenerationRecord } from './generations';
@@ -24,7 +24,7 @@ import { isPlainObject } from './plainObject';
 import { stripSystemTagKeys } from './tags';
 import { parseWorkAuthority } from './workAuthority';
 
-const log = createDebug('soat:memoryRules');
+const log = createDebug('naturali-engine:memoryRules');
 
 type MemoryRuleRow = InstanceType<typeof db.MemoryRule> & {
   memoryStore?: InstanceType<typeof db.MemoryStore>;
@@ -54,7 +54,9 @@ const emptySummary = (candidates: number): RuleFiringSummary => {
  * directly; `conversation_messages.generated` names the message and carries the
  * generation's id in its payload.
  */
-const resolveGenerationPublicId = (event: SoatEvent): string | undefined => {
+const resolveGenerationPublicId = (
+  event: NaturaliEngineEvent
+): string | undefined => {
   if (event.type === 'generations.completed') return event.resourceId;
   // `data` is the envelope's own `Record<string, unknown>`, so only the value
   // needs narrowing, not the bag.
@@ -67,7 +69,9 @@ const resolveGenerationPublicId = (event: SoatEvent): string | undefined => {
  * lives in the trace for a bare turn and in the message document for a
  * conversation one — so each event supplies it from what it already has.
  */
-const resolveAssistantContent = async (event: SoatEvent): Promise<string> => {
+const resolveAssistantContent = async (
+  event: NaturaliEngineEvent
+): Promise<string> => {
   if (event.type === 'generations.completed') {
     return event.assistantContent ?? '';
   }
@@ -249,7 +253,9 @@ const turnActsFor = (generation: GenerationRow): ActsFor | null => {
  * subscription below, whose `types` filter admits nothing but
  * `MEMORY_RULE_EVENTS`.
  */
-const dispatchMemoryRules = async (event: SoatEvent): Promise<void> => {
+const dispatchMemoryRules = async (
+  event: NaturaliEngineEvent
+): Promise<void> => {
   const generationPublicId = resolveGenerationPublicId(event);
   if (!generationPublicId) return;
 

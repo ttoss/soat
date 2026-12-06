@@ -1,5 +1,5 @@
-import type { MemoryRuleEvent } from '@soat/postgresdb';
-import { MEMORY_RULE_EVENTS } from '@soat/postgresdb';
+import type { MemoryRuleEvent } from '@naturali/engine-postgresdb';
+import { MEMORY_RULE_EVENTS } from '@naturali/engine-postgresdb';
 
 /**
  * Everything about a rule that can be judged without touching the database, so

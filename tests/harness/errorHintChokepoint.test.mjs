@@ -24,7 +24,7 @@ const tsFiles = (dir) => {
 };
 
 /**
- * `SOAT_OMIT_ERROR_HINTS` holds on every surface only while `errorBody` is the
+ * `NATURALI_ENGINE_OMIT_ERROR_HINTS` holds on every surface only while `errorBody` is the
  * one writer of `hint` and `docs_url`: a body serialised around it would carry
  * them whatever the deployment set.
  */

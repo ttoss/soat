@@ -36,12 +36,12 @@ const readerBefore = (source, index) => {
   return declared.at(-1)?.[1];
 };
 
-/** Each `SOAT_*` setting `file` throws on, with the function that reads it. */
+/** Each `NATURALI_ENGINE_*` setting `file` throws on, with the function that reads it. */
 const envErrorsIn = (file) => {
   const source = code(path.join('lib', file));
   return [...source.matchAll(ENV_ERROR)]
     .filter((match) => {
-      return match[1].startsWith('SOAT_');
+      return match[1].startsWith('NATURALI_ENGINE_');
     })
     .map((match) => {
       return {
@@ -65,7 +65,7 @@ describe('boot config chokepoint', () => {
     }
   });
 
-  test('a function throwing on a malformed SOAT_* setting is read by loadBootConfig', () => {
+  test('a function throwing on a malformed NATURALI_ENGINE_* setting is read by loadBootConfig', () => {
     const boot = code('lib/bootConfig.ts');
     const unchecked = libFiles()
       .flatMap(envErrorsIn)

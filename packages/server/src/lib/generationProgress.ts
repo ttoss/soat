@@ -20,7 +20,7 @@ import {
 } from './pagination';
 import type { MarkedToolCallStatus } from './toolCallOutcome';
 
-const log = createDebug('soat:generation-progress');
+const log = createDebug('naturali-engine:generation-progress');
 
 export const PROGRESS_EVENT_TYPES = [
   'generations.started',

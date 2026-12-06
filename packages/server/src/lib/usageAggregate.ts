@@ -31,7 +31,7 @@ import {
 } from './usageNarrowings';
 import type { UsageTotals } from './usageTotals';
 
-const log = createDebug('soat:usage');
+const log = createDebug('naturali-engine:usage');
 
 export type { UsageDistinctCounts, UsageGroupBy } from './usageAggregateSql';
 export { USAGE_GROUP_BY } from './usageAggregateSql';

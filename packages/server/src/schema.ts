@@ -1,4 +1,4 @@
-import { MIGRATIONS, SCHEMA_SYNC_OPTIONS } from '@soat/postgresdb';
+import { MIGRATIONS, SCHEMA_SYNC_OPTIONS } from '@naturali/engine-postgresdb';
 import type { MigrationRunnerOptions, Sequelize } from '@ttoss/postgresdb';
 import { createMigrationRunner, DEFAULT_LEDGER_TABLE } from '@ttoss/postgresdb';
 import createDebug from 'debug';
@@ -7,7 +7,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { getSchemaSyncLockTimeoutMs, syncSchemaWithAdvisoryLock } from './db';
 import { loggableError } from './lib/loggableError';
 
-const log = createDebug('soat:schema');
+const log = createDebug('naturali-engine:schema');
 
 export const MIGRATE_COMMAND = 'node packages/server/dist/migrate.mjs run';
 

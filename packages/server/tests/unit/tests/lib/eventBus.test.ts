@@ -1,5 +1,8 @@
 import { eventBus, onEvent } from 'src/lib/eventBus';
-import { isSoatEventType, SOAT_EVENT_TYPES } from 'src/lib/soatEvents';
+import {
+  isNaturaliEngineEventType,
+  NATURALI_ENGINE_EVENT_TYPES,
+} from 'src/lib/naturaliEngineEvents';
 import { projectSrn } from 'src/lib/srnNames';
 
 /**
@@ -42,12 +45,12 @@ describe('eventBus', () => {
       onEvent({ handler });
 
       try {
-        eventBus.emit('soat:event', envelope('files.created'));
-        eventBus.emit('soat:event', envelope('sessions.created'));
+        eventBus.emit('naturali-engine:event', envelope('files.created'));
+        eventBus.emit('naturali-engine:event', envelope('sessions.created'));
         await drain();
         expect(seen).toEqual(['files.created', 'sessions.created']);
       } finally {
-        eventBus.removeAllListeners('soat:event');
+        eventBus.removeAllListeners('naturali-engine:event');
       }
     });
 
@@ -62,13 +65,13 @@ describe('eventBus', () => {
       });
 
       try {
-        eventBus.emit('soat:event', envelope('files.created'));
-        eventBus.emit('soat:event', envelope('sessions.created'));
-        eventBus.emit('soat:event', envelope('files.deleted'));
+        eventBus.emit('naturali-engine:event', envelope('files.created'));
+        eventBus.emit('naturali-engine:event', envelope('sessions.created'));
+        eventBus.emit('naturali-engine:event', envelope('files.deleted'));
         await drain();
         expect(seen).toEqual(['files.created', 'files.deleted']);
       } finally {
-        eventBus.removeAllListeners('soat:event');
+        eventBus.removeAllListeners('naturali-engine:event');
       }
     });
 
@@ -83,30 +86,35 @@ describe('eventBus', () => {
       });
 
       try {
-        eventBus.emit('soat:event', envelope('order.shipped'));
-        eventBus.emit('soat:event', envelope('orchestration_runs.completed'));
+        eventBus.emit('naturali-engine:event', envelope('order.shipped'));
+        eventBus.emit(
+          'naturali-engine:event',
+          envelope('orchestration_runs.completed')
+        );
         await drain();
         expect(seen).toEqual(['orchestration_runs.completed']);
       } finally {
-        eventBus.removeAllListeners('soat:event');
+        eventBus.removeAllListeners('naturali-engine:event');
       }
     });
   });
 });
 
-describe('soatEvents registry', () => {
-  test('isSoatEventType recognizes a registered event and rejects others', () => {
-    expect(isSoatEventType('files.created')).toBe(true);
-    expect(isSoatEventType('files.creted')).toBe(false);
-    expect(isSoatEventType('order.shipped')).toBe(false);
+describe('naturaliEngineEvents registry', () => {
+  test('isNaturaliEngineEventType recognizes a registered event and rejects others', () => {
+    expect(isNaturaliEngineEventType('files.created')).toBe(true);
+    expect(isNaturaliEngineEventType('files.creted')).toBe(false);
+    expect(isNaturaliEngineEventType('order.shipped')).toBe(false);
   });
 
   test('every registered event name is unique across resource types', () => {
-    expect(new Set(SOAT_EVENT_TYPES).size).toBe(SOAT_EVENT_TYPES.length);
+    expect(new Set(NATURALI_ENGINE_EVENT_TYPES).size).toBe(
+      NATURALI_ENGINE_EVENT_TYPES.length
+    );
   });
 
   test('every registered event name follows the <resource>.<verb> convention', () => {
-    for (const type of SOAT_EVENT_TYPES) {
+    for (const type of NATURALI_ENGINE_EVENT_TYPES) {
       expect(type).toMatch(/^[a-z_]+(\.[a-z_]+)+$/);
     }
   });

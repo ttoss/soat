@@ -15,7 +15,7 @@ import {
 } from './generationProgress';
 import { markedStatusOf } from './toolCallOutcome';
 
-const log = createDebug('soat:generation-progress');
+const log = createDebug('naturali-engine:generation-progress');
 
 type ToolCallEvent = {
   toolCall: { toolCallId: string; toolName: string };
