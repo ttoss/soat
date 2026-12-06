@@ -21,7 +21,6 @@ updateConfig:
     - 'google-auth-library'
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - 'carlin'
   - '@ttoss/*'
   - 'pnpm'
 blockExoticSubdeps: true
@@ -44,7 +43,6 @@ trustPolicyExclude:
   - 'reselect'
   - 'undici-types'
   - '@ttoss/*'
-  - carlin
 allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true

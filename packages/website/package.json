@@ -7,7 +7,6 @@
     "dev": "pnpm generate-all && docusaurus start",
     "build": "pnpm generate-all && docusaurus build && pnpm advertise-markdown-twins && pnpm check-agent-surfaces && pnpm check-seo-metadata",
     "swizzle": "docusaurus swizzle",
-    "deploy": "carlin deploy static-app",
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",
     "write-translations": "docusaurus write-translations",

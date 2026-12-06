@@ -48,11 +48,6 @@
     "test": {
       "dependsOn": ["^build", "build"],
       "outputs": []
-    },
-    "deploy": {
-      "dependsOn": ["build", "test"],
-      "env": ["AWS_*", "CARLIN_*"],
-      "outputs": [".carlin/**"]
     }
   }
 }
