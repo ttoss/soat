@@ -3,7 +3,7 @@
   "metrics": {
     "recall_at_5": 0.8966,
     "recall_at_10": 0.931,
-    "mrr": 0.8229
+    "mrr": 0.8226
   },
   "by_kind": {
     "entity": {
@@ -29,7 +29,7 @@
     "semantic": {
       "recall_at_5": 0.6,
       "recall_at_10": 0.7333,
-      "mrr": 0.4817
+      "mrr": 0.4806
     }
   },
   "queries": [
@@ -450,7 +450,7 @@
     {
       "id": "semantic-010",
       "kind": "semantic",
-      "first_relevant_rank": 7,
+      "first_relevant_rank": 8,
       "hit_at_5": false,
       "hit_at_10": true,
       "recall_at_5": 0,
