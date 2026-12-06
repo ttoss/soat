@@ -1,5 +1,5 @@
 import type { OwnedPolicy, PolicyDocument, PolicyOwner } from './iam';
-import { validatePolicyDocument } from './policyDocumentValidation';
+import { validatePolicyDocument } from './iamEngine';
 import { findAllowResourcesOutsideReach } from './policyProjectIds';
 import { organizationSrn } from './srnNames';
 

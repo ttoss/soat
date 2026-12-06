@@ -11,11 +11,7 @@
  */
 import * as fs from 'node:fs';
 
-import {
-  type CatalogAction,
-  createPermissionCatalog,
-  type PermissionCatalog,
-} from '@ttoss/iam';
+import type { CatalogAction, CatalogModule } from '@ttoss/iam';
 import createDebug from 'debug';
 
 import { declareDenialCodes, parseDenialCodes } from '../errors';
@@ -54,13 +50,14 @@ const registered = new Map<
   { actions: ReadonlySet<string>; organizationActions: ReadonlySet<string> }
 >();
 
-let deployment: PermissionCatalog | null = null;
+let deployment: readonly CatalogModule[] | null = null;
 
 /**
  * Every action a policy may name: the built-in modules, the built-in
- * organization actions and every registered module's actions.
+ * organization actions and every registered module's actions. The same list
+ * until a registration changes, so the catalog built from it is kept.
  */
-export const deploymentCatalog = (): PermissionCatalog => {
+export const deploymentModules = (): readonly CatalogModule[] => {
   if (deployment) return deployment;
   const modules = new Map<string, CatalogAction[]>();
   const add = (action: string): CatalogAction[] => {
@@ -82,10 +79,8 @@ export const deploymentCatalog = (): PermissionCatalog => {
       add(action).push({ action });
     }
   }
-  deployment = createPermissionCatalog({
-    modules: [...modules].map(([module, actions]) => {
-      return { module, actions };
-    }),
+  deployment = [...modules].map(([module, actions]) => {
+    return { module, actions };
   });
   return deployment;
 };

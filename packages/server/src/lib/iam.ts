@@ -1,4 +1,8 @@
-import type { PolicyDocument } from '@ttoss/iam';
+import type {
+  OwnedPolicy as LibraryOwnedPolicy,
+  PolicyDocument,
+  PolicySets as LibrarySets,
+} from '@ttoss/iam';
 
 import { IAM_CONDITIONS } from './iamEngine';
 
@@ -22,13 +26,13 @@ export type PolicyOwner =
   | { type: 'project'; id: string }
   | { type: 'organization'; id: string };
 
-export type OwnedPolicy = { owner: PolicyOwner; document: PolicyDocument };
+export type OwnedPolicy = LibraryOwnedPolicy<PolicyOwner>;
 
 /**
  * A caller's effective policies as sets that must each allow: a credential's
  * boundary (its key policies, an OAuth consent) is a set beside its owner's.
  */
-export type PolicySets = OwnedPolicy[][];
+export type PolicySets = LibrarySets<PolicyOwner>;
 
 /** Policy sets as a token or a stored authority carries them: owned by its pinned scope. */
 export type PolicyDocumentSets = PolicyDocument[][];
@@ -38,20 +42,12 @@ export const pinnedOwner = (pinned: string | null): PolicyOwner => {
   return pinned === null ? 'top' : { type: 'project', id: pinned };
 };
 
-/** Each document of `documents`, owned by `owner`. */
-export const ownedBy = (args: {
-  owner: PolicyOwner;
-  documents: readonly PolicyDocument[];
-}): OwnedPolicy[] => {
-  return args.documents.map((document) => {
-    return { owner: args.owner, document };
-  });
-};
+export { ownedBy } from '@ttoss/iam';
 
 /** Whether `condition` holds in `context` for a statement of `effect`. */
 export const evaluateCondition = IAM_CONDITIONS.evaluateCondition;
 
-export { validatePolicyDocument } from './policyDocumentValidation';
+export { validatePolicyDocument } from './iamEngine';
 export {
   policySetsConcernOrganization,
   policySetsConcernProject,

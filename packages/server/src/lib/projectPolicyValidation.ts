@@ -1,4 +1,4 @@
-import { validatePolicyDocument } from './policyDocumentValidation';
+import { validatePolicyDocument } from './iamEngine';
 import {
   ANY_PROJECT,
   findAllowResourcesOutsideReach,

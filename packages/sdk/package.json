@@ -56,6 +56,6 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "@ttoss/iam": "^0.3.1"
+    "@ttoss/iam": "^0.4.0"
   }
 }

@@ -2,11 +2,12 @@ import {
   type AuthorizationCheck,
   createAuthorizer,
   createRefusals,
+  type LabeledPolicySets as LibraryLabeledPolicySets,
 } from '@ttoss/iam';
 import createDebug from 'debug';
 
 import type { DeniedPrincipal, RefusedBy } from './authorizationDenial';
-import type { PolicySets } from './iam';
+import type { PolicyOwner } from './iam';
 import { IAM_EVALUATOR } from './iamEngine';
 import { buildSrn } from './srn';
 import type { SrnChain, SrnLink } from './srnEvaluation';
@@ -50,16 +51,12 @@ const hasProjectPublicId = (args: {
 };
 
 /** Policy sets grouped by the principal they belong to, so a refusal names it. */
-export type LabeledPolicySets = {
-  principal: DeniedPrincipal;
-  sets: PolicySets;
-}[];
+export type LabeledPolicySets = LibraryLabeledPolicySets<
+  DeniedPrincipal,
+  PolicyOwner
+>;
 
-export const unlabelPolicySets = (labeled: LabeledPolicySets): PolicySets => {
-  return labeled.flatMap(({ sets }) => {
-    return sets;
-  });
-};
+export { unlabelPolicySets } from '@ttoss/iam';
 
 type PolicySetsCheck = AuthorizationCheck & {
   projectPublicId: string;
