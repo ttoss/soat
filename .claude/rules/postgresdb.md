@@ -37,7 +37,7 @@ contract runs.
   `PENDING_CONTRACTIONS` entry. An expand is not done until its contract
   merges. Never leave a shim "for now" or contract "later".
 - **Name the contract when you write the expand:** at the expand's handoff,
-  file the contract's Flow task, held (`blocks`) by the soat release step that
+  file the contract's task in Track, depending on the soat release task that
   ships the expand.
 - **Checks.** `tests/harness/pendingContractions.test.mjs` fails when an
   entry's expand shipped in a release before the latest (the contract is
