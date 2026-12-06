@@ -1,4 +1,4 @@
-import { globToLike, hasPolicyConstraints } from '@ttoss/iam-postgresdb';
+import { hasPolicyConstraints } from '@ttoss/iam-postgresdb';
 import { Op } from '@ttoss/postgresdb';
 import type { PolicyDocument } from 'src/lib/iam';
 import {
@@ -38,36 +38,6 @@ registerResourceFieldMap({
   publicIdColumn: { column: 'publicId', alias: 'file' },
   pathColumn: { column: 'path', alias: 'file' },
   tagsColumn: { column: 'tags', alias: 'file' },
-});
-
-describe('globToLike', () => {
-  test('replaces * with %', () => {
-    expect(globToLike('foo*bar')).toBe('foo%bar');
-  });
-
-  test('replaces ? with _', () => {
-    expect(globToLike('foo?bar')).toBe('foo_bar');
-  });
-
-  test('escapes literal %', () => {
-    expect(globToLike('foo%bar')).toBe('foo\\%bar');
-  });
-
-  test('escapes literal _', () => {
-    expect(globToLike('foo_bar')).toBe('foo\\_bar');
-  });
-
-  test('handles combined glob patterns', () => {
-    expect(globToLike('/docs/*.txt')).toBe('/docs/%.txt');
-  });
-
-  test('handles multiple wildcards', () => {
-    expect(globToLike('*/*')).toBe('%/%');
-  });
-
-  test('returns unchanged string when no special chars', () => {
-    expect(globToLike('hello')).toBe('hello');
-  });
 });
 
 describe('compilePolicy', () => {

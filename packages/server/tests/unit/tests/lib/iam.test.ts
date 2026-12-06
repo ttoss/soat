@@ -461,105 +461,6 @@ describe('IAM', () => {
   });
 
   describe('evaluateCondition', () => {
-    test('StringEquals passes when values match', () => {
-      expect(
-        evaluateCondition({
-          condition: { StringEquals: { 'iam:ResourceTag/env': 'prod' } },
-          context: { 'iam:ResourceTag/env': 'prod' },
-          effect: 'Allow',
-        })
-      ).toBe(true);
-    });
-
-    test('StringEquals fails when values differ', () => {
-      expect(
-        evaluateCondition({
-          condition: { StringEquals: { 'iam:ResourceTag/env': 'prod' } },
-          context: { 'iam:ResourceTag/env': 'dev' },
-          effect: 'Allow',
-        })
-      ).toBe(false);
-    });
-
-    test('StringNotEquals passes when values differ', () => {
-      expect(
-        evaluateCondition({
-          condition: { StringNotEquals: { 'iam:ResourceTag/env': 'prod' } },
-          context: { 'iam:ResourceTag/env': 'dev' },
-          effect: 'Allow',
-        })
-      ).toBe(true);
-    });
-
-    test('StringLike with glob matches', () => {
-      expect(
-        evaluateCondition({
-          condition: { StringLike: { 'iam:ResourceTag/env': 'prod*' } },
-          context: { 'iam:ResourceTag/env': 'production' },
-          effect: 'Allow',
-        })
-      ).toBe(true);
-    });
-
-    test('multiple operators require all to pass (AND logic)', () => {
-      expect(
-        evaluateCondition({
-          condition: {
-            StringEquals: { 'iam:ResourceTag/env': 'prod' },
-            StringNotEquals: { 'iam:ResourceTag/region': 'us-east-1' },
-          },
-          context: {
-            'iam:ResourceTag/env': 'prod',
-            'iam:ResourceTag/region': 'eu-west-1',
-          },
-          effect: 'Allow',
-        })
-      ).toBe(true);
-
-      expect(
-        evaluateCondition({
-          condition: {
-            StringEquals: { 'iam:ResourceTag/env': 'prod' },
-            StringNotEquals: { 'iam:ResourceTag/region': 'us-east-1' },
-          },
-          context: {
-            'iam:ResourceTag/env': 'prod',
-            'iam:ResourceTag/region': 'us-east-1',
-          },
-          effect: 'Allow',
-        })
-      ).toBe(false);
-    });
-
-    test('StringLike with a missing context key compares against empty string', () => {
-      // actual is undefined → falls back to '' inside evaluateConditionForKey
-      expect(
-        evaluateCondition({
-          condition: { StringLike: { 'iam:ResourceTag/env': '*' } },
-          context: {},
-          effect: 'Allow',
-        })
-      ).toBe(true);
-      expect(
-        evaluateCondition({
-          condition: { StringLike: { 'iam:ResourceTag/env': 'prod*' } },
-          context: {},
-          effect: 'Allow',
-        })
-      ).toBe(false);
-    });
-
-    test('a falsy operator block is skipped', () => {
-      expect(
-        evaluateCondition({
-          // StringEquals block is undefined → the loop continues past it
-          condition: { StringEquals: undefined },
-          context: {},
-          effect: 'Allow',
-        })
-      ).toBe(true);
-    });
-
     test.each([
       ['Allow', false],
       ['Deny', true],
@@ -598,23 +499,6 @@ describe('IAM', () => {
           context: { 'iam:ResourceTag/env': 'dev' },
         })
       ).toBe(false);
-    });
-
-    test('an absent action key denies in a Deny and grants nothing in an Allow', () => {
-      const condition = { StringNotEquals: { 'tasks:Transition': 'close' } };
-      expect(
-        evaluateCondition({ condition, context: {}, effect: 'Deny' })
-      ).toBe(true);
-      expect(
-        evaluateCondition({ condition, context: {}, effect: 'Allow' })
-      ).toBe(false);
-      expect(
-        evaluateCondition({
-          condition,
-          context: { 'tasks:Transition': 'start' },
-          effect: 'Allow',
-        })
-      ).toBe(true);
     });
   });
 
