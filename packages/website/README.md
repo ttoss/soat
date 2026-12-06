@@ -57,24 +57,18 @@ Module page structure, cross-referencing rules, and the docs drift guardrails (`
 
 ## Serving
 
-`carlin.yml` deploys the built site to S3 behind CloudFront (`pnpm deploy -- -e Production`). `viewerRequestFunctionCode` associates `cloudfront/viewerRequest.js` as the distribution's viewer request function: it negotiates between a page and its Markdown twin, then appends `index.html`.
+The site is served at `https://naturali.ai/engine/` (`SITE_ORIGIN` and `BASE_URL` in `src/data/site.ts`). On a release, the `release` job of `.github/workflows/main.yml` builds it, assumes `gha-engine-site-deploy` through GitHub OIDC, syncs `build/` to `s3://naturali-engine-site-286273777423/engine/` with `--delete` and invalidates `/engine/*` on the landing distribution. The bucket, the role and the distribution's viewer function live in naturali-ai/naturali.ai (`infra/engine-site.yaml`, `landing/cloudfront/viewerRequest.js`); the viewer function sends `/engine` and `/engine/*` to the bucket and appends `index.html`. `tests/harness/docsDeploy.test.mjs` pins the job.
 
-`Accept: text/markdown` on a page URL returns that page's `.md` twin, an `Accept` that accepts neither `text/html` nor `text/markdown` gets a `406`, and q-values order the two — the [acceptmarkdown.com](https://acceptmarkdown.com) criteria. Discovery (the `<link rel="alternate">` tag on every page) is the build's half, in `scripts/advertiseMarkdownTwins.ts`.
+`cloudfront/viewerRequest.js` is the page negotiation the site's edge owes: `Accept: text/markdown` on a page URL returns that page's `.md` twin, an `Accept` that accepts neither `text/html` nor `text/markdown` gets a `406`, and q-values order the two — the [acceptmarkdown.com](https://acceptmarkdown.com) criteria. Discovery (the `<link rel="alternate">` tag on every page) is the build's half, in `scripts/advertiseMarkdownTwins.ts`. The landing distribution's viewer function does not run it, so under `/engine/` the twins are reached by their `.md` URLs only.
 
-The function runs on the `cloudfront-js-2.0` runtime — ES 5.1, no network or filesystem, 10 KB including the `appendIndexHtml` helper carlin injects — and `appendIndexHtml` cannot be set alongside it, because a cache behavior takes a single viewer request function. `scripts/viewerRequest.test.ts` runs the function against that same composition.
-
-`responseHeaders` sends `Vary: Accept`, so caches downstream key on the header the function reads. carlin builds a response headers policy with no `CorsConfig` for it — CloudFront's CORS handling owns `Vary` otherwise — and CORS comes from the bucket, forwarded through the `Managed-CORS-S3Origin` origin request policy. The array form is required: per-environment options are assigned after yargs runs its `coerce`, so the object form is silently ignored.
+The function runs on the `cloudfront-js-2.0` runtime — ES 5.1, no network or filesystem, 10 KB including the `appendIndexHtml` helper carlin injects — and a cache behavior takes a single viewer request function. `scripts/viewerRequest.test.ts` runs the function against that same composition.
 
 ### Verifying a deploy
 
-The criteria live on the edge, not in the build. After a Production deploy:
-
 ```bash
-curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/docs/introduction   # text/markdown
-curl -sI -H 'Accept: application/json' https://naturali.ai/engine/docs/introduction # 406
-curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/                     # /agents.md
-curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/docs/introduction   # vary: Accept
-curl -sI -H 'Origin: https://example.com' https://naturali.ai/engine/openapi.json   # access-control-allow-origin: *
+curl -s -o /dev/null -w '%{http_code}\n' https://naturali.ai/engine/          # 200
+curl -s https://naturali.ai/engine/ | grep -o '<title[^>]*>[^<]*</title>'      # naturali engine
+curl -s -o /dev/null -w '%{http_code}\n' https://naturali.ai/engine/docs/introduction.md  # 200
 ```
 
-Edge configuration takes a few minutes to propagate.
+An invalidation takes a few minutes to propagate.

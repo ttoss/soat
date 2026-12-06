@@ -293,18 +293,24 @@ jobs:
           pnpm --filter @naturali/engine-sdk publish --no-git-checks
           pnpm --filter @naturali/engine-cli publish --no-git-checks
 
+      - name: Build Website
+        run: pnpm turbo run build --filter=@naturali/engine-website
+
+      # The role trusts only `main` of this repository through GitHub OIDC
+      # (`id-token: write` above); it may write only under `engine/` in the
+      # bucket, which the landing distribution serves at naturali.ai/engine/.
+      # IAM cannot scope an invalidation to a path, so this job keeps to
+      # `/engine/*`. The stack is naturali-ai/naturali.ai `infra/engine-site.yaml`.
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: arn:aws:iam::286273777423:role/gha-engine-site-deploy
           aws-region: us-east-1
 
       - name: Deploy Website
-        run: pnpm turbo run deploy --filter=@naturali/engine-website -- -e Production
-        env:
-          CARLIN_BRANCH: main
-          CARLIN_ACM: ${{ vars.AWS_ACM }}
+        run: |
+          aws s3 sync packages/website/build/ s3://naturali-engine-site-286273777423/engine/ --delete
+          aws cloudfront create-invalidation --distribution-id E2YQXAL53TBNE6 --paths '/engine/*'
 
   publish-docker:
     name: Publish Docker Image

@@ -4,8 +4,6 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import * as url from 'node:url';
 
-import { load } from 'js-yaml';
-
 import { markdownPageNames, twinFileName } from './generatePageTwins';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
@@ -17,11 +15,9 @@ const FUNCTION_PATH = path.resolve(
   'viewerRequest.js'
 );
 
-const CARLIN_YML_PATH = path.resolve(__dirname, '..', 'carlin.yml');
-
 /**
- * Maximum size of a CloudFront Function, in bytes. carlin rejects a composed
- * source above it at synth time, so it is checked here instead of at deploy.
+ * Maximum size of a CloudFront Function, in bytes. CloudFront rejects a
+ * composed source above it, so it is checked here, before any deploy.
  *
  * https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-function-quotas.html
  */
@@ -282,8 +278,7 @@ test('files are outside negotiation', () => {
     '/assets/js/main.1a2b3c.js'
   );
   assert.equal(
-    run({ uri: '/img/social-card.png', accept: 'image/webp,*/*;q=0.8' })
-      .uri,
+    run({ uri: '/img/social-card.png', accept: 'image/webp,*/*;q=0.8' }).uri,
     '/img/social-card.png'
   );
 
@@ -304,39 +299,6 @@ test('the function fits what CloudFront accepts', () => {
   // Two `handler` declarations would silently drop one behavior.
   assert.equal(source.match(/function\s+handler\s*\(/g)?.length, 1);
   assert.match(source, /appendIndexHtml\(/);
-});
-
-test('the deploy config associates the function and sends Vary: Accept', () => {
-  const config = load(fs.readFileSync(CARLIN_YML_PATH, 'utf-8')) as {
-    appendIndexHtml?: boolean;
-    environments: {
-      Production: {
-        cloudfront?: boolean;
-        responseHeaders?: unknown[];
-        viewerRequestFunctionCode?: string;
-      };
-    };
-  };
-
-  const production = config.environments.Production;
-
-  assert.equal(production.cloudfront, true);
-  assert.equal(
-    production.viewerRequestFunctionCode,
-    './cloudfront/viewerRequest.js'
-  );
-
-  // `appendIndexHtml` and a function of our own are mutually exclusive: a cache
-  // behavior takes one viewer request function.
-  assert.equal(config.appendIndexHtml, undefined);
-
-  // The function serves a different representation of the same URL depending on
-  // `Accept`, so a cache that does not key on it can hand Markdown to a browser.
-  assert.deepEqual(
-    production.responseHeaders,
-    [{ header: 'vary', override: true, value: 'Accept' }],
-    'Vary: Accept is what makes the negotiation safe to cache'
-  );
 });
 
 test('every page the function rewrites has the file it rewrites to', () => {

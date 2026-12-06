@@ -1,5 +1,5 @@
 /**
- * CloudFront viewer request function of the docs distribution.
+ * CloudFront viewer request function negotiating the site's page representation.
  *
  * It negotiates the page representation, then appends `index.html` via the
  * `appendIndexHtml(request)` helper carlin injects into this file. Negotiation
