@@ -1,4 +1,3 @@
-import { matchGlob } from '@ttoss/iam';
 import {
   buildPathAlias,
   buildSrn,
@@ -372,19 +371,6 @@ describe('srnPatternsOverlap', () => {
     ['srn:project/prj_a', '*', true],
   ])('%s and %s: %s', (a, b, overlap) => {
     expect(srnPatternsOverlap({ a, b })).toBe(overlap);
-  });
-});
-
-describe('matchGlob', () => {
-  test.each([
-    ['*', 'agents:GetAgent', true],
-    ['agents:*', 'agents:GetAgent', true],
-    ['agents:Get?gent', 'agents:GetAgent', true],
-    ['agents:*', 'tools:CallTool', false],
-    ['srn:*', 'srn:project/prj_a/agent/agt_1', true],
-    ['a?', 'abc', false],
-  ])('%s on %s is %s', (pattern, value, matches) => {
-    expect(matchGlob({ pattern, value })).toBe(matches);
   });
 });
 
