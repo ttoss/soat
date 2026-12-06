@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.153.1](https://github.com/naturali-ai/engine/compare/v0.153.0...v0.153.1) (2026-12-06)
+
+**Note:** Version bump only for package @naturali/engine-website
+
 # [0.153.0](https://github.com/naturali-ai/engine/compare/v0.152.3...v0.153.0) (2026-12-06)
 
 * refactor!: rename every public name of the engine to naturali engine (#2380) ([216e181](https://github.com/naturali-ai/engine/commit/216e181810a073bf215ba69b241baf26c796e48e)), closes [#2380](https://github.com/naturali-ai/engine/issues/2380)
