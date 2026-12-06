@@ -10,8 +10,8 @@ import {
 import { FORMATION_RESOURCE_TYPES_CONFIG_ENV } from 'src/lib/formationResourceTypeConfig';
 import { loadFormationResourceTypeConfig } from 'src/lib/formationResourceTypeConfigFile';
 import { builtInResourceTypes } from 'src/lib/formationsRegistry';
+import { IAM } from 'src/lib/iamEngine';
 import {
-  deploymentCatalog,
   findActionResourceTypes,
   findOrganizationActionResourceTypes,
   IAM_REGISTRATIONS_CONFIG_ENV,
@@ -378,10 +378,8 @@ describe('registerIamRegistrations', () => {
     expect(findOrganizationActionResourceTypes('billing:TopUp')).toEqual(
       new Set(['top_up'])
     );
-    expect(deploymentCatalog().isKnownAction('channels:CreateChannel')).toBe(
-      true
-    );
-    expect(deploymentCatalog().isKnownAction('billing:TopUp')).toBe(true);
+    expect(IAM.catalog.isKnownAction('channels:CreateChannel')).toBe(true);
+    expect(IAM.catalog.isKnownAction('billing:TopUp')).toBe(true);
   });
 
   test('several modules may declare actions on one type, each on its own actions', () => {
@@ -477,7 +475,7 @@ describe('registerIamRegistrations', () => {
 
     expect(findSrnType('channel')).toBeUndefined();
     expect(findActionResourceTypes('channels:CreateChannel')).toBeUndefined();
-    expect(deploymentCatalog().isKnownAction('channels:*')).toBe(false);
+    expect(IAM.catalog.isKnownAction('channels:*')).toBe(false);
   });
 });
 
@@ -632,7 +630,7 @@ describe('initIamRegistrations', () => {
 
     initIamRegistrations();
 
-    expect(deploymentCatalog().isKnownAction('channels:*')).toBe(true);
+    expect(IAM.catalog.isKnownAction('channels:*')).toBe(true);
     expect(isDeclaredDenialCode('PLAN_REQUIRED')).toBe(true);
   });
 
