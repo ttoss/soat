@@ -39,7 +39,8 @@ const countIn = (file, pattern) => {
  */
 describe('agent turn gate', () => {
   test('policy documents are evaluated only by the request evaluator', () => {
-    assert.deepEqual(filesMatching(/\bdecideOnChain\(/), [
+    assert.deepEqual(filesMatching(/\bdecideOnChain\(/), []);
+    assert.deepEqual(filesMatching(/\b(createAuthorizer|createRefusals)\(/), [
       'lib/permissions.ts',
     ]);
   });
