@@ -50,7 +50,7 @@ POLICY_ID=$(soat create-policy \
     "statement": [
       {
         "effect": "Allow",
-        "action": ["agents:*", "tools:*", "sessions:*", "documents:*"],
+        "action": ["agents:*", "tools:*", "documents:*"],
         "resource": ["*"]
       }
     ]

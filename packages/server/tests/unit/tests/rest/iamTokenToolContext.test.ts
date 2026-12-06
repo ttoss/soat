@@ -91,7 +91,7 @@ describe('IAM token tool_context layer', () => {
       .toString();
     service = await startAdmissionService();
     turn = await startAgentToolTurn({ prefix: 'tcxlayer' });
-    const actions = ['agents:*', 'tools:*', 'sessions:*', 'iam:CreateToken'];
+    const actions = ['agents:*', 'tools:*', 'iam:CreateToken'];
     pinningKey = await mintKey([...actions, 'iam:PinReservedToolContext']);
     plainKey = await mintKey(actions);
     httpTool = await turn.createTool();
