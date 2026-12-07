@@ -57,13 +57,11 @@ Module page structure, cross-referencing rules, and the docs drift guardrails (`
 
 ## Serving
 
-The site is served at `https://naturali.ai/engine/` (`SITE_ORIGIN` and `BASE_URL` in `src/data/site.ts`). On a release, the `release` job of `.github/workflows/main.yml` builds it, assumes `gha-engine-site-deploy` through GitHub OIDC, syncs `build/` to `s3://naturali-engine-site-286273777423/engine/` with `--delete` and invalidates `/engine/*` on the landing distribution. The bucket, the role and the distribution's viewer function live in naturali-ai/naturali.ai (`infra/engine-site.yaml`, `landing/cloudfront/viewerRequest.js`); the viewer function sends `/engine` and `/engine/*` to the bucket and appends `index.html`. `tests/harness/docsDeploy.test.mjs` pins the job.
+The site is served at `https://naturali.ai/engine/` (`SITE_ORIGIN` and `BASE_URL` in `src/data/site.ts`). On a release, the `release` job of `.github/workflows/main.yml` builds it, assumes `gha-engine-site-deploy` through GitHub OIDC, syncs `build/` to `s3://naturali-engine-site-286273777423/engine/` with `--delete` and invalidates `/engine/*` on the landing distribution. The bucket, the role and the distribution's viewer function live in naturali-ai/naturali.ai (`infra/engine-site.yaml`, `landing/cloudfront/viewerRequest.js`); the viewer function sends `/engine` and `/engine/*` to the bucket and negotiates each page's representation. `tests/harness/docsDeploy.test.mjs` pins the job.
 
 A directory URL answers only with its own `index.html`, so a URL prefix with pages beneath it needs a page or a redirect at its root (`/docs` redirects to `/docs/introduction`). `pnpm check-directory-indexes` fails the build on a prefix without one; `INDEXLESS_PREFIXES` in `scripts/directoryIndexes.ts` lists the prefixes still without one, and fails on an entry that no longer matches.
 
-`cloudfront/viewerRequest.js` is the page negotiation the site's edge owes: `Accept: text/markdown` on a page URL returns that page's `.md` twin, an `Accept` that accepts neither `text/html` nor `text/markdown` gets a `406`, and q-values order the two — the [acceptmarkdown.com](https://acceptmarkdown.com) criteria. Discovery (the `<link rel="alternate">` tag on every page) is the build's half, in `scripts/advertiseMarkdownTwins.ts`. The landing distribution's viewer function does not run it, so under `/engine/` the twins are reached by their `.md` URLs only.
-
-The function runs on the `cloudfront-js-2.0` runtime — ES 5.1, no network or filesystem, 10 KB including the `appendIndexHtml` helper carlin injects — and a cache behavior takes a single viewer request function. `scripts/viewerRequest.test.ts` runs the function against that same composition.
+Negotiation follows the [acceptmarkdown.com](https://acceptmarkdown.com) criteria: `Accept: text/markdown` on a page URL returns that page's `.md` twin (`/agents.md` for the home), an `Accept` that accepts neither `text/html` nor `text/markdown` gets a `406`, and q-values order the two. The edge cannot test whether a twin exists, so the build owes one for every page: `scripts/markdownTwins.test.ts` fails on a built page with no twin that `HTML_ONLY_PAGES` (`scripts/advertiseMarkdownTwins.ts`) does not name, and the viewer function names the same pages. Discovery (the `<link rel="alternate">` tag on every page) is `scripts/advertiseMarkdownTwins.ts`.
 
 ### Verifying a deploy
 
@@ -71,6 +69,8 @@ The function runs on the `cloudfront-js-2.0` runtime — ES 5.1, no network or f
 curl -s -o /dev/null -w '%{http_code}\n' https://naturali.ai/engine/          # 200
 curl -s https://naturali.ai/engine/ | grep -o '<title[^>]*>[^<]*</title>'      # naturali engine
 curl -s -o /dev/null -w '%{http_code}\n' https://naturali.ai/engine/docs/introduction.md  # 200
+curl -sI -H 'Accept: text/markdown' https://naturali.ai/engine/docs/introduction | grep -i content-type  # text/markdown
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Accept: application/json' https://naturali.ai/engine/docs/introduction  # 406
 ```
 
 An invalidation takes a few minutes to propagate.

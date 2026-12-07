@@ -42,8 +42,8 @@ test('the twin of a page is the page name plus .md', () => {
 
 test('every Markdown page under src/pages is picked up', () => {
   // The list is derived, not hand-maintained: a page added to src/pages gets a
-  // twin without anyone remembering to declare it. `viewerRequest.test.ts`
-  // relies on that — a page with neither a twin nor an HTML-only declaration
+  // twin without anyone remembering to declare it. `markdownTwins.test.ts`
+  // relies on that: a page with neither a twin nor an HTML-only declaration
   // is negotiated into a 404.
   const names = markdownPageNames();
 
