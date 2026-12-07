@@ -7,11 +7,13 @@ const policiesAuthority = (args: {
   policyIds: readonly string[] | null;
   projectPublicId: string;
 }) => {
+  const caller = { type: 'caller', id: null } as const;
   return buildAuthority({
     terms: {
+      credential: caller,
       pinned: args.projectPublicId,
       grant: ownPoliciesGrant({
-        principal: { type: 'caller', id: null },
+        principal: caller,
         policyIds: async () => {
           return args.policyIds;
         },

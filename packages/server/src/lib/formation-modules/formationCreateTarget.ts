@@ -58,10 +58,7 @@ export const checkCreateTarget = async (args: {
   });
   if (allowed) return;
   throw authorizationDenied({
-    ...(isAllowed.refusedBy?.(denied) ?? {
-      principal: { type: 'caller', id: null },
-      denial: null,
-    }),
+    ...isAllowed.refusedBy(denied),
     denied: [denied],
   });
 };

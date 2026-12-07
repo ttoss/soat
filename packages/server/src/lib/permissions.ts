@@ -100,6 +100,8 @@ export const policyGroupsAllow = (args: {
  * refused a check and its denial; a refusal by the project guards names none.
  */
 export const createPolicySetsIsAllowed = (args: {
+  /** Whose refusal a check no set recorded is: a project guard's. */
+  principal: DeniedPrincipal;
   projectPublicId?: string;
   getSets: (projectPublicId: string) => Promise<LabeledPolicySets>;
   loadLinks: LoadSrnLinks;
@@ -144,7 +146,12 @@ export const createPolicySetsIsAllowed = (args: {
 
     return authorizer.isAllowed(reqArgs);
   };
-  return Object.assign(check, { refusedBy: authorizer.refusedBy });
+  const refusedBy: RefusedBy = (query) => {
+    return (
+      authorizer.refusedBy(query) ?? { principal: args.principal, denial: null }
+    );
+  };
+  return Object.assign(check, { refusedBy });
 };
 
 /**
@@ -152,8 +159,8 @@ export const createPolicySetsIsAllowed = (args: {
  * every wrapper of a request's authorizer goes through it.
  */
 export const wrapIsAllowed = <Check>(args: {
-  isAllowed: ((check: Check) => Promise<boolean>) & { refusedBy?: RefusedBy };
+  isAllowed: ((check: Check) => Promise<boolean>) & { refusedBy: RefusedBy };
   around: (check: Check) => Promise<boolean>;
-}): ((check: Check) => Promise<boolean>) & { refusedBy?: RefusedBy } => {
+}): ((check: Check) => Promise<boolean>) & { refusedBy: RefusedBy } => {
   return Object.assign(args.around, { refusedBy: args.isAllowed.refusedBy });
 };

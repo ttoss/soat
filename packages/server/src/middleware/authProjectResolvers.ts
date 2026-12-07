@@ -13,7 +13,7 @@ export type IsAllowedFn = ((args: {
   resourceType?: string;
   /** The action keys the check supplies (`tasks:Transition`). */
   context?: Record<string, string>;
-}) => Promise<boolean>) & { refusedBy?: RefusedBy };
+}) => Promise<boolean>) & { refusedBy: RefusedBy };
 
 /**
  * SRN a project probe asks on: the path or the resource a write names, else

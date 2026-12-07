@@ -10,7 +10,7 @@ export type PathWriteIsAllowed = ((args: {
   resources?: string[];
   resourceType?: string;
   context?: Record<string, string>;
-}) => Promise<boolean>) & { refusedBy?: RefusedBy };
+}) => Promise<boolean>) & { refusedBy: RefusedBy };
 
 /**
  * Who writes a path and as which action. Required by every lib writer that
@@ -78,10 +78,7 @@ export const assertPathWriteAllowed = async (args: {
   if (!allowed) {
     const denied = { action, resource: alias ?? resource };
     throw authorizationDenied({
-      ...(args.pathWrite.isAllowed.refusedBy?.(denied) ?? {
-        principal: { type: 'caller', id: null },
-        denial: null,
-      }),
+      ...args.pathWrite.isAllowed.refusedBy(denied),
       denied: [denied],
     });
   }

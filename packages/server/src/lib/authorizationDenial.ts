@@ -46,13 +46,13 @@ export type Refusal = {
 };
 
 /**
- * The refusal of the last denied check of `action` (on `resource`), as the
- * authorizer that ran it recorded; `undefined` when none did.
+ * The refusal of the last denied check of `action` (on `resource`): the set
+ * the authorizer recorded, else the credential's own with no denial.
  */
 export type RefusedBy = (args: {
   action: string;
   resource: string | null;
-}) => Refusal | undefined;
+}) => Refusal;
 
 export type DeniedAction = { action: string; resource: string | null };
 
@@ -148,14 +148,14 @@ export const authorizationDenied = (args: {
  * `ACTION_NOT_HELD` worded by `message`.
  */
 export const actionNotHeld = (args: {
-  refusedBy: RefusedBy | undefined;
+  refusedBy: RefusedBy;
   action: string;
   resource: string;
   message: string;
 }): DomainError => {
   const denied = { action: args.action, resource: args.resource };
-  const refusal = args.refusedBy?.(denied);
-  if (refusal?.denial) {
+  const refusal = args.refusedBy(denied);
+  if (refusal.denial) {
     return authorizationDenied({ ...refusal, denied: [denied] });
   }
   return new DomainError('ACTION_NOT_HELD', args.message, denied);
@@ -169,26 +169,18 @@ export const callerPrincipal = (authUser: {
   return { type: principalType, id: principalId };
 };
 
-type RefusableAuthUser = {
-  terms: { principal: ActingPrincipal };
-  isAllowed?: { refusedBy?: RefusedBy };
-};
+type RefusableAuthUser = { isAllowed: { refusedBy: RefusedBy } };
 
-/**
- * The refusal of the request's check of `action` on `resource`: the one its
- * authorizer recorded, else the credential's with no denial.
- */
+/** The refusal of the request's check of `action` on `resource`. */
 export const requestRefusal = (args: {
   authUser: RefusableAuthUser;
   action: string;
   resource: string | null;
 }): Refusal => {
-  return (
-    args.authUser.isAllowed?.refusedBy?.({
-      action: args.action,
-      resource: args.resource,
-    }) ?? { principal: callerPrincipal(args.authUser), denial: null }
-  );
+  return args.authUser.isAllowed.refusedBy({
+    action: args.action,
+    resource: args.resource,
+  });
 };
 
 /** A refusal of the request's authority, naming the set that refused. */
