@@ -75,6 +75,10 @@ answered `400`.
 
 - Add a tool only when the assertion is about pause/dispatch wiring, not
   argument quality.
+- An agent with `tool_bindings` pins `tool_choice` (agent-level or in
+  `step_rules`) or is named in `FREE_TOOL_CHOICE` with its reason
+  (`tests/harness/agentToolChoicePinned.test.mjs`): Ollama writes a call to
+  any tool it is offered as text.
 - A provider pinning `base_url` bypasses the shim; `smoke-tests.sh` routes
   providers through `$OLLAMA_URL`.
 - On CI-only nondeterminism, implement the missing capability at the provider
