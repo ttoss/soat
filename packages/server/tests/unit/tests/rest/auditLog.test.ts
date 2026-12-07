@@ -901,6 +901,43 @@ describe('Audit Log — guardrail_evaluation detail kind (audit-log P2)', () => 
     expect(detail.guardrail_id).toBe(guardrailId);
   });
 
+  test('when one intent cannot be stored, the decision is not enacted and the stored ones close as failed', async () => {
+    const storedId = 'guard_auditbeginok0';
+    const refusedId = 'guard_auditbeginno0';
+    await refuseAuditInserts(`NEW.resource_public_id = '${refusedId}'`);
+    let enacted = false;
+    try {
+      await expect(
+        enactAuditedGuardrailDecision({
+          projectId: await internalProjectId(),
+          records: [record(storedId, 'blocked'), record(refusedId, 'blocked')],
+          enact: () => {
+            enacted = true;
+          },
+        })
+      ).rejects.toMatchObject({ code: 'AUDIT_UNAVAILABLE' });
+    } finally {
+      await restoreAuditInserts();
+    }
+    expect(enacted).toBe(false);
+
+    const entries = await listEntries({ action: 'guardrails:Evaluate' });
+    const outcomes = entries
+      .filter((e) => {
+        return e.resource_public_id === storedId;
+      })
+      .map((e) => {
+        return e.outcome;
+      })
+      .sort();
+    expect(outcomes).toEqual(['failure', 'pending']);
+    expect(
+      entries.find((e) => {
+        return e.resource_public_id === refusedId;
+      })
+    ).toBeUndefined();
+  });
+
   test('a plain execute evaluation writes no audit entry (selective-write boundary)', async () => {
     const guardrailId = 'guard_auditp2exec00';
     await enactAuditedGuardrailDecision({
@@ -1046,6 +1083,20 @@ describe('Audit Log — read auditing flag (audit-log P3)', () => {
       `/api/v1/secrets/${readSecretId}`
     );
     expect(await entryForRequest(off.headers['x-request-id'])).toBeUndefined();
+  });
+
+  test('a refused read whose entry cannot be stored still answers its refusal', async () => {
+    await setReadAuditing(true);
+    await refuseAuditInserts('true');
+    try {
+      const res = await authenticatedTestClient(noPermToken)
+        .get('/api/v1/secrets')
+        .query({ project_id: readProjectId });
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    } finally {
+      await restoreAuditInserts();
+    }
   });
 
   test('a read that names no project is never audited, even with a flag on', async () => {

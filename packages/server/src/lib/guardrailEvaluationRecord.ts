@@ -192,24 +192,26 @@ const auditEntryOf = (args: {
   };
 };
 
-/** Begins every intent, or none: one that fails closes the others as failed. */
+/**
+ * Begins every intent, or none: one that fails closes those already stored as
+ * failed. One at a time, because the auditor commits concurrent writes as one
+ * batch.
+ */
 const beginAll = async (
   entries: SystemAuditEntry[]
 ): Promise<AuditIntent[]> => {
-  const settled = await Promise.allSettled(entries.map(beginSystemAudited));
-  const failed = settled.find((outcome) => {
-    return outcome.status === 'rejected';
-  });
-  const intents = settled.flatMap((outcome) => {
-    return outcome.status === 'fulfilled' ? [outcome.value] : [];
-  });
-  if (failed) {
+  const intents: AuditIntent[] = [];
+  try {
+    for (const entry of entries) {
+      intents.push(await beginSystemAudited(entry));
+    }
+  } catch (error) {
     await Promise.all(
       intents.map((intent) => {
         return intent.complete({ outcome: 'failure' });
       })
     );
-    throw failed.reason;
+    throw error;
   }
   return intents;
 };
