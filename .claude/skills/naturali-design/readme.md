@@ -73,9 +73,14 @@ Large sans speaks, small sans works, mono records. Both fonts are bundled from
 
 - **Lockup** (`naturali-engine-wordmark-{dark,light}.svg`, from
   `brand/book/assets/engine/logo/lockup-engine{,-on-light}.svg`): the naturali
-  wordmark with `engine` in mono. Where naturali engine must be read: site
-  navigation, README banner, social card. Minimum 32 px tall; below it, the
-  wordmark alone with "engine" in running text.
+  wordmark with `engine` in mono. Where naturali engine must be read: README
+  banner, social card, console. Minimum 32 px tall; below it, the wordmark
+  alone with "engine" in running text.
+- **Docs header** (`naturali-wordmark-{dark,light}.svg`, from
+  `brand/book/assets/logo/wordmark{,-on-light}.svg`): the header every naturali
+  docs set shares (`src/theme/Navbar/Logo`): the wordmark linking to
+  naturali.ai `/`, a hairline, `docs` in mono linking to `/docs/`, then the
+  set's links, X last (`tests/harness/docsHeader.test.mjs`).
 - **Symbol** (`naturali-engine-symbol-{dark,light}.svg`, `favicon.svg`): the
   arch, the square level with its crown, the pink point inside. Where the
   space is square: favicon, app icon, avatar.

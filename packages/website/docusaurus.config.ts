@@ -280,6 +280,11 @@ const config: Config = {
           label: 'GitHub',
           position: 'right',
         },
+        {
+          href: 'https://x.com/naturali_ai',
+          label: 'X',
+          position: 'right',
+        },
       ],
     },
     footer: {

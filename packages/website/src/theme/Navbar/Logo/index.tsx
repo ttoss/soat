@@ -1,28 +1,34 @@
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import { BASE_URL, SITE_ORIGIN } from '@site/src/data/site';
+import { SITE_ORIGIN } from '@site/src/data/site';
 import ThemedImage from '@theme/ThemedImage';
 import type * as React from 'react';
 
 import styles from './styles.module.css';
 
 /**
- * The navbar brand: the naturali engine lockup from the brand masters, in the
- * variant for the active colour mode, linking to the engine's home. That page
- * is naturali.ai's landing, not this site, so the link is absolute. It keeps
- * the class the stock component renders, so the theme's navbar layout applies.
+ * The header every naturali docs set shares: the naturali wordmark linking to
+ * the site's home, then "docs" linking to the docs hub. Both pages are
+ * naturali.ai's landing, not this site, so the links are absolute. The brand
+ * keeps the class the stock component renders, so the theme's navbar layout
+ * applies.
  */
 const NavbarLogo = (): React.ReactNode => {
   return (
-    <a href={`${SITE_ORIGIN}${BASE_URL}`} className="navbar__brand">
-      <ThemedImage
-        className={styles.wordmark}
-        alt="naturali engine"
-        sources={{
-          light: useBaseUrl('/img/brand/naturali-engine-wordmark-light.svg'),
-          dark: useBaseUrl('/img/brand/naturali-engine-wordmark-dark.svg'),
-        }}
-      />
-    </a>
+    <span className="navbar__brand">
+      <a href={`${SITE_ORIGIN}/`} className={styles.home}>
+        <ThemedImage
+          className={styles.wordmark}
+          alt="naturali"
+          sources={{
+            light: useBaseUrl('/img/brand/naturali-wordmark-light.svg'),
+            dark: useBaseUrl('/img/brand/naturali-wordmark-dark.svg'),
+          }}
+        />
+      </a>
+      <a href={`${SITE_ORIGIN}/docs/`} className={styles.docs}>
+        docs
+      </a>
+    </span>
   );
 };
 

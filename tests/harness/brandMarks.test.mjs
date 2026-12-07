@@ -5,9 +5,10 @@ import { describe, test } from 'node:test';
 import * as url from 'node:url';
 
 /**
- * The naturali engine mark is the naturali brand book's engine lockup and
- * symbol, one SVG master per theme in `packages/website/static/img/brand/`,
- * labelled "naturali engine". Every surface draws the mark from those masters.
+ * The marks are the naturali brand book's masters, one SVG per theme in
+ * `packages/website/static/img/brand/`: the engine lockup and symbol, labelled
+ * "naturali engine", and the naturali wordmark the docs header shares with
+ * every naturali docs set. Every surface draws a mark from those masters.
  *
  * The mark is a graphic, so each colour it paints needs 3:1 against the page
  * it sits on (WCAG 1.4.11).
@@ -38,7 +39,12 @@ const THEMES = {
   light: { page: '#ecebe7' },
 };
 
-const MASTERS = ['naturali-engine-symbol', 'naturali-engine-wordmark'];
+/** Master → the name it is labelled with. The navbar draws the naturali wordmark. */
+const MASTERS = {
+  'naturali-engine-symbol': 'naturali engine',
+  'naturali-engine-wordmark': 'naturali engine',
+  'naturali-wordmark': 'naturali',
+};
 
 const MIN_GRAPHIC_RATIO = 3;
 
@@ -85,12 +91,18 @@ const listSources = (dir) => {
 
 describe('brand marks', () => {
   for (const theme of Object.keys(THEMES)) {
-    for (const master of MASTERS) {
+    for (const [master, label] of Object.entries(MASTERS)) {
       test(`${master}-${theme}.svg is labelled and clears 3:1 on the ${theme} page`, () => {
         const svg = read(path.join(BRAND_DIR, `${master}-${theme}.svg`));
 
-        assert.match(svg, /role="img" aria-label="naturali engine"/);
-        assert.match(svg, /<title>naturali engine<\/title>/);
+        assert.ok(
+          svg.includes(`role="img" aria-label="${label}"`),
+          `${master}-${theme}.svg is not labelled "${label}"`
+        );
+        assert.ok(
+          svg.includes(`<title>${label}</title>`),
+          `${master}-${theme}.svg has no <title>${label}</title>`
+        );
         const colors = colorsIn(svg);
         assert.ok(colors.length > 0, `${master}-${theme}.svg paints nothing`);
         const failing = colors.filter((color) => {
