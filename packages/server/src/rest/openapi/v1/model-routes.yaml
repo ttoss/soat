@@ -78,6 +78,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Model Routes
@@ -200,6 +202,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/model-routes/{route_id}:
     get:
       tags:
@@ -256,6 +260,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     put:
       tags:
         - Model Routes
@@ -357,6 +363,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Model Routes
@@ -421,6 +429,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   schemas:
     ModelRouteTarget:

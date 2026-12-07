@@ -113,6 +113,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       description: >-
         Creates a task bound to a workflow. By default the task is placed in
@@ -221,6 +223,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/graph:
     get:
@@ -292,6 +296,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/tasks/{task_id}:
     get:
       description: Retrieves a task, including its active dispatch and automation status.
@@ -344,6 +350,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       description: >-
         Updates a task's payload, title, assignee or metadata. `state` is never directly
@@ -420,6 +428,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       description: >-
         Deletes a task. Its transition history and dependencies cascade; a
@@ -473,6 +483,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/transitions:
     get:
@@ -547,6 +559,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       description: >-
         Fires a named transition on a task. The transition must exist in the
@@ -646,6 +660,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/transitions/preview:
     post:
@@ -729,6 +745,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/migrate:
     post:
@@ -827,6 +845,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/priority:
     put:
@@ -897,6 +917,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/hold:
     put:
@@ -969,6 +991,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/pause:
     post:
@@ -1058,6 +1082,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/resume:
     post:
@@ -1131,6 +1157,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/dependencies:
     post:
@@ -1227,6 +1255,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     get:
       description: >-
         Lists the tasks this task depends on, open and closed, oldest first. Only the open ones block it.
@@ -1289,6 +1319,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/dependents:
     get:
@@ -1353,6 +1385,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/dependencies/{depends_on_task_id}:
     delete:
@@ -1416,6 +1450,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/links:
     post:
@@ -1501,6 +1537,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     get:
       description: >-
         Lists the task's links in both directions, oldest first: `from_task`
@@ -1580,6 +1618,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/links/{kind}/{to_task_id}:
     delete:
@@ -1649,6 +1689,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/tasks/{task_id}/history:
     get:
@@ -1713,6 +1755,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   parameters:
     TaskListProjectId:

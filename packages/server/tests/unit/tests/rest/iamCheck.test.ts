@@ -1,4 +1,3 @@
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import {
   parseIamRegistrationConfig,
   registerIamRegistrations,
@@ -354,7 +353,6 @@ describe('POST /api/v1/iam/check', () => {
     });
     expect(res.status).toBe(200);
 
-    await flushAuditQueue();
     const entries = await authenticatedTestClient(adminToken)
       .get('/api/v1/audit-log')
       .query({ action: 'channels:GetChannel' });

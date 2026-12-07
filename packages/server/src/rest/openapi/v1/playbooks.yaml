@@ -77,6 +77,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Playbooks
@@ -169,6 +171,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbooks/validate:
     post:
@@ -253,6 +257,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbooks/{playbook_id}:
     get:
@@ -300,6 +306,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       tags:
         - Playbooks
@@ -335,6 +343,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -476,6 +485,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Playbooks
@@ -539,6 +550,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbooks/{playbook_id}/versions:
     get:
@@ -562,6 +575,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -689,6 +703,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbooks/{playbook_id}/versions/{version}:
     get:
@@ -712,6 +728,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -836,6 +853,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbooks/{playbook_id}/versions/{version}/restore:
     post:
@@ -862,6 +881,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -1004,6 +1024,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbooks/{playbook_id}/cases:
     post:
@@ -1039,6 +1061,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -1177,6 +1200,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases:
     get:
@@ -1276,6 +1301,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}:
     get:
@@ -1329,6 +1356,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Playbooks
@@ -1393,6 +1422,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/inputs:
     post:
@@ -1429,6 +1460,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -1569,6 +1601,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/missing:
     get:
@@ -1642,6 +1676,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/entries:
     get:
@@ -1708,6 +1744,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/nodes/{node}/run:
     post:
@@ -1762,6 +1800,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -1902,6 +1941,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/executions:
     get:
@@ -1966,6 +2007,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/executions/{execution_id}:
     get:
@@ -2016,6 +2059,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/nodes/{node}/exports:
     post:
@@ -2057,6 +2102,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - EMBEDDING_NOT_CONFIGURED
@@ -2201,6 +2247,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/exports:
     get:
@@ -2273,6 +2321,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/exports/{export_id}:
     get:
@@ -2325,6 +2375,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/upgrade:
     post:
@@ -2370,6 +2422,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -2515,6 +2568,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/upgrades:
     get:
@@ -2573,6 +2628,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/pause:
     post:
@@ -2636,6 +2693,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/resume:
     post:
@@ -2661,6 +2720,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -2787,6 +2847,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/playbook-cases/{case_id}/nodes/{node}/confirmation:
     post:
@@ -2826,6 +2888,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
@@ -2967,6 +3030,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
 components:
   securitySchemes:

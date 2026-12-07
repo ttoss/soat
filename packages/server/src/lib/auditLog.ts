@@ -8,10 +8,9 @@ import {
   convertKeys,
 } from 'src/lib/resource-inputs/normalizers';
 
-import { type ActsFor, actsForColumns, servedActsFor } from './actsFor';
+import { servedActsFor } from './actsFor';
 import { emitResourceEvent } from './eventBus';
 import { EXPORT_ORDER, streamNdjson, whereAfterCursor } from './ndjsonExport';
-import type { OnBehalfOf } from './onBehalfOf';
 import { type Page, type PageBounds, paginatedList } from './pagination';
 import type { ActingPrincipalType } from './principals';
 import { projectScopeWhere } from './projectScope';
@@ -73,7 +72,9 @@ const mapAuditEntry = (
     resource_srn: instance.resourceSrn,
     resource_path_srn: instance.resourcePathSrn,
     resource_public_id: instance.resourcePublicId,
-    status: instance.status,
+    status: instance.status ?? null,
+    outcome: instance.outcome,
+    intent_id: instance.intentId ?? null,
     request_id: instance.requestId,
     ip: instance.ip,
     user_agent: instance.userAgent,
@@ -90,16 +91,12 @@ const mapAuditEntry = (
 };
 
 /**
- * Read auditing is a per-project opt-in, and reads are exactly the high-volume
- * traffic the fire-and-forget queue must not be flooded with. So the flag is
- * cached per project and consulted *before* enqueueing: a cached `false` drops
- * the read on the request path, leaving the queue's capacity for mutations.
- *
- * A cache miss is never treated as a decision — the middleware enqueues and
- * {@link writeAuditEntry} makes the authoritative call while resolving the
- * project it has to look up anyway, so no entry that should be recorded is ever
- * lost. Writes invalidate the entry (see {@link invalidateReadAuditCache}); the
- * TTL is the backstop that converges other instances after a flag flip.
+ * Read auditing is a per-project opt-in, and reads are the high-volume
+ * traffic, so the flag is cached per project: a cached `false` skips the read
+ * without a lookup. A miss is never a decision: {@link resolveAuditProject}
+ * reads the project and refills the cache. Writes invalidate the entry (see
+ * {@link invalidateReadAuditCache}); the TTL converges other instances after a
+ * flag flip.
  */
 const READ_AUDIT_CACHE_TTL_MS = 30_000;
 
@@ -129,12 +126,17 @@ export const invalidateReadAuditCache = (projectPublicId: string): void => {
   readAuditCache.delete(projectPublicId);
 };
 
-// Resolves a project public id to the row the write needs (its internal FK and
-// its read-auditing flag). A null/unknown project means the entry is global.
-// Extracted so writeAuditEntry stays under the cyclomatic-complexity limit.
-const resolveAuditProject = async (
+/**
+ * The project an entry belongs to: its internal id and its read-auditing flag.
+ * A null or unknown project means the entry is global.
+ */
+export const resolveAuditProject = async (
   projectPublicId?: string | null
-): Promise<{ id: number; auditReadsEnabled: boolean } | null> => {
+): Promise<{
+  id: number;
+  publicId: string;
+  auditReadsEnabled: boolean;
+} | null> => {
   if (!projectPublicId) return null;
   const project = await db.Project.findOne({
     where: { publicId: projectPublicId },
@@ -147,19 +149,18 @@ const resolveAuditProject = async (
     expiresAt: Date.now() + READ_AUDIT_CACHE_TTL_MS,
   });
 
-  return { id: project.id as number, auditReadsEnabled };
+  return {
+    id: project.id as number,
+    publicId: projectPublicId,
+    auditReadsEnabled,
+  };
 };
 
-/** The snake_case projection of an entry — the read contract, shared by the
- * export stream and the `audit_entries.created` webhook payload so all three
- * surfaces (these two, plus the plain list/get REST routes which return
- * `mapAuditEntry`'s result directly) expose the same field names.
- *
- * `detail` is already snake-cased by {@link mapAuditEntry} — its producers
- * (e.g. the audit middleware's `additionalChecks`, guardrail evaluation
- * records) still write it camelCase, so the conversion happens once, in the
- * mapper every entry passes through, rather than being duplicated per
- * surface. */
+/**
+ * The snake_case projection of an entry, shared by the export stream and the
+ * `audit_entries.created` webhook payload, so they and the list/get routes
+ * (which return `mapAuditEntry`'s result) expose the same field names.
+ */
 const toSnakeAuditEntry = (
   entry: ReturnType<typeof mapAuditEntry>
 ): Record<string, unknown> => {
@@ -175,6 +176,8 @@ const toSnakeAuditEntry = (
     resource_path_srn: entry.resource_path_srn,
     resource_public_id: entry.resource_public_id,
     status: entry.status,
+    outcome: entry.outcome,
+    intent_id: entry.intent_id,
     request_id: entry.request_id,
     ip: entry.ip,
     user_agent: entry.user_agent,
@@ -187,114 +190,25 @@ const toSnakeAuditEntry = (
 };
 
 /**
- * Fires {@link AUDIT_ENTRY_CREATED_EVENT} for a persisted entry. Extracted so
- * `writeAuditEntry` stays under the cyclomatic-complexity limit.
+ * Fires {@link AUDIT_ENTRY_CREATED_EVENT} for a stored entry. Only
+ * project-scoped entries emit: webhooks are project-scoped, so a global entry
+ * has no possible subscriber.
  */
-const emitAuditEntryCreated = (args: {
+export const emitAuditEntryCreated = (args: {
   entry: InstanceType<(typeof db)['AuditEntry']>;
-  projectId: number;
-  projectPublicId: string;
+  projectPublicId: string | null;
 }): void => {
+  const { entry, projectPublicId } = args;
+  if (entry.projectId === null || !projectPublicId) return;
   emitResourceEvent({
     type: AUDIT_ENTRY_CREATED_EVENT,
-    projectId: args.projectId,
-    projectPublicId: args.projectPublicId,
+    projectId: entry.projectId,
+    projectPublicId,
     resourceType: 'audit',
-    resourceId: args.entry.publicId,
-    // The full entry, snake_cased to match the read contract, so a subscriber
-    // never needs a follow-up GET to see what happened.
-    data: toSnakeAuditEntry(mapAuditEntry(args.entry, args.projectPublicId)),
+    resourceId: entry.publicId,
+    // The full entry, so a subscriber never needs a follow-up GET.
+    data: toSnakeAuditEntry(mapAuditEntry(entry, projectPublicId)),
   });
-};
-
-export type WriteAuditEntryArgs = {
-  projectPublicId?: string | null;
-  // A request entry sets `principalType`/`principalId`; a platform-originated
-  // entry leaves them null and is identified by its `action`.
-  principalType?: AuditPrincipalType | null;
-  principalId?: string | null;
-  actsFor?: ActsFor | null;
-  action: string;
-  /** The identity name checked, never a path alias. */
-  resourceSrn?: string | null;
-  /** The path alias checked, for a path-addressed resource. */
-  resourcePathSrn?: string | null;
-  resourcePublicId?: string | null;
-  status: number;
-  requestId?: string | null;
-  ip?: string | null;
-  userAgent?: string | null;
-  detail?: Record<string, unknown> | null;
-  // The tool call a request was made on behalf of (`lib/onBehalfOf.ts`).
-  onBehalfOf?: OnBehalfOf | null;
-  // Marks the entry as describing a read. Read entries are only persisted when
-  // the project they name has opted in; a read with no project is never
-  // persisted, since no project could opt it in.
-  isRead?: boolean;
-};
-
-const resourceColumns = (w: WriteAuditEntryArgs) => {
-  return {
-    resourceSrn: w.resourceSrn ?? null,
-    resourcePathSrn: w.resourcePathSrn ?? null,
-    resourcePublicId: w.resourcePublicId ?? null,
-  };
-};
-
-// Normalizes the optional write args into the row's non-optional columns.
-// Extracted so writeAuditEntry stays under the cyclomatic-complexity limit —
-// each `??` default is itself a branch.
-const buildAuditEntryRow = (args: {
-  args: WriteAuditEntryArgs;
-  projectId: number | null;
-}) => {
-  const w = args.args;
-  return {
-    projectId: args.projectId,
-    principalType: w.principalType ?? null,
-    principalId: w.principalId ?? null,
-    ...actsForColumns(w.actsFor ?? null),
-    action: w.action,
-    ...resourceColumns(w),
-    status: w.status,
-    requestId: w.requestId ?? null,
-    ip: w.ip ?? null,
-    userAgent: w.userAgent ?? null,
-    detail: w.detail ?? null,
-  };
-};
-
-export const writeAuditEntry = async (
-  args: WriteAuditEntryArgs
-): Promise<void> => {
-  const project = await resolveAuditProject(args.projectPublicId);
-
-  if (args.isRead && !project?.auditReadsEnabled) {
-    log('writeAuditEntry: read auditing off, skipped action=%s', args.action);
-    return;
-  }
-
-  const entry = await db.AuditEntry.create({
-    ...buildAuditEntryRow({ args, projectId: project?.id ?? null }),
-    onBehalfOf: args.onBehalfOf ?? null,
-  });
-
-  log(
-    'writeAuditEntry: action=%s status=%d resource=%s',
-    args.action,
-    args.status,
-    args.resourceSrn
-  );
-
-  // Only project-scoped entries emit: webhooks are project-scoped, so a global
-  // entry has no possible subscriber.
-  if (project && args.projectPublicId) {
-    emitAuditEntryCreated({
-      entry,
-      projectId: project.id,
-      projectPublicId: args.projectPublicId,
-    });
-  }
 };
 
 /**
@@ -316,9 +230,20 @@ const resourcePatternWhere = (pattern: string) => {
   return { [column]: { [Op.regexp]: srnPatternRegex({ pattern }) } };
 };
 
+/** What an entry's `outcome` holds: `pending` on an intent. */
+export const AUDIT_OUTCOMES = [
+  'pending',
+  'success',
+  'failure',
+  'denied',
+] as const;
+
+export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
+
 type AuditListFilters = {
   projectIds?: number[];
   action?: string;
+  outcomes?: AuditOutcome[];
   principalId?: string;
   resourcePublicId?: string;
   resourceSrn?: string;
@@ -333,6 +258,7 @@ const buildListWhere = (args: AuditListFilters): Record<string, any> => {
 
   Object.assign(where, projectScopeWhere({ projectIds: args.projectIds }));
   if (args.action) where.action = args.action;
+  if (args.outcomes) where.outcome = { [Op.in]: args.outcomes };
   if (args.principalId) where.principalId = args.principalId;
   if (args.resourcePublicId) where.resourcePublicId = args.resourcePublicId;
   if (args.resourceSrn) {
@@ -364,6 +290,7 @@ export const listAuditEntries = async (
     filters: {
       projectIds: args.projectIds,
       action: args.action,
+      outcomes: args.outcomes,
       principalId: args.principalId,
       resourcePublicId: args.resourcePublicId,
       resourceSrn: args.resourceSrn,

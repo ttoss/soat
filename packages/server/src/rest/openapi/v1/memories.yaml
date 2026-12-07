@@ -112,6 +112,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Memories
@@ -131,6 +133,7 @@ paths:
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
+        - AUDIT_UNAVAILABLE
         - EMBEDDING_NOT_CONFIGURED
         - FORBIDDEN
         - INTERNAL_ERROR
@@ -307,6 +310,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/memories/{memory_id}:
     get:
       tags:
@@ -367,6 +372,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     put:
       tags:
         - Memories
@@ -377,6 +384,7 @@ paths:
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
+        - AUDIT_UNAVAILABLE
         - EMBEDDING_NOT_CONFIGURED
         - FORBIDDEN
         - INTERNAL_ERROR
@@ -480,6 +488,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Memories
@@ -539,6 +549,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/memories/{memory_id}/retract:
     post:
       tags:
@@ -645,6 +657,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/memories/{memory_id}/assertions:
     get:
       tags:
@@ -718,6 +732,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/memories/{memory_id}/tags:
     get:
       tags:
@@ -775,6 +791,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     put:
       tags:
         - Memories
@@ -847,6 +865,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       tags:
         - Memories
@@ -919,6 +939,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   parameters:
     MemoryStorePin:

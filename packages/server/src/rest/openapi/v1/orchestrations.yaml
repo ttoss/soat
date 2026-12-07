@@ -89,6 +89,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
     get:
       tags:
@@ -143,6 +145,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/validate:
     post:
@@ -196,6 +200,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/queue/stats:
     get:
@@ -254,6 +260,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/queue/stats/projects:
     get:
@@ -311,6 +319,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/{orchestration_id}:
     get:
@@ -363,6 +373,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
     patch:
       tags:
@@ -441,6 +453,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
     delete:
       tags:
@@ -494,6 +508,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/{orchestration_id}/versions:
     get:
@@ -569,6 +585,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/{orchestration_id}/versions/{version}:
     get:
@@ -645,6 +663,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestrations/{orchestration_id}/versions/{version}/restore:
     post:
@@ -745,6 +765,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs:
     post:
@@ -774,6 +796,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - EMBEDDING_NOT_CONFIGURED
@@ -911,6 +934,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
     get:
       tags:
@@ -1036,6 +1061,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs/{orchestration_run_id}/cancel:
     post:
@@ -1100,6 +1127,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs/{orchestration_run_id}/pause:
     post:
@@ -1193,6 +1222,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs/{orchestration_run_id}/human-input:
     post:
@@ -1213,6 +1244,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - EMBEDDING_NOT_CONFIGURED
@@ -1336,6 +1368,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs/{orchestration_run_id}/resume:
     post:
@@ -1366,6 +1400,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - EMBEDDING_NOT_CONFIGURED
@@ -1475,6 +1510,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs/{orchestration_run_id}:
     get:
@@ -1528,6 +1565,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/orchestration-runs/{orchestration_run_id}/node-executions:
     get:
@@ -1592,6 +1631,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
 components:
   securitySchemes:

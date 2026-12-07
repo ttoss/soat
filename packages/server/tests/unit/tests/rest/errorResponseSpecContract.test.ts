@@ -12,8 +12,9 @@ import { load } from 'js-yaml';
  * Every authenticated operation can answer `401` (no credential), `400`
  * (`strictFieldsMiddleware` refuses an unknown query parameter on every
  * documented route, and an unknown body field on every write) and `429` (a
- * `requests` quota on the calling key, `requestAttributionMiddleware`), so
- * each one declares all three. Every operation taking a request body can
+ * `requests` quota on the calling key, `requestAttributionMiddleware`) and
+ * `503` (an audit entry that cannot be stored, `auditMiddleware`), so each one
+ * declares all four. Every operation taking a request body can
  * answer `413` (the body parser's size limit), and every operation, public
  * ones included, can answer `500` (`errorLogger`'s catch-all), so each one
  * declares those.
@@ -144,6 +145,7 @@ describe('error response spec contract', () => {
     { status: '400', scope: 'authenticated' },
     { status: '401', scope: 'authenticated' },
     { status: '429', scope: 'authenticated' },
+    { status: '503', scope: 'authenticated' },
     { status: '413', scope: 'body' },
     { status: '500', scope: 'all' },
   ])('every $scope operation declares $status', ({ status, scope }) => {

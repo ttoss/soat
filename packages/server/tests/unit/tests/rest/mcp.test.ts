@@ -1,6 +1,5 @@
 import { db } from 'src/db';
 import { emitActivityEntry } from 'src/lib/activity';
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import { fileException } from 'src/lib/exceptions';
 import { createGenerationRecord } from 'src/lib/generations';
 import * as pdfModule from 'src/lib/pdf';
@@ -296,7 +295,6 @@ describe('MCP tools - happy path', () => {
       .post('/api/v1/secrets')
       .send({ project_id: projectId, name: 'MCP_AUDIT', value: 'v' });
     const secretId = secretRes.body.id;
-    await flushAuditQueue();
 
     const listed = parseResult(
       await mcpCall('list-audit-entries', {

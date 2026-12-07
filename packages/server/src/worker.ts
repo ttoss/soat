@@ -4,6 +4,7 @@ import createDebug from 'debug';
 
 import { app } from './app';
 import { initializeDatabase, logDatabaseConnectionError } from './db';
+import { auditor } from './lib/auditor';
 import { loadBootConfigOrExit } from './lib/bootConfig';
 import { startEvalWorker, stopEvalWorker } from './lib/evaluationWorker';
 import {
@@ -76,10 +77,16 @@ const gracefulShutdown = (signal: string) => {
   stopOrchestrationScheduler();
   stopOrchestrationWorker();
   stopEvalWorker();
-  void drainInFlight().then((remaining) => {
-    log('gracefulShutdown: exiting (%d task(s) still in flight)', remaining);
-    process.exit(0);
-  });
+  void drainInFlight()
+    .then(async (remaining) => {
+      // Stores the results of audit intents in-flight tasks opened.
+      await auditor.close();
+      return remaining;
+    })
+    .then((remaining) => {
+      log('gracefulShutdown: exiting (%d task(s) still in flight)', remaining);
+      process.exit(0);
+    });
 };
 
 process.on('SIGTERM', () => {

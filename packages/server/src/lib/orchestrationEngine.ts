@@ -4,7 +4,7 @@ import { db } from '../db';
 import { notFound } from '../errors';
 import type { DecisionOutput, MappedApproval } from './approvals';
 import { emitApproval, registerApprovalResumeHandler } from './approvals';
-import { persistGuardrailEvaluations } from './guardrailEvaluationRecord';
+import { enactAuditedGuardrailDecision } from './guardrailEvaluationRecord';
 import { claimIdempotencyKey } from './idempotencyClaim';
 import { loggableError } from './loggableError';
 import { getOrchestrationQueueDriver } from './orchestration-queue-drivers';
@@ -215,33 +215,33 @@ const emitParkedApproval = async (args: {
     !requiredAction.approvalId
   ) {
     const spec = requiredAction.approvalSpec;
-    const item = await emitApproval({
+    const item = await enactAuditedGuardrailDecision({
       projectId: runRecord.projectId as number,
-      origin: 'node',
-      proposedAction: { toolId: spec.toolId, arguments: spec.arguments },
-      reasoning: spec.reasoning,
-      evidence: spec.evidence,
-      predictedImpact: spec.predictedImpact,
-      expiresInSeconds: spec.expiresInSeconds,
-      orchestrationRunId: runRecord.id as number,
-      nodeId: requiredAction.nodeId,
-      policyVersion: spec.policyVersion,
+      toolId: spec.toolId,
+      records: spec.guardrailEvaluationRecords ?? [],
+      enact: () => {
+        return emitApproval({
+          projectId: runRecord.projectId as number,
+          origin: 'node',
+          proposedAction: { toolId: spec.toolId, arguments: spec.arguments },
+          reasoning: spec.reasoning,
+          evidence: spec.evidence,
+          predictedImpact: spec.predictedImpact,
+          expiresInSeconds: spec.expiresInSeconds,
+          orchestrationRunId: runRecord.id as number,
+          nodeId: requiredAction.nodeId,
+          policyVersion: spec.policyVersion,
+        });
+      },
+      approvalIdOf: (filed) => {
+        return filed.id;
+      },
     });
     requiredAction.approvalId = item.id;
     requiredAction.expiresAt =
       item.expires_at instanceof Date
         ? item.expires_at.toISOString()
         : String(item.expires_at);
-    // Cross-links the guardrail_evaluation audit rows to the item they filed —
-    // deferred from `runToolNodeGate` because the item didn't exist yet then.
-    if (spec.guardrailEvaluationRecords?.length) {
-      void persistGuardrailEvaluations({
-        projectId: runRecord.projectId as number,
-        toolId: spec.toolId,
-        records: spec.guardrailEvaluationRecords,
-        approvalId: item.id,
-      });
-    }
     requiredAction.approvalSpec = undefined;
   }
 };

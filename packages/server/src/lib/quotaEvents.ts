@@ -1,13 +1,18 @@
+import type { AuditIntent } from '@ttoss/audit';
 import createDebug from 'debug';
 
 import type { db } from '../db';
-import { enqueueAuditWrite } from './auditQueue';
+import {
+  beginSystemAudited,
+  completeSystemAudited,
+  type SystemAuditEntry,
+} from './auditor';
 import type { PricingCoverage } from './costEnforceability';
 import { resolveProjectPublicId } from './eventBus';
 import { fileException } from './exceptions';
+import { loggableError } from './loggableError';
 import { getQuota } from './quotas';
 import { emitLoadedRecordEvent } from './recordEvents';
-import { projectSrn } from './srnNames';
 
 const log = createDebug('naturali-engine:quotas');
 
@@ -77,17 +82,39 @@ export const reportUnpricedCostQuota = async (args: {
   });
 };
 
+const monitorBreachEntry = (args: {
+  quota: QuotaInstance;
+  windowKey: string;
+  observedValue: number;
+  projectPublicId: string;
+}): SystemAuditEntry => {
+  const { quota } = args;
+  return {
+    projectId: quota.projectId,
+    projectPublicId: args.projectPublicId,
+    action: 'quotas:MonitorBreach',
+    resourceType: 'quota',
+    resourceId: quota.publicId,
+    detail: {
+      kind: 'quota_monitor_breach',
+      metric: quota.metric,
+      scope: quota.scope,
+      scopeRef: quota.scopeRef,
+      meterType: quota.meterType,
+      window: quota.window,
+      windowKey: args.windowKey,
+      limit: Number(quota.limit),
+      observedValue: args.observedValue,
+    },
+  };
+};
+
 /**
- * Fires the `quotas.exceeded` webhook once per window for a breached quota.
- *
- * A quota's window always has a discrete fixed key (rolling windows are
- * implemented as fixed windows keyed by the truncated timestamp), and usage
- * only grows within a key, so the fire state is a single stored key: once fired
- * for `windowKey` the quota never re-fires until the window rolls to a new key.
- * No hysteresis is needed (unlike sliding-window usage thresholds).
- *
- * Best-effort and safe to await on the request hot path: the state update is a
- * single row write that only runs on the first breach per window.
+ * Fires `quotas.exceeded` once per window. A `monitor` breach never blocks, so
+ * its audit entry is its only durable trace beyond the webhook: its intent is
+ * stored before the window is marked fired. When it cannot be, nothing is
+ * marked and the next breaching request fires again. `enforce` breaches
+ * surface as the `429` the audit middleware records.
  */
 export const fireQuotaExceeded = async (args: {
   quota: QuotaInstance;
@@ -98,11 +125,24 @@ export const fireQuotaExceeded = async (args: {
   const { quota } = args;
   if (quota.firedWindowKey === args.windowKey) return;
 
-  await quota.update({ firedWindowKey: args.windowKey, lastFiredAt: args.now });
-
   const projectPublicId = await resolveProjectPublicId({
     projectId: quota.projectId,
   });
+  const auditEntry =
+    quota.mode === 'monitor'
+      ? monitorBreachEntry({ ...args, projectPublicId })
+      : null;
+  let intent: AuditIntent | null = null;
+  if (auditEntry) {
+    try {
+      intent = await beginSystemAudited(auditEntry);
+    } catch (error) {
+      log('fireQuotaExceeded: breach not audited %o', loggableError(error));
+      return;
+    }
+  }
+
+  await quota.update({ firedWindowKey: args.windowKey, lastFiredAt: args.now });
 
   log(
     'fireQuotaExceeded: quota=%s scope=%s metric=%s window=%s mode=%s value=%d',
@@ -130,36 +170,11 @@ export const fireQuotaExceeded = async (args: {
     timestamp: args.now.toISOString(),
   });
 
-  // A `monitor` breach never blocks, so without this entry it leaves no durable
-  // trace beyond the webhook. `enforce` breaches need none: they surface as a
-  // `429` the audit middleware already records.
-  if (quota.mode === 'monitor') {
-    enqueueAuditWrite({
-      projectPublicId,
-      // No principal authorized this: the principal columns stay null and the
-      // entry is identified by its `action` — never a fabricated actor.
-      action: 'quotas:MonitorBreach',
-      // SRN built inline (the audit middleware does the same) to avoid pulling
-      // the heavy iam module into this hot-path event helper.
-      resourceSrn: projectSrn({
-        projectId: projectPublicId,
-        type: 'quota',
-        id: quota.publicId,
-      }),
-      resourcePublicId: quota.publicId,
-      // Monitor mode lets the request through, so no request was blocked.
-      status: 200,
-      detail: {
-        kind: 'quota_monitor_breach',
-        metric: quota.metric,
-        scope: quota.scope,
-        scopeRef: quota.scopeRef,
-        meterType: quota.meterType,
-        window: quota.window,
-        windowKey: args.windowKey,
-        limit: Number(quota.limit),
-        observedValue: args.observedValue,
-      },
+  if (intent && auditEntry) {
+    await completeSystemAudited({
+      intent,
+      entry: auditEntry,
+      outcome: 'success',
     });
   }
 };

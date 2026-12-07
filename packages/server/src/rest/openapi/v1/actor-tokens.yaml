@@ -75,6 +75,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Actor Tokens
@@ -135,7 +137,10 @@ paths:
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
         '503':
-          description: The deployment configures no signing key
+          description: >-
+            The deployment configures no signing key, or
+            `AUDIT_UNAVAILABLE`: the audit log could not store this request's
+            entry, so nothing was applied (`Retry-After` says when to retry)
           content:
             application/json:
               schema:
@@ -197,7 +202,10 @@ paths:
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
         '503':
-          description: The deployment configures no signing key
+          description: >-
+            The deployment configures no signing key, or
+            `AUDIT_UNAVAILABLE`: the audit log could not store this request's
+            entry, so nothing was applied (`Retry-After` says when to retry)
           content:
             application/json:
               schema:
@@ -251,6 +259,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   securitySchemes:
     bearerAuth:

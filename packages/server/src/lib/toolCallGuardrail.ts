@@ -9,7 +9,7 @@ import type {
 import { classifyGuardrailCall, governingResult } from './agentToolGuardrail';
 import { emitGuardrailTripwireEvent } from './exceptionAutoFile';
 import { collectApplicableGuardrails } from './guardrailCollection';
-import { persistGuardrailEvaluations } from './guardrailEvaluationRecord';
+import { enactAuditedGuardrailDecision } from './guardrailEvaluationRecord';
 import type { WorkAuthority } from './workAuthority';
 
 const log = createDebug('naturali-engine:guardrails');
@@ -157,12 +157,6 @@ export const runDirectToolGate = async (args: {
     context,
   });
 
-  void persistGuardrailEvaluations({
-    projectId: args.projectId,
-    toolId: args.toolId,
-    records: classification.records,
-  });
-
   log(
     'runDirectToolGate: tool=%s action=%s decision=%s',
     args.toolId ?? args.toolName,
@@ -170,13 +164,20 @@ export const runDirectToolGate = async (args: {
     classification.decision
   );
 
-  return enactDirectDecision({
-    classification,
-    toolId: args.toolId,
-    toolName: args.toolName,
-    action,
+  return enactAuditedGuardrailDecision({
     projectId: args.projectId,
-    projectPublicId: project.publicId,
+    toolId: args.toolId,
+    records: classification.records,
+    enact: () => {
+      return enactDirectDecision({
+        classification,
+        toolId: args.toolId,
+        toolName: args.toolName,
+        action,
+        projectId: args.projectId,
+        projectPublicId: project.publicId,
+      });
+    },
   });
 };
 

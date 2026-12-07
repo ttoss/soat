@@ -101,6 +101,7 @@ import { triggerActsForIssuedAtDropped } from './2026-12-03-triggerActsForIssued
 import { triggerGrantHolder } from './2026-12-03-triggerGrantHolder';
 import { platformPriceRows } from './2026-12-06-platformPriceRows';
 import { platformPriceRowsContracted } from './2026-12-06-platformPriceRowsContracted';
+import { auditEntryIntents } from './2026-12-07-auditEntryIntents';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -223,4 +224,5 @@ export const MIGRATIONS: Migration[] = [
   triggerActsForIssuedAtDropped,
   platformPriceRows,
   platformPriceRowsContracted,
+  auditEntryIntents,
 ];

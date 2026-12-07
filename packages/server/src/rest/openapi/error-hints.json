@@ -136,6 +136,11 @@
       "hint": "Fix the request and retry — the payload, parameters, or referenced ids are invalid. Compare the request against the operation in `/api/v1/openapi.json`.",
       "routes": []
     },
+    "AUDIT_UNAVAILABLE": {
+      "http_status": 503,
+      "hint": "Retry the same request after the `Retry-After` seconds. Nothing was applied, so a retry cannot apply it twice.",
+      "routes": []
+    },
     "BOOTSTRAP_ALREADY_COMPLETED": {
       "http_status": 409,
       "hint": "The first admin already exists, so bootstrap is closed for good. Sign in instead, and create further users with `POST /api/v1/users`.",

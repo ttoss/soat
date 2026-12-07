@@ -1,32 +1,32 @@
+import type {
+  AuditCompletion,
+  AuditFinalOutcome,
+  AuditIntent,
+  AuditIntentInput,
+} from '@ttoss/audit';
 import createDebug from 'debug';
 
 import type { AuthUser, Context } from '../Context';
 import { DomainError } from '../errors';
 import type { ActsFor } from '../lib/actsFor';
 import type { AuditPrincipalType } from '../lib/auditLog';
-import { peekReadAuditEnabled } from '../lib/auditLog';
-import { enqueueAuditWrite } from '../lib/auditQueue';
+import { peekReadAuditEnabled, resolveAuditProject } from '../lib/auditLog';
+import { beginAudited, recordAudited } from '../lib/auditor';
+import { auditMetadata } from '../lib/auditSink';
 import { loggableError } from '../lib/loggableError';
 import { wrapIsAllowed } from '../lib/permissions';
+import { isPlainObject } from '../lib/plainObject';
 import { principalFromAuthUser } from '../lib/principals';
-import { isSrnId } from '../lib/srn';
+import { srnIdentityAndPath } from '../lib/srnNames';
 import {
-  projectSrn,
-  srnIdentityAndPath,
-  srnLeaf,
-  srnWithLeafId,
-} from '../lib/srnNames';
-import { findSrnType } from '../lib/srnRegistry';
+  type AuditResourceHint,
+  type RecordedCheck,
+  resolvedResource,
+  selectPrimaryIndex,
+} from './auditTarget';
 import { scopingPathSrn, scopingSrn } from './authProjectResolvers';
 
 const log = createDebug('naturali-engine:audit');
-
-/** A route-supplied hint for an item-scoped mutation's target project/resource. */
-export type AuditResourceHint = {
-  projectPublicId: string;
-  resourceSrn?: string;
-  resourcePublicId?: string;
-};
 
 /**
  * Lets a route hand the audit middleware the project/resource it resolved for
@@ -87,18 +87,6 @@ export const discardAuthorizationChecks = (ctx: Context): void => {
 };
 
 type Next = () => Promise<void>;
-
-/** One authorization decision captured during a request. */
-type RecordedCheck = {
-  action: string;
-  /** The identity name checked, never its path alias. */
-  resource: string | null;
-  /** The path alias checked, when the check named one. */
-  path: string | null;
-  projectPublicId?: string;
-  resourceType?: string | null;
-  allowed: boolean;
-};
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -178,130 +166,6 @@ const instrumentAuthUser = (
 };
 
 /**
- * Selects the primary check for the entry. On a `403` the denied pair is primary
- * — it is the check that actually blocked the request, so labeling the entry
- * with an earlier *allowed* action would misattribute the denial. Otherwise the
- * first recorded check is primary: it is the route's own permission check, made
- * before any mutation.
- */
-const selectPrimaryIndex = (
-  checks: RecordedCheck[],
-  status: number
-): number => {
-  if (status === 403) {
-    const deniedIndex = checks.findIndex((c) => {
-      return !c.allowed;
-    });
-    if (deniedIndex >= 0) return deniedIndex;
-  }
-  return 0;
-};
-
-const bodyId = (body: unknown): string | null => {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
-  const id = (body as { id?: unknown }).id;
-  return typeof id === 'string' ? id : null;
-};
-
-const deriveResourcePublicId = (args: {
-  resourceSrn: string | null;
-  status: number;
-  body: unknown;
-}): string | null => {
-  const leafId = srnLeaf(args.resourceSrn)?.id;
-  if (leafId) return leafId;
-
-  // Creates authorize before the resource exists (on the collection), so the
-  // id is captured from the response body on success instead.
-  const ok = args.status >= 200 && args.status < 300;
-  return ok ? bodyId(args.body) : null;
-};
-
-/**
- * The name a check that named none was about, its id a hint only when it is
- * one; `null` when its type is unknown, since no name stands for it.
- */
-const hintedSrn = (args: {
-  projectPublicId: string;
-  type: string | undefined;
-  hint: string | null;
-}): string | null => {
-  const { type, hint } = args;
-  if (!type) return null;
-  const id = hint && isSrnId(hint) ? hint : undefined;
-  return projectSrn({ projectId: args.projectPublicId, type, id });
-};
-
-const isCreate = (args: {
-  method: string;
-  status: number;
-  pathNamesResource: boolean;
-}): boolean => {
-  const ok = args.status >= 200 && args.status < 300;
-  return ok && args.method === 'POST' && !args.pathNamesResource;
-};
-
-/**
- * A create checked on its collection records the item it made: a successful
- * `POST` naming no resource in its path, whose body is that item.
- */
-const createdItemSrn = (args: {
-  resourceSrn: string | null;
-  created: boolean;
-  body: unknown;
-}): string | null => {
-  const leaf = srnLeaf(args.resourceSrn);
-  const id = args.created ? bodyId(args.body) : null;
-  if (!args.resourceSrn || !leaf || leaf.id !== undefined || !id) {
-    return args.resourceSrn;
-  }
-  if (findSrnType(leaf.type)?.cardinality !== 'collection') {
-    return args.resourceSrn;
-  }
-  return srnWithLeafId({ name: args.resourceSrn, id }) ?? args.resourceSrn;
-};
-
-/**
- * Recovers the project (and, where present, the resource id) for an
- * item-scoped mutation whose `resolveProjectIds` check ran with no
- * `projectPublicId` (see {@link instrumentAuthUser}). The response body is the
- * only place that project surfaces: on success, mapped resources always
- * include `project_id` (the external, already snake_cased contract — this
- * runs inside `restRouter` and therefore
- * unwinds *before* this middleware's `finally` block reads `ctx.body`).
- */
-const backfillFromResponseBody = (
-  body: unknown
-): { projectPublicId: string; resourcePublicId: string | null } | null => {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
-  const projectId = (body as { project_id?: unknown }).project_id;
-  if (typeof projectId !== 'string') return null;
-  const id = (body as { id?: unknown }).id;
-  return {
-    projectPublicId: projectId,
-    resourcePublicId: typeof id === 'string' ? id : null,
-  };
-};
-
-/**
- * Best-effort resource id for a request whose project could not be recovered
- * at all (e.g. a denied item-scoped mutation, whose response body carries no
- * resource fields). Route path params are unnamed here — the middleware is
- * generic across every route — so this only applies when the route has
- * exactly one path param, the common shape for `/<resource>/:id`-style
- * routes; multi-param routes (nested sub-resources) are left unresolved
- * rather than guessing which segment is "the" resource.
- */
-const deriveTargetIdFromParams = (ctx: Context): string | null => {
-  const params = ctx.params as Record<string, unknown> | undefined;
-  if (!params) return null;
-  const values = Object.values(params).filter((v) => {
-    return typeof v === 'string';
-  });
-  return values.length === 1 ? (values[0] as string) : null;
-};
-
-/**
  * Adapts the shared principal rule to the audit log's own vocabulary. The
  * annotation is the point: `AuditPrincipalType` and `RequestPrincipal` agree
  * today, and if a third principal kind is ever added to the latter this stops
@@ -340,180 +204,197 @@ const buildDetail = (args: {
   };
 };
 
-/**
- * Whether this request should produce an entry at all.
- *
- * Mutations always do. Reads only do when the project they name has opted into
- * read auditing — so a read that names no project is never recorded, since no
- * project could opt it in. The cached flag is consulted here to keep the
- * high-volume read path off the queue entirely; on a cache miss the entry is
- * enqueued and `writeAuditEntry` makes the authoritative decision, so the
- * opt-in is never missed for the sake of a cold cache.
- */
-const shouldRecord = (args: {
-  method: string;
-  checks: RecordedCheck[];
-}): boolean => {
-  if (args.checks.length === 0) return false;
-  if (MUTATING_METHODS.has(args.method)) return true;
-
-  const projectPublicId = args.checks.find((c) => {
-    return c.projectPublicId;
-  })?.projectPublicId;
-  if (!projectPublicId) return false;
-
-  return peekReadAuditEnabled(projectPublicId) !== false;
+const outcomeOf = (status: number): AuditFinalOutcome => {
+  if (status === 401 || status === 403) return 'denied';
+  return status > 0 && status < 400 ? 'success' : 'failure';
 };
 
-type RecoveredTarget = {
-  projectPublicId: string;
-  resourceSrn: string | null;
-  resourcePublicIdHint: string | null;
+const actorOf = (authUser: AuthUser) => {
+  const { principalType, principalId, actsFor } = resolvePrincipal(authUser);
+  return { actor: { type: principalType, id: principalId }, actsFor };
 };
 
-/**
- * Recovers the project for a check that carried none (see
- * `instrumentAuthUser`), in order of precedence: a route-supplied hint (see
- * {@link setAuditResourceHint}) — needed for routes whose success response
- * has no body to read, e.g. a `204` delete — then the response body (mapped
- * resources always echo `project_id`). Returns `null` when neither source
- * resolves anything.
- */
-const recoverMissingProject = (ctx: Context): RecoveredTarget | null => {
-  const stateHint = ctx.state?.auditResource as AuditResourceHint | undefined;
-  if (stateHint) {
-    return {
-      projectPublicId: stateHint.projectPublicId,
-      resourceSrn: stateHint.resourceSrn ?? null,
-      resourcePublicIdHint: stateHint.resourcePublicId ?? null,
-    };
-  }
-
-  const backfilled = backfillFromResponseBody(ctx.body);
-  if (backfilled) {
-    return {
-      projectPublicId: backfilled.projectPublicId,
-      resourceSrn: null,
-      resourcePublicIdHint: backfilled.resourcePublicId,
-    };
-  }
-
-  return null;
+/** The `project_id` a request names, before its handler resolves anything. */
+const requestedProjectId = (ctx: Context): string | null => {
+  const fromQuery = ctx.query?.project_id;
+  if (typeof fromQuery === 'string' && fromQuery) return fromQuery;
+  const body = ctx.request?.body as { project_id?: unknown } | undefined;
+  const fromBody = isPlainObject(body) ? body.project_id : undefined;
+  return typeof fromBody === 'string' && fromBody ? fromBody : null;
 };
 
-/**
- * Resolves the project, resource SRN, and resource id for the primary check.
- * Extracted (with {@link recoverMissingProject}) so `recordEntry` stays under
- * the cyclomatic-complexity limit.
- */
-const resolveEntryTarget = (
-  ctx: Context,
-  primary: RecordedCheck
-): {
-  projectPublicId: string | null;
-  resourceSrn: string | null;
-  resourcePathSrn: string | null;
-  resourcePublicIdHint: string | null;
-} => {
-  let projectPublicId = primary.projectPublicId ?? null;
-  let resourceSrn = primary.resource;
-  let resourcePathSrn = primary.path;
-  let resourcePublicIdHint: string | null = null;
-
-  if (!projectPublicId) {
-    const recovered = recoverMissingProject(ctx);
-    if (recovered) {
-      const hinted = srnIdentityAndPath([recovered.resourceSrn]);
-      projectPublicId = recovered.projectPublicId;
-      resourceSrn = resourceSrn ?? hinted.name;
-      resourcePathSrn = resourcePathSrn ?? hinted.path;
-      resourcePublicIdHint = recovered.resourcePublicIdHint;
-    }
-  }
-
-  resourcePublicIdHint = resourcePublicIdHint ?? deriveTargetIdFromParams(ctx);
-
-  if (!resourceSrn && projectPublicId) {
-    resourceSrn = hintedSrn({
-      projectPublicId,
-      type: primary.resourceType ?? undefined,
-      hint: resourcePublicIdHint,
-    });
-  }
-
+/** The request fields every entry of a request carries. */
+const requestFields = (ctx: Context) => {
   return {
-    projectPublicId,
-    resourceSrn,
-    resourcePathSrn,
-    resourcePublicIdHint,
-  };
-};
-
-/** Builds and enqueues the audit entry for a completed request. */
-const recordEntry = (
-  ctx: Context,
-  checks: RecordedCheck[],
-  status: number
-): void => {
-  const primaryIndex = selectPrimaryIndex(checks, status);
-  const primary = checks[primaryIndex];
-  const additional = checks.filter((_, i) => {
-    return i !== primaryIndex;
-  });
-
-  const { principalType, principalId, actsFor } = resolvePrincipal(
-    ctx.authUser!
-  );
-  const target = resolveEntryTarget(ctx, primary);
-  const resourceSrn = createdItemSrn({
-    resourceSrn: target.resourceSrn,
-    created: isCreate({
-      method: ctx.method,
-      status,
-      pathNamesResource: target.resourcePublicIdHint !== null,
-    }),
-    body: ctx.body,
-  });
-
-  enqueueAuditWrite({
-    projectPublicId: target.projectPublicId,
-    principalType,
-    principalId,
-    actsFor,
-    onBehalfOf: ctx.authUser!.onBehalfOf ?? null,
-    action: primary.action,
-    resourceSrn,
-    resourcePathSrn: target.resourcePathSrn,
-    resourcePublicId:
-      target.resourcePublicIdHint ??
-      deriveResourcePublicId({
-        resourceSrn,
-        status,
-        body: ctx.body,
-      }),
-    status,
     requestId: ctx.state?.requestId ?? null,
     ip: ctx.ip ?? null,
     userAgent: ctx.headers?.['user-agent'] ?? null,
-    detail: buildDetail({
-      additional,
-      iamToken: ctx.authUser!.iamToken,
+  };
+};
+
+/** The project fields of an entry's columns. */
+const projectColumns = (
+  project: Awaited<ReturnType<typeof resolveAuditProject>>
+) => {
+  return {
+    projectId: project?.id ?? null,
+    projectPublicId: project?.publicId ?? null,
+  };
+};
+
+/** What the intent of a mutation knows before its handler runs. */
+const intentInput = async (ctx: Context): Promise<AuditIntentInput> => {
+  const authUser = ctx.authUser!;
+  const { actor, actsFor } = actorOf(authUser);
+  const project = await resolveAuditProject(requestedProjectId(ctx));
+  return {
+    action: `${ctx.method} ${ctx.path}`,
+    actor,
+    ...requestFields(ctx),
+    metadata: auditMetadata({
+      columns: {
+        ...projectColumns(project),
+        actsFor,
+        onBehalfOf: authUser.onBehalfOf ?? null,
+        resourceSrn: null,
+        resourcePathSrn: null,
+        resourcePublicId: null,
+        status: null,
+      },
+      detail: buildDetail({ additional: [], iamToken: authUser.iamToken }),
     }),
-    isRead: !MUTATING_METHODS.has(ctx.method),
+  };
+};
+
+type ResultEntry = {
+  input: AuditCompletion;
+  project: Awaited<ReturnType<typeof resolveAuditProject>>;
+};
+
+/** The entry a completed request's authorization checks describe. */
+const resultEntry = async (args: {
+  ctx: Context;
+  checks: RecordedCheck[];
+  status: number;
+}): Promise<ResultEntry> => {
+  const { ctx, checks, status } = args;
+  const authUser = ctx.authUser!;
+  const { actor, actsFor } = actorOf(authUser);
+  if (checks.length === 0) {
+    return { input: { outcome: outcomeOf(status) }, project: null };
+  }
+  const primaryIndex = selectPrimaryIndex(checks, status);
+  const primary = checks[primaryIndex];
+  const target = resolvedResource({ ctx, primary, status });
+  const project = await resolveAuditProject(target.projectPublicId);
+  return {
+    project,
+    input: {
+      outcome: outcomeOf(status),
+      action: primary.action,
+      actor,
+      resource:
+        target.resourceType && target.resourcePublicId
+          ? { type: target.resourceType, id: target.resourcePublicId }
+          : null,
+      metadata: auditMetadata({
+        columns: {
+          ...projectColumns(project),
+          actsFor,
+          onBehalfOf: authUser.onBehalfOf ?? null,
+          resourceSrn: target.resourceSrn,
+          resourcePathSrn: target.resourcePathSrn,
+          resourcePublicId: target.resourcePublicId,
+          status,
+        },
+        detail: buildDetail({
+          additional: checks.filter((_, i) => {
+            return i !== primaryIndex;
+          }),
+          iamToken: authUser.iamToken,
+        }),
+      }),
+    },
+  };
+};
+
+/** Stores a mutation's result; never fails the request, its effect is done. */
+const completeMutation = async (args: {
+  ctx: Context;
+  checks: RecordedCheck[];
+  status: number;
+  intent: AuditIntent;
+}): Promise<void> => {
+  let completion: AuditCompletion = { outcome: outcomeOf(args.status) };
+  try {
+    completion = (await resultEntry(args)).input;
+  } catch (error) {
+    log('auditMiddleware: result entry failed %o', loggableError(error));
+  }
+  await args.intent.complete(completion);
+};
+
+/**
+ * Stores a read's entry when the project it names audits reads; throws
+ * `AUDIT_UNAVAILABLE` when it cannot, so the read is not served unrecorded.
+ */
+const recordRead = async (args: {
+  ctx: Context;
+  checks: RecordedCheck[];
+  status: number;
+}): Promise<void> => {
+  const { ctx, checks } = args;
+  if (checks.length === 0) return;
+  const projectPublicId = checks.find((c) => {
+    return c.projectPublicId;
+  })?.projectPublicId;
+  if (!projectPublicId || peekReadAuditEnabled(projectPublicId) === false) {
+    return;
+  }
+  const { input, project } = await resultEntry(args);
+  if (!project?.auditReadsEnabled) return;
+  await recordAudited({
+    ...input,
+    action: input.action ?? `${ctx.method} ${ctx.path}`,
+    ...requestFields(ctx),
   });
+};
+
+const statusOfError = (error: unknown): number => {
+  return error instanceof DomainError ? error.httpStatus : 500;
+};
+
+/**
+ * Stores a mutation's intent, throwing `AUDIT_UNAVAILABLE` when it cannot, and
+ * answers how the request's entry is settled once its status is known.
+ */
+const openEntry = async (args: {
+  ctx: Context;
+  checks: RecordedCheck[];
+}): Promise<(status: number) => Promise<void>> => {
+  const { ctx, checks } = args;
+  if (!MUTATING_METHODS.has(ctx.method)) {
+    return (status) => {
+      return recordRead({ ctx, checks, status });
+    };
+  }
+  const intent = await beginAudited(await intentInput(ctx));
+  return (status) => {
+    return completeMutation({ ctx, checks, status, intent });
+  };
 };
 
 /**
  * Audit-log write hook. Mounted after `authMiddleware` (so `authUser` and its
  * `isAllowed` are attached) and wrapping the route handlers (so the response
- * status and body are final when it writes). Records one entry per mutating
- * `/api/v1` request that performed an authorization check, post-commit, through
- * the fire-and-forget queue — auditing never blocks or fails the request it
- * describes.
+ * status and body are final when it writes).
  *
- * Read (`GET`) requests write nothing unless the project they name has opted in
- * via `audit_reads_enabled`; requests that made no authorization check (e.g.
- * bootstrap/login) are skipped.
+ * A mutating `/api/v1` request stores an intent before its handler runs; when
+ * the intent cannot be stored the request answers `503 AUDIT_UNAVAILABLE` and
+ * does nothing. After the handler the result is stored, naming the intent; a
+ * failure there never changes the response. A read is recorded only when the
+ * project it names has opted in via `audit_reads_enabled`, and is not served
+ * when its entry cannot be stored.
  */
 export const auditMiddleware = async (ctx: Context, next: Next) => {
   if (!ctx.path.startsWith('/api/v1') || !ctx.authUser) {
@@ -522,33 +403,20 @@ export const auditMiddleware = async (ctx: Context, next: Next) => {
   }
 
   const checks: RecordedCheck[] = [];
-  ctx.state = ctx.state ?? {};
-  ctx.state.auditChecks = checks;
+  ctx.state = { ...ctx.state, auditChecks: checks };
   instrumentAuthUser(ctx.authUser, checks, ctx.method);
 
-  // On a thrown error the outer middleware sets `ctx.status` after this one
-  // unwinds, so the status is derived from the error here instead — letting
-  // failed mutations, thrown denials included, be audited.
-  let errorStatus: number | null = null;
+  const settle = await openEntry({ ctx, checks });
   try {
     await next();
   } catch (error) {
-    errorStatus = error instanceof DomainError ? error.httpStatus : 500;
+    // The outer middleware sets `ctx.status` after this one unwinds, so the
+    // status comes from the error. The request already failed: an entry that
+    // cannot be stored changes nothing it answers.
+    await settle(statusOfError(error)).catch((auditError: unknown) => {
+      log('auditMiddleware: entry not stored %o', loggableError(auditError));
+    });
     throw error;
-  } finally {
-    if (shouldRecord({ method: ctx.method, checks })) {
-      try {
-        const status =
-          errorStatus ?? (typeof ctx.status === 'number' ? ctx.status : 0);
-        recordEntry(ctx, checks, status);
-      } catch (recordError) {
-        // The write hook must never throw into the request it describes; guard
-        // defensively so a malformed entry can't turn a 200 into a 500.
-        log(
-          'auditMiddleware: recordEntry failed %o',
-          loggableError(recordError)
-        );
-      }
-    }
   }
+  await settle(typeof ctx.status === 'number' ? ctx.status : 0);
 };
