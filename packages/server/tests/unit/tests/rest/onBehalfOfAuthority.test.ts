@@ -287,10 +287,11 @@ describe('On-Behalf-Of authority', () => {
       const res = await readDocument(assertion);
       expect(res.status).toBe(200);
 
-      const entries = await turn
-        .api()
-        .get('/api/v1/audit-log')
-        .query({ project_id: turn.projectId, principal_id: projectKeyId });
+      const entries = await turn.api().get('/api/v1/audit-log').query({
+        project_id: turn.projectId,
+        principal_id: projectKeyId,
+        action: 'documents:GetDocument',
+      });
       expect(entries.status).toBe(200);
       const entry = (
         entries.body.data as Array<{
