@@ -1,6 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import {
+  AUDIT_OUTCOMES,
   auditEntries,
   getAuditEntry,
   listAuditEntries,
@@ -8,7 +9,12 @@ import {
 } from 'src/lib/auditLog';
 import { readsShowing } from 'src/lib/permissionCatalog';
 
-import { parseDateQuery, parsePagination, requireAuth } from './helpers';
+import {
+  parseDateQuery,
+  parseEnumListQuery,
+  parsePagination,
+  requireAuth,
+} from './helpers';
 import { resolveListScope } from './listScope';
 import { sendNdjson } from './ndjsonResponse';
 import { makeItemRouteAuthorizer } from './resourceAccess';
@@ -40,6 +46,11 @@ auditLogRouter.get('/audit-log', async (ctx: Context) => {
   ctx.body = await listAuditEntries({
     projectIds,
     action: ctx.query.action as string | undefined,
+    outcomes: parseEnumListQuery({
+      ctx,
+      name: 'outcome',
+      allowed: AUDIT_OUTCOMES,
+    }),
     principalId: ctx.query.principal_id as string | undefined,
     resourcePublicId: ctx.query.resource_public_id as string | undefined,
     resourceSrn: ctx.query.resource_srn as string | undefined,
@@ -70,6 +81,11 @@ auditLogRouter.get('/audit-log/export', async (ctx: Context) => {
     lines: streamAuditEntriesNdjson({
       projectIds,
       action: ctx.query.action as string | undefined,
+      outcomes: parseEnumListQuery({
+        ctx,
+        name: 'outcome',
+        allowed: AUDIT_OUTCOMES,
+      }),
       principalId: ctx.query.principal_id as string | undefined,
       resourcePublicId: ctx.query.resource_public_id as string | undefined,
       resourceSrn: ctx.query.resource_srn as string | undefined,

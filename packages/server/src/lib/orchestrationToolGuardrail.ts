@@ -14,7 +14,7 @@ import { emitGuardrailTripwireEvent } from './exceptionAutoFile';
 import type { CollectedGuardrail } from './guardrailCollection';
 import { collectApplicableGuardrails } from './guardrailCollection';
 import type { GuardrailEvaluationRecord } from './guardrailEvaluationRecord';
-import { persistGuardrailEvaluations } from './guardrailEvaluationRecord';
+import { enactAuditedGuardrailDecision } from './guardrailEvaluationRecord';
 import type {
   ApprovalNodeSpec,
   NodeExecutionResult,
@@ -248,16 +248,6 @@ export const runToolNodeGate = async (args: {
     context,
   });
 
-  // A `route_to_approval` decision cannot persist here — the ApprovalItem does
-  // not exist until the run settles — so the records ride on the approval spec
-  // and are persisted with `approvalId` once it is created.
-  if (classification.decision !== 'route_to_approval') {
-    void persistGuardrailEvaluations({
-      projectId: args.projectId,
-      toolId,
-      records: classification.records,
-    });
-  }
   log(
     'runToolNodeGate: node=%s tool=%s decision=%s',
     args.node.id,
@@ -265,13 +255,24 @@ export const runToolNodeGate = async (args: {
     classification.decision
   );
 
-  return enactToolNodeDecision({
-    classification,
-    node: args.node,
-    toolId,
-    toolName,
+  const enact = () => {
+    return enactToolNodeDecision({
+      classification,
+      node: args.node,
+      toolId,
+      toolName,
+      projectId: args.projectId,
+      projectPublicId,
+      orchestrationRunId: args.orchestrationRunId ?? null,
+    });
+  };
+  // A `route_to_approval` decision takes effect when the run settles and files
+  // its item, so its records ride on the approval spec and are audited there.
+  if (classification.decision === 'route_to_approval') return enact();
+  return enactAuditedGuardrailDecision({
     projectId: args.projectId,
-    projectPublicId,
-    orchestrationRunId: args.orchestrationRunId ?? null,
+    toolId,
+    records: classification.records,
+    enact,
   });
 };

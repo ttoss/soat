@@ -140,7 +140,7 @@ One producer per kind:
   The binding is dropped rather than failing the turn — one flaky server must not take an agent down — so the generation **completes, with no error and no warning of its own**, having answered with fewer tools than it was configured to have. This entry is the operator's signal, and it is the only one that carries the `reason`: the turn itself is told only that the named tools are unavailable (see [A binding that cannot be resolved](./agents.md#a-binding-that-cannot-be-resolved)), so an upstream status code never becomes text the model can repeat to an end user. naturali engine never routes or filters tools per turn, so a turn missing its tools is always this, never a decision the platform made.
 - **`usage_quantity_invalid`** — from [tool metering](./usage.md#resource-prices), in the project a call is metered in, when a resource price row's `quantity` reads no finite number `>= 0`; the component is recorded with quantity `0` and no cost. `ref_id` is the tool; `detail` carries `resource`, `component` and `price_id`.
 
-Every producer is fire-and-forget: a recording failure is logged and never disturbs the action, as in the [audit log](./audit-log.md).
+Every producer is fire-and-forget: a recording failure is logged and never disturbs the action. The [audit log](./audit-log.md#intents-and-results) differs: a request whose entry cannot be stored does nothing.
 
 ## Examples
 

@@ -81,6 +81,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Ingestion Rules
@@ -221,6 +223,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/ingestion-rules/{ingestion_rule_id}:
     get:
       tags:
@@ -277,6 +281,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       tags:
         - Ingestion Rules
@@ -405,6 +411,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Ingestion Rules
@@ -459,6 +467,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   securitySchemes:
     bearerAuth:

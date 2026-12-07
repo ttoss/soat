@@ -114,6 +114,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Documents
@@ -125,6 +127,7 @@ paths:
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - DOCUMENT_PATH_OUTSIDE_PREFIX
         - EMBEDDING_NOT_CONFIGURED
         - FILE_STORAGE_MISCONFIGURED
@@ -246,6 +249,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/ingest:
     post:
       tags:
@@ -286,6 +291,7 @@ paths:
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - CONVERTER_FAILED
@@ -463,6 +469,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/export:
     get:
       tags:
@@ -535,6 +543,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}:
     get:
       tags:
@@ -594,6 +604,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Documents
@@ -653,6 +665,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       tags:
         - Documents
@@ -663,6 +677,7 @@ paths:
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
+        - AUDIT_UNAVAILABLE
         - CONVERSION_TIMEOUT
         - DOCUMENT_PATH_OUTSIDE_PREFIX
         - EMBEDDING_NOT_CONFIGURED
@@ -777,6 +792,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}/relations:
     get:
       tags:
@@ -849,6 +866,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Documents
@@ -957,6 +976,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}/relations/{relation_id}:
     delete:
       tags:
@@ -1024,6 +1045,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}/status:
     get:
       tags:
@@ -1088,6 +1111,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}/withdraw:
     post:
       tags:
@@ -1198,6 +1223,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/documents/{document_id}/versions:
     get:
@@ -1214,6 +1241,7 @@ paths:
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
+        - AUDIT_UNAVAILABLE
         - EMBEDDING_NOT_CONFIGURED
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
@@ -1277,6 +1305,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/documents/{document_id}/versions/{version}:
     get:
@@ -1292,6 +1322,7 @@ paths:
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
+        - AUDIT_UNAVAILABLE
         - EMBEDDING_NOT_CONFIGURED
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
@@ -1357,6 +1388,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/documents/{document_id}/versions/{version}/restore:
     post:
@@ -1383,6 +1416,7 @@ paths:
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
+        - AUDIT_UNAVAILABLE
         - EMBEDDING_NOT_CONFIGURED
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
@@ -1481,6 +1515,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/documents/{document_id}/ingest:
     post:
@@ -1507,6 +1543,7 @@ paths:
         - AI_PROVIDER_FUNCTIONALITY_UNSUPPORTED
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
+        - AUDIT_UNAVAILABLE
         - BUILTIN_ACTION_FAILED
         - CONVERSION_TIMEOUT
         - CONVERTER_FAILED
@@ -1677,6 +1714,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}/ingestion-callback:
     post:
       tags:
@@ -1790,6 +1829,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/documents/{document_id}/tags:
     get:
       tags:
@@ -1850,6 +1891,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     put:
       tags:
         - Documents
@@ -1921,6 +1964,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       tags:
         - Documents
@@ -1992,6 +2037,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   parameters:
     PathPrefixPin:

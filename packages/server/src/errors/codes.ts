@@ -487,6 +487,11 @@ export const ERROR_CODES = {
     description:
       "The deployment's registered admission service is asked about this write and did not answer: it was unreachable, timed out, answered a status outside 2xx and 4xx, or refused with a body outside the protocol. The write did not happen. `meta.action` names the write.",
   },
+  AUDIT_UNAVAILABLE: {
+    httpStatus: 503,
+    description:
+      'The audit log could not store the entry this request needs before it acts, so the request did nothing. A `Retry-After` header says when to retry; retrying is safe.',
+  },
   FORMATION_HANDLER_FAILED: {
     httpStatus: 502,
     description:

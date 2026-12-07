@@ -1,5 +1,4 @@
 import { db } from 'src/db';
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import { snapshotProjectStorage } from 'src/lib/usageStorage';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -366,11 +365,13 @@ describe('Quotas — the storage_bytes stock cap', () => {
         .post('/api/v1/documents')
         .send({ project_id: projectId, content: 'audited monitor breach' });
 
-      await flushAuditQueue();
-
       const entries = await authenticatedTestClient(adminToken)
         .get('/api/v1/audit-log')
-        .query({ project_id: projectId, action: 'quotas:MonitorBreach' });
+        .query({
+          project_id: projectId,
+          action: 'quotas:MonitorBreach',
+          outcome: 'success',
+        });
 
       expect(entries.status).toBe(200);
       const entry = entries.body.data.find(

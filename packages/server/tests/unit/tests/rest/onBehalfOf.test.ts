@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import { ISSUER } from 'src/lib/serverIssuer';
 
 import {
@@ -228,7 +227,6 @@ describe('On-Behalf-Of', () => {
         onBehalfOf: token,
       });
       expect(res.status).toBe(200);
-      await flushAuditQueue();
 
       const audit = await asAdmin().get(
         `/api/v1/audit-log?project_id=${turn.projectId}&resource_public_id=${caseId}`

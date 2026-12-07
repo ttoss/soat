@@ -1,5 +1,4 @@
 import { db } from 'src/db';
-import { flushAuditQueue } from 'src/lib/auditQueue';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient } from '../../testClient';
@@ -123,7 +122,6 @@ describe('Pagination order', () => {
           .send({ project_id: projectId, name, value: 'v' });
         expect(res.status).toBe(201);
       }
-      await flushAuditQueue();
       const rows = await db.AuditEntry.findAll({
         where: { action: 'secrets:CreateSecret' },
         order: [['id', 'ASC']],

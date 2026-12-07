@@ -505,6 +505,7 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
 
     const seedEntry = async (action: string): Promise<string> => {
       const entry = await db.AuditEntry.create({
+        outcome: 'success',
         projectId: internalProjectId,
         action,
         status: 200,

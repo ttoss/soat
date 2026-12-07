@@ -3,7 +3,6 @@ import {
   PUBLIC_ID_PREFIXES,
 } from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import {
   droppedEventCount,
   eventBus,
@@ -1945,15 +1944,18 @@ describe('Quotas', () => {
       }
     });
 
-    // Fetches the quotas:MonitorBreach audit entries for a project (admin sees
-    // every project), after draining the fire-and-forget audit queue.
+    // Fetches the stored results of quotas:MonitorBreach for a project (admin
+    // sees every project).
     const monitorBreachEntries = async (
       project: string
     ): Promise<Array<Record<string, unknown>>> => {
-      await flushAuditQueue();
       const res = await authenticatedTestClient(adminToken)
         .get('/api/v1/audit-log')
-        .query({ project_id: project, action: 'quotas:MonitorBreach' });
+        .query({
+          project_id: project,
+          action: 'quotas:MonitorBreach',
+          outcome: 'success',
+        });
       expect(res.status).toBe(200);
       return res.body.data as Array<Record<string, unknown>>;
     };

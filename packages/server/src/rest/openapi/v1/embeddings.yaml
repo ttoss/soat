@@ -40,6 +40,7 @@ paths:
         - ADMISSION_UNAVAILABLE
         - AI_PROVIDER_MISCONFIGURED
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - EMBEDDING_NOT_CONFIGURED
         - FORBIDDEN
         - INTERNAL_ERROR
@@ -116,7 +117,10 @@ paths:
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
         '503':
-          description: Embedding service not configured
+          description: >-
+            Embedding service not configured, or `AUDIT_UNAVAILABLE`: the audit
+            log could not store this request's entry, so nothing was applied
+            (`Retry-After` says when to retry)
           content:
             application/json:
               schema:

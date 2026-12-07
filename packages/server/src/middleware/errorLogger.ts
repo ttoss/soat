@@ -170,6 +170,23 @@ const RETRY_AFTER_CODES: ReadonlySet<string> = new Set([
   'SHARE_CAP_EXCEEDED',
 ]);
 
+/**
+ * A windowed refusal's contract includes a `Retry-After` header. The request
+ * middleware sets it explicitly; other enforcement points (the token/cost
+ * generation gate, a share's cap) rely on this fallback. A refusal that names
+ * its own wait carries `meta.retry_after_seconds`.
+ */
+const setRetryAfter = (ctx: Context, error: DomainError): void => {
+  if (RETRY_AFTER_CODES.has(error.code) && !ctx.response.get('Retry-After')) {
+    const retryAfter = resetsAtRetryAfterSeconds(error.meta);
+    if (retryAfter !== null) ctx.set('Retry-After', String(retryAfter));
+  }
+  const retryAfterSeconds = error.meta?.retry_after_seconds;
+  if (typeof retryAfterSeconds === 'number') {
+    ctx.set('Retry-After', String(retryAfterSeconds));
+  }
+};
+
 /** The message returned whenever the real one must not leave the server. */
 const OPAQUE_MESSAGE = 'Internal Server Error';
 
@@ -178,13 +195,7 @@ const applyErrorResponse = (ctx: Context, error: unknown, status: number) => {
 
   if (error instanceof DomainError) {
     ctx.body = domainErrorBody(error);
-    // A windowed refusal's contract includes a `Retry-After` header. The request
-    // middleware sets it explicitly; other enforcement points (the token/cost
-    // generation gate, a share's cap) rely on this fallback.
-    if (RETRY_AFTER_CODES.has(error.code) && !ctx.response.get('Retry-After')) {
-      const retryAfter = resetsAtRetryAfterSeconds(error.meta);
-      if (retryAfter !== null) ctx.set('Retry-After', String(retryAfter));
-    }
+    setRetryAfter(ctx, error);
     return;
   }
 

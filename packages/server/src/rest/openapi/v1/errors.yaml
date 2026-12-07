@@ -20,6 +20,20 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    AuditUnavailable:
+      description: >-
+        `AUDIT_UNAVAILABLE` — the audit log could not store the entry this
+        request needs before it acts, so nothing was applied; retry after
+        `Retry-After` seconds
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     TooManyRequests:
       description: >-
         `QUOTA_EXCEEDED` — a `requests` quota on the calling API key or its

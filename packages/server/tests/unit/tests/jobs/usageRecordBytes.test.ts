@@ -242,6 +242,7 @@ describe('Usage — what the storage snapshot counts as records of work', () => 
       chars: AUDIT_DETAIL_CHARS,
       seed: async (project: Seeded) => {
         await db.AuditEntry.create({
+          outcome: 'success',
           publicId: generatePublicId(PUBLIC_ID_PREFIXES.auditEntry),
           projectId: project.projectId,
           action: 'agents:CreateAgent',
@@ -320,6 +321,7 @@ describe('Usage — what the storage snapshot counts as records of work', () => 
 
     await seedGeneration({ ...other, chars: OTHER_PROJECT_CHARS });
     await db.AuditEntry.create({
+      outcome: 'success',
       publicId: generatePublicId(PUBLIC_ID_PREFIXES.auditEntry),
       projectId: null,
       action: 'users:CreateUser',

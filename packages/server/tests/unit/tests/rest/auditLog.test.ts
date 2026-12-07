@@ -1,14 +1,9 @@
 import { db } from 'src/db';
 import * as auditLog from 'src/lib/auditLog';
-import {
-  flushAuditQueue,
-  getDroppedAuditCount,
-  resetAuditQueue,
-} from 'src/lib/auditQueue';
 import { runRetentionSweep } from 'src/lib/auditScheduler';
 import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import type { GuardrailEvaluationRecord } from 'src/lib/guardrailEvaluationRecord';
-import { persistGuardrailEvaluations } from 'src/lib/guardrailEvaluationRecord';
+import { enactAuditedGuardrailDecision } from 'src/lib/guardrailEvaluationRecord';
 
 import {
   createScopedPrincipal,
@@ -53,17 +48,123 @@ beforeAll(async () => {
   projectId = setup.projectId;
 });
 
-/** Lists audit entries as admin (sees all projects) after draining the queue. */
+/** Lists audit entries as admin (sees all projects). */
 const listEntries = async (
-  query: Record<string, string> = {}
+  query: Record<string, string | string[]> = {}
 ): Promise<Array<Record<string, unknown>>> => {
-  await flushAuditQueue();
   const res = await authenticatedTestClient(adminToken)
     .get('/api/v1/audit-log')
     .query(query);
   expect(res.status).toBe(200);
   return res.body.data as Array<Record<string, unknown>>;
 };
+
+/**
+ * Makes `audit_entries` refuse the inserts `when` matches, so the store is
+ * unavailable for real.
+ */
+const refuseAuditInserts = async (when: string): Promise<void> => {
+  await db.sequelize.query(`
+    CREATE OR REPLACE FUNCTION audit_test_refuse() RETURNS trigger AS $$
+    BEGIN RAISE EXCEPTION 'audit store unavailable'; END;
+    $$ LANGUAGE plpgsql;
+    CREATE TRIGGER audit_test_refuse BEFORE INSERT ON audit_entries
+      FOR EACH ROW WHEN (${when}) EXECUTE FUNCTION audit_test_refuse();`);
+};
+
+const restoreAuditInserts = async (): Promise<void> => {
+  await db.sequelize.query(
+    'DROP TRIGGER IF EXISTS audit_test_refuse ON audit_entries'
+  );
+};
+
+describe('Audit Log — intents and results', () => {
+  test('a mutation stores an intent before its effect and a result naming it', async () => {
+    const res = await authenticatedTestClient(userToken)
+      .post('/api/v1/secrets')
+      .send({ project_id: projectId, name: 'AUDIT_INTENT', value: 'v' });
+    expect(res.status).toBe(201);
+
+    const entries = (await listEntries()).filter((e) => {
+      return e.request_id === res.headers['x-request-id'];
+    });
+    expect(entries).toHaveLength(2);
+    const [result, intent] = entries;
+    expect(intent).toMatchObject({
+      outcome: 'pending',
+      intent_id: null,
+      action: 'POST /api/v1/secrets',
+      status: null,
+      project_id: projectId,
+      resource_srn: null,
+    });
+    expect(result).toMatchObject({
+      outcome: 'success',
+      intent_id: intent.id,
+      action: 'secrets:CreateSecret',
+      status: 201,
+      project_id: projectId,
+      resource_public_id: res.body.id,
+      principal_id: intent.principal_id,
+    });
+  });
+
+  test('a denied mutation completes its intent as denied', async () => {
+    const res = await authenticatedTestClient(noPermToken)
+      .post('/api/v1/secrets')
+      .send({ project_id: projectId, name: 'AUDIT_DENIED', value: 'v' });
+    expect(res.status).toBe(403);
+
+    const result = (await listEntries({ outcome: 'denied' })).find((e) => {
+      return e.request_id === res.headers['x-request-id'];
+    });
+    expect(result).toMatchObject({
+      status: 403,
+      action: 'secrets:CreateSecret',
+    });
+    expect(typeof result!.intent_id).toBe('string');
+  });
+
+  test('?outcome= keeps the entries of the outcomes it names', async () => {
+    const entries = await listEntries({ outcome: ['success', 'denied'] });
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(['success', 'denied']).toContain(entry.outcome);
+    }
+  });
+
+  test('an unknown ?outcome= is rejected with 400', async () => {
+    const res = await authenticatedTestClient(adminToken)
+      .get('/api/v1/audit-log')
+      .query({ outcome: 'maybe' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  test('when the intent cannot be stored the mutation answers 503 and applies nothing', async () => {
+    await refuseAuditInserts('true');
+    let res;
+    try {
+      res = await authenticatedTestClient(userToken)
+        .post('/api/v1/secrets')
+        .send({ project_id: projectId, name: 'AUDIT_UNSTORED', value: 'v' });
+    } finally {
+      await restoreAuditInserts();
+    }
+    expect(res.status).toBe(503);
+    expect(res.headers['retry-after']).toBe('1');
+    expect(res.body.error.code).toBe('AUDIT_UNAVAILABLE');
+
+    const list = await authenticatedTestClient(userToken)
+      .get('/api/v1/secrets')
+      .query({ project_id: projectId });
+    expect(
+      (list.body.data as Array<{ name: string }>).map((secret) => {
+        return secret.name;
+      })
+    ).not.toContain('AUDIT_UNSTORED');
+  });
+});
 
 describe('Audit Log — request id middleware', () => {
   test('every /api/v1 response carries an X-Request-Id header', async () => {
@@ -206,24 +307,23 @@ describe('Audit Log — write hook', () => {
     expect(detail!.additional_checks![0].allowed).toBe(true);
   });
 
-  test('a failing audit writer never changes the request response', async () => {
-    // Sanctioned force-failure stub (see tests.md): the queue's `.catch()`
-    // resilience branch can only be driven by making the write reject, and no
-    // real DB write fails deterministically. The create still runs against the
-    // real DB; only the async audit write is forced to reject once.
-    const spy = jest
-      .spyOn(auditLog, 'writeAuditEntry')
-      .mockRejectedValueOnce(new Error('DB is down'));
+  test('a result that cannot be stored never changes the response', async () => {
+    await refuseAuditInserts("NEW.outcome <> 'pending'");
+    try {
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/secrets')
+        .send({ project_id: projectId, name: 'AUDIT_RESILIENT', value: 'v' });
+      expect(res.status).toBe(201);
 
-    const res = await authenticatedTestClient(userToken)
-      .post('/api/v1/secrets')
-      .send({ project_id: projectId, name: 'AUDIT_RESILIENT', value: 'v' });
-
-    // The write rejection is swallowed by the queue; the create still succeeds.
-    expect(res.status).toBe(201);
-    await flushAuditQueue();
-    expect(spy).toHaveBeenCalled();
-    spy.mockRestore();
+      const entries = await listEntries({ outcome: 'pending' });
+      expect(
+        entries.find((e) => {
+          return e.request_id === res.headers['x-request-id'];
+        })
+      ).toMatchObject({ action: 'POST /api/v1/secrets', status: null });
+    } finally {
+      await restoreAuditInserts();
+    }
   });
 });
 
@@ -392,6 +492,7 @@ describe('Audit Log — read API filters', () => {
     });
     const seed = async (suffix: string, resourceSrn: string) => {
       await db.AuditEntry.create({
+        outcome: 'success',
         publicId: `aud_steps${suffix}`,
         projectId: project!.id,
         principalType: 'user',
@@ -479,7 +580,6 @@ describe('Audit Log — read API filters', () => {
   // An unparseable `from`/`to` must fail loudly rather than be dropped: a
   // silently ignored typo widens a compliance query into "every entry".
   test('an unparseable ?from= is rejected with 400, not silently dropped', async () => {
-    await flushAuditQueue();
     const res = await authenticatedTestClient(adminToken)
       .get('/api/v1/audit-log')
       .query({ project_id: projectId, from: 'not-a-real-date' });
@@ -488,7 +588,6 @@ describe('Audit Log — read API filters', () => {
   });
 
   test('an unparseable ?to= is rejected with 400, not silently dropped', async () => {
-    await flushAuditQueue();
     const res = await authenticatedTestClient(adminToken)
       .get('/api/v1/audit-log')
       .query({ project_id: projectId, to: 'also-not-a-date' });
@@ -617,13 +716,11 @@ describe('Audit Log — retention sweep', () => {
   });
 
   test('a backdated row is pruned and a fresh row survives', async () => {
-    resetAuditQueue();
     // Seed a fresh entry through a real request.
     const createRes = await authenticatedTestClient(userToken)
       .post('/api/v1/secrets')
       .send({ project_id: projectId, name: 'AUDIT_RETAIN', value: 'v' });
     const freshSecretId = createRes.body.id as string;
-    await flushAuditQueue();
 
     const fresh = await db.AuditEntry.findOne({
       where: { resourcePublicId: freshSecretId },
@@ -642,7 +739,6 @@ describe('Audit Log — retention sweep', () => {
       .post('/api/v1/secrets')
       .send({ project_id: projectId, name: 'AUDIT_SURVIVOR', value: 'v' });
     const survivorId = survivorRes.body.id as string;
-    await flushAuditQueue();
 
     process.env.AUDIT_RETENTION_DAYS = '1';
     const removed = await auditLog.sweepExpiredAuditEntries();
@@ -687,11 +783,6 @@ describe('Audit Log — pagination and queue metrics', () => {
     expect(next.status).toBe(200);
     expect(next.body.data).toHaveLength(1);
     expect(next.body.data[0].id).not.toBe(res.body.data[0].id);
-  });
-
-  test('the dropped-entry counter is exposed as a number', async () => {
-    expect(typeof getDroppedAuditCount()).toBe('number');
-    expect(getDroppedAuditCount()).toBeGreaterThanOrEqual(0);
   });
 
   // A non-numeric `limit` must fail loudly like the `from`/`to` date
@@ -750,7 +841,7 @@ describe('Audit Log — pagination and queue metrics', () => {
 
 describe('Audit Log — guardrail_evaluation detail kind (audit-log P2)', () => {
   // A minimal evaluation record for a given decision; the production
-  // persistGuardrailEvaluations helper is the shared choke point that mirrors
+  // enactAuditedGuardrailDecision helper is the shared choke point that mirrors
   // decision-changing records into the audit log.
   const record = (
     guardrailId: string,
@@ -783,9 +874,12 @@ describe('Audit Log — guardrail_evaluation detail kind (audit-log P2)', () => 
 
   test('a decision-changing evaluation surfaces as a guardrail_evaluation entry, snake-cased through the API', async () => {
     const guardrailId = 'guard_auditp2block0';
-    await persistGuardrailEvaluations({
+    await enactAuditedGuardrailDecision({
       projectId: await internalProjectId(),
       records: [record(guardrailId, 'blocked')],
+      enact: () => {
+        return undefined;
+      },
     });
 
     const entries = await listEntries({ action: 'guardrails:Evaluate' });
@@ -809,9 +903,12 @@ describe('Audit Log — guardrail_evaluation detail kind (audit-log P2)', () => 
 
   test('a plain execute evaluation writes no audit entry (selective-write boundary)', async () => {
     const guardrailId = 'guard_auditp2exec00';
-    await persistGuardrailEvaluations({
+    await enactAuditedGuardrailDecision({
       projectId: await internalProjectId(),
       records: [record(guardrailId, 'execute')],
+      enact: () => {
+        return undefined;
+      },
     });
 
     const entries = await listEntries({ action: 'guardrails:Evaluate' });
@@ -975,7 +1072,6 @@ describe('Audit Log — audit_entries.created webhook (audit-log P3)', () => {
     eventBus.on('naturali-engine:event', handler);
     try {
       await act();
-      await flushAuditQueue();
     } finally {
       // Never leak a listener onto the shared bus (tests.md).
       eventBus.off('naturali-engine:event', handler);
@@ -1017,7 +1113,10 @@ describe('Audit Log — audit_entries.created webhook (audit-log P3)', () => {
     });
 
     const events = await captureEvents(async () => {
-      await persistGuardrailEvaluations({
+      await enactAuditedGuardrailDecision({
+        enact: () => {
+          return undefined;
+        },
         projectId: project!.id as number,
         records: [
           {
@@ -1114,7 +1213,6 @@ describe('Audit Log — NDJSON export (audit-log P3)', () => {
       .post('/api/v1/secrets')
       .send({ project_id: projectId, name: 'AUDIT_EXPORT', value: 'v' });
     const secretId = createRes.body.id as string;
-    await flushAuditQueue();
 
     const res = await exportNdjson({
       token: adminToken,
@@ -1161,7 +1259,10 @@ describe('Audit Log — NDJSON export (audit-log P3)', () => {
     const project = await db.Project.findOne({
       where: { publicId: projectId },
     });
-    await persistGuardrailEvaluations({
+    await enactAuditedGuardrailDecision({
+      enact: () => {
+        return undefined;
+      },
       projectId: project!.id as number,
       records: [
         {
@@ -1182,7 +1283,6 @@ describe('Audit Log — NDJSON export (audit-log P3)', () => {
         },
       ],
     });
-    await flushAuditQueue();
 
     const res = await exportNdjson({
       token: adminToken,

@@ -470,6 +470,9 @@ importers:
       '@naturali/engine-postgresdb':
         specifier: workspace:*
         version: link:../postgresdb
+      '@ttoss/audit':
+        specifier: ^0.2.0
+        version: 0.2.0(@jest/globals@30.5.2(supports-color@8.1.1))
       '@ttoss/auth-core':
         specifier: ^0.16.1
         version: 0.16.1
@@ -4722,6 +4725,14 @@ packages:
 
   '@tsconfig/node16@1.0.4':
     resolution: {integrity: sha512-vxhUy4J8lyeyinH7Azl1pdd43GJhZH/tP2weN8TntQblOY+A0XbT8DJk1/oCPuOOyg/Ja757rG0CgHcWC8OfMA==}
+
+  '@ttoss/audit@0.2.0':
+    resolution: {integrity: sha512-j/MNoDFxnW1nGQONiz3+tClhzOH1OPJez4vlq3mobDcO6PoEFEMfv/TSe56IkUqZ/Qt4/X0KJXU+Pq68eDT35Q==}
+    peerDependencies:
+      '@jest/globals': ^30.5.2
+    peerDependenciesMeta:
+      '@jest/globals':
+        optional: true
 
   '@ttoss/auth-core@0.16.1':
     resolution: {integrity: sha512-uTv/1lc6lRgFs2bg6RTP+DLUtmmoOMy0RrOZS5MJbaxFYyGkK218scjlnY3I9PyQSzOab51T6+pdMDBKZhlwqA==}
@@ -18872,6 +18883,10 @@ snapshots:
 
   '@tsconfig/node16@1.0.4':
     optional: true
+
+  '@ttoss/audit@0.2.0(@jest/globals@30.5.2(supports-color@8.1.1))':
+    optionalDependencies:
+      '@jest/globals': 30.5.2(supports-color@8.1.1)
 
   '@ttoss/auth-core@0.16.1':
     dependencies:

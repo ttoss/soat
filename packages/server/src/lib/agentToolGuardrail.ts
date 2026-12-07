@@ -37,8 +37,8 @@ import {
 } from './guardrailEvaluation';
 import {
   buildEvaluationRecord,
+  enactAuditedGuardrailDecision,
   type GuardrailEvaluationRecord,
-  persistGuardrailEvaluations,
 } from './guardrailEvaluationRecord';
 import { isPlainObject } from './plainObject';
 import { markedToolResult } from './toolCallOutcome';
@@ -307,41 +307,45 @@ const routeToApproval = async (args: {
   const governing = governingResult(args.evaluated, 'route_to_approval');
   const proposalToolId =
     gate.toolId ?? inlineProposalToolId({ toolName: gate.toolName });
-  const item = await emitApproval({
-    projectId: gate.context.projectId,
-    origin: 'tool_call',
-    proposedAction: {
-      toolId: proposalToolId,
-      action: gate.action,
-      arguments: args.effectiveArgs,
-    },
-    reasoning: args.justification.reasoning,
-    evidence: args.justification.evidence,
-    predictedImpact: args.justification.predictedImpact,
-    expiresInSeconds: args.expiresInSeconds,
-    dedupKey: computeToolCallDedupKey({
+  const emit = async () => {
+    return emitApproval({
       projectId: gate.context.projectId,
-      // Non-null on the agent path (the only caller of routeToApproval); the
-      // coercion keeps the dedup key identical for real agent calls.
-      agentId: gate.context.agentId ?? '',
-      toolId: proposalToolId,
-      action: gate.action,
-      arguments: args.effectiveArgs,
-      runsAs: await toolCallRunsAs(gate.context.generationId),
-    }),
-    generationId: gate.context.generationId,
-    agentId: gate.context.agentId,
-    sessionId: gate.context.sessionId ?? null,
-    policyVersion: governing
-      ? `${governing.guardrailId}@${governing.version}`
-      : null,
-  });
-
-  void persistGuardrailEvaluations({
+      origin: 'tool_call',
+      proposedAction: {
+        toolId: proposalToolId,
+        action: gate.action,
+        arguments: args.effectiveArgs,
+      },
+      reasoning: args.justification.reasoning,
+      evidence: args.justification.evidence,
+      predictedImpact: args.justification.predictedImpact,
+      expiresInSeconds: args.expiresInSeconds,
+      dedupKey: computeToolCallDedupKey({
+        projectId: gate.context.projectId,
+        // Non-null on the agent path (the only caller of routeToApproval); the
+        // coercion keeps the dedup key identical for real agent calls.
+        agentId: gate.context.agentId ?? '',
+        toolId: proposalToolId,
+        action: gate.action,
+        arguments: args.effectiveArgs,
+        runsAs: await toolCallRunsAs(gate.context.generationId),
+      }),
+      generationId: gate.context.generationId,
+      agentId: gate.context.agentId,
+      sessionId: gate.context.sessionId ?? null,
+      policyVersion: governing
+        ? `${governing.guardrailId}@${governing.version}`
+        : null,
+    });
+  };
+  const item = await enactAuditedGuardrailDecision({
     projectId: gate.context.projectId,
     toolId: gate.toolId,
     records: args.records,
-    approvalId: item.id,
+    enact: emit,
+    approvalIdOf: (filed) => {
+      return filed.id;
+    },
   });
 
   return {
@@ -513,31 +517,34 @@ export const evaluateAndRoute = async (args: {
     return { decision, cleanArgs, result };
   }
 
-  void persistGuardrailEvaluations({
+  return enactAuditedGuardrailDecision({
     projectId: args.context.projectId,
     toolId: args.toolId,
     records,
+    enact: () => {
+      if (decision === 'execute') {
+        return { decision, cleanArgs };
+      }
+      const tripped =
+        decision === 'tripwire'
+          ? governingResult(evaluated, decision)
+          : undefined;
+      if (tripped) {
+        void emitGuardrailTripwireEvent({
+          projectId: args.context.projectId,
+          projectPublicId: args.context.projectPublicId,
+          guardrail: tripped,
+          toolId: args.toolId,
+          toolName: args.toolName,
+          action: args.action,
+          orchestrationRunId: args.context.orchestrationRunId,
+          agentId: args.context.agentId,
+          generationId: args.context.generationId,
+        });
+      }
+      return { decision, cleanArgs, result: BLOCK_RESULTS[decision] };
+    },
   });
-
-  if (decision === 'execute') {
-    return { decision, cleanArgs };
-  }
-  const tripped =
-    decision === 'tripwire' ? governingResult(evaluated, decision) : undefined;
-  if (tripped) {
-    void emitGuardrailTripwireEvent({
-      projectId: args.context.projectId,
-      projectPublicId: args.context.projectPublicId,
-      guardrail: tripped,
-      toolId: args.toolId,
-      toolName: args.toolName,
-      action: args.action,
-      orchestrationRunId: args.context.orchestrationRunId,
-      agentId: args.context.agentId,
-      generationId: args.context.generationId,
-    });
-  }
-  return { decision, cleanArgs, result: BLOCK_RESULTS[decision] };
 };
 
 const buildGuardedExecute = (args: {

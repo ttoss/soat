@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
 import { db } from 'src/db';
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import type { PolicyDocument } from 'src/lib/iam';
 import type { PrincipalBound } from 'src/lib/principalBound';
 import { signToken } from 'src/lib/signedTokens';
@@ -523,7 +522,6 @@ describe('IAM tokens', () => {
       const res = await generate(token);
       expect(res.status).toBe(200);
 
-      await flushAuditQueue();
       const entries = await turn
         .api()
         .get('/api/v1/audit-log')

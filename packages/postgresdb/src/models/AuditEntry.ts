@@ -14,8 +14,10 @@ const APPEND_ONLY_MESSAGE =
   'AuditEntry is append-only; rows cannot be updated.';
 
 /**
- * One immutable audit record per authorized (or denied) mutating action,
- * attributed to the principal that made the request. `action` is the
+ * One immutable audit record. A mutation writes two: an intent (`outcome`
+ * `pending`, no `status`) before its effect, and a result naming that intent
+ * in `intentId` after it. Entries are attributed to the principal that made
+ * the request. `action` is the
  * permission-action that authorized it and `resourceSrn` the SRN it targeted,
  * so the log reuses the permission registry as its vocabulary.
  *
@@ -58,6 +60,10 @@ const APPEND_ONLY_MESSAGE =
       name: 'audit_entries_resource_public_id_created_at_idx',
       fields: ['resource_public_id', 'created_at'],
     },
+    {
+      name: 'audit_entries_intent_id_idx',
+      fields: ['intent_id'],
+    },
   ],
   hooks: {
     beforeValidate: (instance: AuditEntry) => {
@@ -80,7 +86,7 @@ const APPEND_ONLY_MESSAGE =
 })
 export class AuditEntry extends Model {
   @Column({
-    type: DataType.STRING(32),
+    type: DataType.STRING(64),
     allowNull: false,
   })
   declare publicId: string;
@@ -154,9 +160,21 @@ export class AuditEntry extends Model {
   @Column({ type: DataType.STRING, allowNull: true })
   declare resourcePublicId: string | null;
 
-  /** HTTP status of the response (recorded post-commit). */
-  @Column({ type: DataType.INTEGER, allowNull: false })
-  declare status: number;
+  /** HTTP status of the response; null on an intent. */
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare status: number | null;
+
+  /** `pending` on an intent; `success`, `failure` or `denied` on a result. */
+  @Column({ type: DataType.STRING(16), allowNull: false })
+  declare outcome: string;
+
+  /** On a result, the `publicId` of the intent it completes. */
+  @Column({ type: DataType.STRING(64), allowNull: true })
+  declare intentId: string | null;
+
+  /** The type of the resource `resourcePublicId` names. */
+  @Column({ type: DataType.STRING(255), allowNull: true })
+  declare resourceType: string | null;
 
   /** Per-request correlation id (echoed in the `X-Request-Id` header). */
   @Column({ type: DataType.STRING, allowNull: true })

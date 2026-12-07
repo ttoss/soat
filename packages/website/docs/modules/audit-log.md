@@ -1,5 +1,5 @@
 ---
-description: "Append-only record of who did what to the naturali engine platform — one entry per mutating administrative or resource action."
+description: "Append-only record of who did what to the naturali engine platform — an intent before every mutating administrative or resource action and its result after."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -7,15 +7,15 @@ import TabItem from '@theme/TabItem';
 
 # Audit Log
 
-Append-only record of who did what to the platform, one entry per mutating administrative or resource action.
+Append-only record of who did what to the platform: an intent before every mutating administrative or resource action and its result after.
 
 ## Overview
 
-Every mutating (`POST`/`PUT`/`PATCH`/`DELETE`) request under `/api/v1` that performs an authorization check is recorded once, post-commit, attributed to the principal (a [user](./users.md) or [API key](./api-keys.md)). Denied attempts (`403`) are logged too.
+Every authenticated mutating (`POST`/`PUT`/`PATCH`/`DELETE`) request under `/api/v1` is recorded twice, attributed to the principal (a [user](./users.md) or [API key](./api-keys.md)): an intent stored before the request acts, and a result after it. Denied attempts (`403`) are logged too. See [Intents and results](#intents-and-results).
 
 The recorded `action` **is** the permission-action string that authorized the request (e.g. `secrets:DeleteSecret`); `resource_srn` is the identity SRN of the resource it was authorized against. [Traces](./traces.md) record what an agent did *inside a run*; the [Activity](./activity.md) feed records what agents did autonomously with no principal; the audit log records what a principal did *to the platform*. Comparison: [Activity vs. the audit log vs. traces](./activity.md#activity-vs-the-audit-log-vs-traces).
 
-The API is read-only; writes go through a fire-and-forget queue, so auditing never blocks or fails the request. Reads are recorded only when the project opts in; see [Read auditing](#read-auditing).
+The API is read-only. No entry is dropped: a request whose intent cannot be stored answers `503 AUDIT_UNAVAILABLE` and does nothing. Reads are recorded only when the project opts in; see [Read auditing](#read-auditing).
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -34,11 +34,13 @@ The API is read-only; writes go through a fire-and-forget queue, so auditing nev
 | `principal_id`       | string  | Public id of the principal (`user_…` or `key_…`); `null` for platform-originated entries |
 | `acts_for` | object \| null | `{ type, id }` the principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
 | `on_behalf_of`       | object  | The tool call the request was made for; `null` for most ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
-| `action`             | string  | The permission-action string that authorized the request                                         |
+| `action`             | string  | The permission-action string that authorized the request; on an intent, the request's method and path (`"POST /api/v1/secrets"` for a [secret create](/docs/api/secrets/create-secret)) |
 | `resource_srn`       | string  | Identity SRN of the resource the action targeted; `null` when it names none (see [Resource SRN precision](#resource-srn-precision)) |
 | `resource_path_srn`  | string  | Path SRN a file or document was checked on, as it stood then; `null` otherwise |
 | `resource_public_id` | string  | Target resource id — from the SRN, or the response body `id` on creates                           |
-| `status`             | integer | HTTP status of the response (recorded post-commit)                                                |
+| `status`             | integer | HTTP status of the response; `null` on an intent                                                  |
+| `outcome`            | string  | `pending` on an intent; `success`, `failure` or `denied` (`401`/`403`) on a result                |
+| `intent_id`          | string  | On a result, the `id` of the intent it completes; `null` otherwise                                |
 | `request_id`         | string  | Per-request correlation id (also returned in the `X-Request-Id` response header)                  |
 | `ip`                 | string  | Client IP                                                                                         |
 | `user_agent`         | string  | Request `User-Agent`                                                                              |
@@ -46,6 +48,25 @@ The API is read-only; writes go through a fire-and-forget queue, so auditing nev
 | `created_at`         | string  | ISO 8601 creation timestamp (rows are immutable — there is no `updated_at`)                        |
 
 ## Key Concepts
+
+### Intents and results
+
+An action with an effect is recorded before and after it:
+
+1. **Intent**, before the handler runs: `outcome: pending`, `status: null`, `action` the request's method and path. Its `project_id` is set when the request names `project_id`; otherwise the intent is global until its result names the project.
+2. **Result**, after the handler: `outcome` from the status, `intent_id` naming the intent, and the authorizing `action`, resource and `status`, as [Multiple checks per request](#multiple-checks-per-request) describes. A mutation that made no authorization check keeps the intent's `action`.
+
+Durability follows from the order:
+
+| When the store fails | What the caller sees | What the log holds |
+| --- | --- | --- |
+| Before the intent is stored | `503 AUDIT_UNAVAILABLE`, `Retry-After: 1`; nothing was applied, so a retry is safe | Nothing |
+| After the effect | The action's own response, unchanged | The intent; storing the result is retried for a few seconds |
+| The process stops mid-request | No response | The intent alone |
+
+An intent with no result is an action whose outcome the log cannot tell: check the resource it names. List intents with `outcome=pending`; list one entry per completed action with `outcome=success&outcome=failure&outcome=denied`.
+
+`outcome` filters [`GET /api/v1/audit-log`](/docs/api/audit-log/list-audit-entries) and the [export](#ndjson-export); repeat it to OR values. A value outside the four is `400 VALIDATION_FAILED`.
 
 ### Request correlation (`X-Request-Id`)
 
@@ -71,7 +92,7 @@ A malformed pattern is `400 VALIDATION_FAILED`.
 
 ### Multiple checks per request
 
-A route making several checks (e.g. binding a trigger checks `triggers:CreateTrigger` and the target's start permission) produces exactly **one** entry:
+A route making several checks (e.g. binding a trigger checks `triggers:CreateTrigger` and the target's start permission) produces exactly **one** result:
 
 - On success, the primary `action` is the first (route-level) check.
 - On a `403`, the primary is the denied check.
@@ -99,8 +120,8 @@ Beside every principal it names, a record serves whom that principal acted for: 
 
 Events no principal authorized leave `principal_type` and `principal_id` **null** and are identified by `action`. There is no null-principal filter; filter by `action` (`quotas:MonitorBreach`, `guardrails:Evaluate`). Producers:
 
-- **Quota monitoring** — a [monitor-mode quota](./quotas.md#monitor-mode) breach writes `action: quotas:MonitorBreach`, the quota as resource, `detail.kind: quota_monitor_breach` (metric, window, limit, observed value); once per window, mirroring the `quotas.exceeded` webhook.
-- **Guardrail evaluations** — an [evaluation](./guardrails.md#evaluation-audit-record) that **changed the outcome** (`route_to_approval`, `blocked`, `tripwire`) writes `action: guardrails:Evaluate`, the guardrail as resource, `detail.kind: guardrail_evaluation` with the full record (governing version, resolved class, decision, guard outcome, context snapshot, provenance). Plain `execute` evaluations are not audited; they stay in the guardrails' own evaluation records. A `route_to_approval` entry also carries `approval_id` in `detail`.
+- **Quota monitoring** — a [monitor-mode quota](./quotas.md#monitor-mode) breach writes `action: quotas:MonitorBreach`, the quota as resource, `detail.kind: quota_monitor_breach` (metric, window, limit, observed value); once per window, mirroring the `quotas.exceeded` webhook. Its intent is stored before the window is marked fired; when it cannot be, the breach fires again on the next breaching request.
+- **Guardrail evaluations** — an [evaluation](./guardrails.md#evaluation-audit-record) that **changed the outcome** (`route_to_approval`, `blocked`, `tripwire`) writes `action: guardrails:Evaluate`, the guardrail as resource, `detail.kind: guardrail_evaluation` with the full record (governing version, resolved class, decision, guard outcome, context snapshot, provenance). Plain `execute` evaluations are not audited; they stay in the guardrails' own evaluation records. A `route_to_approval` result also carries `approval_id` in `detail`. The intent is stored before the decision takes effect (the approval item filed, the call refused); when it cannot be, the tool call fails with `AUDIT_UNAVAILABLE` and the decision is not enacted.
 
 ### Read auditing
 
@@ -142,6 +163,8 @@ A `GET` then produces the same entry shape: the authorizing action (`secrets:Get
 - **A read naming no project is never recorded.** Unscoped enumeration ([`GET /api/v1/secrets`](/docs/api/secrets/list-secrets) without `project_id`) is not attributable to a project; pass `project_id` to have list reads audited.
 - Turning it on for one project leaves other projects' reads unrecorded.
 
+A read is recorded as one entry, no intent, since it has no effect. When that entry cannot be stored the read answers `503 AUDIT_UNAVAILABLE` rather than being served unrecorded.
+
 The flag is cached in-process: a change applies immediately on the serving instance and within 30 seconds elsewhere.
 
 ### Append-only & retention
@@ -153,7 +176,7 @@ Entries are never updated or deleted through the API; the model layer rejects up
 [`GET /api/v1/audit-log/export`](/docs/api/audit-log/export-audit-entries) streams a project's entries as newline-delimited JSON, oldest first, same fields as the read API, for archival and shipping to a SIEM, data lake, or an LGPD/GDPR subject-access request.
 
 - `project_id` names the project, or a [project-bound credential](./projects.md#project-selection) implies its own.
-- Every list filter (`action`, `principal_id`, `resource_public_id`, `resource_srn`, `from`, `to`) applies identically.
+- Every list filter (`action`, `outcome`, `principal_id`, `resource_public_id`, `resource_srn`, `from`, `to`) applies identically.
 - The response streams and pages internally.
 - Authorized by `audit:ExportAuditEntries`, separate from `audit:ListAuditEntries`.
 
@@ -161,7 +184,7 @@ The export is not an MCP or `builtin` tool action (unbounded stream); tools use 
 
 ### `audit_entries.created` webhook
 
-Every persisted **project-scoped** entry emits an `audit_entries.created` [webhook](./webhooks.md) event with the full entry as `data`, in the read API's snake_case shape. Subscribe with `audit_entries.*` or the exact name, under `policy_ids` that allow `audit:GetAuditEntry`:
+Every stored **project-scoped** entry, intents and results alike, emits an `audit_entries.created` [webhook](./webhooks.md) event once it is stored, with the full entry as `data`, in the read API's snake_case shape. Subscribe with `audit_entries.*` or the exact name, under `policy_ids` that allow `audit:GetAuditEntry`:
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -236,7 +259,6 @@ Listing audit entries stays project-scoped: [`GET /api/v1/audit-log`](/docs/api/
 | Environment Variable            | Required | Description                                                                 |
 | ------------------------------- | -------- | --------------------------------------------------------------------------- |
 | `AUDIT_RETENTION_DAYS`          | No       | Retention window in days (default `365`). Rows older than this are pruned.  |
-| `AUDIT_QUEUE_MAX_SIZE`          | No       | Max entries buffered in memory (default `1000`). On overflow entries are dropped and counted. |
 | `AUDIT_RETENTION_SWEEP_DISABLED`| No       | Set to `true` to disable the daily retention sweep.                         |
 
 ## Examples

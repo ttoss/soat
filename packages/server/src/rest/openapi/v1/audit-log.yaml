@@ -55,6 +55,20 @@ paths:
           schema:
             type: string
             example: secrets:DeleteSecret
+        - name: outcome
+          in: query
+          required: false
+          description: >-
+            Only entries with this outcome. Repeat the parameter to OR values;
+            `pending` keeps intents. A value outside the enum, empty string
+            included, is a `400`.
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [pending, success, failure, denied]
+          style: form
+          explode: true
         - name: principal_id
           in: query
           description: Public id of the principal (`user_…` or `key_…`)
@@ -140,6 +154,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/audit-log/export:
     get:
       tags:
@@ -180,6 +196,20 @@ paths:
           description: Exact permission-action string, e.g. `secrets:DeleteSecret`
           schema:
             type: string
+        - name: outcome
+          in: query
+          required: false
+          description: >-
+            Only entries with this outcome. Repeat the parameter to OR values;
+            `pending` keeps intents. A value outside the enum, empty string
+            included, is a `400`.
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [pending, success, failure, denied]
+          style: form
+          explode: true
         - name: principal_id
           in: query
           description: Public id of the principal (`user_…` or `key_…`)
@@ -246,6 +276,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/audit-log/{entry_id}:
     get:
       tags:
@@ -302,6 +334,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   schemas:
     AuditEntry:
@@ -340,7 +374,9 @@ components:
           $ref: './on-behalf-of.yaml#/components/schemas/OnBehalfOf'
         action:
           type: string
-          description: The permission-action string that authorized the request
+          description: >-
+            The permission-action string that authorized the request; on an
+            intent, the request's method and path
           example: secrets:DeleteSecret
         resource_srn:
           type: string
@@ -362,8 +398,21 @@ components:
           description: Target resource public id (from the SRN, or the response body on creates)
         status:
           type: integer
-          description: HTTP status of the response
+          nullable: true
+          description: HTTP status of the response; `null` on an intent
           example: 200
+        outcome:
+          type: string
+          enum: [pending, success, failure, denied]
+          description: >-
+            `pending` on an intent, stored before the action's effect;
+            `success`, `failure` or `denied` (a `401` or `403`) on a result
+          example: success
+        intent_id:
+          type: string
+          nullable: true
+          description: On a result, the `id` of the intent it completes; `null` otherwise
+          example: audit_V1StGXR8Z5jdHi6A
         request_id:
           type: string
           nullable: true

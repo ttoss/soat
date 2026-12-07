@@ -1,4 +1,3 @@
-import { flushAuditQueue } from 'src/lib/auditQueue';
 import { flushTaskAutomations } from 'src/lib/tasks';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -145,7 +144,6 @@ describe('acts_for on records naming who acted', () => {
   test('an audit entry names the token principal', async () => {
     const workflowId = await createWorkflow();
     await addStateAsToken(workflowId);
-    await flushAuditQueue();
 
     const res = await authenticatedTestClient(adminToken)
       .get('/api/v1/audit-log')

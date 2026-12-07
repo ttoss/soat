@@ -87,6 +87,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Files
@@ -95,6 +97,7 @@ paths:
       operationId: createFile
       x-raises:
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
         - NAME_CONFLICT
@@ -181,6 +184,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/upload:
     post:
       tags:
@@ -190,6 +195,7 @@ paths:
       operationId: uploadFile
       x-raises:
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
         - NAME_CONFLICT
@@ -286,6 +292,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/upload/base64:
     post:
       tags:
@@ -295,6 +303,7 @@ paths:
       operationId: uploadFileBase64
       x-raises:
         - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
         - FILE_STORAGE_MISCONFIGURED
         - FORBIDDEN
         - NAME_CONFLICT
@@ -350,6 +359,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/presigned-url:
     post:
       tags:
@@ -405,6 +416,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/upload/{token}:
     post:
       tags:
@@ -417,6 +430,7 @@ paths:
         `file`) or JSON with a base64-encoded `content` field.
       operationId: uploadFileWithToken
       x-raises:
+        - AUDIT_UNAVAILABLE
         - FILE_STORAGE_MISCONFIGURED
         - NAME_CONFLICT
         - QUOTA_EXCEEDED
@@ -524,6 +538,7 @@ paths:
         match it. A refused upload leaves the token usable.
       operationId: putFileWithToken
       x-raises:
+        - AUDIT_UNAVAILABLE
         - FILE_STORAGE_MISCONFIGURED
         - NAME_CONFLICT
         - QUOTA_EXCEEDED
@@ -677,6 +692,8 @@ paths:
             application/json:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     delete:
       tags:
         - Files
@@ -733,6 +750,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/{file_id}/download:
     get:
       tags:
@@ -793,6 +812,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/{file_id}/metadata:
     patch:
       tags:
@@ -888,6 +909,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/{file_id}/download/base64:
     get:
       tags:
@@ -954,6 +977,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/files/{file_id}/tags:
     get:
       tags:
@@ -996,6 +1021,8 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     put:
       tags:
         - Files
@@ -1049,6 +1076,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     patch:
       tags:
         - Files
@@ -1102,6 +1131,8 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionRefused'
         '502':
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   securitySchemes:
     bearerAuth:

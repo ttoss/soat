@@ -225,6 +225,7 @@ describe('POST /api/v1/agents/:agent_id/generate — builtin resource kinds', ()
       lastGenerationAt: new Date(),
     });
     const audit = await db.AuditEntry.create({
+      outcome: 'success',
       projectId: internalProjectId,
       action: 'kinds:Seed',
       status: 200,

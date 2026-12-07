@@ -23,9 +23,6 @@ const READING_ROOTS = ['packages', 'scripts', 'tests'];
 const TEST_SEAMS = [
   'packages/postgresdb/src/migrations/pendingContractions.ts PENDING_CONTRACTIONS',
   'packages/server/src/lib/aiProviderModels.ts isModelListingSupported',
-  'packages/server/src/lib/auditQueue.ts flushAuditQueue',
-  'packages/server/src/lib/auditQueue.ts getDroppedAuditCount',
-  'packages/server/src/lib/auditQueue.ts resetAuditQueue',
   'packages/server/src/lib/builtinActionCatalog.ts resetBuiltinActionCatalog',
   'packages/server/src/lib/eventBus.ts droppedEventCount',
   'packages/server/src/lib/eventCatalog.ts unregisterEvents',
