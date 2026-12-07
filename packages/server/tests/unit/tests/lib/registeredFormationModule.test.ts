@@ -37,9 +37,19 @@ beforeAll(async () => {
   actor = {
     userId: user!.id as number,
     author: { principalType: 'user', principalId: setup.userId, actsFor: null },
-    isAllowed: async () => {
-      return true;
-    },
+    isAllowed: Object.assign(
+      async () => {
+        return true;
+      },
+      {
+        refusedBy: () => {
+          return {
+            principal: { type: 'user' as const, id: setup.userId },
+            denial: null,
+          };
+        },
+      }
+    ),
     getPolicies: async () => {
       return [];
     },

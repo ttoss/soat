@@ -34,7 +34,7 @@ export type AuthUser = {
     /** One tag bag per tagged node of the resource's chain. */
     tagBags?: readonly Record<string, string>[];
     context?: Record<string, string>;
-  }) => Promise<boolean>) & { refusedBy?: RefusedBy };
+  }) => Promise<boolean>) & { refusedBy: RefusedBy };
   /**
    * The internal project ids the caller may read for `action`
    * (`resolveReachableProjectIds`): `null` when refused, `undefined` (no

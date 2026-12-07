@@ -18,6 +18,7 @@ import {
 import {
   classifyModelRouteError,
   type ModelRouteErrorClass,
+  type RoutingAttemptFailure,
 } from './modelRouteErrors';
 
 const log = createDebug('naturali-engine:model-routes:executor');
@@ -54,7 +55,7 @@ export type RoutingAttempt = {
   target_index: number;
   ai_provider_id: string;
   model: string;
-  error_class?: ModelRouteErrorClass;
+  error_class?: RoutingAttemptFailure;
 };
 
 /**
@@ -241,6 +242,16 @@ const selectTargets = (args: {
   return eligible.length > 0 ? eligible : [readable[0]];
 };
 
+/** Whether the route opted into failing over on this attempt's failure. */
+const isFailoverClass = (args: {
+  retryOn: readonly ModelRouteErrorClass[];
+  errorClass: RoutingAttemptFailure;
+}): boolean => {
+  return args.retryOn.some((retryClass) => {
+    return retryClass === args.errorClass;
+  });
+};
+
 const runWithFallback = async <T>(args: {
   spec: RoutedModelSpec;
   routing: RoutingMetadata;
@@ -293,7 +304,7 @@ const runWithFallback = async <T>(args: {
           target_index: target.index,
           ai_provider_id: target.aiProviderId,
           model: target.modelName,
-          ...(errorClass !== null && { error_class: errorClass }),
+          error_class: errorClass,
         });
         lastError = error;
 
@@ -302,13 +313,13 @@ const runWithFallback = async <T>(args: {
           spec.routeId,
           target.index,
           attempt,
-          errorClass ?? 'deterministic'
+          errorClass
         );
 
         // A deterministic rejection fails identically on every target, and a
         // class the route did not opt into is not failover-eligible: both fail
         // fast rather than spending another target's budget.
-        if (errorClass === null || !spec.retryOn.includes(errorClass)) {
+        if (!isFailoverClass({ retryOn: spec.retryOn, errorClass })) {
           routing.fallbacks += targetsTried - 1;
           throw error;
         }

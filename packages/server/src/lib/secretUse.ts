@@ -90,10 +90,7 @@ export const assertSecretUseAllowed = async (args: {
     };
   });
   throw authorizationDenied({
-    ...(args.isAllowed.refusedBy?.(first) ?? {
-      principal: { type: 'caller', id: null },
-      denial: null,
-    }),
+    ...args.isAllowed.refusedBy(first),
     denied: [first, ...rest],
     extra: { secret_ids: denied },
   });

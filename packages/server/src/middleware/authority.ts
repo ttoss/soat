@@ -83,6 +83,8 @@ export type Cap = {
  * credential.
  */
 export type AuthorityTerms = {
+  /** The presenting credential: whose refusal a check no set recorded is. */
+  credential: DeniedPrincipal;
   pinned: string | null;
   grant: Grant;
   caps: Cap[];
@@ -297,6 +299,7 @@ export const buildAuthority = (args: {
   };
   const { groupLinks: getSrnLinks, checkLinks } = createLinkLoaders();
   const checkPolicies = createPolicySetsIsAllowed({
+    principal: terms.credential,
     projectPublicId: terms.pinned ?? undefined,
     getSets: (project) => {
       return getSets({ project });

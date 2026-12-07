@@ -240,7 +240,13 @@ export const resolveTerms = async (args: {
       return capOf({ ...args, cap });
     })
   );
-  return { pinned: terms.pinned, grant, caps, replayed: args.replayed };
+  return {
+    credential: principal,
+    pinned: terms.pinned,
+    grant,
+    caps,
+    replayed: args.replayed,
+  };
 };
 
 /** A work authority's terms: its starter's, pinned to the work's project. */

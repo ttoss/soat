@@ -627,6 +627,16 @@ describe('Model route failover through agent generation', () => {
     expect(res.status).toBe(502);
     expect(rejecting.requests()).toBe(1);
     expect(untouched.requests()).toBe(0);
+
+    // The rejected attempt names its class, so no attempt reads as served.
+    const record = await authenticatedTestClient(userToken).get(
+      `/api/v1/generations/${res.body.error.meta.generation_id}`
+    );
+    expect(record.status).toBe(200);
+    expect(record.body.routing.target_index).toBeNull();
+    expect(record.body.routing.attempts).toEqual([
+      expect.objectContaining({ target_index: 0, error_class: 'rejected' }),
+    ]);
   });
 
   test('failing over mid-run never re-executes an already-completed tool call', async () => {

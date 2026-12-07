@@ -1,5 +1,8 @@
+import type { DeniedPrincipal } from 'src/lib/authorizationDenial';
 import type { OwnedPolicy } from 'src/lib/iam';
 import { createPolicySetsIsAllowed } from 'src/lib/permissions';
+
+const CREDENTIAL: DeniedPrincipal = { type: 'api_key', id: 'key_any' };
 
 /**
  * The project guards and wiring naturali engine puts around `@ttoss/iam`'s authorizer;
@@ -27,6 +30,7 @@ describe('project authorizer rejects a check that names no project', () => {
     ['bound to no project', undefined],
   ])('a credential %s', (_label, pinned) => {
     const isAllowed = createPolicySetsIsAllowed({
+      principal: CREDENTIAL,
       projectPublicId: pinned,
       getSets: async () => {
         return [{ principal: { type: 'user', id: 'usr_any' }, sets: [ADMIN] }];
@@ -60,8 +64,9 @@ const allowAll = (owner: OwnedPolicy['owner']): OwnedPolicy[] => {
 };
 
 describe('project authorizer guards the project scope', () => {
-  test('names no refusing set for a refusal by the project scope', async () => {
+  test('a refusal by the project scope names the credential with no denial', async () => {
     const isAllowed = createPolicySetsIsAllowed({
+      principal: CREDENTIAL,
       projectPublicId: 'prj_any',
       getSets: async () => {
         return [
@@ -81,7 +86,7 @@ describe('project authorizer guards the project scope', () => {
     ).resolves.toBe(false);
     expect(
       isAllowed.refusedBy({ action: 'agents:GetAgent', resource: null })
-    ).toBeUndefined();
+    ).toEqual({ principal: CREDENTIAL, denial: null });
   });
 
   test('a check naming no resource is decided on the project', async () => {
@@ -96,6 +101,7 @@ describe('project authorizer guards the project scope', () => {
       },
     ];
     const isAllowed = createPolicySetsIsAllowed({
+      principal: CREDENTIAL,
       getSets: async () => {
         return [{ principal: { type: 'user', id: 'usr_any' }, sets: [own] }];
       },
@@ -115,6 +121,7 @@ describe('project authorizer guards the project scope', () => {
 describe('project authorizer loads links for the acting project', () => {
   const sharedTool = 'srn:project/prj_pub/tool/tol_1';
   const isAllowed = createPolicySetsIsAllowed({
+    principal: CREDENTIAL,
     getSets: async () => {
       return [
         {

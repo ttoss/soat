@@ -18,6 +18,20 @@ const rejection = async (promise: Promise<unknown>): Promise<unknown> => {
   );
 };
 
+/** A real credential's authorizer, which names itself on a refusal. */
+const refusingAs = (principal: { type: 'user' | 'api_key'; id: string }) => {
+  return Object.assign(
+    async () => {
+      return false;
+    },
+    {
+      refusedBy: () => {
+        return { principal, denial: null };
+      },
+    }
+  );
+};
+
 describe('resolveWriteProjectId', () => {
   const makeCtx = (authUser: Record<string, unknown>) => {
     return { authUser } as never;
@@ -71,6 +85,7 @@ describe('resolveWriteProjectId', () => {
     const ctx = makeCtx({
       apiKeyProjectPublicId: 'proj_apikey',
       terms: { principal: { type: 'api_key', id: 'key_1' } },
+      isAllowed: refusingAs({ type: 'api_key', id: 'key_1' }),
       resolveProjectIds: jest.fn().mockResolvedValue(null),
     });
 
@@ -174,6 +189,7 @@ describe('resolveReadProjectIds', () => {
     const ctx = {
       authUser: {
         terms: { principal: { type: 'user', id: 'user_1' } },
+        isAllowed: refusingAs({ type: 'user', id: 'user_1' }),
         resolveProjectIds: jest.fn().mockResolvedValue(null),
       },
     } as never;
@@ -246,6 +262,7 @@ describe('requireProjectAccess', () => {
     const ctx = {
       authUser: {
         terms: { principal: { type: 'user', id: 'user_1' } },
+        isAllowed: refusingAs({ type: 'user', id: 'user_1' }),
         resolveProjectIds: jest.fn().mockResolvedValue([]),
       },
     } as never;

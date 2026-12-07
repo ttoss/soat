@@ -1073,7 +1073,8 @@ components:
               nullable: true
               description: >
                 Position in the route's `targets` of the target that served the
-                last LLM call; null when every attempt failed.
+                last LLM call; null when no attempt served one, including a call
+                the caller aborted.
             fallbacks:
               type: integer
               description: >
@@ -1096,11 +1097,14 @@ components:
                     type: string
                   error_class:
                     type: string
-                    enum: [provider_error, timeout, rate_limited]
+                    enum:
+                      [provider_error, timeout, rate_limited, aborted, rejected]
                     description: >
-                      Why the attempt failed. Absent on the serving attempt, and
-                      absent on a deterministic failure (which fails the
-                      generation instead of failing over).
+                      Why the attempt failed; absent only on the serving
+                      attempt. `aborted`: the caller cancelled the call.
+                      `rejected`: a deterministic failure, which fails the
+                      generation instead of failing over. Both are terminal,
+                      whatever the route's `retry_on`.
         metadata:
           description: >
             Caller-owned key/value annotations, attached at create time (via the
