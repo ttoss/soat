@@ -6,11 +6,7 @@ import * as path from 'node:path';
  * static site answers them `404`. The list only shrinks: an entry that
  * matches no prefix fails the check, so giving a prefix a page removes it.
  */
-export const INDEXLESS_PREFIXES: RegExp[] = [
-  /^docs\/advanced$/,
-  /^docs\/self-hosting$/,
-  /^docs\/api\/[^/]+$/,
-];
+export const INDEXLESS_PREFIXES: RegExp[] = [];
 
 const hasPage = (dir: string): boolean => {
   return fs.existsSync(path.join(dir, 'index.html'));
