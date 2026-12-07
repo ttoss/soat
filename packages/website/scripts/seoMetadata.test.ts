@@ -6,7 +6,6 @@ import { test } from 'node:test';
 
 import yaml from 'js-yaml';
 
-import { HOME_META } from '../src/data/homepage';
 import {
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
@@ -153,25 +152,4 @@ test('every handwritten page states a description a search result can show whole
     });
 
   assert.deepEqual(offenders, []);
-});
-
-test('the homepage title names naturali engine once, and its description fits a snippet', () => {
-  assert.equal(
-    HOME_META.title.split('naturali engine').length - 1,
-    1,
-    HOME_META.title
-  );
-  assert.ok(HOME_META.title.length <= TITLE_MAX, HOME_META.title);
-  assert.ok(
-    HOME_META.description.length >= DESCRIPTION_MIN &&
-      HOME_META.description.length <= 155,
-    `${HOME_META.description.length}: ${HOME_META.description}`
-  );
-
-  const source = fs.readFileSync(
-    path.join(WEBSITE_DIR, 'src/pages/index.tsx'),
-    'utf8'
-  );
-  assert.ok(source.includes('HOME_META.title'));
-  assert.ok(source.includes('HOME_META.description'));
 });

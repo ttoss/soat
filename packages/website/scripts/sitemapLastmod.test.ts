@@ -35,7 +35,6 @@ test('every generated reference page maps to the spec it is generated from', () 
 
 test('every source a page maps to exists in the repository', () => {
   const pathnames = [
-    '/',
     '/benchmark',
     '/about',
     '/privacy',

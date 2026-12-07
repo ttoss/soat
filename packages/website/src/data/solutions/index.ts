@@ -143,7 +143,7 @@ export const RATING_LABELS: Record<Rating, string> = {
   absent: 'Absent',
 };
 
-/** One color per rating, shared by `/benchmark` and the homepage excerpt. */
+/** One color per rating, read by `/benchmark`. */
 export const RATING_COLORS: Record<Rating, string> = {
   native: 'var(--nat-text)',
   plugin: 'var(--nat-soft)',

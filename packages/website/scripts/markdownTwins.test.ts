@@ -10,17 +10,10 @@ import { markdownPageNames } from './generatePageTwins';
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 const PAGES_DIR = path.resolve(__dirname, '..', 'src', 'pages');
 
-/** The homepage's Markdown representation, which it advertises as `rel="alternate"`. */
-const HOME_TWIN = '/agents.md';
-
-const twinOf = (page: string): string => {
-  return page === '/' ? HOME_TWIN : `${page}.md`;
-};
-
 test('every React page under src/pages is HTML-only, every Markdown page has a twin', () => {
   for (const entry of fs.readdirSync(PAGES_DIR)) {
     const page = `/${path.basename(entry, path.extname(entry))}`;
-    if (entry.endsWith('.tsx') && page !== '/index') {
+    if (entry.endsWith('.tsx')) {
       assert.ok(
         HTML_ONLY_PAGES.includes(page),
         `${page} has no Markdown twin: add it to HTML_ONLY_PAGES or generate a twin for it`
@@ -59,7 +52,7 @@ test('every built page outside HTML_ONLY_PAGES has its Markdown twin', () => {
   const missing = pages.filter((page) => {
     return (
       !HTML_ONLY_PAGES.includes(page) &&
-      !fs.existsSync(path.join(outDir, twinOf(page)))
+      !fs.existsSync(path.join(outDir, `${page}.md`))
     );
   });
   assert.deepEqual(missing, []);

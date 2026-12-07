@@ -3,8 +3,8 @@
  *
  * Each check below stands for one property an AI crawler or agent depends on,
  * and each one has been broken here before: an entry point that stopped being
- * generated, a homepage whose only heading sat outside the main content region,
- * a 404 page with nothing to recover from. Prose cannot hold these; a build
+ * generated, a page with no entity signal, a 404 page with nothing to recover
+ * from. Prose cannot hold these; a build
  * step can.
  *
  * Run with: pnpm tsx scripts/checkAgentSurfaces.ts [buildDir]
@@ -35,17 +35,6 @@ export const REQUIRED_SURFACES = [
   'contact.md',
   'privacy.md',
 ] as const;
-
-/**
- * Minimum characters of prose the homepage must serve without JavaScript.
- *
- * 500 is the bar the readiness audits set; the floor is well above it because
- * the failure this guards against is not "slightly thinner" but "the shell
- * rendered and the content did not", and the homepage currently serves ~9,800.
- * A floor near the real figure would break on ordinary copy edits; this one
- * only trips when a section stops rendering server-side.
- */
-export const MIN_HOMEPAGE_TEXT = 4000;
 
 /**
  * The heading `llms.txt` must carry. An index of pages tells an agent what is
@@ -100,16 +89,6 @@ const stripped = (fragment: string): string => {
     .trim();
 };
 
-/**
- * Whether the page's `<main>` region carries the `<h1>`. Extraction-based
- * crawlers read the main content region, so a heading outside it reads as a
- * page with no heading at all.
- */
-export const hasHeadingInMain = (args: { html: string }): boolean => {
-  const main = mainOf(args.html);
-  return main === null ? false : /<h1[\s>]/.test(main);
-};
-
 /** Characters of rendered prose inside `<main>`, markup excluded. */
 export const mainTextLength = (args: { html: string }): number => {
   const main = mainOf(args.html);
@@ -117,7 +96,7 @@ export const mainTextLength = (args: { html: string }): number => {
 };
 
 /**
- * Whether the homepage declares `og:type`. Docusaurus emits `og:title`,
+ * Whether a docs page declares `og:type`. Docusaurus emits `og:title`,
  * `og:description`, `og:image` and the canonical link on its own but not this
  * one, so it is the single entity-resolution signal that can go missing while
  * the other three stay right.
@@ -126,7 +105,7 @@ export const openGraphTypeProblems = (raw: string | null): string[] => {
   if (!raw) return [];
   return /property=["']?og:type["']?/.test(raw)
     ? []
-    : ['the homepage declares no og:type'];
+    : ['the docs pages declare no og:type'];
 };
 
 /** Whether one trust anchor page exists and carries more than a stub. */
@@ -198,25 +177,6 @@ const catalogProblems = (raw: string | null): string[] => {
   return Array.isArray(codes) && codes.length > 0
     ? []
     : ['/errors.json lists no error codes'];
-};
-
-const homepageProblems = (raw: string | null): string[] => {
-  if (!raw) return ['missing index.html'];
-
-  const problems: string[] = [];
-
-  if (!hasHeadingInMain({ html: raw })) {
-    problems.push('the homepage has no <h1> inside <main>');
-  }
-
-  const length = mainTextLength({ html: raw });
-  if (length < MIN_HOMEPAGE_TEXT) {
-    problems.push(
-      `the homepage serves ${length} characters of prose without JavaScript, below the ${MIN_HOMEPAGE_TEXT} minimum`
-    );
-  }
-
-  return problems;
 };
 
 const notFoundProblems = (raw: string | null): string[] => {
@@ -300,8 +260,7 @@ export const checkBuild = (args: { outDir: string }): string[] => {
     ...bundleProblems(at('openapi.json')),
     ...publishedPathProblems(at('openapi.json')),
     ...catalogProblems(at('errors.json')),
-    ...homepageProblems(at('index.html')),
-    ...openGraphTypeProblems(at('index.html')),
+    ...openGraphTypeProblems(at('docs/introduction/index.html')),
     ...TRUST_PAGES.flatMap((page) => {
       return trustPageProblems({ page, raw: at(`${page}/index.html`) });
     }),
@@ -331,5 +290,5 @@ if (problems.length > 0) {
 }
 
 process.stdout.write(
-  `[agent-surfaces] ${REQUIRED_SURFACES.length} surfaces present, homepage and 404 checks passed\n`
+  `[agent-surfaces] ${REQUIRED_SURFACES.length} surfaces present, page and 404 checks passed\n`
 );
