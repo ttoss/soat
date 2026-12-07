@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.156.0](https://github.com/naturali-ai/engine/compare/v0.155.0...v0.156.0) (2026-12-07)
+
+### Features
+
+* **website:** open the docs with naturali's docs header ([#2396](https://github.com/naturali-ai/engine/issues/2396)) ([0b853ad](https://github.com/naturali-ai/engine/commit/0b853ad6dd64753f18144017063755e9e74691a0))
+
 # [0.155.0](https://github.com/naturali-ai/engine/compare/v0.154.0...v0.155.0) (2026-12-07)
 
 ### Bug Fixes

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.156.0](https://github.com/naturali-ai/engine/compare/v0.155.0...v0.156.0) (2026-12-07)
+
+### Features
+
+* **postgresdb:** contract the audit-entry-intents expand ([#2397](https://github.com/naturali-ai/engine/issues/2397)) ([bae74bf](https://github.com/naturali-ai/engine/commit/bae74bfd0cebc707340dd3a8c5e1e10270ed58b5))
+
 # [0.155.0](https://github.com/naturali-ai/engine/compare/v0.154.0...v0.155.0) (2026-12-07)
 
 ### Features

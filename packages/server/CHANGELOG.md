@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.156.0](https://github.com/naturali-ai/engine/compare/v0.155.0...v0.156.0) (2026-12-07)
+
+### Bug Fixes
+
+* **audit:** store an intent under the project its credential is pinned to ([#2395](https://github.com/naturali-ai/engine/issues/2395)) ([20719a9](https://github.com/naturali-ai/engine/commit/20719a9b2346eede7e953877c57a0bbfe1234076))
+
 # [0.155.0](https://github.com/naturali-ai/engine/compare/v0.154.0...v0.155.0) (2026-12-07)
 
 ### Features
