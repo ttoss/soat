@@ -18,6 +18,7 @@ import { wrapIsAllowed } from '../lib/permissions';
 import { isPlainObject } from '../lib/plainObject';
 import { principalFromAuthUser } from '../lib/principals';
 import { srnIdentityAndPath } from '../lib/srnNames';
+import { credentialProjectPublicId } from '../rest/v1/helpers';
 import {
   type AuditResourceHint,
   type RecordedCheck,
@@ -214,13 +215,20 @@ const actorOf = (authUser: AuthUser) => {
   return { actor: { type: principalType, id: principalId }, actsFor };
 };
 
-/** The `project_id` a request names, before its handler resolves anything. */
-const requestedProjectId = (ctx: Context): string | null => {
-  const fromQuery = ctx.query?.project_id;
+/**
+ * The project a request names before its handler resolves anything: its
+ * `project_id`, else the project its credential is pinned to.
+ */
+const requestedProjectId = (args: {
+  ctx: Context;
+  authUser: AuthUser;
+}): string | null => {
+  const fromQuery = args.ctx.query?.project_id;
   if (typeof fromQuery === 'string' && fromQuery) return fromQuery;
-  const body = ctx.request?.body as { project_id?: unknown } | undefined;
+  const body = args.ctx.request?.body as { project_id?: unknown } | undefined;
   const fromBody = isPlainObject(body) ? body.project_id : undefined;
-  return typeof fromBody === 'string' && fromBody ? fromBody : null;
+  if (typeof fromBody === 'string' && fromBody) return fromBody;
+  return credentialProjectPublicId(args.authUser) ?? null;
 };
 
 /** The request fields every entry of a request carries. */
@@ -246,7 +254,9 @@ const projectColumns = (
 const intentInput = async (ctx: Context): Promise<AuditIntentInput> => {
   const authUser = ctx.authUser!;
   const { actor, actsFor } = actorOf(authUser);
-  const project = await resolveAuditProject(requestedProjectId(ctx));
+  const project = await resolveAuditProject(
+    requestedProjectId({ ctx, authUser })
+  );
   return {
     action: `${ctx.method} ${ctx.path}`,
     actor,

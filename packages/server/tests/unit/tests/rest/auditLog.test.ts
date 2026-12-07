@@ -109,6 +109,23 @@ describe('Audit Log — intents and results', () => {
     });
   });
 
+  test('an intent made with a project-pinned key names the key’s project', async () => {
+    const keyRes = await authenticatedTestClient(adminToken)
+      .post('/api/v1/api-keys')
+      .send({ name: 'audit-intent-pinned-key', project_id: projectId });
+    expect(keyRes.status).toBe(201);
+
+    const res = await authenticatedTestClient(keyRes.body.key as string)
+      .post('/api/v1/secrets')
+      .send({ name: 'AUDIT_INTENT_PINNED', value: 'v' });
+    expect(res.status).toBe(201);
+
+    const intent = (await listEntries({ outcome: 'pending' })).find((e) => {
+      return e.request_id === res.headers['x-request-id'];
+    });
+    expect(intent).toMatchObject({ project_id: projectId });
+  });
+
   test('a denied mutation completes its intent as denied', async () => {
     const res = await authenticatedTestClient(noPermToken)
       .post('/api/v1/secrets')
