@@ -34,11 +34,6 @@ const SPEC_FAMILIES = [
 
 /** Pages generated from, or written as, one fixed set of sources. */
 const FIXED_SOURCES: Record<string, string[]> = {
-  '/': [
-    'packages/website/src/pages/index.tsx',
-    'packages/website/src/components',
-    'packages/website/src/data/homepage.ts',
-  ],
   '/benchmark': [
     'packages/website/src/pages/benchmark.tsx',
     'packages/website/src/data/solutions',

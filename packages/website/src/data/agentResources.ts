@@ -1,8 +1,9 @@
 /**
  * The machine-readable surfaces this site publishes for AI agents and
  * crawlers, declared once and reused by every place that has to name them:
- * the homepage "Built for agents" section, the 404 recovery body, and the
- * generated `static/404.md`.
+ * the 404 recovery body and the generated `static/404.md`. The "Built for
+ * agents" section of naturali.ai/engine (naturali-ai/naturali.ai
+ * `landing/lib/engine.ts`) lists the same files.
  *
  * Adding a surface here is enough to advertise it everywhere; the files
  * themselves are produced by `scripts/generateAgentSurfaces.ts` (bundles) or

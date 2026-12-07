@@ -3,7 +3,6 @@ import { test } from 'node:test';
 
 import {
   DISCOVERY_PATHS,
-  hasHeadingInMain,
   mainTextLength,
   MIN_TRUST_PAGE_TEXT,
   openGraphTypeProblems,
@@ -17,24 +16,6 @@ import { markdownPageNames, twinFileName } from './generatePageTwins';
 const page = (main: string, extra = '') => {
   return `<!doctype html><html><head><title>t</title></head><body><nav>Docs Tutorials</nav>${extra}<main>${main}</main><footer>©</footer></body></html>`;
 };
-
-test('the heading check only counts an h1 inside the main content region', () => {
-  assert.equal(
-    hasHeadingInMain({ html: page('<h1>Title</h1><p>Body</p>') }),
-    true
-  );
-  // A hero heading parked outside <main> is what content extractors miss.
-  assert.equal(
-    hasHeadingInMain({
-      html: page('<p>Body</p>', '<header><h1>Title</h1></header>'),
-    }),
-    false
-  );
-  assert.equal(
-    hasHeadingInMain({ html: '<html><body><h1>x</h1></body></html>' }),
-    false
-  );
-});
 
 test('text length counts prose, not markup, scripts or styles', () => {
   const html = page(
@@ -87,7 +68,7 @@ test('the published bundle must declare the standard discovery endpoints', () =>
   assert.deepEqual(publishedPathProblems(null), []);
 });
 
-test('the homepage must declare an og:type', () => {
+test('a docs page must declare an og:type', () => {
   // Docusaurus does not add og:type, so it is the one entity-resolution signal
   // that goes missing silently.
   assert.deepEqual(
@@ -103,7 +84,7 @@ test('the homepage must declare an og:type', () => {
     []
   );
   assert.deepEqual(openGraphTypeProblems('<head><title>t</title></head>'), [
-    'the homepage declares no og:type',
+    'the docs pages declare no og:type',
   ]);
   // Nothing to check when the file is absent; the missing-surface check owns that.
   assert.deepEqual(openGraphTypeProblems(null), []);

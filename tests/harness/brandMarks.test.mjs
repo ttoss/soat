@@ -197,32 +197,6 @@ describe('device icons', () => {
 });
 
 describe('brand imagery', () => {
-  /**
-   * The engine's signature image (the bare woven arch) opens the home page
-   * and the social card; the supporting image (the roots) closes the home
-   * page. Each ships as WebP with a JPEG fallback.
-   */
-  test('the home page draws the arch and the roots from the brand masters', () => {
-    const components = path.join(ROOT, 'packages/website/src/components');
-    const expectations = [
-      ['HomepageHero/index.tsx', 'engine-arch'],
-      ['HomepageFinalCta/index.tsx', 'engine-roots'],
-    ];
-    for (const [file, image] of expectations) {
-      assert.match(
-        read(path.join(components, file)),
-        new RegExp(`/img/brand/${image}`),
-        file
-      );
-      for (const ext of ['webp', 'jpg']) {
-        assert.ok(
-          fs.existsSync(path.join(BRAND_DIR, `${image}.${ext}`)),
-          `${image}.${ext}`
-        );
-      }
-    }
-  });
-
   test('the social card is the arch card', () => {
     assert.match(
       read(path.join(ROOT, 'packages/website/docusaurus.config.ts')),

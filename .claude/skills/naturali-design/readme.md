@@ -46,7 +46,7 @@ Light pages swap roles: Ink is the field, Field the text and marks,
 (`#a8417f`) links. An image on a light page keeps its own night.
 
 - **Signal marks what is alive.** In the docs: the page you are on and the
-  links in running text. On the home page it is the accent (active states,
+  links in running text. On marketing pages it is the accent (active states,
   checks, live points) on up to about 15% of a view's marks; never a fill
   behind text, never body text.
 - **Proportion:** Field about 70%, Line/Surface 8%, Quiet/Soft 6%, Ink 14%,
@@ -101,11 +101,17 @@ within by warm filament light and pink points; forms connect by threads of
 light. No text, no pseudo-marks, no circuits, robots, glowing brains or office
 scenes.
 
-| Image       | File                                       | Role                                                                                                                         |
-| ----------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Signature   | `static/img/brand/engine-arch.{webp,jpg}`  | the bare woven arch, square level with the crown, the pink point on the soil inside; opens the home page and the social card |
-| Supporting  | `static/img/brand/engine-roots.{webp,jpg}` | roots beneath the tree converging on the point; the closing band and the README banner                                       |
-| Social card | `static/img/social-card.jpg`               | the brand's `tp-social` render                                                                                               |
+| Image       | File                                                             | Role                                                                                                                              |
+| ----------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Signature   | `brand/book/assets/engine/images/engine-arch.jpg` (naturali.ai)  | the bare woven arch, square level with the crown, the pink point on the soil inside; opens naturali.ai/engine and the social card |
+| Supporting  | `brand/book/assets/engine/images/engine-roots.jpg` (naturali.ai) | roots beneath the tree converging on the point; the README banner                                                                 |
+| Library     | `brand/book/assets/engine/library/` (naturali.ai)                | approved images with no fixed role (`brand-spec.json` `visual.imagery.engine.library`)                                            |
+| Social card | `packages/website/static/img/social-card.jpg`                    | the brand's `tp-social` render                                                                                                    |
+
+naturali.ai/engine is the landing's page (naturali.ai `landing/app/engine`);
+this repository's site serves the docs and agent files under it. An image
+never ends in a hard edge: it fades into Field or sits in a hairline frame
+(`visual.imagery.edges`).
 
 Excluded for the engine: the woven arch with moss or leaves (naturali's own
 arch), the macro root star (reads as a neuron). A new image passes when it

@@ -7,11 +7,13 @@
  * on*. Marketing prose does not read as guidance to a model choosing between
  * tools; a named list of jobs, with the call to make for each, does.
  *
- * Declared once here and rendered into three places, so they cannot drift:
+ * Declared once here and rendered into two places, so they cannot drift:
  *
  *   static/agents.md  the standalone instruction file
  *   llms.txt          the same guidance as the `rootContent` preamble
- *   the homepage      the "When to use naturali engine" and onboarding sections
+ *
+ * naturali.ai/engine (naturali-ai/naturali.ai `landing/lib/engine.ts`) shows
+ * the jobs and the onboarding steps too; a change here is a change there.
  */
 
 export type UseCase = {
@@ -20,13 +22,12 @@ export type UseCase = {
   /** What naturali engine does about it, and the concrete call that does it. */
   how: string;
   /**
-   * `how`, minus the trailing endpoint clause — the prose the homepage card
-   * shows above its "Learn more" link. `agents.md` and llms.txt render `how`
-   * in full, since REST/MCP is the call surface an agent uses; the homepage
-   * pairs this with `moduleLink` instead.
+   * `how`, minus the trailing endpoint clause — the prose naturali.ai/engine
+   * shows above its module link. `agents.md` and llms.txt render `how` in
+   * full, since REST/MCP is the call surface an agent uses.
    */
   description: string;
-  /** Where the homepage card's "Learn more" link points. */
+  /** The module page naturali.ai/engine links the job to. */
   moduleLink: {
     href: string;
     label: string;
