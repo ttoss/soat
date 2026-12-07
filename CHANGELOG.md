@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.154.0](https://github.com/naturali-ai/engine/compare/v0.153.1...v0.154.0) (2026-12-07)
+
+### Bug Fixes
+
+* **website:** serve /docs on the static site and gate prefixes without a page ([#2386](https://github.com/naturali-ai/engine/issues/2386)) ([d9c952f](https://github.com/naturali-ai/engine/commit/d9c952f3bf021130f325ec7dbfbae76c3270f166))
+
+### Features
+
+* **website:** restyle the site with the naturali brand ([#2387](https://github.com/naturali-ai/engine/issues/2387)) ([9e7243f](https://github.com/naturali-ai/engine/commit/9e7243f95121c244ca43a0cfa4110bc418472c76))
+
 ## [0.153.1](https://github.com/naturali-ai/engine/compare/v0.153.0...v0.153.1) (2026-12-06)
 
 **Note:** Version bump only for package naturali-engine
