@@ -3230,14 +3230,17 @@ fi
 echo "HTTP tool upstream error surfacing OK (502 TOOL_HTTP_ERROR with real status in meta)"
 $NATURALI_ENGINE_CLI delete-tool --tool-id "$REJECTING_TOOL_ID"
 
-# 20. Create an agent with the list-projects tool
+# 20. Create an agent bound to the list-projects tool. No step on this agent
+# asserts a call, so tool_choice none keeps the model from writing one as text
+# (502 TEXT_ENCODED_TOOL_CALL).
 echo "--- Creating agent ---"
 AGENT_RESP=$($NATURALI_ENGINE_CLI create-agent \
   --project_id "$PROJECT_PUBLIC_ID" \
   --ai_provider_id "$AI_PROVIDER_ID" \
   --name project-lister \
-  --instructions "You are a helpful assistant. When the user asks you to list projects, you MUST call the list-projects tool and return the results. Always use the tool, never make up data." \
+  --instructions "You are a helpful assistant." \
   --tool_bindings "[{\"tool_id\":\"$TOOL_ID\"}]" \
+  --tool_choice none \
   --max_steps 5)
 AGENT_ID=$(printf '%s\n' "$AGENT_RESP" | jq -r '.id')
 echo "Agent id: $AGENT_ID"
