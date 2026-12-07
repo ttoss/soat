@@ -12,11 +12,4 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [
-  {
-    expand: '2026-12-07-audit-entry-intents',
-    oldShape:
-      'audit_entries.outcome nullable, filled by the audit_entries_outcome_from_status trigger',
-    shims: [],
-  },
-];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [];
