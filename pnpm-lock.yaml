@@ -196,9 +196,6 @@ importers:
       '@ttoss/monorepo':
         specifier: ^1.31.0
         version: 1.31.0
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
       eslint:
         specifier: ^10.12.0
         version: 10.12.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -606,13 +603,10 @@ importers:
       '@docusaurus/theme-mermaid':
         specifier: 3.10.2
         version: 3.10.2(c4e44ca5a6f4892323952a78e424ae38)
-      '@fontsource/inter':
+      '@fontsource/instrument-sans':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/jetbrains-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/space-grotesk':
         specifier: ^5.3.0
         version: 5.3.0
       '@mdx-js/react':
@@ -2730,6 +2724,9 @@ packages:
   '@faker-js/faker@5.5.3':
     resolution: {integrity: sha512-R11tGE6yIFwqpaIqcfkcg7AICXzFg14+5h5v0TfF/9+RMDL6jhzCy/pxHVOfbALGdtVYdt6JdR21tuxEgl34dw==}
     deprecated: Please update to a newer version.
+
+  '@fontsource/instrument-sans@5.3.0':
+    resolution: {integrity: sha512-QwXc4hb/px3XvSPS2CPAOgey8nyrQFxgxrmXQQ+pN+P51hKdAcchxpg8rSbjANFfPu6VKXhDqkVDucXMZ9CM5g==}
 
   '@fontsource/inter@5.3.0':
     resolution: {integrity: sha512-RofMylZmjlJEfELXeNHFWBRcSs75rGU/6bV2S2jfnvv/3rPXPGe0LgUJTklcHZ9lM4OZmAVFhcJPnACfb91A3g==}
@@ -16601,6 +16598,8 @@ snapshots:
   '@faker-js/faker@10.6.0': {}
 
   '@faker-js/faker@5.5.3': {}
+
+  '@fontsource/instrument-sans@5.3.0': {}
 
   '@fontsource/inter@5.3.0': {}
 

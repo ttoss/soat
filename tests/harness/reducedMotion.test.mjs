@@ -7,11 +7,10 @@ import * as url from 'node:url';
 import { listCss, parseRules, splitAtRule } from './cssRules.mjs';
 
 /**
- * The brand allows continuous motion in two places only — faint background
- * marks and data-flow connectors (`soat-design` readme, Animation) — and
- * every such loop stops for a reader who asked the OS for
- * reduced motion. The stop lives in the same stylesheet as the loop, so the
- * two are edited together.
+ * Every continuous loop the brand allows (the pulse on a live point, a thread
+ * of light along a connector; `naturali-design` readme, Composition) stops for
+ * a reader who asked the OS for reduced motion. The stop lives in the same
+ * stylesheet as the loop, so the two are edited together.
  */
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));

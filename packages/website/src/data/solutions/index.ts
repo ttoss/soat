@@ -145,10 +145,10 @@ export const RATING_LABELS: Record<Rating, string> = {
 
 /** One color per rating, shared by `/benchmark` and the homepage excerpt. */
 export const RATING_COLORS: Record<Rating, string> = {
-  native: 'var(--ifm-color-success)',
-  partial: 'var(--ifm-color-warning)',
-  plugin: 'var(--soat-violet, #8e44ad)',
-  absent: 'var(--ifm-color-emphasis-400)',
+  native: 'var(--nat-text)',
+  plugin: 'var(--nat-soft)',
+  partial: 'color-mix(in srgb, var(--nat-text) 40%, transparent)',
+  absent: 'var(--nat-line-strong)',
 };
 
 const asSolution = (value: {

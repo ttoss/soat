@@ -4,8 +4,6 @@ import * as path from 'node:path';
 import { describe, test } from 'node:test';
 import * as url from 'node:url';
 
-import { parseRules } from './cssRules.mjs';
-
 /**
  * The naturali engine mark is the naturali brand book's engine lockup and
  * symbol, one SVG master per theme in `packages/website/static/img/brand/`,
@@ -34,15 +32,10 @@ const pngSize = (file) => {
   return [header.readUInt32BE(16), header.readUInt32BE(20)];
 };
 
-const DESIGN_COLORS = path.join(
-  ROOT,
-  '.claude/skills/soat-design/tokens/colors.css'
-);
-
-/** Theme → the page colour the mark sits on and the token block it reads. */
+/** Theme → the page colour the mark sits on: Field at night, Ink on light. */
 const THEMES = {
-  dark: { page: '#080c14', selectors: [':root', ":root[data-theme='dark']"] },
-  light: { page: '#ffffff', selectors: [':root'] },
+  dark: { page: '#000101' },
+  light: { page: '#ecebe7' },
 };
 
 const MASTERS = ['naturali-engine-symbol', 'naturali-engine-wordmark'];
@@ -82,26 +75,6 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** The `--process-*` tokens a theme resolves to, later blocks winning. */
-const processTokens = (theme) => {
-  const wanted = THEMES[theme].selectors;
-  const declarations = parseRules(read(DESIGN_COLORS))
-    .filter((rule) => {
-      return rule.selectors.some((selector) => {
-        return wanted.includes(selector);
-      });
-    })
-    .reduce((merged, rule) => {
-      return { ...merged, ...rule.declarations };
-    }, {});
-  return [declarations['--process-boundary'], declarations['--process-core']]
-    .filter(Boolean)
-    .map((value) => {
-      return value.toLowerCase();
-    })
-    .sort();
-};
-
 const listSources = (dir) => {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -126,16 +99,6 @@ describe('brand marks', () => {
         assert.deepEqual(failing, []);
       });
     }
-
-    test(`the ${theme} process tokens clear 3:1 on the ${theme} page`, () => {
-      const tokens = processTokens(theme);
-      assert.equal(tokens.length, 2, `--process-* tokens missing for ${theme}`);
-      const failing = tokens.filter((color) => {
-        return contrast(color, THEMES[theme].page) < MIN_GRAPHIC_RATIO;
-      });
-
-      assert.deepEqual(failing, []);
-    });
   }
 
   test('the SVG favicon draws the symbol on its own tile at 3:1', () => {
@@ -230,5 +193,42 @@ describe('device icons', () => {
         scheme
       );
     }
+  });
+});
+
+describe('brand imagery', () => {
+  /**
+   * The engine's signature image (the bare woven arch) opens the home page
+   * and the social card; the supporting image (the roots) closes the home
+   * page. Each ships as WebP with a JPEG fallback.
+   */
+  test('the home page draws the arch and the roots from the brand masters', () => {
+    const components = path.join(ROOT, 'packages/website/src/components');
+    const expectations = [
+      ['HomepageHero/index.tsx', 'engine-arch'],
+      ['HomepageFinalCta/index.tsx', 'engine-roots'],
+    ];
+    for (const [file, image] of expectations) {
+      assert.match(
+        read(path.join(components, file)),
+        new RegExp(`/img/brand/${image}`),
+        file
+      );
+      for (const ext of ['webp', 'jpg']) {
+        assert.ok(
+          fs.existsSync(path.join(BRAND_DIR, `${image}.${ext}`)),
+          `${image}.${ext}`
+        );
+      }
+    }
+  });
+
+  test('the social card is the arch card', () => {
+    assert.match(
+      read(path.join(ROOT, 'packages/website/docusaurus.config.ts')),
+      /image: 'img\/social-card\.jpg'/
+    );
+    const card = fs.readFileSync(path.join(STATIC_DIR, 'img/social-card.jpg'));
+    assert.equal(card.readUInt16BE(0), 0xffd8, 'social-card.jpg is not a JPEG');
   });
 });

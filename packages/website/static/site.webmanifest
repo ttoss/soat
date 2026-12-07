@@ -4,8 +4,8 @@
   "description": "naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing.",
   "start_url": "./",
   "display": "browser",
-  "theme_color": "#080c14",
-  "background_color": "#080c14",
+  "theme_color": "#000101",
+  "background_color": "#000101",
   "icons": [
     {
       "src": "img/brand/icon-192.png",

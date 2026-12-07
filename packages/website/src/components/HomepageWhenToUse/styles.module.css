@@ -46,15 +46,11 @@
   opacity: 1;
 }
 
-html[data-theme='dark'] .row:hover::before {
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
-}
-
 .rowIndex {
   color: var(--ifm-color-primary);
   font-family: var(--ifm-font-family-monospace);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .rowBody {
@@ -105,7 +101,7 @@ html[data-theme='dark'] .row:hover::before {
 .notFor {
   padding: 1.5rem 1.6rem;
   border: 1px dashed var(--ifm-color-emphasis-400);
-  border-radius: 0.75rem;
+  border-radius: 4px;
 }
 
 .notForTitle {

@@ -8,22 +8,21 @@
 }
 
 html[data-theme='dark'] .section {
-  background: linear-gradient(180deg, #080c14 0%, #0b1019 100%);
+  background: var(--naturali-field);
 }
 
 /* A directory listing, because the content is a directory: one row per
    machine-readable file this site serves. */
 .listing {
   border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: 0.75rem;
+  border-radius: 4px;
   background: var(--ifm-background-color);
   overflow: hidden;
 }
 
 html[data-theme='dark'] .listing {
-  border-color: rgba(0, 229, 255, 0.14);
-  background: #0d1117;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  border-color: color-mix(in srgb, var(--naturali-ink) 14%, transparent);
+  background: var(--naturali-surface);
 }
 
 .listingHead {
@@ -40,8 +39,8 @@ html[data-theme='dark'] .listing {
 }
 
 html[data-theme='dark'] .listingHead {
-  border-bottom-color: rgba(0, 229, 255, 0.12);
-  background: rgba(0, 229, 255, 0.05);
+  border-bottom-color: color-mix(in srgb, var(--naturali-ink) 12%, transparent);
+  background: color-mix(in srgb, var(--naturali-ink) 5%, transparent);
 }
 
 .listingCommand {
@@ -52,7 +51,7 @@ html[data-theme='dark'] .listingHead {
 .prompt {
   margin-right: 0.6rem;
   color: var(--ifm-color-primary);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .listingCount {
@@ -81,7 +80,7 @@ html[data-theme='dark'] .listingHead {
 }
 
 html[data-theme='dark'] .table thead th {
-  border-bottom-color: rgba(0, 229, 255, 0.12);
+  border-bottom-color: color-mix(in srgb, var(--naturali-ink) 12%, transparent);
 }
 
 .table tbody tr {
@@ -100,7 +99,7 @@ html[data-theme='dark'] .table thead th {
 }
 
 html[data-theme='dark'] .table td {
-  border-top-color: rgba(0, 229, 255, 0.08);
+  border-top-color: color-mix(in srgb, var(--naturali-ink) 8%, transparent);
 }
 
 .pathCell {

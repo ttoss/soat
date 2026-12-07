@@ -8,7 +8,7 @@
 }
 
 html[data-theme='dark'] .section {
-  background: linear-gradient(180deg, #0b1019 0%, #080c14 100%);
+  background: var(--naturali-field);
 }
 
 .header {
@@ -35,14 +35,13 @@ html[data-theme='dark'] .section {
   width: 100%;
   padding: 0.9rem 1rem;
   border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: 0.6rem;
+  border-radius: 4px;
   background: var(--ifm-background-color);
   color: var(--ifm-font-color-base);
   text-align: left;
   cursor: pointer;
   transition:
     border-color 200ms ease,
-    box-shadow 200ms ease,
     transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -53,19 +52,15 @@ html[data-theme='dark'] .section {
 
 .tabActive {
   border-color: var(--ifm-color-primary);
-  box-shadow: inset 3px 0 0 var(--ifm-color-primary);
 }
 
 html[data-theme='dark'] .tab {
-  background: rgba(22, 27, 34, 0.7);
-  border-color: rgba(0, 229, 255, 0.12);
+  background: var(--naturali-surface);
+  border-color: color-mix(in srgb, var(--naturali-ink) 12%, transparent);
 }
 
 html[data-theme='dark'] .tabActive {
-  border-color: rgba(0, 229, 255, 0.5);
-  box-shadow:
-    inset 3px 0 0 var(--ifm-color-primary),
-    0 0 20px rgba(0, 229, 255, 0.12);
+  border-color: color-mix(in srgb, var(--naturali-ink) 50%, transparent);
 }
 
 .icon {
@@ -128,12 +123,12 @@ html[data-theme='dark'] .tabActive {
   gap: 0;
   margin: 2.5rem 0 0;
   border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: 0.6rem;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 html[data-theme='dark'] .identical {
-  border-color: rgba(0, 229, 255, 0.14);
+  border-color: color-mix(in srgb, var(--naturali-ink) 14%, transparent);
 }
 
 .identicalItem {
@@ -146,13 +141,13 @@ html[data-theme='dark'] .identical {
 }
 
 html[data-theme='dark'] .identicalItem {
-  border-left-color: rgba(0, 229, 255, 0.14);
+  border-left-color: color-mix(in srgb, var(--naturali-ink) 14%, transparent);
 }
 
 .identicalItem dt {
   color: var(--ifm-font-color-secondary);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }

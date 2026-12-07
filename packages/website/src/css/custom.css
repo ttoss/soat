@@ -1,196 +1,143 @@
 /**
- * naturali engine Brand Theme
- * Follows the soat-design skill (.claude/skills/soat-design/).
- * 
- * Implements Infima variable overrides for Docusaurus.
+ * naturali engine theme: the naturali brand (`.claude/skills/naturali-design/`)
+ * mapped onto Infima. Night is the default; the light theme takes the brand's
+ * light-page roles. Running text takes Body. Signal marks the page you are on,
+ * the links in running text and what is live.
  */
 
+@import './naturali-tokens.css';
+
 :root {
-  /* ===================================================================
-     COLOR PALETTE - Light Theme (Accessibility First)
-     =================================================================== */
+  /* Light page roles: Ink is the field, Field the text. */
+  --nat-field: var(--naturali-ink);
+  --nat-surface: #e4e2dc;
+  --nat-line: #d9d6cf;
+  --nat-line-strong: #c4c0b8;
+  --nat-text: var(--naturali-field);
+  --nat-body: var(--naturali-field);
+  --nat-soft: #57534c;
+  --nat-quiet: #57534c;
+  --nat-signal: var(--naturali-signal-on-light);
+  --nat-link: var(--naturali-signal-text-on-light);
 
-  /* Brand Colors. Violet is a diagram colour only, never a fill behind text
-     or a gradient stop (tests/harness/brandPalette.test.mjs). */
-  --soat-violet: #8e44ad;
-  --soat-violet-dark: #7d3c9d;
-  --soat-violet-light: #a855c7;
-  --soat-core-cyan: #00e5ff; /* Decorative in light mode */
+  /* The filled action: Field on light pages, Ink on night, label the other. */
+  --nat-action: var(--naturali-field);
+  --nat-action-hover: var(--naturali-line-strong);
+  --nat-on-action: var(--naturali-ink);
 
-  /* Action fill: one solid colour under solid text (primary buttons, the
-     permission-engine bar), the mark's blue a step darker so white text clears
-     4.5:1 with margin; tests/harness/brandContrast.test.mjs measures it. */
-  --soat-action: #1567d3;
-  --soat-action-hover: #1050a4;
-  --soat-on-action: #ffffff;
-
-  /* Primary Color - Electric Blue (#1A73E8) */
-  --ifm-color-primary: #1a73e8;
-  --ifm-color-primary-dark: #1567d3;
-  --ifm-color-primary-darker: #1461c7;
-  --ifm-color-primary-darkest: #1050a4;
-  --ifm-color-primary-light: #3181ea;
-  --ifm-color-primary-lighter: #3d88ec;
-  --ifm-color-primary-lightest: #609eef;
-
-  /* Surfaces & Backgrounds - Pure White & Pale Cosmos */
-  --ifm-background-color: #ffffff;
-  --ifm-background-surface-color: #f5f7fa;
-  --ifm-hover-overlay: rgba(26, 31, 44, 0.05);
-
-  /* Text Colors - Deep Space Grey */
-  --ifm-font-color-base: #2a2f3c;
-  --ifm-font-color-secondary: #515766;
-  --ifm-heading-color: #1a1f2c;
-
-  /* Borders */
-  --ifm-border-color: rgba(26, 31, 44, 0.05);
-  --ifm-toc-border-color: rgba(26, 31, 44, 0.01);
-  --ifm-color-emphasis-100: #f5f7fa;
-  --ifm-color-emphasis-200: #ebeef3;
-  --ifm-color-emphasis-300: #dde1e8;
-  --ifm-color-emphasis-400: #c4c9d4;
-
-  /* ===================================================================
-     TYPOGRAPHY
-     =================================================================== */
-  --ifm-font-family-base: 'Inter', system-ui, -apple-system, sans-serif;
-  --ifm-heading-font-family: 'Space Grotesk', sans-serif;
-  --ifm-font-family-monospace:
-    'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace;
-
-  --ifm-heading-font-weight: 600;
-  --ifm-font-weight-bold: 700;
+  --ifm-font-family-base: var(--naturali-font-text);
+  --ifm-font-family-monospace: var(--naturali-font-record);
+  --ifm-heading-font-family: var(--naturali-font-headline);
+  --ifm-heading-font-weight: 500;
+  --ifm-font-weight-bold: 600;
   --ifm-font-weight-semibold: 600;
   --ifm-font-weight-medium: 500;
-
-  --ifm-line-height-base: 1.7;
+  --ifm-line-height-base: 1.6;
   --ifm-font-size-base: 16px;
+  --ifm-h1-font-size: 3rem;
+  --ifm-h2-font-size: 1.75rem;
+  --ifm-h3-font-size: 1.3rem;
+  --ifm-h4-font-size: 1.1rem;
 
-  /* Headers */
-  --ifm-h1-font-size: 2.5rem;
-  --ifm-h2-font-size: 2rem;
-  --ifm-h3-font-size: 1.5rem;
-  --ifm-h4-font-size: 1.25rem;
-
-  /* ===================================================================
-     INFIMA COMPONENT OVERRIDES
-     =================================================================== */
-
-  /* Navbar */
-  --ifm-navbar-background-color: rgba(255, 255, 255, 0.82);
+  --ifm-code-font-size: 88%;
+  --ifm-code-border-radius: 4px;
+  --ifm-pre-border-radius: 4px;
+  --ifm-card-border-radius: 4px;
+  --ifm-global-radius: 4px;
+  --ifm-alert-border-radius: 4px;
+  --ifm-button-border-radius: 999px;
+  --ifm-button-font-weight: 500;
+  --ifm-global-shadow-lw: none;
+  --ifm-global-shadow-md: none;
+  --ifm-navbar-shadow: none;
   --ifm-navbar-height: 4rem;
-  --ifm-navbar-shadow: 0 1px 0 var(--ifm-border-color);
-  --ifm-navbar-item-padding-horizontal: 1rem;
+  --ifm-navbar-item-padding-horizontal: 0.9rem;
 
-  /* Footer — always dark, cosmic */
-  --ifm-footer-background-color: #080c14;
-  --ifm-footer-color: rgba(240, 248, 255, 0.7);
-  --ifm-footer-link-color: rgba(240, 248, 255, 0.7);
-  --ifm-footer-link-hover-color: #f0f8ff;
-  --ifm-footer-title-color: #f0f8ff;
+  --ifm-color-primary: #000101;
+  --ifm-color-primary-dark: #000101;
+  --ifm-color-primary-darker: #000101;
+  --ifm-color-primary-darkest: #000101;
+  --ifm-color-primary-light: #24262a;
+  --ifm-color-primary-lighter: #3a3c40;
+  --ifm-color-primary-lightest: #57534c;
 
-  /* Buttons */
-  --ifm-button-font-weight: 600;
-  --ifm-button-border-radius: 0.5rem;
-
-  /* Cards */
-  --ifm-card-background-color: var(--ifm-background-surface-color);
-  --ifm-card-border-radius: 0.5rem;
-
-  /* Code Blocks */
-  --ifm-code-background: #f5f7fa;
-  --ifm-code-border-radius: 0.5rem;
-  --ifm-code-font-size: 0.92em;
-
-  /* Admonitions */
-  --ifm-alert-border-radius: 0.75rem;
-  --ifm-alert-border-left-width: 4px;
-
-  /* Menu/Sidebar */
-  --ifm-menu-color-active: var(--ifm-color-primary);
-  --ifm-menu-color: var(--ifm-font-color-secondary);
+  --ifm-background-color: var(--nat-field);
+  --ifm-background-surface-color: var(--nat-field);
+  --ifm-navbar-background-color: var(--nat-field);
+  --ifm-font-color-base: var(--nat-body);
+  --ifm-font-color-secondary: var(--nat-soft);
+  --ifm-heading-color: var(--nat-text);
+  --ifm-border-color: var(--nat-line);
+  --ifm-toc-border-color: var(--nat-line);
+  --ifm-hr-background-color: var(--nat-line);
+  --ifm-table-border-color: var(--nat-line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: transparent;
+  --ifm-code-background: var(--nat-surface);
+  --ifm-card-background-color: var(--nat-surface);
+  --ifm-dropdown-background-color: var(--nat-field);
+  --ifm-hover-overlay: color-mix(in srgb, var(--nat-text) 4%, transparent);
+  --ifm-color-emphasis-100: var(--nat-surface);
+  --ifm-color-emphasis-200: var(--nat-surface);
+  --ifm-color-emphasis-300: var(--nat-line);
+  --ifm-color-emphasis-400: var(--nat-line-strong);
+  --ifm-menu-color: var(--nat-soft);
+  --ifm-menu-color-active: var(--nat-text);
+  --ifm-menu-color-background-active: transparent;
+  --ifm-menu-color-background-hover: transparent;
+  --ifm-navbar-link-color: var(--nat-soft);
+  --ifm-navbar-link-hover-color: var(--nat-text);
+  --ifm-link-color: var(--nat-link);
+  --ifm-link-hover-color: var(--nat-link);
+  --ifm-tabs-color: var(--nat-soft);
+  --ifm-tabs-color-active: var(--nat-text);
+  --ifm-tabs-color-active-border: var(--nat-text);
+  --ifm-alert-background-color: var(--nat-surface);
+  --ifm-alert-foreground-color: var(--nat-text);
+  --ifm-breadcrumb-item-background-active: var(--nat-surface);
+  --docusaurus-highlighted-code-line-bg: color-mix(
+    in srgb,
+    var(--nat-text) 8%,
+    transparent
+  );
   --doc-sidebar-width: 250px;
 
-  /* Tables */
-  --ifm-table-border-color: var(--ifm-color-emphasis-300);
-  --ifm-table-stripe-background: var(--ifm-color-emphasis-100);
-
-  /* Custom */
-  --soat-border-color: var(--ifm-border-color);
+  --openapi-input-border: var(--nat-line-strong);
 }
 
-/* ===================================================================
-   DARK THEME - Core Cyan (#00E5FF)
-   =================================================================== */
 html[data-theme='dark'] {
-  /* Brand Colors */
-  --soat-violet: #8e44ad;
+  --nat-field: var(--naturali-field);
+  --nat-surface: var(--naturali-surface);
+  --nat-line: var(--naturali-line);
+  --nat-line-strong: var(--naturali-line-strong);
+  --nat-text: var(--naturali-ink);
+  --nat-body: var(--naturali-body);
+  --nat-soft: var(--naturali-soft);
+  --nat-quiet: var(--naturali-quiet);
+  --nat-signal: var(--naturali-signal);
+  --nat-link: var(--naturali-signal);
 
-  /* Core Cyan is too light for white text, so the dark action fill carries
-     Space Black text. */
-  --soat-action: #00e5ff;
-  --soat-action-hover: #5cefff;
-  --soat-on-action: #080c14;
+  --nat-action: var(--naturali-ink);
+  --nat-action-hover: var(--naturali-body);
+  --nat-on-action: var(--naturali-field);
 
-  /* Primary Color - Core Cyan (#00E5FF) */
-  --ifm-color-primary: #00e5ff;
-  --ifm-color-primary-dark: #00cee6;
-  --ifm-color-primary-darker: #00c3d9;
-  --ifm-color-primary-darkest: #00a0b3;
-  --ifm-color-primary-light: #1ae8ff;
-  --ifm-color-primary-lighter: #26e9ff;
-  --ifm-color-primary-lightest: #4dedff;
+  --ifm-color-primary: #ecebe7;
+  --ifm-color-primary-dark: #dcdad4;
+  --ifm-color-primary-darker: #cfccc5;
+  --ifm-color-primary-darkest: #a7a49e;
+  --ifm-color-primary-light: #f2f1ee;
+  --ifm-color-primary-lighter: #f6f5f3;
+  --ifm-color-primary-lightest: #ffffff;
 
-  /* Surfaces & Backgrounds - Space Black & Nebula Navy */
-  --ifm-background-color: #080c14;
-  --ifm-background-surface-color: #161b22;
-  --ifm-hover-overlay: rgba(0, 229, 255, 0.05);
+  --ifm-scrollbar-track-background-color: var(--nat-field);
+  --ifm-scrollbar-thumb-background-color: var(--nat-line-strong);
+  --ifm-scrollbar-thumb-hover-background-color: var(--nat-quiet);
 
-  /* Text Colors - Starlight White */
-  --ifm-font-color-base: #f0f8ff;
-  --ifm-font-color-secondary: #8f9bb3;
-  --ifm-heading-color: #f0f8ff;
-
-  /* Borders */
-  --ifm-border-color: rgba(0, 229, 255, 0.05);
-  --ifm-color-emphasis-100: #161b22;
-  --ifm-color-emphasis-200: #1f2631;
-  --ifm-color-emphasis-300: #2a3340;
-  --ifm-color-emphasis-400: #2a3340;
-
-  /* Component Overrides */
-  --ifm-navbar-background-color: rgba(
-    8,
-    12,
-    20,
-    0.85
-  ); /* Transparent for glassmorphism */
-  --ifm-navbar-shadow: 0 1px 0 var(--ifm-border-color);
-
-  --ifm-footer-background-color: #080c14;
-  --ifm-footer-color: rgba(240, 248, 255, 0.7);
-  --ifm-footer-link-color: rgba(240, 248, 255, 0.7);
-  --ifm-footer-link-hover-color: #f0f8ff;
-  --ifm-footer-title-color: #f0f8ff;
-
-  --ifm-menu-color-background-active: rgba(0, 229, 255, 0.1);
-
-  /* Code Blocks - Cosmic Theme */
-  --ifm-code-background: #161b22;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 229, 255, 0.15);
-
-  /* Scrollbar */
-  --ifm-scrollbar-size: 10px;
-  --ifm-scrollbar-track-background-color: var(--ifm-background-surface-color);
-  --ifm-scrollbar-thumb-background-color: rgba(0, 229, 255, 0.3);
-  --ifm-scrollbar-thumb-hover-background-color: rgba(0, 229, 255, 0.5);
-
-  --soat-border-color: var(--ifm-border-color);
+  --openapi-card-background-color: var(--naturali-surface) !important;
 }
 
 /* ===================================================================
-   GLOBAL & ELEMENT STYLES
+   GLOBAL
    =================================================================== */
 
 /* Limit content width but keep backgrounds full width */
@@ -212,56 +159,94 @@ body {
   overflow-x: clip;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  letter-spacing: 0.02em;
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--nat-text) 20%, transparent);
+}
+
+/* Headlines: large sans at 400, tight; one large jump per view. */
+.markdown h1,
+article header h1 {
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.markdown h2,
+.markdown h3 {
+  letter-spacing: -0.01em;
+}
+
+/* Running text takes Body; what a reader scans for keeps Ink. */
+.markdown strong,
+.markdown th,
+.markdown code {
+  color: var(--nat-text);
+}
+
+.markdown a code {
+  color: inherit;
+}
+
+.markdown a {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--nat-link) 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.markdown a:hover {
+  text-decoration-color: var(--nat-link);
+}
+
+code {
+  border: 1px solid var(--nat-line);
+  font-variant-numeric: tabular-nums;
+}
+
+pre code,
+.theme-code-block code {
+  border: 0;
+}
+
+/* Wide tables scroll inside the content column instead of displacing the TOC. */
+.theme-doc-markdown table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.markdown th {
+  font-family: var(--naturali-font-record);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nat-soft);
 }
 
 /* ===================================================================
-   NAVBAR & SIDEBAR
+   NAVBAR
    =================================================================== */
 
-/* Glassmorphism navbar */
 .navbar {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--nat-line);
 }
 
-/* Dark Mode Glow Effects */
-html[data-theme='dark'] .navbar__link:hover {
-  text-shadow: 0 0 15px rgba(0, 229, 255, 0.8);
+.navbar__brand {
+  margin-right: 1.5rem;
 }
 
-html[data-theme='dark'] .navbar__link--active {
-  text-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
-  border-bottom: 2px solid var(--ifm-color-primary);
-}
-
-/* Sidebar Active Item */
-.theme-doc-sidebar-item-link-level-1.menu__link--active {
-  border-left: 3px solid var(--ifm-color-primary);
-  background: color-mix(in srgb, var(--ifm-color-primary) 8%, transparent);
-}
-
-.theme-doc-sidebar-menu.menu__list {
-  padding: 0.75rem 0rem;
-}
-
-html[data-theme='dark']
-  .theme-doc-sidebar-item-link-level-1.menu__link--active {
-  box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
-}
-
-.menu__link {
+.navbar__link {
+  font-size: 0.93rem;
   font-weight: 400;
 }
 
-.menu__link--active {
-  font-weight: 500;
+.navbar__link--active {
+  color: var(--nat-text);
 }
 
 .navbar__item {
@@ -269,60 +254,192 @@ html[data-theme='dark']
 }
 
 /* ===================================================================
-   BUTTONS
+   SIDEBAR & TOC — soft links; the page you are on is Ink with the point
    =================================================================== */
 
-.button--primary {
-  background: var(--soat-action);
-  border: none;
-  color: var(--soat-on-action);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 200ms ease;
+.theme-doc-sidebar-container {
+  border-right-color: var(--nat-line) !important;
 }
 
-html[data-theme='dark'] .button--primary {
-  box-shadow: 0 0 20px rgba(0, 229, 255, 0.3);
+.theme-doc-sidebar-menu.menu__list {
+  padding: 0.75rem 0;
 }
 
-.button--primary:hover {
-  transform: translateY(-2px);
-  background: var(--soat-action-hover);
-  color: var(--soat-on-action);
+.menu__link {
+  position: relative;
+  font-size: 0.93rem;
+  font-weight: 400;
 }
 
-html[data-theme='dark'] .button--primary:hover {
-  box-shadow: 0 0 30px rgba(0, 229, 255, 0.5);
+.menu__link:hover {
+  color: var(--nat-text);
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  color: var(--nat-text);
+  font-weight: 500;
+}
+
+.menu__link--active:not(.menu__link--sublist)::after {
+  content: '';
+  position: absolute;
+  left: 0.05rem;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--nat-signal);
+}
+
+.menu__list-item-collapsible:hover {
+  background: transparent;
+}
+
+.menu__link--sublist-caret::after,
+.menu__caret::before {
+  opacity: 0.6;
+}
+
+/* Category headings read as the brand's mono labels. */
+.theme-doc-sidebar-item-category-level-1
+  > .menu__list-item-collapsible
+  > .menu__link {
+  font-family: var(--naturali-font-record);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nat-soft);
+}
+
+.table-of-contents__link {
+  color: var(--nat-soft);
+}
+
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--nat-text);
 }
 
 /* ===================================================================
-   FOOTER — always dark (cosmic black), both themes
+   BUTTONS — pills: filled Ink on night (Field on light), or outlined at 20%
    =================================================================== */
-.footer {
-  background: #080c14 !important;
-  border-top: 1px solid rgba(0, 229, 255, 0.1);
+
+.button {
+  font-weight: 500;
+}
+
+.button--primary {
+  background: var(--nat-action);
+  border: 1px solid var(--nat-action);
+  color: var(--nat-on-action);
+  transition: background 200ms var(--naturali-ease-rise);
+}
+
+.button--primary:hover {
+  background: var(--nat-action-hover);
+  border-color: var(--nat-action-hover);
+  color: var(--nat-on-action);
+}
+
+.button.button--secondary {
+  border-color: color-mix(in srgb, var(--nat-text) 20%, transparent);
+  background: transparent;
+  color: var(--nat-text);
+}
+
+.button.button--secondary:hover {
+  border-color: color-mix(in srgb, var(--nat-text) 40%, transparent);
+  background: color-mix(in srgb, var(--nat-text) 4%, transparent);
+}
+
+.badge--primary {
+  color: var(--nat-field);
+}
+
+/* ===================================================================
+   TABS, ADMONITIONS, PAGINATION
+   =================================================================== */
+
+.tabs__item {
+  font-family: var(--naturali-font-record);
+  font-size: 0.82rem;
+  font-weight: 400;
+  border-radius: 0;
+  padding: 0.5rem 0.9rem;
+}
+
+.tabs__item:hover {
+  background: transparent;
+  color: var(--nat-text);
+}
+
+.tabs-container .tabs {
+  border-bottom: 1px solid var(--nat-line);
+}
+
+.alert {
+  border: 1px solid var(--nat-line);
+  border-left: 2px solid var(--ifm-alert-border-color);
+  background: var(--nat-surface);
+  color: var(--nat-text);
+  box-shadow: none;
+}
+
+.alert a {
+  color: var(--nat-link);
+  text-decoration-color: color-mix(in srgb, var(--nat-link) 45%, transparent);
+}
+
+.pagination-nav__link {
+  border-color: var(--nat-line);
+  color: var(--nat-text);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--nat-line-strong);
+}
+
+.pagination-nav__sublabel {
+  font-family: var(--naturali-font-record);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nat-soft);
+}
+
+/* ===================================================================
+   FOOTER — night in both themes
+   =================================================================== */
+
+.footer--dark {
+  --ifm-footer-background-color: var(--naturali-field);
+  --ifm-footer-color: var(--naturali-soft);
+  --ifm-footer-link-color: var(--naturali-soft);
+  --ifm-footer-link-hover-color: var(--naturali-ink);
+  --ifm-footer-title-color: var(--naturali-ink);
+  border-top: 1px solid var(--naturali-line);
 }
 
 .footer__title {
-  color: #f0f8ff !important;
-}
-
-.footer__link-item {
-  color: rgba(240, 248, 255, 0.7) !important;
-  transition: color 150ms ease;
+  font-family: var(--naturali-font-record);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .footer__link-item:hover {
-  color: #f0f8ff !important;
   text-decoration: none;
 }
 
 .footer__copyright {
-  color: rgba(240, 248, 255, 0.4) !important;
-  border-top: 1px solid rgba(0, 229, 255, 0.08);
   margin-top: 2rem;
   padding-top: 1.5rem;
+  border-top: 1px solid var(--naturali-line);
+  color: var(--naturali-quiet);
+  font-family: var(--naturali-font-record);
+  font-size: 0.75rem;
 }
 
 /* ===================================================================
@@ -330,58 +447,53 @@ html[data-theme='dark'] .button--primary:hover {
    =================================================================== */
 
 .blog-wrapper article {
-  border: 1px solid var(--ifm-border-color);
-  transition: all 300ms ease;
-  border-radius: 1rem;
+  border: 1px solid var(--nat-line);
+  border-radius: 4px;
+  transition: border-color 200ms ease;
 }
 
-html[data-theme='dark'] .blog-wrapper article:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 30px rgba(0, 229, 255, 0.2);
-  border-color: rgba(0, 229, 255, 0.3);
+.blog-wrapper article:hover {
+  border-color: var(--nat-line-strong);
 }
 
 /* ===================================================================
-   API METHOD BADGES
+   API METHOD BADGES — functional colours, each label at 4.5:1
    =================================================================== */
 /* The API theme declares these on :root in a stylesheet that loads later, so
-   the light fills need the more specific selector to apply. Deep enough for
-   white labels at 4.5:1; the dark theme's fills are bright and take dark
-   labels instead. */
+   the light fills need the more specific selector to apply. */
 html[data-theme='light'] {
   --openapi-code-green: #047857;
-  --openapi-code-red: #dc2626;
-  --openapi-code-blue: #2563eb;
-  --openapi-code-orange: #c2410c;
-  --openapi-code-neutral: var(--ifm-font-color-base);
-  --soat-method-fg: #ffffff;
-  --soat-method-border: rgba(255, 255, 255, 0.2);
+  --openapi-code-red: #b91c1c;
+  --openapi-code-blue: #1d4ed8;
+  --openapi-code-orange: #9a3412;
+  --openapi-code-neutral: #57534c;
+  --nat-method-fg: #ecebe7;
 }
 
 html[data-theme='dark'] {
-  --openapi-code-green: #22c55e;
+  --openapi-code-green: #4ade80;
   --openapi-code-red: #f87171;
-  --openapi-code-blue: #60a5fa;
-  --openapi-code-orange: #fb923c;
-  --openapi-code-neutral: var(--ifm-color-emphasis-300);
-  --soat-method-fg: #080c14;
-  --soat-method-border: rgba(8, 12, 20, 0.2);
+  --openapi-code-blue: #93c5fd;
+  --openapi-code-orange: #fdba74;
+  --openapi-code-neutral: #24262a;
+  --nat-method-fg: #000101;
 }
 
 .api-method > .menu__link::before,
 .schema > .menu__link::before {
   width: 55px;
   height: 20px;
-  font-size: 12px;
+  font-family: var(--naturali-font-record);
+  font-size: 11px;
   line-height: 20px;
   text-transform: uppercase;
-  font-weight: 600;
-  border-radius: 0.25rem;
-  border: 1px solid var(--soat-method-border);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
   margin-right: var(--ifm-spacing-horizontal);
   text-align: center;
   flex-shrink: 0;
-  color: var(--soat-method-fg);
+  color: var(--nat-method-fg);
   display: inline-block;
 }
 
@@ -418,28 +530,21 @@ html[data-theme='dark'] {
   background-color: var(--openapi-code-neutral);
 }
 
-/* The neutral fill is dark in both themes, so its label stays light. */
+/* The neutral fill is dark in both themes, so its label stays Ink. */
 .head > .menu__link::before,
 .event > .menu__link::before,
 .schema > .menu__link::before {
-  color: #ffffff;
+  color: #ecebe7;
 }
 
-html[data-theme='dark'] .get > .menu__link::before {
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
-}
-html[data-theme='dark'] .post > .menu__link::before {
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.3);
-}
-html[data-theme='dark'] .delete > .menu__link::before {
-  box-shadow: 0 0 8px rgba(248, 113, 113, 0.3);
-}
-html[data-theme='dark'] .put > .menu__link::before {
-  box-shadow: 0 0 8px rgba(96, 165, 250, 0.3);
+/* The active page's point would sit on the badge; the badge marks the row. */
+.api-method > .menu__link--active::after,
+.schema > .menu__link--active::after {
+  display: none;
 }
 
 /* ===================================================================
-   Doc Layout Adjustments
+   DOC LAYOUT
    =================================================================== */
 .row .col:not(.col--3) {
   max-width: none !important;
@@ -454,143 +559,58 @@ html[data-theme='dark'] .put > .menu__link::before {
   max-width: 225px;
 }
 
-/* Prevent wide tables from overflowing the content column and displacing the TOC */
-.theme-doc-markdown table {
-  display: block;
-  overflow-x: auto;
-  max-width: 100%;
-}
-
 /* ===================================================================
-   CODE BLOCKS — Terminal / CLI Style Enhancement
+   CODE BLOCKS — hairline panels on Surface
    =================================================================== */
 
-/* Code block container */
+.theme-code-block {
+  border: 1px solid var(--nat-line);
+  box-shadow: none;
+}
+
 div[class^='codeBlockContainer'],
 div[class*=' codeBlockContainer'] {
-  border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: 0.75rem;
+  border-radius: 4px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
-html[data-theme='dark'] div[class^='codeBlockContainer'],
-html[data-theme='dark'] div[class*=' codeBlockContainer'] {
-  border-color: rgba(0, 229, 255, 0.12);
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.4),
-    0 0 1px rgba(0, 229, 255, 0.2);
-  background: #0d1117;
-}
-
-/* Code block title bar (language label) */
 div[class^='codeBlockTitle'],
 div[class*=' codeBlockTitle'] {
-  background: var(--ifm-color-emphasis-200) !important;
-  border-bottom: 1px solid var(--ifm-color-emphasis-300);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  background: var(--nat-surface) !important;
+  border-bottom: 1px solid var(--nat-line);
+  color: var(--nat-soft);
+  font-family: var(--naturali-font-record);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 0.4rem 1rem;
 }
 
-html[data-theme='dark'] div[class^='codeBlockTitle'],
-html[data-theme='dark'] div[class*=' codeBlockTitle'] {
-  background: rgba(0, 229, 255, 0.05) !important;
-  border-bottom-color: rgba(0, 229, 255, 0.1);
-  color: var(--ifm-color-primary);
-}
-
-/* The code content area */
 div[class^='codeBlockContent'],
 div[class*=' codeBlockContent'] {
-  background: #f8fafc !important;
+  background: var(--nat-surface) !important;
 }
 
-html[data-theme='dark'] div[class^='codeBlockContent'],
-html[data-theme='dark'] div[class*=' codeBlockContent'] {
-  background: #0d1117 !important;
-}
-
-/* Increase line height and padding for readability */
 pre[class*='prism-code'] {
   padding: 1.2rem 1.4rem !important;
   line-height: 1.7 !important;
-  font-size: 0.88rem !important;
+  font-size: 0.86rem !important;
 }
 
-/* Bash/shell specific: make commands stand out */
-html[data-theme='dark'] .token.function {
-  color: #7ee787;
-}
-
-html[data-theme='dark'] .token.string {
-  color: #a5d6ff;
-}
-
-html[data-theme='dark'] .token.parameter,
-html[data-theme='dark'] .token.variable {
-  color: #ffa657;
-}
-
-html[data-theme='dark'] .token.comment {
-  color: #6e7681;
-  font-style: italic;
-}
-
-/* Force color on plain (unhighlighted) tokens in bash blocks — fixes
-   continuation lines that Prism doesn't tokenize properly */
-[class*='language-bash'] .token.plain,
-[class*='language-bash'] .token:not([class*='token']),
-[class*='language-shell'] .token.plain,
-[class*='language-shell'] .token:not([class*='token']) {
-  color: #c9d1d9;
-}
-
-html[data-theme='light'] [class*='language-bash'] .token.plain,
-html[data-theme='light'] [class*='language-bash'] .token:not([class*='token']),
-html[data-theme='light'] [class*='language-shell'] .token.plain,
-html[data-theme='light']
-  [class*='language-shell']
-  .token:not([class*='token']) {
-  color: #24292f;
-}
-
-/* Copy button styling */
 button[class*='copyButton'] {
-  border-radius: 0.4rem;
+  border-radius: 4px;
   opacity: 0.5;
-  transition: all 200ms ease;
+  transition: opacity 200ms ease;
 }
 
 button[class*='copyButton']:hover {
   opacity: 1;
 }
 
-html[data-theme='dark'] button[class*='copyButton']:hover {
-  background: rgba(0, 229, 255, 0.1);
-  color: var(--ifm-color-primary);
-}
-
-/* Tabs integration — make code-tab panels flush with code blocks */
+/* Code-tab panels sit flush with their code block. */
 .tabs-container [role='tabpanel'] div[class^='codeBlockContainer'] {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   margin-top: 0;
-}
-
-/* Tab buttons styling */
-.tabs-container .tabs__item {
-  font-size: 0.85rem;
-  font-weight: 500;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem 0.5rem 0 0;
-}
-
-html[data-theme='dark'] .tabs-container .tabs__item--active {
-  background: #0d1117;
-  border-color: rgba(0, 229, 255, 0.12);
-  border-bottom-color: transparent;
-  color: var(--ifm-color-primary);
 }

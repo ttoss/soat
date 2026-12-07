@@ -1,84 +1,46 @@
 /* The hero follows the color mode so the navbar above it never meets a band
-   of the opposite theme. */
+   of the opposite theme; the arch keeps its own night on a light page. */
 .hero {
-  --hero-text: var(--ifm-heading-color);
-  --hero-muted: var(--ifm-font-color-secondary);
-  --hero-rule: var(--ifm-color-emphasis-300);
-  --hero-accent: var(--ifm-color-primary);
-
   position: relative;
   overflow: hidden;
-  padding: 5.5rem 0 0;
+  padding: 5rem 0 0;
   background: var(--ifm-background-color);
-  color: var(--hero-text);
-}
-
-html[data-theme='dark'] .hero {
-  --hero-text: #f0f8ff;
-  --hero-muted: rgba(240, 248, 255, 0.72);
-  --hero-rule: rgba(0, 229, 255, 0.12);
-  --hero-accent: #00e5ff;
-
-  background: #080c14;
-}
-
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--hero-accent) 18%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 28px 28px;
-  mask-image: radial-gradient(
-    ellipse at 65% 45%,
-    rgba(0, 0, 0, 0.9) 0%,
-    transparent 70%
-  );
-  -webkit-mask-image: radial-gradient(
-    ellipse at 65% 45%,
-    rgba(0, 0, 0, 0.9) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
+  color: var(--ifm-heading-color);
 }
 
 .inner {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
-  gap: 3.5rem;
+  gap: 3rem;
 }
 
 .copy {
-  max-width: 600px;
+  max-width: 640px;
 }
 
-.eyebrow {
-  color: var(--hero-accent);
-}
-
+/* Headline 56 px and up: Instrument Sans 400, tight; the second line Quiet. */
 .title {
-  margin-bottom: 1.25rem;
-  color: var(--hero-text);
-  font-size: clamp(2.1rem, 2.8vw + 1rem, 3.4rem);
-  line-height: 1.07;
-  letter-spacing: 0.005em;
+  margin-bottom: 1.5rem;
+  color: var(--ifm-heading-color);
+  font-size: clamp(2.5rem, 3.6vw + 1rem, 4.5rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 .emphasis {
-  color: var(--hero-accent);
+  color: var(--nat-quiet);
 }
 
 .subtitle {
   max-width: 560px;
-  margin: 0 0 2rem;
-  color: var(--hero-muted);
-  font-size: 1.12rem;
-  line-height: 1.65;
+  margin: 0 0 2.25rem;
+  color: var(--ifm-font-color-base);
+  font-size: 1.2rem;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
@@ -94,76 +56,93 @@ html[data-theme='dark'] .hero {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.3rem 0.7rem;
-  margin: 1.5rem 0 0;
-  color: var(--hero-muted);
-  font-size: 0.85rem;
+  margin: 1.75rem 0 0;
+  color: var(--ifm-font-color-secondary);
+  font-size: 0.88rem;
 }
 
 .command code {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--hero-text);
-  font-size: 0.9rem;
+  color: var(--ifm-heading-color);
+  font-size: 0.88rem;
 }
 
 .prompt {
-  color: var(--hero-accent);
+  color: var(--ifm-font-color-secondary);
   font-family: var(--ifm-font-family-monospace);
-  font-weight: 700;
 }
 
-.commandHint a {
-  color: var(--hero-accent);
-}
-
+/* The image is night; on night it fades into the field at its left edge. */
 .visual {
   position: relative;
+  display: block;
   min-width: 0;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+/* On night the image has no frame: its soil fades into the field. */
+html[data-theme='dark'] .image {
+  border-radius: 0;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 18%),
+    linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 18%),
+    linear-gradient(180deg, #000 70%, transparent 100%);
+  -webkit-mask-composite: source-in;
 }
 
 .facts {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 4.5rem;
+  margin-top: 4rem;
   margin-bottom: 0;
-  border-top: 1px solid var(--hero-rule);
+  border-top: 1px solid var(--nat-line);
 }
 
 .fact {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 1.4rem 1.25rem 1.6rem;
-  border-left: 1px solid var(--hero-rule);
+  gap: 0.35rem;
+  padding: 1.6rem 1.25rem 1.8rem;
 }
 
 .fact:first-child {
-  border-left: 0;
   padding-left: 0;
 }
 
 .factValue {
   font-family: var(--ifm-heading-font-family);
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
 .factValue a {
-  color: var(--hero-text);
+  color: var(--ifm-heading-color);
   text-decoration: none;
 }
 
 .factValue a:hover {
-  color: var(--hero-accent);
+  color: var(--nat-link);
+  text-decoration: none;
 }
 
 .factLabel {
   margin: 0;
-  color: var(--hero-muted);
-  font-size: 0.85rem;
+  color: var(--ifm-font-color-secondary);
+  font-size: 0.88rem;
 }
 
 @media screen and (max-width: 996px) {
@@ -173,7 +152,7 @@ html[data-theme='dark'] .hero {
 
   .inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2.25rem;
+    gap: 2rem;
   }
 
   .facts {
@@ -182,15 +161,14 @@ html[data-theme='dark'] .hero {
   }
 
   .fact {
-    padding: 1.1rem 1rem 1.25rem;
-  }
-
-  .fact:nth-child(odd) {
-    border-left: 0;
-    padding-left: 0;
+    padding: 1.2rem 1rem 1.3rem 0;
   }
 
   .fact:nth-child(n + 3) {
-    border-top: 1px solid var(--hero-rule);
+    border-top: 1px solid var(--nat-line);
+  }
+
+  .factValue {
+    font-size: 1.5rem;
   }
 }

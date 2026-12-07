@@ -1,6 +1,6 @@
 .section {
-  border-top: 1px solid rgba(0, 229, 255, 0.08);
-  background: #080c14;
+  border-top: 1px solid color-mix(in srgb, var(--naturali-ink) 8%, transparent);
+  background: var(--naturali-field);
 }
 
 .header {
@@ -22,17 +22,17 @@
 
 /* Each stratum steps in a little further than the one above it, so the four
    read as a staircase toward the ratchet rather than as a stack of cards. */
-/* Each layer is one solid diagram colour, in the investment order:
-   violet, blue, cyan, then white for the ratchet. */
+/* Each layer is one solid colour, in the investment order: Quiet, Soft,
+   Ink, then the Signal point for the ratchet, the layer that keeps growing. */
 .stratum {
-  --hue: #b06ad0;
+  --hue: var(--naturali-quiet);
   position: relative;
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 1.5rem 2rem;
   align-items: start;
   padding: 1.6rem 2rem 1.6rem 0;
-  border-top: 1px solid rgba(0, 229, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--naturali-ink) 10%, transparent);
   transition: background 250ms ease;
 }
 
@@ -44,59 +44,56 @@
   width: 4.5rem;
   height: 2px;
   background: var(--hue);
-  box-shadow: 0 0 14px var(--hue);
 }
 
 .stratum:nth-child(2) {
-  --hue: #1a73e8;
+  --hue: var(--naturali-soft);
   margin-left: 4%;
 }
 
 .stratum:nth-child(3) {
-  --hue: #00e5ff;
+  --hue: var(--naturali-ink);
   margin-left: 8%;
 }
 
 .stratum:nth-child(4) {
-  --hue: #f0f8ff;
+  --hue: var(--naturali-signal);
   margin-left: 12%;
 }
 
 .stratum:hover {
   background: linear-gradient(
     90deg,
-    rgba(0, 229, 255, 0.05) 0%,
+    color-mix(in srgb, var(--naturali-ink) 5%, transparent) 0%,
     transparent 70%
   );
 }
 
 .stratumRatchet {
-  border-top-color: rgba(0, 229, 255, 0.35);
+  border-top-color: color-mix(in srgb, var(--naturali-ink) 35%, transparent);
   background: linear-gradient(
     90deg,
-    rgba(0, 229, 255, 0.07) 0%,
+    color-mix(in srgb, var(--naturali-ink) 7%, transparent) 0%,
     transparent 80%
   );
 }
 
 .stratumRatchet::before {
   width: 100%;
-  box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
 }
 
 .index {
   padding-top: 0.15rem;
-  color: rgba(240, 248, 255, 0.32);
+  color: var(--naturali-quiet);
   font-family: var(--ifm-heading-font-family);
   font-size: 2rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.02em;
   line-height: 1;
 }
 
 .stratumRatchet .index {
-  color: #00e5ff;
-  text-shadow: 0 0 18px rgba(0, 229, 255, 0.6);
+  color: var(--naturali-signal);
 }
 
 .body {
@@ -114,19 +111,19 @@
 
 .badge {
   padding: 0.15rem 0.55rem;
-  border: 1px solid rgba(0, 229, 255, 0.4);
+  border: 1px solid color-mix(in srgb, var(--naturali-ink) 40%, transparent);
   border-radius: 999px;
-  color: #00e5ff;
+  color: var(--naturali-signal);
   font-family: var(--ifm-font-family-base);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .question {
   margin: 0 0 0.6rem;
-  color: #f0f8ff;
+  color: var(--naturali-ink);
   font-size: 1.05rem;
   font-weight: 500;
   text-wrap: balance;
@@ -134,7 +131,7 @@
 
 .summary {
   margin: 0;
-  color: rgba(240, 248, 255, 0.68);
+  color: var(--naturali-soft);
   font-size: 0.95rem;
   line-height: 1.65;
 }
@@ -152,22 +149,20 @@
 .module {
   display: inline-block;
   padding: 0.25rem 0.6rem;
-  border: 1px solid rgba(0, 229, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--naturali-ink) 16%, transparent);
   border-radius: 0.3rem;
-  color: rgba(240, 248, 255, 0.85);
+  color: var(--naturali-body);
   font-size: 0.76rem;
   text-decoration: none;
   transition:
     border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+    color 150ms ease;
 }
 
 .module:hover {
-  color: #00e5ff;
+  color: var(--naturali-signal);
   text-decoration: none;
-  border-color: rgba(0, 229, 255, 0.55);
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+  border-color: color-mix(in srgb, var(--naturali-ink) 55%, transparent);
 }
 
 @media screen and (max-width: 996px) {

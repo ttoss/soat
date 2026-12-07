@@ -49,8 +49,8 @@ export const SELF_DESCRIBING_SOURCES = [
   'packages/website/docs/introduction.md',
   'packages/website/src/pages/about.md',
   'packages/server/src/mcp/server.ts',
-  '.claude/skills/soat-design/readme.md',
-  '.claude/skills/soat-design/SKILL.md',
+  '.claude/skills/naturali-design/readme.md',
+  '.claude/skills/naturali-design/SKILL.md',
   'README.md',
 ];
 

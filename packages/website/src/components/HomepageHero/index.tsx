@@ -1,7 +1,7 @@
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import PrimaryAction from '@site/src/components/HomepageShared/PrimaryAction';
 import shared from '@site/src/components/HomepageShared/styles.module.css';
-import HomepageTerminal from '@site/src/components/HomepageTerminal';
 import { HERO } from '@site/src/data/homepage';
 import Heading from '@theme/Heading';
 import clsx from 'clsx';
@@ -38,6 +38,7 @@ const FACTS = [
 ];
 
 const HomepageHero = (): React.ReactNode => {
+  const arch = useBaseUrl('/img/brand/engine-arch');
   return (
     <header className={clsx(shared.bleed, styles.hero)}>
       <div className={clsx('container', styles.inner)}>
@@ -73,9 +74,18 @@ const HomepageHero = (): React.ReactNode => {
             </span>
           </p>
         </div>
-        <div className={styles.visual}>
-          <HomepageTerminal />
-        </div>
+        {/* The signature image: decorative, so it carries no alt text. */}
+        <picture className={styles.visual}>
+          <source srcSet={`${arch}.webp`} type="image/webp" />
+          <img
+            className={styles.image}
+            src={`${arch}.jpg`}
+            alt=""
+            width={1200}
+            height={1200}
+            fetchPriority="high"
+          />
+        </picture>
       </div>
       <dl className={clsx('container', styles.facts)}>
         {FACTS.map((fact) => {

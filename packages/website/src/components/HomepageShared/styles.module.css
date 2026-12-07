@@ -16,45 +16,47 @@
 }
 
 .dark {
-  background: #080c14;
-  color: #f0f8ff;
+  background: var(--naturali-field);
+  color: var(--naturali-body);
 }
 
 .dark h2,
 .dark h3,
 .dark h4 {
-  color: #f0f8ff;
+  color: var(--naturali-ink);
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 0 0 1rem;
-  color: var(--ifm-color-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin: 0 0 1.25rem;
+  color: var(--ifm-font-color-secondary);
+  font-family: var(--naturali-font-record);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
+/* The brand's eyebrow: a 32 px hairline before a mono label. */
 .eyebrow::before {
   content: '';
-  width: 1.5rem;
+  width: 2rem;
   height: 1px;
   background: currentColor;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .dark .eyebrow {
-  color: #00e5ff;
+  color: var(--naturali-soft);
 }
 
 .title {
   margin-bottom: 1rem;
-  font-size: clamp(1.75rem, 2.2vw + 1rem, 2.6rem);
-  line-height: 1.12;
-  letter-spacing: 0.01em;
+  font-size: clamp(2rem, 2.6vw + 1rem, 3.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -68,7 +70,7 @@
 }
 
 .dark .lead {
-  color: rgba(240, 248, 255, 0.74);
+  color: var(--naturali-body);
 }
 
 .header {
@@ -84,42 +86,36 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.85rem 1.4rem;
-  border: 1px solid var(--ifm-color-emphasis-400);
-  border-radius: 0.5rem;
+  padding: 0.85rem 1.5rem;
+  border: 1px solid
+    color-mix(in srgb, var(--ifm-heading-color) 20%, transparent);
+  border-radius: 999px;
   background: transparent;
   color: var(--ifm-heading-color);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   transition:
-    border-color 200ms ease,
-    background 200ms ease,
-    box-shadow 200ms ease,
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 200ms var(--naturali-ease-rise),
+    background 200ms var(--naturali-ease-rise);
 }
 
 .ghostButton:hover {
-  color: var(--ifm-color-primary);
+  color: var(--ifm-heading-color);
   text-decoration: none;
-  border-color: var(--ifm-color-primary);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ifm-heading-color) 40%, transparent);
+  background: color-mix(in srgb, var(--ifm-heading-color) 4%, transparent);
 }
 
-/* A band that is dark in both color modes, or the dark theme itself, gets the
-   luminous variant. */
-html[data-theme='dark'] .ghostButton,
-.dark .ghostButton {
-  border-color: rgba(0, 229, 255, 0.28);
-  background: rgba(0, 229, 255, 0.04);
-  color: #f0f8ff;
-}
-
-html[data-theme='dark'] .ghostButton:hover,
+/* A band that is night in both color modes keeps the night roles. */
+.dark .ghostButton,
 .dark .ghostButton:hover {
-  color: #f0f8ff;
-  border-color: rgba(0, 229, 255, 0.6);
-  background: rgba(0, 229, 255, 0.08);
-  box-shadow: 0 0 24px rgba(0, 229, 255, 0.18);
+  color: var(--naturali-ink);
+  border-color: color-mix(in srgb, var(--naturali-ink) 20%, transparent);
+}
+
+.dark .ghostButton:hover {
+  border-color: color-mix(in srgb, var(--naturali-ink) 40%, transparent);
+  background: color-mix(in srgb, var(--naturali-ink) 4%, transparent);
 }
 
 @media screen and (max-width: 996px) {
@@ -130,4 +126,22 @@ html[data-theme='dark'] .ghostButton:hover,
   .header {
     margin-bottom: 2rem;
   }
+}
+
+/* The filled action on a night band is Ink in both color modes. */
+.dark :global(.button--primary),
+.dark :global(.button--primary:hover) {
+  border-color: var(--naturali-ink);
+  background: var(--naturali-ink);
+  color: var(--naturali-field);
+}
+
+.dark :global(.button--primary:hover) {
+  border-color: var(--naturali-body);
+  background: var(--naturali-body);
+}
+
+/* Links on a night band take Signal, the night link colour, in both modes. */
+.dark a:not(:global(.button)):not(.ghostButton) {
+  color: var(--naturali-signal);
 }

@@ -21,12 +21,8 @@ const WEBSITE = path.resolve(__dirname, '../../packages/website');
 const FONT_HOSTS =
   /fonts\.(googleapis|gstatic)\.com|use\.typekit\.net|fonts\.bunny\.net/;
 
-/** The brand typefaces, each a dependency the site bundles. */
-const TYPEFACES = [
-  '@fontsource/inter',
-  '@fontsource/jetbrains-mono',
-  '@fontsource/space-grotesk',
-];
+/** The naturali typefaces, each a dependency the site bundles. */
+const TYPEFACES = ['@fontsource/instrument-sans', '@fontsource/jetbrains-mono'];
 
 describe('website fonts', () => {
   test('no website stylesheet or config loads a font from a remote host', () => {
