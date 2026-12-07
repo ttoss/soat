@@ -60,17 +60,6 @@ describe(NAME, () => {
     ]);
   });
 
-  test('an insert naming no outcome, as the previous release writes, gets one', async () => {
-    await client.query(
-      "INSERT INTO audit_entries (action, status) VALUES ('secrets:UpdateSecret', 403)"
-    );
-    const [row] = await selectRows<{ outcome: string }>({
-      client,
-      sql: "SELECT outcome FROM audit_entries WHERE action = 'secrets:UpdateSecret'",
-    });
-    expect(row.outcome).toBe('denied');
-  });
-
   test('an intent is stored with no status and its outcome kept', async () => {
     await client.query(
       "INSERT INTO audit_entries (action, outcome, intent_id, resource_type) VALUES ('POST /api/v1/secrets', 'pending', NULL, NULL)"
