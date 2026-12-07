@@ -12,13 +12,13 @@
 }
 
 html[data-theme='dark'] .section {
-  --band-muted: rgba(240, 248, 255, 0.7);
-  --band-faint: rgba(240, 248, 255, 0.4);
-  --band-accent: #00e5ff;
-  --band-ground: #080c14;
+  --band-muted: color-mix(in srgb, var(--naturali-ink) 70%, transparent);
+  --band-faint: color-mix(in srgb, var(--naturali-ink) 40%, transparent);
+  --band-accent: var(--naturali-signal);
+  --band-ground: var(--naturali-field);
 
-  border-top-color: rgba(0, 229, 255, 0.08);
-  background: #080c14;
+  border-top-color: color-mix(in srgb, var(--naturali-ink) 8%, transparent);
+  background: var(--naturali-field);
 }
 
 .pair {
@@ -56,11 +56,14 @@ html[data-theme='dark'] .section {
   display: flex;
   align-items: center;
   padding: 1rem;
-  border: 1px solid rgba(0, 229, 255, 0.14);
-  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--naturali-ink) 14%, transparent);
+  border-radius: 4px;
   background:
-    radial-gradient(rgba(0, 229, 255, 0.1) 1px, transparent 1px),
-    rgba(13, 17, 23, 0.85);
+    radial-gradient(
+      color-mix(in srgb, var(--naturali-ink) 10%, transparent) 1px,
+      transparent 1px
+    ),
+    var(--naturali-surface);
   background-size: 22px 22px;
 }
 
@@ -71,13 +74,13 @@ html[data-theme='dark'] .section {
 }
 
 .roundLine {
-  stroke: rgba(0, 229, 255, 0.12);
+  stroke: color-mix(in srgb, var(--naturali-ink) 12%, transparent);
   stroke-width: 1;
   stroke-dasharray: 3 6;
 }
 
 .roundLabel {
-  fill: rgba(240, 248, 255, 0.4);
+  fill: color-mix(in srgb, var(--naturali-ink) 40%, transparent);
   font-family: var(--ifm-font-family-monospace);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -85,7 +88,7 @@ html[data-theme='dark'] .section {
 
 .edge {
   fill: none;
-  stroke: #00e5ff;
+  stroke: var(--naturali-signal);
   stroke-width: 1.5;
   stroke-dasharray: 400;
   stroke-dashoffset: 0;
@@ -93,26 +96,24 @@ html[data-theme='dark'] .section {
 }
 
 .node rect {
-  fill: rgba(22, 27, 34, 0.95);
-  stroke: rgba(0, 229, 255, 0.4);
+  fill: var(--naturali-surface);
+  stroke: color-mix(in srgb, var(--naturali-ink) 40%, transparent);
   stroke-width: 1.2;
 }
 
 .nodeAgent rect {
-  stroke: #00e5ff;
-  filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.45));
+  stroke: var(--naturali-signal);
 }
 
 .nodeId {
-  fill: #f0f8ff;
+  fill: var(--naturali-ink);
   font-family: var(--ifm-heading-font-family);
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
 }
 
 .nodeType {
-  fill: rgba(0, 229, 255, 0.85);
+  fill: color-mix(in srgb, var(--naturali-ink) 85%, transparent);
   font-family: var(--ifm-font-family-monospace);
   font-size: 10.5px;
 }
@@ -188,10 +189,6 @@ html[data-theme='dark'] .section {
   border-radius: 50%;
   background: var(--band-ground);
   border: 2px solid var(--band-accent);
-}
-
-html[data-theme='dark'] .stationDot {
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
 }
 
 .stationIndex {

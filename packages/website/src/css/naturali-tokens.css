@@ -1,0 +1,26 @@
+/*
+ * The naturali brand tokens: a copy of naturali-ai/naturali.ai
+ * `brand/book/assets/tokens/tokens.css`, the brand's one source. Change a value
+ * there, then copy the file again; `tests/harness/brandTokens.test.mjs` holds
+ * this copy and the naturali-design skill's colour table to the same values.
+ */
+:root {
+  --naturali-field: #000101;
+  --naturali-surface: #020204;
+  --naturali-line: #101215;
+  --naturali-line-strong: #24262a;
+  --naturali-ink: #ecebe7;
+  --naturali-body: #c9c6c0; /* running text on dark: ink at 17.5:1 glares on black over long reading */
+  --naturali-soft: #a7a49e;
+  --naturali-quiet: #757168;
+  --naturali-signal: #eca8d6;
+  --naturali-signal-on-light: #c65c9f;
+  --naturali-signal-text-on-light: #a8417f; /* links on light pages; signal-on-light is a mark, never text */
+  --naturali-arrival:
+    #eca8d6, #a78bfa, #67e8f9, #fbbf24; /* motion only: a word arrives through these stops, then settles to ink */
+  --naturali-font-headline: 'Instrument Sans', system-ui, sans-serif;
+  --naturali-font-text: 'Instrument Sans', system-ui, sans-serif;
+  --naturali-font-record: 'JetBrains Mono', ui-monospace, monospace;
+  --naturali-ease-arrival: cubic-bezier(0.33, 1, 0.68, 1);
+  --naturali-ease-rise: cubic-bezier(0.4, 0, 0.2, 1);
+}

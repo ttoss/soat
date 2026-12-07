@@ -46,7 +46,7 @@ export const HEAD_TAGS: Config['headTags'] = [
     tagName: 'meta',
     attributes: {
       name: 'theme-color',
-      content: '#ffffff',
+      content: '#ecebe7',
       media: '(prefers-color-scheme: light)',
     },
   },
@@ -54,7 +54,7 @@ export const HEAD_TAGS: Config['headTags'] = [
     tagName: 'meta',
     attributes: {
       name: 'theme-color',
-      content: '#080c14',
+      content: '#000101',
       media: '(prefers-color-scheme: dark)',
     },
   },

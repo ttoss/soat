@@ -155,7 +155,10 @@ const DependencyGraph = () => {
             markerHeight="7"
             orient="auto-start-reverse"
           >
-            <path d="M0 0 L10 5 L0 10 z" fill="#00e5ff" />
+            <path
+              d="M0 0 L10 5 L0 10 z"
+              style={{ fill: 'var(--naturali-signal)' }}
+            />
           </marker>
         </defs>
 

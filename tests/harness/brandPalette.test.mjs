@@ -7,19 +7,18 @@ import * as url from 'node:url';
 import { readRules, stripComments } from './cssRules.mjs';
 
 /**
- * The palette follows the mark: one brand hue (Electric Blue in light, Core
- * Cyan in dark) on flat Space Black or white. Violet is a diagram colour, a
- * solid stroke or fill that tells one part of a diagram from another, so it
- * never enters a gradient. Page and section backgrounds are flat: no radial
- * glow behind them. Dot grids (a radial stop with no position) and masks are
- * patterns, not glows, and stay.
+ * The naturali palette is flat: light placed on a black field, the Arrival
+ * spectrum only in motion, never as a gradient fill, and no glow behind a
+ * page or section. Violet belongs to Arrival, so it never enters a gradient.
+ * Dot grids (a radial stop with no position) and masks are patterns, not
+ * glows, and stay.
  */
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 const ROOT = path.resolve(__dirname, '../..');
 
-const DESIGN_DIR = path.join(ROOT, '.claude/skills/soat-design');
+const TOKENS = path.join(ROOT, 'packages/website/src/css/naturali-tokens.css');
 
 /** Every way the sources spell the brand violets. */
 const VIOLETS = [
@@ -30,6 +29,7 @@ const VIOLETS = [
   '#a855c7',
   '#b06ad0',
   'rgba(142, 68, 173',
+  '#a78bfa',
 ];
 
 /** A gradient call with up to two levels of nested parentheses. */
@@ -58,9 +58,6 @@ const listFiles = (args) => {
 const SOURCES = [
   { dir: 'packages/website/src', extensions: ['.css', '.tsx', '.ts'] },
   { dir: 'packages/app/src', extensions: ['.css', '.tsx', '.ts'] },
-  { dir: '.claude/skills/soat-design/tokens', extensions: ['.css'] },
-  { dir: '.claude/skills/soat-design/components', extensions: ['.jsx'] },
-  { dir: '.claude/skills/soat-design/guidelines', extensions: ['.html'] },
 ].flatMap((source) => {
   return listFiles({ ...source, dir: path.join(ROOT, source.dir) });
 });
@@ -125,11 +122,8 @@ describe('brand palette', () => {
     assert.deepEqual(offenders, []);
   });
 
-  test('the design tokens define no gradient to reach for', () => {
-    const colors = fs.readFileSync(
-      path.join(DESIGN_DIR, 'tokens/colors.css'),
-      'utf-8'
-    );
+  test('the brand tokens define no gradient to reach for', () => {
+    const colors = fs.readFileSync(TOKENS, 'utf-8');
     const gradientTokens = [
       ...stripComments(colors).matchAll(/(--gradient-[\w-]+)\s*:/g),
     ].map((match) => {

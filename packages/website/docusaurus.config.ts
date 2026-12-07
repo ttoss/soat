@@ -3,10 +3,10 @@ import * as path from 'node:path';
 
 import type * as Preset from '@docusaurus/preset-classic';
 import type { Config } from '@docusaurus/types';
-import { themes as prismThemes } from 'prism-react-renderer';
 
 import { gitLastmod, withLastmod } from './scripts/sitemapLastmod';
 import { buildLlmsRootContent } from './src/data/agentInstructions';
+import { naturaliPrismTheme } from './src/data/prismThemes';
 import { BASE_URL, SITE_ORIGIN } from './src/data/site';
 import { HEAD_TAGS } from './src/data/structuredData';
 
@@ -259,8 +259,7 @@ const config: Config = {
   themes: ['docusaurus-theme-openapi-docs', '@docusaurus/theme-mermaid'],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: 'img/social-card.png',
+    image: 'img/social-card.jpg',
     colorMode: {
       defaultMode: 'dark',
       respectPrefersColorScheme: true,
@@ -397,8 +396,8 @@ const config: Config = {
       theme: { light: 'neutral', dark: 'dark' },
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.vsDark,
+      theme: naturaliPrismTheme,
+      darkTheme: naturaliPrismTheme,
       additionalLanguages: ['bash', 'shell-session', 'json'],
     },
   } satisfies Preset.ThemeConfig,

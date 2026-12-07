@@ -9,14 +9,14 @@ import { normalizeSelector, readRules } from './cssRules.mjs';
 /**
  * Text the brand paints on a colored fill must clear WCAG AA (4.5:1) in both
  * themes: the HTTP method badges of the API reference and the primary action
- * button, on the website, in the console and in the `soat-design` tokens they
- * follow.
+ * button, on the website and in the console. The naturali tokens' own
+ * contrast pairs (`brand-spec.json` `contrast_pairs`) clear their level.
  *
- * These pairs are where the dual theme is easy to get wrong. The fill shifts
- * hue per theme (Electric Blue in light, Core Cyan in dark) while a hard-coded
- * text color stays put, so a pair that passes in one theme silently fails in
- * the other. The primary action is one solid colour, the mark's hue, at rest
- * and on hover; a gradient there fails as not solid.
+ * These pairs are where the dual theme is easy to get wrong. The fill swaps
+ * role per theme (Ink on night, Field on light pages) while a hard-coded text
+ * color stays put, so a pair that passes in one theme silently fails in the
+ * other. The primary action is one solid colour at rest and on hover; a
+ * gradient there fails as not solid.
  *
  * The CSS reader handles the flat rule blocks these files use; a rule nested
  * in `@media` is read as unconditional, which is why only theme-scoped
@@ -29,11 +29,11 @@ const ROOT = path.resolve(__dirname, '../..');
 
 const WEBSITE_CSS = path.join(ROOT, 'packages/website/src/css/custom.css');
 
-const DESIGN_DIR = path.join(ROOT, '.claude/skills/soat-design');
-
-const DESIGN_COLORS = path.join(DESIGN_DIR, 'tokens/colors.css');
-
-const DESIGN_BUTTON = path.join(DESIGN_DIR, 'components/core/Button.jsx');
+/** The brand tokens the website theme reads; `custom.css` imports them. */
+const WEBSITE_TOKENS = path.join(
+  ROOT,
+  'packages/website/src/css/naturali-tokens.css'
+);
 
 const APP_CSS = path.join(ROOT, 'packages/app/src/index.css');
 
@@ -182,15 +182,11 @@ const THEMES = {
       prefix: "html[data-theme='dark']",
     },
   },
-  design: {
-    light: { vars: [':root'] },
-    dark: { vars: [':root', ":root[data-theme='dark']"] },
-  },
 };
 
 /** A rule's resolved declaration in one theme of the website. */
 const websiteValue = (args) => {
-  const rules = readRules(WEBSITE_CSS);
+  const rules = [...readRules(WEBSITE_TOKENS), ...readRules(WEBSITE_CSS)];
   const theme = THEMES.website[args.theme];
   const vars = declarationsFor({ rules, selectors: theme.vars });
   const scoped = theme.prefix
@@ -215,13 +211,6 @@ const websiteOwnValue = (args) => {
   } catch {
     return args.fallback;
   }
-};
-
-const designVars = (theme) => {
-  return declarationsFor({
-    rules: readRules(DESIGN_COLORS),
-    selectors: THEMES.design[theme].vars,
-  });
 };
 
 const failures = (pairs) => {
@@ -315,44 +304,43 @@ describe('website brand contrast', () => {
   });
 });
 
-describe('design-token brand contrast', () => {
-  for (const theme of ['light', 'dark']) {
-    test(`design tokens: method badges are legible (${theme})`, () => {
-      const vars = designVars(theme);
-      const pairs = METHODS.map((method) => {
-        return {
-          label: `--method-${method}`,
-          text: resolveVars({ value: vars['--method-fg'] ?? '', vars }),
-          fill: resolveVars({ value: vars[`--method-${method}`] ?? '', vars }),
-        };
+/**
+ * The tokens' contrast pairs, with the level each is used at: body text
+ * 4.5:1, large text (18 px and up) and UI marks 3:1.
+ */
+const TOKEN_PAIRS = [
+  { text: '--naturali-ink', fill: '--naturali-field', min: 4.5 },
+  { text: '--naturali-body', fill: '--naturali-field', min: 4.5 },
+  { text: '--naturali-soft', fill: '--naturali-field', min: 4.5 },
+  { text: '--naturali-quiet', fill: '--naturali-field', min: 3 },
+  { text: '--naturali-signal', fill: '--naturali-field', min: 4.5 },
+  { text: '--naturali-signal-on-light', fill: '--naturali-ink', min: 3 },
+  { text: '--naturali-signal-text-on-light', fill: '--naturali-ink', min: 4.5 },
+  { text: '--naturali-field', fill: '--naturali-ink', min: 4.5 },
+];
+
+describe('brand token contrast', () => {
+  test('every contrast pair of the naturali tokens clears its level', () => {
+    const vars = declarationsFor({
+      rules: readRules(WEBSITE_TOKENS),
+      selectors: [':root'],
+    });
+    const failing = TOKEN_PAIRS.map((pair) => {
+      assert.ok(vars[pair.text], `${pair.text} is not defined`);
+      assert.ok(vars[pair.fill], `${pair.fill} is not defined`);
+      return {
+        ...pair,
+        ratio: contrast(toRgb(vars[pair.text]), toRgb(vars[pair.fill])),
+      };
+    })
+      .filter((pair) => {
+        return pair.ratio < pair.min;
+      })
+      .map((pair) => {
+        return `${pair.text} on ${pair.fill} = ${pair.ratio.toFixed(2)}:1`;
       });
 
-      assert.deepEqual(failures(pairs), []);
-    });
-
-    test(`design tokens: the action colour is solid and legible (${theme})`, () => {
-      const vars = designVars(theme);
-      const pairs = ['--color-action', '--color-action-hover'].map((name) => {
-        assert.ok(vars[name], `${name} is not defined`);
-        assert.ok(vars['--text-on-action'], '--text-on-action is not defined');
-        return {
-          label: name,
-          text: resolveVars({ value: vars['--text-on-action'], vars }),
-          fill: resolveVars({ value: vars[name], vars }),
-        };
-      });
-
-      for (const pair of pairs) assertSolid(pair);
-      assert.deepEqual(failures(pairs), []);
-    });
-  }
-
-  test('the design-system Button paints the action tokens', () => {
-    const source = fs.readFileSync(DESIGN_BUTTON, 'utf-8');
-
-    assert.match(source, /background: 'var\(--color-action\)'/);
-    assert.match(source, /'var\(--color-action-hover\)'/);
-    assert.match(source, /color: 'var\(--text-on-action\)'/);
+    assert.deepEqual(failing, []);
   });
 });
 

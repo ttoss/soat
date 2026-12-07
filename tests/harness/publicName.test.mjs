@@ -26,9 +26,6 @@ const EXEMPT_FILES = [
   // Releases cut before the rename are published only under the earlier
   // Docker Hub repository, until a release is published as naturali/engine.
   /^scripts\/previousRelease\.mjs$/,
-  // The visual identity and its tooling carry their own names.
-  /^\.claude\/skills\/soat-design\//,
-  /^scripts\/buildDesignBundle\.mjs$/,
 ];
 
 /** Names the visual identity owns: its skill, bundle and palette tokens. */

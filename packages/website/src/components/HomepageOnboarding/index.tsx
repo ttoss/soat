@@ -1,5 +1,6 @@
 import PrimaryAction from '@site/src/components/HomepageShared/PrimaryAction';
 import shared from '@site/src/components/HomepageShared/styles.module.css';
+import HomepageTerminal from '@site/src/components/HomepageTerminal';
 import { ONBOARDING_STEPS } from '@site/src/data/agentInstructions';
 import Heading from '@theme/Heading';
 import clsx from 'clsx';
@@ -33,6 +34,7 @@ const HomepageOnboarding = (): React.ReactNode => {
               form.
             </p>
             <PrimaryAction className={styles.cta} />
+            <HomepageTerminal className={styles.terminal} />
           </div>
 
           <ol className={styles.rail}>

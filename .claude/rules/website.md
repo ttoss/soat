@@ -7,9 +7,10 @@ paths:
 
 ## Branding
 
-- Follow `.claude/skills/soat-design/` (`readme.md`, `guidelines/`,
-  `tokens/`): palette, typography, visual language, tone (technical,
-  confident, concise).
+- Follow `.claude/skills/naturali-design/readme.md`: the naturali brand's
+  palette, type, lockup, imagery and voice. The tokens are one copy,
+  `packages/website/src/css/naturali-tokens.css`, of naturali.ai
+  `brand/book/assets/tokens/tokens.css`.
 - Use **"The self-hosted backend for AI applications. Ship the product, not the plumbing."**
   verbatim wherever the project describes itself (site tagline, JSON-LD,
   `package.json` descriptions, MCP server description, GitHub, Docker Hub);

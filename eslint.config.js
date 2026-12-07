@@ -72,11 +72,7 @@ export default [
     ignores: ['**/src/generated/**'],
   },
   {
-    // The design system is a Claude Design bundle rather than app code: its
-    // primitives are inline-styled `.jsx` written to run from a static HTML
-    // specimen with no build step, and `_ds_bundle.js` is esbuild's output
-    // from them. What they must obey is
-    // `.claude/skills/soat-design/_adherence.oxlintrc.json`.
+    // Skills are agent instructions and specimens, not app code.
     ignores: ['.claude/skills/**'],
   },
   ...ttossEslintConfig,
