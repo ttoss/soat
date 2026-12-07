@@ -19,9 +19,9 @@ export default function Home(): React.ReactNode {
       {/* The homepage is the only page with no Markdown twin of its own, so it
           is the one place the agent instruction file can be advertised as an
           alternate without competing with a page's own `.md` link. The edge
-          function resolves `Accept: text/markdown` on `/` to this same file
-          (`cloudfront/viewerRequest.js`), so what the page advertises and what
-          negotiation returns are one thing. */}
+          function resolves `Accept: text/markdown` on `/` to this same file,
+          so what the page advertises and what negotiation returns are one
+          thing. */}
       <Head>
         {/* Layout appends " | naturali engine" to any title it is given; the homepage
             title already opens with the name, so it is set here whole. */}
