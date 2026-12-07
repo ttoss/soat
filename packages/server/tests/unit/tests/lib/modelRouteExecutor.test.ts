@@ -228,17 +228,19 @@ describe('classifyModelRouteError', () => {
       classifyModelRouteError({
         error: new DomainError('AI_PROVIDER_MISCONFIGURED', 'bad record'),
       })
-    ).toBeNull();
+    ).toBe('rejected');
   });
 
   test('treats deterministic rejections as non-failover', () => {
     expect(
       classifyModelRouteError({ error: apiError({ statusCode: 400 }) })
-    ).toBeNull();
+    ).toBe('rejected');
     expect(
       classifyModelRouteError({ error: apiError({ statusCode: 401 }) })
-    ).toBeNull();
-    expect(classifyModelRouteError({ error: new Error('boom') })).toBeNull();
+    ).toBe('rejected');
+    expect(classifyModelRouteError({ error: new Error('boom') })).toBe(
+      'rejected'
+    );
   });
 
   test('a caller-initiated abort is never a failover', () => {
@@ -249,7 +251,7 @@ describe('classifyModelRouteError', () => {
         error: abortError('AbortError'),
         callerSignal: controller.signal,
       })
-    ).toBeNull();
+    ).toBe('aborted');
   });
 });
 
@@ -361,7 +363,9 @@ describe('createRoutedModel', () => {
     await expect(generate(model)).rejects.toThrow(/provider said 400/);
     expect(primary.calls()).toBe(1);
     expect(fallback.calls()).toBe(0);
-    expect(readRoutingMetadata(model)?.attempts[0].error_class).toBeUndefined();
+    expect(readRoutingMetadata(model)?.attempts[0].error_class).toBe(
+      'rejected'
+    );
   });
 
   test('a class outside retry_on is terminal', async () => {
@@ -415,6 +419,10 @@ describe('createRoutedModel', () => {
       model.doGenerate({ ...CALL_OPTIONS, abortSignal: controller.signal })
     ).rejects.toThrow('AbortError');
     expect(fallback.calls()).toBe(0);
+    expect(readRoutingMetadata(model)).toMatchObject({
+      target_index: null,
+      attempts: [{ target_index: 0, error_class: 'aborted' }],
+    });
   });
 
   test('composes a per-target timeout with the caller signal', async () => {

@@ -16,6 +16,14 @@ export const MODEL_ROUTE_ERROR_CLASSES = [
 
 export type ModelRouteErrorClass = (typeof MODEL_ROUTE_ERROR_CLASSES)[number];
 
+/**
+ * Why a routing attempt failed: a failover class, `aborted` (the caller's own
+ * signal fired) or `rejected` (a deterministic failure). Every failed attempt
+ * carries one, so an attempt without it is the one that served.
+ */
+export type RoutingAttemptFailure =
+  ModelRouteErrorClass | 'aborted' | 'rejected';
+
 const unwrapRetryError = (error: unknown): unknown => {
   if (RetryError.isInstance(error)) {
     return error.lastError ?? error;
@@ -35,17 +43,15 @@ const isAbortLike = (error: unknown): boolean => {
 };
 
 /**
- * Maps a failed LLM call to a failover class, or `null` when the failure is
- * deterministic and must fail fast (400-class, auth, content policy, schema
+ * Maps a failed LLM call to a failover class, or `rejected` when the failure
+ * is deterministic and must fail fast (400-class, auth, content policy, schema
  * validation) — retrying those on another target burns spend and hides the
  * caller's bug behind a different provider's error message.
  *
  * A caller-initiated abort (the caller's own signal fired) aborts the run and
  * never fails over, even though it looks exactly like a per-target timeout.
  */
-const classifyApiCallError = (
-  error: APICallError
-): ModelRouteErrorClass | null => {
+const classifyApiCallError = (error: APICallError): RoutingAttemptFailure => {
   if (error.statusCode === 429) return 'rate_limited';
   // No status code at all = the request never got a response (connection
   // level). `isRetryable` is the SDK's own provider-shaped verdict.
@@ -56,7 +62,7 @@ const classifyApiCallError = (
   ) {
     return 'provider_error';
   }
-  return null;
+  return 'rejected';
 };
 
 /**
@@ -75,8 +81,8 @@ const isEgressRefusal = (error: unknown): boolean => {
 export const classifyModelRouteError = (args: {
   error: unknown;
   callerSignal?: AbortSignal;
-}): ModelRouteErrorClass | null => {
-  if (args.callerSignal?.aborted) return null;
+}): RoutingAttemptFailure => {
+  if (args.callerSignal?.aborted) return 'aborted';
 
   const error = unwrapRetryError(args.error);
 
@@ -85,5 +91,5 @@ export const classifyModelRouteError = (args: {
   if (isFetchFailure(error)) return 'provider_error';
   if (isEgressRefusal(error)) return 'provider_error';
 
-  return null;
+  return 'rejected';
 };

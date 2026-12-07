@@ -212,14 +212,13 @@ The class assigned to a failure decides whether it fails over. First match wins:
 
 | Condition                                                                              | Class            | Fails over? |
 | -------------------------------------------------------------------------------------- | ---------------- | ----------- |
+| The caller cancelled the call (its own signal fired)                                    | `aborted`        | no — aborts the run |
 | Provider returned `429`                                                                | `rate_limited`   | yes         |
 | Abort or timeout, including a per-target `timeout_seconds`                              | `timeout`        | yes         |
 | Provider returned `5xx`, marked the error retryable, or the connection failed outright  | `provider_error` | yes         |
-| Everything else — 400-class, auth, content policy, schema validation                    | *(deterministic)* | no — fails fast |
+| Everything else — 400-class, auth, content policy, schema validation                    | `rejected`       | no — fails fast |
 
-A class **not listed** in `retry_on` is terminal: `retry_on` is the failover-eligibility list.
-
-A **caller-initiated abort** aborts the run and never fails over.
+A class **not listed** in `retry_on` is terminal: `retry_on` is the failover-eligibility list, and takes only the three failover classes.
 
 ### Per-target timeout
 
@@ -259,7 +258,7 @@ Every routed call writes a `routing` object onto the generation:
 }
 ```
 
-`target_index` is the serving target, `fallbacks` how many were exhausted before it; each `attempts` entry carries its [`error_class`](#error-classification), absent on the successful one. `routing` is server-owned, not a `metadata` key.
+`target_index` is the serving target, `fallbacks` how many were exhausted before it; each failed `attempts` entry carries its [`error_class`](#error-classification) (`aborted` for a call the caller cancelled); only the serving attempt has none, and `target_index` is `null` when no attempt served. `routing` is server-owned, not a `metadata` key.
 
 Internal completions (chats, memory extraction/consolidation) resolve metering attribution *before* the call, so they read the served target back from the routing record afterwards; a routed chat turn is metered on the answering `(ai_provider_id, model)`, never on the route.
 
