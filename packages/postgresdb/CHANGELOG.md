@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.155.0](https://github.com/naturali-ai/engine/compare/v0.154.0...v0.155.0) (2026-12-07)
+
+### Features
+
+* **audit:** store an audit intent before every mutation and its result after ([#2393](https://github.com/naturali-ai/engine/issues/2393)) ([8fbf42d](https://github.com/naturali-ai/engine/commit/8fbf42d0138c2a6fc5b5cdc8996ed9496e1d6887))
+
+### BREAKING CHANGES
+
+* **audit:** every mutating request stores an intent row (outcome
+  pending, null status) beside its result; audit entries carry outcome and
+  intent_id; any authenticated route can answer 503 AUDIT_UNAVAILABLE.
+
 # [0.154.0](https://github.com/naturali-ai/engine/compare/v0.153.1...v0.154.0) (2026-12-07)
 
 **Note:** Version bump only for package @naturali/engine-postgresdb
