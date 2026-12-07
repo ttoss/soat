@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { Config } from '@docusaurus/types';
 
+import { sectionRedirects } from './scripts/sectionRedirects';
 import { gitLastmod, withLastmod } from './scripts/sitemapLastmod';
 import { buildLlmsRootContent } from './src/data/agentInstructions';
 import { naturaliPrismTheme } from './src/data/prismThemes';
@@ -170,24 +171,9 @@ const config: Config = {
             from: '/docs/getting-started/choosing-an-automation-model',
             to: '/docs/advanced/choosing-an-automation-model',
           },
-          // The reference route is the spec's filename and the page slug is
-          // the operationId, so a page moves with either one. The
-          // `memoryEntries` and `memory-entries` routes both point at the
-          // `memories` pages.
-          ...Object.entries({
-            'list-memory-entries': 'list-memories',
-            'create-memory-entry': 'create-memory',
-            'get-memory-entry': 'get-memory',
-            'update-memory-entry': 'update-memory',
-            'delete-memory-entry': 'delete-memory',
-          }).flatMap(([operation, renamed]) => {
-            return ['memoryEntries', 'memory-entries'].map((spec) => {
-              return {
-                from: `/docs/api/${spec}/${operation}`,
-                to: `/docs/api/memories/${renamed}`,
-              };
-            });
-          }),
+          // Every docs section and reference spec answers with a page
+          // (`checkDirectoryIndexes`).
+          ...sectionRedirects(),
         ],
       },
     ],
