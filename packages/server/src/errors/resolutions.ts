@@ -32,6 +32,10 @@ export const errorCodesDocsUrl = (): string => {
  * `{{openapi_document}}`, never a literal path (`hintRoutes.ts`).
  */
 export const ERROR_RESOLUTIONS: Record<string, string> = {
+  ORCHESTRATION_APPROVAL_REJECTED:
+    'Add a `condition: "rejected"` edge from the node named in `error.meta.node_id` to handle the refusal, or start a new run once the proposal can be approved.',
+  ORCHESTRATION_APPROVAL_EXPIRED:
+    'Add a `condition: "expired"` edge from the node named in `error.meta.node_id` to handle the expiry, or resolve the next approval before it expires (a guardrail or node `expires_in` sets the window).',
   OAUTH_CALLBACK_FAILED:
     'Start the connection again with {{POST /oauth-connections}} and send the person to the new authorize_url; each state is single-use and expires in 10 minutes.',
   ACTOR_ISSUER_NOT_CONFIGURED:

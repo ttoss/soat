@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 import { isAdmissionRefusal } from './admission';
-import { errorLabel, hasErrorRoute } from './orchestrationGraph';
+import { errorLabel, hasConditionRoute } from './orchestrationGraph';
 import type { NodeExecutionResult } from './orchestrationNodeTypes';
 import type {
   OrchestrationEdge,
@@ -140,6 +140,6 @@ export const nextAfterFailure = (args: {
     };
   }
   const label = errorLabel(args.stored.code);
-  if (!hasErrorRoute({ nodeId, label, edges: args.edges })) return null;
+  if (!hasConditionRoute({ nodeId, label, edges: args.edges })) return null;
   return { kind: 'routed', nodeId, label, artifact: { error: args.stored } };
 };

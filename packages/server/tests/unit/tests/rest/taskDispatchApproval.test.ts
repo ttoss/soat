@@ -273,7 +273,7 @@ describe('Task orchestration dispatch held for approval', () => {
     expect(routed?.orchestration_run_id).toBe(runId);
   });
 
-  test('rejecting the held call routes on the final state of the run it ends', async () => {
+  test('rejecting the held call routes on_failure', async () => {
     const callsBefore = toolCalls;
     const { taskId, runId, approvalId } = await parkedTask();
 
@@ -281,7 +281,7 @@ describe('Task orchestration dispatch held for approval', () => {
       .post(`/api/v1/approvals/${approvalId}/reject`)
       .send({ reason: 'Not allowed' });
     expect(rejected.status).toBe(200);
-    // With no `rejected` edge the run ends at the node, its tool never run.
+    // No `rejected` edge handles the refusal, so the run fails on it.
     const settled = await pollUntil({
       read: () => {
         return db.OrchestrationRun.findOne({ where: { publicId: runId } });
@@ -290,15 +290,20 @@ describe('Task orchestration dispatch held for approval', () => {
         return row?.status !== 'awaiting_input';
       },
     });
-    expect(settled?.status).toBe('completed');
+    expect(settled?.status).toBe('failed');
 
     expect(await reconcileOrphanedDispatches()).toBe(1);
 
-    const task = await routedTask({ taskId, state: 'unacted' });
-    // The node's mapping read an output the rejected call never produced.
-    const lastResult = task.last_result as { acted?: boolean | null } | null;
-    expect(lastResult?.acted ?? null).toBeNull();
+    const task = await routedTask({ taskId, state: 'failed' });
+    expect(task.state).toBe('failed');
     expect(toolCalls).toBe(callsBefore);
+
+    const history = (await api().get(`/api/v1/tasks/${taskId}/history`)).body
+      .data as { transition: string | null; orchestration_run_id: string }[];
+    const routed = history.find((row) => {
+      return row.transition === 'to_failed';
+    });
+    expect(routed?.orchestration_run_id).toBe(runId);
   });
 
   test('a held run that ends failed routes on_failure', async () => {

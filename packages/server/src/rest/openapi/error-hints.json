@@ -721,6 +721,16 @@
       "hint": "Forward the tool assertion of the call being served unchanged, within its lifetime, with the API key of the project it names; or drop the header to write as the key.",
       "routes": []
     },
+    "ORCHESTRATION_APPROVAL_EXPIRED": {
+      "http_status": 422,
+      "hint": "Add a `condition: \"expired\"` edge from the node named in `error.meta.node_id` to handle the expiry, or resolve the next approval before it expires (a guardrail or node `expires_in` sets the window).",
+      "routes": []
+    },
+    "ORCHESTRATION_APPROVAL_REJECTED": {
+      "http_status": 422,
+      "hint": "Add a `condition: \"rejected\"` edge from the node named in `error.meta.node_id` to handle the refusal, or start a new run once the proposal can be approved.",
+      "routes": []
+    },
     "ORCHESTRATION_CYCLE_DETECTED": {
       "http_status": 422,
       "hint": "The graph has a cycle, so no topological order exists. Break the cycle named in `meta` — a loop belongs in a workflow, not a DAG.",

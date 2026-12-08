@@ -36,6 +36,7 @@ import {
   recordHumanInputResumption,
   recordParkedNodeFailure,
 } from './orchestrationPauseRecords';
+import { unhandledRefusal } from './orchestrationRefusal';
 import { nextRunDepthOrRefuse } from './orchestrationRunDepth';
 import { resolveRunGraph } from './orchestrationRunGraph';
 import type { PersistedWakeContext } from './orchestrationRunHelpers';
@@ -1054,6 +1055,41 @@ const applyChildRunsOutcome = async (args: {
   });
 };
 
+// A gated `tool` node's unlabeled success edge follows only on `approved`, so
+// a rejected/expired decision never falls through to the happy path.
+const buildResumeDecisionNodeIds = (args: {
+  nodes: OrchestrationNode[];
+  resumedNode?: OrchestrationNode;
+  humanNodeId?: string;
+}): Set<string> => {
+  const ids = collectApprovalNodeIds(args.nodes);
+  if (args.resumedNode?.type === 'tool' && args.humanNodeId) {
+    ids.add(args.humanNodeId);
+  }
+  return ids;
+};
+
+// A refused approval-gated node no edge handles fails the run; any other
+// resume, an approval included, carries on down the graph.
+const refusalOfDecision = (args: {
+  nodes: OrchestrationNode[];
+  edges: OrchestrationEdge[];
+  resumedNode?: OrchestrationNode;
+  humanNodeId?: string;
+  humanOutput?: Record<string, unknown>;
+  decisionLabel?: string;
+}) => {
+  if (!args.humanNodeId || !args.decisionLabel) return null;
+  if (!buildResumeDecisionNodeIds(args).has(args.humanNodeId)) return null;
+  const approvalId = args.humanOutput?.approvalId;
+  return unhandledRefusal({
+    nodeId: args.humanNodeId,
+    decision: args.decisionLabel,
+    approvalId: typeof approvalId === 'string' ? approvalId : null,
+    edges: args.edges,
+  });
+};
+
 /**
  * Applies a resumed node's outcome to run state. For a class-C-approved `tool`
  * node it re-dispatches the tool with the frozen/edited args (gate skipped, Q4)
@@ -1070,6 +1106,7 @@ const applyResumeNodeOutcome = async (args: {
   approvedArguments?: Record<string, unknown> | null;
   childRuns?: ParkedChildRuns;
   nodes: OrchestrationNode[];
+  edges: OrchestrationEdge[];
   state: Record<string, unknown>;
   artifacts: Record<string, unknown>;
 }): Promise<void> => {
@@ -1120,11 +1157,15 @@ const applyResumeNodeOutcome = async (args: {
       humanOutput,
     });
   }
+
+  const refusal = refusalOfDecision(args);
+  if (refusal) throw refusal;
 };
 
 /**
  * Applies a resumed node's outcome, returning a settled `failed` run when the
- * application throws. A class-C-approved `tool` node re-dispatches its tool here
+ * application throws: a refusal no edge handles (`refusalOfDecision`) throws
+ * here, and a class-C-approved `tool` node re-dispatches its tool here
  * (e.g. an HTTP call that can return a non-2xx); on the normal run path such a
  * throw is caught by the run loop and fails the run, but this code runs inside
  * the approvals resume callback (`resumeRunForApproval` → `notifyResume`), which
@@ -1166,20 +1207,6 @@ const applyResumeOutcomeOrSettleFailure = async (args: {
       traceId: args.run.traceId ?? null,
     });
   }
-};
-
-// A gated `tool` node's unlabeled success edge follows only on `approved`, so
-// a rejected/expired decision never falls through to the happy path.
-const buildResumeDecisionNodeIds = (args: {
-  nodes: OrchestrationNode[];
-  resumedNode?: OrchestrationNode;
-  humanNodeId?: string;
-}): Set<string> => {
-  const ids = collectApprovalNodeIds(args.nodes);
-  if (args.resumedNode?.type === 'tool' && args.humanNodeId) {
-    ids.add(args.humanNodeId);
-  }
-  return ids;
 };
 
 // Builds the resume activation set: which nodes are already complete, the

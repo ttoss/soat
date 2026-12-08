@@ -215,6 +215,93 @@ describe('Approval node (orchestration producer)', () => {
     expect(secondRes.body.error.code).toBe('APPROVAL_ALREADY_RESOLVED');
   });
 
+  // A refusal no edge handles fails the run, so it never settles as success.
+  describe('a decision with no matching edge', () => {
+    let approvedOnlyId: string;
+
+    beforeAll(async () => {
+      const graph = approvalOrchestration(refundToolId);
+      const createRes = await authenticatedTestClient(userToken)
+        .post('/api/v1/orchestrations')
+        .send({
+          ...graph,
+          name: 'Approved-only Gate Pipeline',
+          nodes: graph.nodes.filter((node) => {
+            return node.id === 'gate' || node.id === 'done';
+          }),
+          edges: [{ from: 'gate', to: 'done' }],
+          project_id: projectId,
+        });
+      expect(createRes.status).toBe(201);
+      approvedOnlyId = createRes.body.id;
+    });
+
+    const startApprovedOnlyRun = async () => {
+      const runRes = await authenticatedTestClient(userToken)
+        .post('/api/v1/orchestration-runs')
+        .send({
+          wait: true,
+          orchestration_id: approvedOnlyId,
+          input: { amount: 500 },
+        });
+      expect(runRes.status).toBe(201);
+      expect(runRes.body.status).toBe('awaiting_input');
+      return {
+        orchestrationRunId: runRes.body.id as string,
+        approvalId: runRes.body.required_action.approval_id as string,
+      };
+    };
+
+    test('rejecting fails the run with ORCHESTRATION_APPROVAL_REJECTED', async () => {
+      const { orchestrationRunId, approvalId } = await startApprovedOnlyRun();
+
+      const rejectRes = await authenticatedTestClient(userToken)
+        .post(`/api/v1/approvals/${approvalId}/reject`)
+        .send({ reason: 'Over budget' });
+      expect(rejectRes.status).toBe(200);
+
+      const run = await getRun(orchestrationRunId);
+      expect(run.status).toBe('failed');
+      expect(run.error.code).toBe('ORCHESTRATION_APPROVAL_REJECTED');
+      expect(run.error.meta).toMatchObject({
+        approval_id: approvalId,
+        node_id: 'gate',
+      });
+      expect(run.state.result).toBeUndefined();
+    });
+
+    test('expiry fails the run with ORCHESTRATION_APPROVAL_EXPIRED', async () => {
+      const { orchestrationRunId, approvalId } = await startApprovedOnlyRun();
+
+      await db.ApprovalItem.update(
+        { expiresAt: new Date(Date.now() - 1000) },
+        { where: { publicId: approvalId } }
+      );
+      expect(await expireDueApprovals()).toBeGreaterThanOrEqual(1);
+
+      const run = await waitForRunSettled(orchestrationRunId);
+      expect(run.status).toBe('failed');
+      expect(run.error.code).toBe('ORCHESTRATION_APPROVAL_EXPIRED');
+      expect(run.error.meta).toMatchObject({
+        approval_id: approvalId,
+        node_id: 'gate',
+      });
+    });
+
+    test('approving still follows the unlabeled edge', async () => {
+      const { orchestrationRunId, approvalId } = await startApprovedOnlyRun();
+
+      const approveRes = await authenticatedTestClient(userToken)
+        .post(`/api/v1/approvals/${approvalId}/approve`)
+        .send({});
+      expect(approveRes.status).toBe(200);
+
+      const run = await getRun(orchestrationRunId);
+      expect(run.status).toBe('completed');
+      expect(run.state.result).toBe('approved!');
+    });
+  });
+
   // The node resolves every mapping against run state and freezes the result
   // onto the filed item, so what a reviewer reads is what the run computed.
   describe('the proposal the node freezes', () => {
