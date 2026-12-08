@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.159.0](https://github.com/naturali-ai/engine/compare/v0.158.0...v0.159.0) (2026-12-08)
+
+### Bug Fixes
+
+* **shares:** a shared provider failure logs the vendor status, vendor and model ([#2408](https://github.com/naturali-ai/engine/issues/2408)) ([ecd4b55](https://github.com/naturali-ai/engine/commit/ecd4b55d65994aeb0f7761c6e5eab7d4f919e52f))
+
+### Features
+
+* **server:** an approval can state which principal kinds may resolve it ([#2406](https://github.com/naturali-ai/engine/issues/2406)) ([b406eb4](https://github.com/naturali-ai/engine/commit/b406eb41d6835ad91d7e27727dad367ddd994bc9))
+
 # [0.158.0](https://github.com/naturali-ai/engine/compare/v0.157.0...v0.158.0) (2026-12-08)
 
 * fix(server)!: a refused approval no edge handles fails its orchestration run (#2404) ([efd083c](https://github.com/naturali-ai/engine/commit/efd083c30b6351f5cb397d9a9a29a1e948c036a5)), closes [#2404](https://github.com/naturali-ai/engine/issues/2404)
