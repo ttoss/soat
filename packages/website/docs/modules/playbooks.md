@@ -220,6 +220,69 @@ A `waiting` node names what it waits on in `run`, read live on every case read a
 - a value equal to the field's current one writes no revision;
 - a write made with a credential the case's own work runs as is `403 PLAYBOOK_SELF_WRITE` ([own work](#writes-from-a-cases-own-work)).
 
+### Acting only on what was read
+
+A caller acts on a case only if the values it decided on are unchanged by sending one [`POST /api/v1/playbook-cases/{case_id}/inputs`](/docs/api/playbooks/write-playbook-case-inputs) batch holding:
+
+- each field the decision read, re-sent with its current value and the revision read as `expected_revision`: it writes no revision, and a field written since, even back to the same value, refuses the batch with `409 PLAYBOOK_INPUT_CONFLICT`;
+- the input that records the intent to act.
+
+The batch is written all or none. After it commits, the [cascade](#the-cascade) queues the node reading the intent, which runs its executor.
+
+| Limit | Rule |
+| --- | --- |
+| Inputs | Only `manual` inputs are re-sent; a field that reads another node is `400 PLAYBOOK_INPUT_INVALID` |
+| Dispatch | The check holds at the commit; a write between the commit and the executor's dispatch is not refused |
+| Own work | A write under the case's [own work](#writes-from-a-cases-own-work) is `403 PLAYBOOK_SELF_WRITE` |
+
+The decision read `revenue.amount` at revision 3; `pricing.margin` records the intent:
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+naturali-engine write-playbook-case-inputs \
+  --case-id pbk_case_… \
+  --inputs '[
+    { "node_id": "revenue", "name": "amount", "value": 4000000, "expected_revision": 3 },
+    { "node_id": "pricing", "name": "margin", "value": 0.3, "expected_revision": null }
+  ]'
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+const { data, error } = await naturaliEngine.playbooks.writePlaybookCaseInputs({
+  path: { case_id: 'pbk_case_…' },
+  body: {
+    inputs: [
+      { node_id: 'revenue', name: 'amount', value: 4000000, expected_revision: 3 },
+      { node_id: 'pricing', name: 'margin', value: 0.3, expected_revision: null },
+    ],
+  },
+});
+if (error) throw new Error(JSON.stringify(error));
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/inputs \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "inputs": [
+      { "node_id": "revenue", "name": "amount", "value": 4000000, "expected_revision": 3 },
+      { "node_id": "pricing", "name": "margin", "value": 0.3, "expected_revision": null }
+    ]
+  }'
+```
+
+</TabItem>
+</Tabs>
+
 ### What a node still needs
 
 [`GET /api/v1/playbook-cases/{case_id}/missing`](/docs/api/playbooks/get-playbook-case-missing) takes a `node_id` and returns the manual inputs still unset or refused upstream of it, grouped in waves: nothing in a later wave can be reached before an earlier one's required inputs are filled. Each carries its `schema` and `description`, which is what an agent asks for, and `required`, a boolean resolved for the case when the input is [conditional](#conditional-inputs): an optional input is listed so the agent asks for it too, but it never blocks a node. Every item names the `case_id` to write it to: an `upstream` node before `node_id` adds the missing inputs of its bound case, so one read lists everything to ask.
