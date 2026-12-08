@@ -15,7 +15,11 @@ import type {
 } from './playbookDefinition';
 import { nodeKnowledgeConfig } from './playbookKnowledge';
 import { createTask } from './tasks';
-import { NON_SUCCESS_TERMINAL_STATUSES, runDispatch } from './tasksDispatch';
+import {
+  NON_SUCCESS_TERMINAL_STATUSES,
+  runAgentDispatch,
+  runToolDispatch,
+} from './tasksDispatch';
 import type { WorkAuthority } from './workAuthority';
 
 const log = createDebug('naturali-engine:playbookExecutions');
@@ -65,12 +69,11 @@ export const executorInput = (args: {
  * node's output is a value later nodes read by field, not the generation.
  */
 const startAgent = async (args: StartArgs): Promise<ExecutorOutcome> => {
-  const dispatched = await runDispatch({
-    dispatch: { kind: 'agent', agentId: args.executor.id },
+  const dispatched = await runAgentDispatch({
+    agentId: args.executor.id,
     projectId: args.projectId,
     taskPublicId: args.executionPublicId,
     inputs: args.input,
-    taskContext: args.values,
     authority: args.runAs.authority,
     knowledgeConfig: nodeKnowledgeConfig({
       playbook: args.knowledge,
@@ -102,22 +105,18 @@ const startAgent = async (args: StartArgs): Promise<ExecutorOutcome> => {
 /** Through the workflow dispatcher, so the project's tool guardrails decide it. */
 const startTool = async (args: StartArgs): Promise<ExecutorOutcome> => {
   const mapping = args.executor.input;
-  const dispatched = await runDispatch({
-    dispatch: {
-      kind: 'tool',
-      toolId: args.executor.id,
-      operationId: args.executor.operation_id,
-      inputMapping:
-        mapping ??
-        Object.fromEntries(
-          Object.keys(args.values).map((name) => {
-            return [name, { var: name }];
-          })
-        ),
-    },
+  const dispatched = await runToolDispatch({
+    toolId: args.executor.id,
+    operationId: args.executor.operation_id,
+    inputMapping:
+      mapping ??
+      Object.fromEntries(
+        Object.keys(args.values).map((name) => {
+          return [name, { var: name }];
+        })
+      ),
     projectId: args.projectId,
     taskPublicId: args.executionPublicId,
-    inputs: args.input,
     taskContext: args.values,
     authority: args.runAs.authority,
   });

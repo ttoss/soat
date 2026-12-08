@@ -270,9 +270,11 @@ Two cases fail the dispatch with `TOOL_DISPATCH_FAILED` and belong behind an **o
 
 The run parks `sleeping` and resumes on its own; the task sits with `automation_status: running` until the run settles, then routes through `on_complete` / `on_failure`. There is no `kind: delay` or `kind: poll`; a one-node orchestration expresses it.
 
+A run settles at `completed` (`on_complete`, with the final state as `result`), or at `failed`, `cancelled` or `expired` (`on_failure`). A run parked `awaiting_input` (an approval-gated tool or `approval` node, a `human` node, a receiving `webhook` node) has not settled: the task stays in its state until the approval, input or delivery drives the run to one of those statuses, and its outcome is routed by the [reconciler](#recovery-after-a-restart). A rejected approval with no `rejected` edge ends the run `completed` with the tool never run, so `on_complete` reads the final state to tell it apart. An outcome reached after a park routes once, without the state's `retry`.
+
 #### Recovery after a restart
 
-The run behind a dispatch is durable, but the wait for its outcome lives in the process that started it. If the server restarts with a dispatch outstanding (typically a run `sleeping` through a long `delay` or `poll`), the run still finishes on the scheduler and a background reconciler routes the task when it does.
+The run behind a dispatch is durable, but the wait for its outcome lives in the process that started it, and only until the run settles or parks `awaiting_input`. A run parked on outside input, and a run still outstanding when the server restarts (typically one `sleeping` through a long `delay` or `poll`), finish on the scheduler, and a background reconciler routes the task when they settle.
 
 The reconciler considers only a dispatch that has read `running` longer than `TASKS_DISPATCH_RECONCILE_GRACE_MS` (default `60000`), so a healthy in-process hand-off is never raced. The recovered outcome routes like a live one: same `on_complete` / `on_failure` rules, same `automation` principal, the run as cause.
 

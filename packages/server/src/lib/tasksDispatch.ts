@@ -19,12 +19,21 @@ export const NON_SUCCESS_TERMINAL_STATUSES: ReadonlySet<
   MappedOrchestrationRun['status']
 > = new Set(['failed', 'cancelled', 'expired']);
 
-// `sleeping` is a durable, scheduler-owned wait, not in flight.
-// Exported so the reconciler decides "settled" by the same rule as the
-// in-process awaiter below.
-export const RUN_IN_FLIGHT_STATUSES: ReadonlySet<
+/**
+ * The statuses a task-dispatched run is settled in: the only ones its task
+ * routes on. Any other status, `awaiting_input` included, is a run still
+ * owed an outcome, so a status added later waits rather than routes. Shared
+ * with the reconciler, so a recovered outcome and a live one agree.
+ */
+export const RUN_SETTLED_STATUSES: ReadonlySet<
   MappedOrchestrationRun['status']
-> = new Set(['queued', 'running', 'sleeping']);
+> = new Set(['completed', ...NON_SUCCESS_TERMINAL_STATUSES]);
+
+// A run parked on outside input (an approval, a `human` node, a receiving
+// webhook) can wait for days; the in-process awaiter stops there and the
+// reconciler routes the task once the run settles.
+const RUN_PARKED_STATUSES: ReadonlySet<MappedOrchestrationRun['status']> =
+  new Set(['awaiting_input']);
 
 const sleep = (ms: number): Promise<void> => {
   return new Promise<void>((resolve) => {
@@ -38,17 +47,16 @@ const pollIntervalMs = (): number => {
 };
 
 /**
- * Awaits a task-dispatched orchestration run's eventual resting point
- * (`completed`/`failed`/`cancelled`/`expired`/`awaiting_input`) without ever
- * blocking in-process for the wait itself. The run is started in durable,
- * scheduler-driven mode (`startOrchestrationRun` without `wait`), so a
- * `poll`/`delay` node's actual wait is offloaded to
- * `orchestrationScheduler.ts` exactly like any other orchestration run
- * (`persistScheduledWait` → `sleeping` → the scheduler wakes it) — this loop
- * only checks whether that durable machinery has reached a resting point yet,
- * it never itself holds a `setTimeout` open for the wait's duration.
+ * Awaits a task-dispatched orchestration run until it settles or parks on
+ * outside input, without ever blocking in-process for the wait itself. The run
+ * is started in durable, scheduler-driven mode (`startOrchestrationRun` without
+ * `wait`), so a `poll`/`delay` node's wait is offloaded to
+ * `orchestrationScheduler.ts` (`persistScheduledWait` → `sleeping` → the
+ * scheduler wakes it); this loop only checks whether that durable machinery has
+ * reached a resting point yet, never holding a `setTimeout` open for the wait's
+ * duration.
  */
-const waitForOrchestrationRunSettlement = async (args: {
+const waitForOrchestrationRunRest = async (args: {
   orchestrationRunId: string;
 }): Promise<MappedOrchestrationRun> => {
   for (;;) {
@@ -63,11 +71,8 @@ const waitForOrchestrationRunSettlement = async (args: {
         code: 'ORCHESTRATION_RUN_NOT_FOUND',
       });
     }
-    if (
-      !RUN_IN_FLIGHT_STATUSES.has(
-        row.status as MappedOrchestrationRun['status']
-      )
-    ) {
+    const status = row.status as MappedOrchestrationRun['status'];
+    if (RUN_SETTLED_STATUSES.has(status) || RUN_PARKED_STATUSES.has(status)) {
       return mapRunWithIncludes(row.id as number);
     }
     await sleep(pollIntervalMs());
@@ -85,6 +90,15 @@ export type DispatchResult = {
    */
   toolId: string | null;
 };
+
+/**
+ * What a dispatch came to: a settled result to route now, or an orchestration
+ * run parked on outside input, whose task the reconciler routes once the run
+ * settles (`tasksReconciliation.ts`).
+ */
+export type DispatchOutcome =
+  | { kind: 'settled'; dispatched: DispatchResult }
+  | { kind: 'handed_off'; orchestrationRunId: string };
 
 type DispatchStarted = (ids: {
   generationId: string | null;
@@ -115,7 +129,7 @@ const buildAgentMessages = (
  * it, so it runs under the task's stored authority, driving the task. A task
  * holding none runs no tool.
  */
-const runAgentDispatch = async (args: {
+export const runAgentDispatch = async (args: {
   agentId: string;
   projectId: number;
   taskPublicId: string;
@@ -178,7 +192,7 @@ const runAgentDispatch = async (args: {
  * dispatch, which `on_failure` can route. An approval-gated tool belongs behind
  * an orchestration dispatch, whose engine can park on it.
  */
-const runToolDispatch = async (args: {
+export const runToolDispatch = async (args: {
   toolId: string;
   operationId?: string;
   inputMapping?: Record<string, unknown>;
@@ -227,9 +241,10 @@ const runToolDispatch = async (args: {
   };
 };
 
-// Returns the dispatch's exposed `{result}` and provenance ids: a generation's
-// output, a run's final state (matching sub-orchestration semantics), or a tool
-// call's return value.
+// Settles with the dispatch's exposed `{result}` and provenance ids: a
+// generation's output, a run's final state (matching sub-orchestration
+// semantics), or a tool call's return value. An orchestration run parked on
+// outside input is handed off instead.
 export const runDispatch = async (args: {
   dispatch: WorkflowDispatch;
   projectId: number;
@@ -261,9 +276,9 @@ export const runDispatch = async (args: {
   // completes: at run creation for an orchestration, once its record exists
   // for an agent's generation, so the id can be persisted while it is in flight.
   onDispatchStarted?: DispatchStarted;
-}): Promise<DispatchResult> => {
+}): Promise<DispatchOutcome> => {
   if (args.dispatch.kind === 'agent') {
-    return runAgentDispatch({
+    const dispatched = await runAgentDispatch({
       agentId: args.dispatch.agentId!,
       projectId: args.projectId,
       taskPublicId: args.taskPublicId,
@@ -273,10 +288,11 @@ export const runDispatch = async (args: {
       knowledgeConfig: args.knowledgeConfig,
       onDispatchStarted: args.onDispatchStarted,
     });
+    return { kind: 'settled', dispatched };
   }
 
   if (args.dispatch.kind === 'tool') {
-    return runToolDispatch({
+    const dispatched = await runToolDispatch({
       toolId: args.dispatch.toolId!,
       operationId: args.dispatch.operationId,
       inputMapping: args.dispatch.inputMapping,
@@ -286,12 +302,12 @@ export const runDispatch = async (args: {
       authority: args.authority,
       toolContext: args.toolContext,
     });
+    return { kind: 'settled', dispatched };
   }
 
   // Durable mode, never `wait: true`: the in-process `inlineWaits` path would
   // sleep a poll/delay node's whole interval here instead of parking
-  // `sleeping` for the scheduler. `runDispatch` still resolves once the
-  // run settles, so callers are unaffected.
+  // `sleeping` for the scheduler.
   const started = await startOrchestrationRun({
     orchestrationPublicId: args.dispatch.orchestrationId!,
     projectIds: [args.projectId],
@@ -307,9 +323,12 @@ export const runDispatch = async (args: {
         }
       : undefined,
   });
-  const run = await waitForOrchestrationRunSettlement({
+  const run = await waitForOrchestrationRunRest({
     orchestrationRunId: started.id,
   });
+  if (!RUN_SETTLED_STATUSES.has(run.status)) {
+    return { kind: 'handed_off', orchestrationRunId: run.id };
+  }
 
   if (NON_SUCCESS_TERMINAL_STATUSES.has(run.status)) {
     const runError =
@@ -326,10 +345,13 @@ export const runDispatch = async (args: {
   }
 
   return {
-    result: run.state ?? {},
-    generationId: null,
-    orchestrationRunId: run.id,
-    toolId: null,
+    kind: 'settled',
+    dispatched: {
+      result: run.state ?? {},
+      generationId: null,
+      orchestrationRunId: run.id,
+      toolId: null,
+    },
   };
 };
 
