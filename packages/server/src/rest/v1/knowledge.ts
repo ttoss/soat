@@ -31,6 +31,7 @@ type KnowledgeSearchBody = {
   query?: string;
   similar_to_document_id?: string;
   similar_to_memory_id?: string;
+  similar_to_task_id?: string;
   min_similarity?: number;
   rrf_k?: number;
   recency_half_life_days?: number;
@@ -43,30 +44,35 @@ type KnowledgeSearchBody = {
   metadata?: unknown;
   include_documents?: boolean;
   include_memories?: boolean;
+  include_tasks?: boolean;
 };
 
 /** One probe per search: a stored row's vector, or `query`, never both. */
 const readSimilaritySourceRef = (
   body: KnowledgeSearchBody
 ): SimilaritySourceRef | undefined => {
-  const documentId = body.similar_to_document_id;
-  const memoryId = body.similar_to_memory_id;
-  if (documentId !== undefined && memoryId !== undefined) {
+  const refs: SimilaritySourceRef[] = [
+    ...(body.similar_to_document_id === undefined
+      ? []
+      : [{ documentId: body.similar_to_document_id }]),
+    ...(body.similar_to_memory_id === undefined
+      ? []
+      : [{ memoryId: body.similar_to_memory_id }]),
+    ...(body.similar_to_task_id === undefined
+      ? []
+      : [{ taskId: body.similar_to_task_id }]),
+  ];
+  if (refs.length > 1) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      'similar_to_document_id and similar_to_memory_id cannot both be set'
+      'Only one of similar_to_document_id, similar_to_memory_id and similar_to_task_id can be set'
     );
   }
-  const ref: SimilaritySourceRef | undefined =
-    documentId !== undefined
-      ? { documentId }
-      : memoryId !== undefined
-        ? { memoryId }
-        : undefined;
+  const [ref] = refs;
   if (ref && body.query !== undefined) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      'query cannot be combined with similar_to_document_id or similar_to_memory_id'
+      'query cannot be combined with a similar_to_* source'
     );
   }
   return ref;
@@ -92,6 +98,35 @@ const hasSearchFilters = (
   );
 };
 
+/**
+ * Refused rather than answered `[]`: a search of no source is a request the
+ * caller cannot have meant, and an empty result would read as "nothing
+ * matched".
+ */
+const assertSomeSource = (body: KnowledgeSearchBody): void => {
+  if (
+    body.include_documents === false &&
+    body.include_memories === false &&
+    body.include_tasks === false
+  ) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      'include_documents, include_memories and include_tasks cannot all be false'
+    );
+  }
+};
+
+/** Tasks are read only under the caller's compiled `tasks:GetTask`. */
+const taskSource = (args: {
+  body: KnowledgeSearchBody;
+  taskWhere: Record<string, unknown> | null;
+}): { policyWhere: Record<string, unknown> } | undefined => {
+  if (args.body.include_tasks === false || args.taskWhere === null) {
+    return undefined;
+  }
+  return { policyWhere: args.taskWhere };
+};
+
 knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
   requireAuth(ctx);
 
@@ -109,15 +144,7 @@ knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
     );
   }
 
-  // Refused rather than answered `[]`: a search of no stores is a request the
-  // caller cannot have meant, and an empty result would read as "nothing
-  // matched".
-  if (body.include_documents === false && body.include_memories === false) {
-    throw new DomainError(
-      'VALIDATION_FAILED',
-      'include_documents and include_memories cannot both be false'
-    );
-  }
+  assertSomeSource(body);
 
   const projectIds = await resolveReadProjectIds({
     ctx,
@@ -174,6 +201,7 @@ knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
     metadata,
     includeDocuments: body.include_documents,
     includeMemories: policy.memoriesForbidden ? false : body.include_memories,
+    tasks: taskSource({ body, taskWhere: policy.taskWhere }),
   });
   ctx.body = { results };
 });

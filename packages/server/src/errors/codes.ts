@@ -187,7 +187,7 @@ export const ERROR_CODES = {
   SIMILARITY_SOURCE_NOT_EMBEDDED: {
     httpStatus: 409,
     description:
-      'The document or memory named by `similar_to_document_id` or `similar_to_memory_id` has no embedding yet: its ingestion has not finished, or the embedding provider was unreachable when it was written.',
+      'The document, memory or task named by a `similar_to_*` source has no embedding yet: its ingestion has not finished, the embedding provider was unreachable when it was written, or the task is in a project whose `task_retrieval` is `none`.',
   },
   DOCUMENT_RELATION_EXISTS: {
     httpStatus: 409,

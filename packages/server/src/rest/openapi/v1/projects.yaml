@@ -376,6 +376,17 @@ paths:
                     asked for the conversation to be retrievable, never merely
                     because it was said. Turns are stored and chunked on both
                     settings.
+                task_retrieval:
+                  type: string
+                  enum: [embed, none]
+                  example: none
+                  description: >-
+                    Whether a task's title and payload text are embedded for
+                    the vector channel of knowledge search. `none` by default:
+                    the full-text channel finds a task with no embedding.
+                    `embed` embeds a task on each write that changes its text,
+                    billed to the project, and lets `similar_to_task_id` rank
+                    by it.
                 trace_content_retention_days:
                   type: integer
                   nullable: true
@@ -1124,6 +1135,13 @@ components:
           description: >-
             What a conversation that names no `retrieval` of its own does.
             `none` by default.
+          example: none
+        task_retrieval:
+          type: string
+          enum: [embed, none]
+          description: >-
+            Whether a task's text is embedded for the vector channel of
+            knowledge search. `none` by default.
           example: none
         trace_content_retention_days:
           type: integer

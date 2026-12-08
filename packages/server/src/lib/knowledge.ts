@@ -20,6 +20,10 @@ import type {
 } from './knowledgeRanking';
 import { fuseCandidates } from './knowledgeRanking';
 import type { SimilaritySource } from './knowledgeSimilaritySource';
+import {
+  resolveTaskSearchLists,
+  type TaskKnowledgeResult,
+} from './knowledgeTasks';
 import { clampKnowledgeSearchLimit } from './requestBounds';
 import {
   compileStructuredWhere,
@@ -29,10 +33,11 @@ import {
 import { hasTagFilter } from './tags';
 
 /**
- * Unified search across the two knowledge stores. Each store's own queries live
- * beside it — `knowledgeDocuments.ts`, `knowledgeMemory.ts`; this module owns
- * only what needs both: which stores a request reaches, and the fusion that
- * puts their results in one order.
+ * Unified search across the knowledge sources. Each source's own queries live
+ * beside it — `knowledgeDocuments.ts`, `knowledgeMemory.ts`,
+ * `knowledgeTasks.ts`; this module owns only what needs them all: which
+ * sources a request reaches, and the fusion that puts their results in one
+ * order.
  */
 
 export type KnowledgeResult =
@@ -70,7 +75,8 @@ export type KnowledgeResult =
       created_at: Date;
       updated_at: Date;
     }
-  | MemoryKnowledgeResult;
+  | MemoryKnowledgeResult
+  | TaskKnowledgeResult;
 
 type SearchKnowledgeArgs = {
   projectIds?: number[];
@@ -143,6 +149,13 @@ type SearchKnowledgeArgs = {
    * principal and part as another.
    */
   alsoScopes?: KnowledgeScope[];
+  /**
+   * The task source, read only by a probe. Absent, no task is read: a caller
+   * reaches tasks only through its compiled `tasks:GetTask` policy.
+   */
+  tasks?: {
+    policyWhere: Record<string, unknown>;
+  };
 };
 
 /** Which rows one scope of a search reaches, and the policy bounding them. */
@@ -267,9 +280,14 @@ const isMemoryResult = (result: KnowledgeResult): boolean => {
  * rather than relying on a property of the id generator.
  */
 const knowledgeKey = (result: KnowledgeResult): string => {
-  return result.source_type === 'document'
-    ? `document:${result.chunk_id}`
-    : `memory:${result.memory_id}`;
+  switch (result.source_type) {
+    case 'document':
+      return `document:${result.chunk_id}`;
+    case 'memory':
+      return `memory:${result.memory_id}`;
+    case 'task':
+      return `task:${result.task_id}`;
+  }
 };
 
 const dedupeByKey = (results: KnowledgeResult[]): KnowledgeResult[] => {
@@ -362,9 +380,52 @@ const resolveProbe = async (
   };
 };
 
-export const searchKnowledge = async (
+/**
+ * The task source's shards. A task carries no tags, so a `tags` filter, which
+ * every result must match, leaves every task out.
+ */
+const collectTasks = async (args: {
+  args: SearchKnowledgeArgs;
+  probe: SearchProbe;
+  limit: number;
+}): Promise<{
+  vector: Array<SignalCandidate<KnowledgeResult>>;
+  lexical: Array<SignalCandidate<KnowledgeResult>>;
+}> => {
+  const { tasks } = args.args;
+  if (!tasks || hasTagFilter(args.args.tags))
+    return { vector: [], lexical: [] };
+  return signalShardsOf<KnowledgeResult>(
+    await resolveTaskSearchLists({
+      projectIds: args.args.projectIds,
+      probe: args.probe,
+      config: {
+        policyWhere: tasks.policyWhere,
+        metadata: args.args.metadata,
+        excludeTaskIds: args.args.similarTo?.excludeTaskIds,
+        minSimilarity: args.args.minSimilarity,
+        limit: args.limit,
+      },
+    })
+  );
+};
+
+/** A result of a search that reads no task. */
+export type StoreKnowledgeResult = Exclude<
+  KnowledgeResult,
+  TaskKnowledgeResult
+>;
+
+/** A search naming no task source answers documents and memories only. */
+export function searchKnowledge(
+  args: SearchKnowledgeArgs & { tasks?: undefined }
+): Promise<StoreKnowledgeResult[]>;
+export function searchKnowledge(
   args: SearchKnowledgeArgs
-): Promise<KnowledgeResult[]> => {
+): Promise<KnowledgeResult[]>;
+export async function searchKnowledge(
+  args: SearchKnowledgeArgs
+): Promise<KnowledgeResult[]> {
   // Clamped here rather than at the route: every caller — the search route,
   // agent knowledge injection and the orchestration node — reaches the vector
   // scan through this one function.
@@ -401,6 +462,8 @@ export const searchKnowledge = async (
     ]).slice(0, limit);
   }
 
+  const tasks = await collectTasks({ args, probe, limit });
+
   const shards = scopes.map((scope) => {
     return {
       documents: signalShardsOf(scope.documents),
@@ -412,22 +475,26 @@ export const searchKnowledge = async (
   // signal's own comparable value first, so a store cannot claim result slots
   // by position alone. See `mergeSignalShards`.
   return fuseCandidates<KnowledgeResult>({
-    vector: shards.flatMap((scope) => {
-      return [
-        scope.documents.vector.map(toDocumentCandidate),
-        scope.memoryStores.vector,
-      ];
-    }),
-    lexical: shards.flatMap((scope) => {
-      return [
-        scope.documents.lexical.map(toDocumentCandidate),
-        scope.memoryStores.lexical,
-      ];
-    }),
+    vector: shards
+      .flatMap((scope) => {
+        return [
+          scope.documents.vector.map(toDocumentCandidate),
+          scope.memoryStores.vector,
+        ];
+      })
+      .concat([tasks.vector]),
+    lexical: shards
+      .flatMap((scope) => {
+        return [
+          scope.documents.lexical.map(toDocumentCandidate),
+          scope.memoryStores.lexical,
+        ];
+      })
+      .concat([tasks.lexical]),
     keyOf: knowledgeKey,
     rrfK: args.similarTo ? undefined : args.rrfK,
     isMemory: isMemoryResult,
     recencyHalfLifeDays: args.recencyHalfLifeDays,
     limit,
   });
-};
+}

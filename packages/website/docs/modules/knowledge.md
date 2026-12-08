@@ -9,9 +9,9 @@ import TabItem from '@theme/TabItem';
 
 ## Overview
 
-Unified search across a project's documents and memories: one endpoint, ranked by [hybrid retrieval](#hybrid-retrieval) — a vector query and a full-text query over each store, fused by reciprocal rank — and tagged by source.
+Unified search across a project's documents, memories and [tasks](./workflows.md): one endpoint, ranked by [hybrid retrieval](#hybrid-retrieval) — a vector query and a full-text query over each source, fused by reciprocal rank — and tagged by source.
 
-Each result carries `source_type` (`"document"` or `"memory"`). Agents use the same layer for retrieval: [Agent with Persistent Memory — Step 8 (Create an agent with knowledge_config)](/docs/tutorials/memories-agent#step-8--create-an-agent-with-knowledge_config) and the [Memory & Knowledge Engine](../advanced/memory-and-knowledge-engine.md) deep dive.
+Each result carries `source_type` (`"document"`, `"memory"` or `"task"`). Agents use the same layer for retrieval: [Agent with Persistent Memory — Step 8 (Create an agent with knowledge_config)](/docs/tutorials/memories-agent#step-8--create-an-agent-with-knowledge_config) and the [Memory & Knowledge Engine](../advanced/memory-and-knowledge-engine.md) deep dive.
 
 In the [engine & algorithms pattern](../advanced/engines-and-algorithms.md): the two stores, the search function, and injection are the **engine**; chunking and ranking are the **algorithms**; [ingestion rules](./ingestion-rules.md) are the seam for a bring-your-own extraction [tool](./tools.md).
 
@@ -36,8 +36,8 @@ A `KnowledgeResult` is a discriminated union on `source_type`; source-specific f
 
 | Field         | Type                       | Description                                              |
 | ------------- | -------------------------- | -------------------------------------------------------- |
-| `source_type` | `"document"` \| `"memory"` | Discriminant for the knowledge source type               |
-| `content`     | `string\|null`             | Text content of the result                               |
+| `source_type` | `"document"` \| `"memory"` \| `"task"` | Discriminant for the knowledge source type               |
+| `content`     | `string\|null`             | Text content of the result (documents and memories)      |
 | `score`       | `number`                   | Fused relevance ranking; only present when `query` is used — see [Relevance scoring](#relevance-scoring) |
 | `similarity_score` | `number`              | Raw cosine similarity (-1 to 1); present on every `query` result, absent only in the embedding-degrade path — see [Relevance scoring](#relevance-scoring) |
 | `signals`     | `object`                   | Which channels ranked this result and at what position; only present when `query` is used — see [Reading a result](#reading-a-result) |
@@ -68,6 +68,20 @@ A `KnowledgeResult` is a discriminated union on `source_type`; source-specific f
 | `memory_store_name` | `string` | Human-readable name of the parent memory store              |
 | `tags`              | `object` | The memory's tags; absent when it has none                  |
 
+#### Task result (`source_type: "task"`)
+
+| Field         | Type     | Description                                                                 |
+| ------------- | -------- | --------------------------------------------------------------------------- |
+| `task_id`     | `string` | Public task ID (`task_` prefix)                                             |
+| `project_id`  | `string` | ID of the owning project                                                    |
+| `workflow_id` | `string` | ID of the task's workflow                                                   |
+| `title`       | `string` | The task's title                                                            |
+| `state`       | `string` | The task's current state                                                    |
+| `status`      | `string` | `open` or `closed`                                                          |
+| `snippet`     | `string` | The title or payload string the query matched, at most 200 characters around the match; the title when none holds a query term |
+
+A task result never carries the payload: read the task for it.
+
 ## Key Concepts
 
 ### Search Modes
@@ -79,6 +93,7 @@ The [`POST /knowledge/search`](/docs/api/knowledge/search-knowledge) filters (at
 | `query`          | `string`   | Search query — ranks results by [hybrid retrieval](#hybrid-retrieval)                      |
 | `similar_to_document_id` | `string` | Ranks by this document's stored vector — see [More like this](#more-like-this) |
 | `similar_to_memory_id` | `string` | Ranks by this memory's stored vector — see [More like this](#more-like-this) |
+| `similar_to_task_id` | `string` | Ranks by this task's stored vector — see [Tasks](#tasks) |
 | `memory_store_ids` | `string[]` | Search memories within these specific memory stores                                        |
 | `actor_id`       | `string`   | Search only the memories of this [actor](./memories.md#memories-of-an-end-user); documents are not narrowed |
 | `document_paths` | `string[]` | Filter document results to paths starting with these prefixes                              |
@@ -86,6 +101,7 @@ The [`POST /knowledge/search`](/docs/api/knowledge/search-knowledge) filters (at
 | `tags`           | `object`   | Filter **both** stores to results whose `tags` contain every one of these key-value pairs (exact, case-sensitive) |
 | `include_documents` | `boolean` | Default `true`. `false` leaves the document store out of this search |
 | `include_memories`  | `boolean` | Default `true`. `false` leaves the memory store out of this search |
+| `include_tasks`     | `boolean` | Default `true`. `false` leaves tasks out of this search |
 
 With `query`, results carry `score` and `similarity_score`, ordered by descending `score`; `min_similarity`, `rrf_k` and `limit` apply. Walkthrough: [Agent with Persistent Memory — Step 12 (Query the knowledge layer directly)](/docs/tutorials/memories-agent#step-12--query-the-knowledge-layer-directly).
 
@@ -101,9 +117,9 @@ With `query`, results carry `score` and `similarity_score`, ordered by descendin
 
 | Refusal | When |
 | --- | --- |
-| `400 VALIDATION_FAILED` | both fields are set, or either is set with `query` |
+| `400 VALIDATION_FAILED` | more than one `similar_to_*` field is set, or one is set with `query` |
 | `404 RESOURCE_NOT_FOUND` | the id does not exist, or the caller's `knowledge:SearchKnowledge` does not reach it — the same answer, so a hidden id is not disclosed |
-| `409 SIMILARITY_SOURCE_NOT_EMBEDDED` | the source has no embedding yet: its ingestion has not finished, or the embedding provider was unreachable when it was written |
+| `409 SIMILARITY_SOURCE_NOT_EMBEDDED` | the source has no embedding yet: its ingestion has not finished, the embedding provider was unreachable when it was written, or it is a task in a project whose `task_retrieval` is `none` |
 
 ### Platform-written documents
 
@@ -147,7 +163,7 @@ with `query` without `document_paths`.
 | `metadata` alone | ✅ (matching bags) | — |
 | `memory_store_ids` alone | — | ✅ (those stores) |
 
-`include_documents: false` and `include_memories: false` take a store out, and a filter naming the other store never overrides them — `{ document_paths, include_documents: false }` returns nothing rather than quietly re-enabling documents. Both `false` is `400 VALIDATION_FAILED`.
+`include_documents: false` and `include_memories: false` take a store out, and a filter naming the other store never overrides them — `{ document_paths, include_documents: false }` returns nothing rather than quietly re-enabling documents. Tasks follow their own rules: see [Tasks](#tasks). `include_documents`, `include_memories` and `include_tasks` all `false` is `400 VALIDATION_FAILED`.
 
 Results from both stores are ranked together before `limit` applies, so a search reaching both does not reserve slots for either.
 
@@ -164,6 +180,17 @@ Results from both stores are ranked together before `limit` applies, so a search
 ```
 
 Against memories `tags` matches at **memory granularity**: a memory is returned when its parent store's tags contain the pairs (store-level, every memory returned) or when the memory's own `tags` do (that memory only) — see [Memories — Memory-Level Tag Filtering](./memories.md#memory-level-tag-filtering).
+
+### Tasks
+
+A task's title and every string in its payload, at any depth, are its searchable text; keys, numbers and booleans are not. The text is read from the task itself on every search, so an update, a transition that writes the payload, or a delete is what the next search sees.
+
+- Only a probe reads tasks: `query` or a `similar_to_*` source. A filter alone (`document_paths`, `tags`, `metadata`, …) reads none.
+- A task is a result only where the caller holds `tasks:GetTask` on it, decided as [`GET /api/v1/tasks/{task_id}`](/docs/api/tasks/get-task) decides it. A caller holding none sees no task and the same documents and memories.
+- `metadata` narrows tasks by their own `metadata` bag. A task carries no tags, so a `tags` filter leaves every task out.
+- The full-text channel needs no embedding and costs nothing. The vector channel reads a task only when its project's [`task_retrieval`](./projects.md) is `embed`: each write that changes a task's title or payload then embeds its text, billed to the project from its credit, and `similar_to_task_id` ranks other tasks by that vector. Under `none`, the default, no task is embedded and `similar_to_task_id` answers `409 SIMILARITY_SOURCE_NOT_EMBEDDED`.
+- A task write never fails on its embedding. When the embedding is refused (spend quota, admission) or the provider is unreachable, the task has no vector until its next write and stays findable by full text.
+- `similar_to_task_id` needs `tasks:GetTask` on the source task; a task the caller cannot read is `404`, as an unknown id is.
 
 ### Hybrid retrieval
 

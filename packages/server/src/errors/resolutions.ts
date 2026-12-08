@@ -334,7 +334,7 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
   MISSING_TOOL_CONTEXT_KEY:
     'Send a `tool_context` carrying `meta.key`, or call the tool through an entry point that forwards one.',
   SIMILARITY_SOURCE_NOT_EMBEDDED:
-    'Retry once the source is embedded: poll {{GET /documents/{document_id}/status}} until a document is `ready`. A source written while the embedding provider was unreachable has no vector until it is re-ingested or rewritten; search with `query` meanwhile.',
+    'Retry once the source is embedded: poll {{GET /documents/{document_id}/status}} until a document is `ready`. A source written while the embedding provider was unreachable has no vector until it is re-ingested or rewritten; search with `query` meanwhile. A task is embedded only while the `task_retrieval` of its project is `embed`: set it with {{PATCH /projects/{project_id}}}, then rewrite the task.',
 };
 
 /**

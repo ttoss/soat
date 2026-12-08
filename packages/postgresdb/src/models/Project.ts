@@ -112,6 +112,15 @@ export class Project extends Model {
   })
   declare defaultConversationRetrieval: 'embed' | 'none';
 
+  // Whether a task's text is embedded for the vector channel of knowledge
+  // search. `none` by default: the full-text channel costs no embedding.
+  @Column({
+    type: DataType.STRING(8),
+    allowNull: false,
+    defaultValue: 'none',
+  })
+  declare taskRetrieval: 'embed' | 'none';
+
   // Opts into auditing `GET`s alongside mutations. Off by default — reads are
   // high-volume and low-value.
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })

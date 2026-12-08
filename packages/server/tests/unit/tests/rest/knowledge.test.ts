@@ -518,7 +518,7 @@ describe('Knowledge', () => {
       }
     });
 
-    test('excluding both stores returns 400', async () => {
+    test('excluding every source returns 400', async () => {
       const response = await authenticatedTestClient(userToken)
         .post('/api/v1/knowledge/search')
         .send({
@@ -526,6 +526,7 @@ describe('Knowledge', () => {
           query: 'anything',
           include_documents: false,
           include_memories: false,
+          include_tasks: false,
         });
 
       expect(response.status).toBe(400);

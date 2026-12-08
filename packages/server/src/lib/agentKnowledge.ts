@@ -19,7 +19,7 @@ import { isAuthorizationDenial } from './authorizationDenial';
 import { citationRef } from './citations';
 import type { EmbeddingBilling } from './embedding';
 import type { CollectedGuardrail } from './guardrailCollection';
-import { searchKnowledge } from './knowledge';
+import { searchKnowledge, type StoreKnowledgeResult } from './knowledge';
 import {
   type KnowledgeRetrieval,
   toKnowledgeRetrieval,
@@ -86,7 +86,7 @@ const documentLabel = (r: {
  * consumer may reasonably parse it, so the shape is part of the v1 contract.
  */
 const formatResult = (
-  r: Awaited<ReturnType<typeof searchKnowledge>>[0],
+  r: StoreKnowledgeResult,
   index: number,
   citesSources: boolean
 ): string => {

@@ -7,6 +7,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import type { CompiledPolicy } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
 import {
   compileAcrossPolicySets,
@@ -21,13 +22,15 @@ import { liveDocumentWhere } from './systemPathScope';
  */
 
 export type SimilaritySourceRef =
-  | { documentId: string; memoryId?: undefined }
-  | { memoryId: string; documentId?: undefined };
+  | { documentId: string; memoryId?: undefined; taskId?: undefined }
+  | { memoryId: string; documentId?: undefined; taskId?: undefined }
+  | { taskId: string; documentId?: undefined; memoryId?: undefined };
 
 export type SimilaritySource = {
   embedding: number[];
   excludeDocumentIds?: string[];
   excludeMemoryIds?: string[];
+  excludeTaskIds?: string[];
 };
 
 const log = createDebug('naturali-engine:knowledgeSimilaritySource');
@@ -61,17 +64,24 @@ const meanVector = (vectors: number[][]): number[] => {
   });
 };
 
+const accessWhere = (
+  compiled: CompiledPolicy
+): Record<string, unknown> | null => {
+  if (!compiled.hasAccess) return null;
+  return hasPolicyConstraints(compiled.where) ? compiled.where : {};
+};
+
 const compileWhere = (args: {
   policySets: ScopePolicySet[];
   resourceType: string;
 }): Record<string, unknown> | null => {
-  const compiled = compileAcrossPolicySets({
-    policySets: args.policySets,
-    action: ACTION,
-    resourceType: args.resourceType,
-  });
-  if (!compiled.hasAccess) return null;
-  return hasPolicyConstraints(compiled.where) ? compiled.where : {};
+  return accessWhere(
+    compileAcrossPolicySets({
+      policySets: args.policySets,
+      action: ACTION,
+      resourceType: args.resourceType,
+    })
+  );
 };
 
 const resolveDocumentSource = async (args: {
@@ -160,6 +170,48 @@ const resolveMemorySource = async (args: {
   return { embedding, excludeMemoryIds: [args.memoryId] };
 };
 
+/** A task is a source when `tasks:GetTask` reaches it, as it is a result. */
+const resolveTaskSource = async (args: {
+  taskId: string;
+  projectIds?: number[];
+  policySets: ScopePolicySet[];
+}): Promise<SimilaritySource> => {
+  const taskWhere = accessWhere(
+    compileAcrossPolicySets({
+      policySets: args.policySets,
+      action: 'tasks:GetTask',
+      resourceType: 'task',
+    })
+  );
+  if (!taskWhere) throw notFound({ noun: 'Task', id: args.taskId });
+
+  const task = await db.Task.findOne({
+    where: {
+      [Op.and]: [
+        taskWhere,
+        projectScopeWhere({ projectIds: args.projectIds }),
+        { publicId: args.taskId },
+      ],
+    },
+    include: [
+      { model: db.Project, as: 'project' },
+      { model: db.Workflow, as: 'workflow' },
+      { model: db.TaskEmbedding, as: 'searchEmbedding', required: false },
+    ],
+  });
+  if (!task) throw notFound({ noun: 'Task', id: args.taskId });
+
+  const stored = task.get('searchEmbedding') as InstanceType<
+    (typeof db)['TaskEmbedding']
+  > | null;
+  const embedding = stored
+    ? readVector(stored.getDataValue('embedding'))
+    : null;
+  if (!embedding) throw notEmbedded();
+
+  return { embedding, excludeTaskIds: [args.taskId] };
+};
+
 /**
  * Unknown and unreadable answer the same `404`, so a probe never discloses
  * that a hidden id exists.
@@ -170,10 +222,18 @@ export const resolveSimilaritySource = async (args: {
   policySets: ScopePolicySet[];
 }): Promise<SimilaritySource> => {
   log(
-    'resolveSimilaritySource: documentId=%s memoryId=%s',
+    'resolveSimilaritySource: documentId=%s memoryId=%s taskId=%s',
     args.source.documentId,
-    args.source.memoryId
+    args.source.memoryId,
+    args.source.taskId
   );
+  if (args.source.taskId !== undefined) {
+    return resolveTaskSource({
+      taskId: args.source.taskId,
+      projectIds: args.projectIds,
+      policySets: args.policySets,
+    });
+  }
   return args.source.documentId !== undefined
     ? resolveDocumentSource({
         documentId: args.source.documentId,

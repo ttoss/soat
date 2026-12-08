@@ -10,6 +10,8 @@ export type KnowledgeSearchPolicy =
       forbidden: false;
       memoriesForbidden: boolean;
       policyWhere: KnowledgePolicyWhere;
+      /** `tasks:GetTask` over the `Task` alias; null when it reaches no task. */
+      taskWhere: Record<string, unknown> | null;
     };
 
 /**
@@ -18,6 +20,7 @@ export type KnowledgeSearchPolicy =
  * its SRN names, so each type answers access on its own: no access to
  * documents searches nothing, and no access to memories leaves the memory
  * half out. A memory's clause decides its store's bag too, as its chain does.
+ * A task is read under `tasks:GetTask`, the action that reads it anywhere else.
  */
 export const compileKnowledgeSearchPolicy = (args: {
   policySets: ScopePolicySet[];
@@ -43,10 +46,16 @@ export const compileKnowledgeSearchPolicy = (args: {
   if (!document.hasAccess) return { forbidden: true };
 
   const memory = compileFor({ resourceType: 'memory' });
+  const task = compileAcrossPolicySets({
+    policySets: args.policySets,
+    action: 'tasks:GetTask',
+    resourceType: 'task',
+  });
 
   return {
     forbidden: false,
     memoriesForbidden: !memory.hasAccess,
     policyWhere: { document: document.where, memory: memory.where },
+    taskWhere: task.hasAccess ? task.where : null,
   };
 };

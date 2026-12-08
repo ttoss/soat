@@ -104,6 +104,7 @@ describe('embedding spend quota', () => {
       'lib/embeddings.ts',
       'lib/knowledgeEmbedding.ts',
       'lib/memoryContents.ts',
+      'lib/taskSearchIndex.ts',
     ]);
   });
 

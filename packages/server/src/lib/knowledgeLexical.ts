@@ -122,7 +122,7 @@ export const lexicalRankExpression = (args: {
  * timeout costs exact-token recall rather than the whole search.
  */
 export const withLexicalDegrade = async <T>(args: {
-  source: 'documents' | 'memories';
+  source: 'documents' | 'memories' | 'tasks';
   run: (options: { transaction: Transaction }) => Promise<T[]>;
 }): Promise<T[]> => {
   try {
