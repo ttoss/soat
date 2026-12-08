@@ -1,3 +1,4 @@
+import type { ApprovalResolverKinds } from './approvalResolverKinds';
 import type { GuardrailEvaluationRecord } from './guardrailEvaluationRecord';
 
 /**
@@ -23,6 +24,8 @@ export type ApprovalNodeSpec = {
   evidence: object | null;
   predictedImpact: string | null;
   expiresInSeconds: number;
+  // Who may resolve the item; null admits every kind.
+  resolverKinds: ApprovalResolverKinds;
   // `${guardrailId}@${version}` of the guardrail that routed this proposal to
   // approval, or null for an explicit (non-guardrail) `approval` node.
   policyVersion: string | null;

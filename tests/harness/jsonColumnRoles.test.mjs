@@ -41,6 +41,7 @@ const ROLES = {
     'ApprovalItem.editedArguments',
     'ApprovalItem.evidence',
     'ApprovalItem.proposedAction',
+    'ApprovalItem.resolverKinds',
     'ApprovalItem.taskPayload',
     'AuditEntry.detail',
     'AuditEntry.onBehalfOf',

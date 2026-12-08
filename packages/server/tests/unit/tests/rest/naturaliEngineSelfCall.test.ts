@@ -1146,15 +1146,15 @@ describe('naturali engine self-call', () => {
         origin: 'tool_call',
         proposedAction: { toolId: '', arguments: {} },
         expiresInSeconds: 3600,
+        resolverKinds: null,
         generationId: args.generationId,
         agentId: continuationAgentId,
         sessionId: args.sessionId,
       });
 
       completionBodies = [];
-      const res = await authenticatedTestClient(adminToken).post(
-        `/api/v1/approvals/${item.id}/approve`
-      );
+      const approveUrl = `/api/v1/approvals/${item.id}/approve`;
+      const res = await authenticatedTestClient(adminToken).post(approveUrl);
       expect(res.status).toBe(200);
 
       return pollFor({

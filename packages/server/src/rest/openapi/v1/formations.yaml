@@ -2342,6 +2342,13 @@ components:
           type: boolean
           nullable: true
           description: When true, a passing guard still files an approval item.
+        resolver_kinds:
+          nullable: true
+          description: >-
+            The principal kinds that may resolve a class-C approval this
+            guardrail files (`user`, `api_key`). Omitted, both do.
+          allOf:
+            - $ref: './approvals.yaml#/components/schemas/ApprovalResolverKinds'
         context_tool_id:
           x-naturali-engine-ref: tools
           type: string

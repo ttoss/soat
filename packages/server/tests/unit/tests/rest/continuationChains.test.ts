@@ -159,6 +159,7 @@ describe('Continuation chains', () => {
         arguments: { nonce: Math.random() },
       },
       expiresInSeconds: args.expiresInSeconds ?? 3600,
+      resolverKinds: null,
       generationId: args.generationId,
       agentId: args.fixture.agentId,
     });

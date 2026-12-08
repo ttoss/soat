@@ -395,6 +395,7 @@ export const DECLARATIONS: Record<string, Declaration[]> = {
         default_class: 'C',
         guard: { '<': [1, 2] },
         escalate: true,
+        resolver_kinds: ['user'],
         context_tool_id: fx.converterToolId,
         context_mode: 'merge',
       };

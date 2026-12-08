@@ -96,6 +96,8 @@ Class C uses the [approvals queue](./approvals.md)'s return-pending mechanics: t
 
 The document may carry `expires_in` (seconds): the sign-off window for a class-C approval it files (default 24h). When several guardrails apply, the strictest guardrail's `expires_in` wins, in agent tool dispatch and the [orchestration tool node](#orchestration-tool-nodes) alike.
 
+The document may carry `resolver_kinds` (`user`, `api_key`): the principal kinds that may resolve a class-C approval it files ([Who may resolve](./approvals.md#who-may-resolve)). Omitted, both may. When several guardrails route one call to approval, the item admits only the kinds every one of them admits; when they share none, no item is filed and the call is blocked as a class-D call is. An empty list or an unknown kind is refused at write (`400 VALIDATION_FAILED`).
+
 ### Classification
 
 `class` is a literal (`{ "class": "C" }` always requires sign-off) or a single JSON Logic expression returning the class, evaluated over the same namespaces as guards (`args.*` / `context.*` / `runtime.*`). There is no rule list; anything other than a valid class falls through to `default_class`.

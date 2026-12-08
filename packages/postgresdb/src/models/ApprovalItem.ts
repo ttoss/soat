@@ -175,6 +175,11 @@ export class ApprovalItem extends Model {
   @Column({ type: DataType.STRING(32), allowNull: true })
   declare previousItemId: string | null;
 
+  // The principal kinds that may resolve the item, frozen from its declaration
+  // when filed. Null admits every principal holding the resolve action.
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare resolverKinds: string[] | null;
+
   // ── Resolution ───────────────────────────────────────────────────────────
   // Null while pending and on expiry, which no principal resolves.
   @Column({ type: DataType.STRING(16), allowNull: true })
