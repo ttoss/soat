@@ -44,6 +44,10 @@ describe('vendor model chokepoint', () => {
     );
   });
 
+  test('only buildModel applies the share to a model', () => {
+    assert.deepEqual(filesMatching(/\bthroughShare\(/), ['lib/agentModel.ts']);
+  });
+
   test('buildModel takes the provider row, not its fields', () => {
     const offenders = filesMatching(/\bbuildModel\(\{\s*provider:/);
     assert.deepEqual(offenders, []);

@@ -26,6 +26,7 @@ const STREAM_MESSAGE = {
 describe('Shared AI providers', () => {
   let providerStub: Server;
   let failing = false;
+  let failWith: number | null = null;
   let streamFailing = false;
   let adminToken: string;
   let publisherId: string;
@@ -38,8 +39,11 @@ describe('Shared AI providers', () => {
     providerStub = createServer((req, res: ServerResponse) => {
       req.resume();
       req.on('end', () => {
-        if (failing) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
+        if (failing || failWith !== null) {
+          res.writeHead(failWith ?? 400, {
+            'Content-Type': 'application/json',
+            'retry-after-ms': '0',
+          });
           res.end(
             JSON.stringify({
               type: 'error',
@@ -485,6 +489,108 @@ describe('Shared AI providers', () => {
 
       expect(response.status).toBe(409);
       expect(response.body.error.code).toBe('MODEL_NOT_PRICED');
+    });
+  });
+
+  describe('a vendor failure on a forwarded alias of a shared provider', () => {
+    let agentId: string;
+    let facadeId: string;
+
+    beforeAll(async () => {
+      const facade = await admin()
+        .post('/api/v1/ai-providers')
+        .send({
+          project_id: publisherId,
+          name: 'Managed facade',
+          provider: 'anthropic',
+          default_model: 'served',
+          model_aliases: {
+            served: {
+              ai_provider_id: sharedProviderId,
+              model: 'claude-shared-test',
+            },
+          },
+          model_aliases_only: true,
+        });
+      expect(facade.status).toBe(201);
+      facadeId = facade.body.id;
+      await share(facadeId);
+      const agent = await pinAgent({ providerId: facadeId, model: 'served' });
+      expect(agent.status).toBe(201);
+      agentId = agent.body.id;
+    });
+
+    const failingWith = async <T>(
+      status: number,
+      call: () => PromiseLike<T>
+    ): Promise<T> => {
+      failWith = status;
+      try {
+        return await call();
+      } finally {
+        failWith = null;
+      }
+    };
+
+    const expectWithheld = (response: {
+      status: number;
+      body: { error: { code: string; meta?: Record<string, unknown> } };
+    }) => {
+      expect(response.status).toBe(502);
+      expect(response.body.error.code).toBe('SHARED_AI_PROVIDER_ERROR');
+      expect(response.body.error.meta).not.toHaveProperty(
+        'provider_status_code'
+      );
+      expect(response.body.error.meta).not.toHaveProperty(
+        'provider_response_body'
+      );
+      expect(JSON.stringify(response.body)).not.toContain(VENDOR_DETAIL);
+    };
+
+    test('POST /api/v1/agents/:agent_id/generate answers SHARED_AI_PROVIDER_ERROR', async () => {
+      const response = await failingWith(424, () => {
+        return generate(agentId);
+      });
+
+      expectWithheld(response);
+    });
+
+    test('POST /api/v1/sessions/:session_id/messages answers SHARED_AI_PROVIDER_ERROR', async () => {
+      const session = await grantee()
+        .post('/api/v1/sessions')
+        .send({ agent_id: agentId, auto_generate: true });
+      expect(session.status).toBe(201);
+
+      const response = await failingWith(503, () => {
+        return grantee()
+          .post(`/api/v1/sessions/${session.body.id}/messages`)
+          .send({ message: 'hello' });
+      });
+
+      expectWithheld(response);
+      expect(response.body.error.meta.generation_id).toBeDefined();
+    });
+
+    test('the runtime log names the vendor status, the vendor and the model', async () => {
+      const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+      logged.mockClear();
+      await failingWith(424, () => {
+        return generate(agentId);
+      });
+
+      expect(logged).toHaveBeenCalledWith(
+        `shared AI provider ${facadeId} failed:`,
+        expect.objectContaining({
+          vendor: 'anthropic',
+          model: 'served',
+          vendorModel: 'claude-shared-test',
+          fault: expect.objectContaining({ statusCode: 424 }),
+        })
+      );
+      const lines = JSON.stringify(logged.mock.calls);
+      expect(lines).toContain(`"url":"${baseUrl}/messages"`);
+      expect(lines).not.toContain('"url":""');
+      expect(lines).not.toContain(VENDOR_DETAIL);
     });
   });
 

@@ -367,6 +367,12 @@ export const buildModel = (args: {
           throughShare({
             providerPublicId: aiProvider.publicId,
             grantee: aiProvider.grantee,
+            vendor:
+              forwardedTo === null
+                ? aiProvider.provider
+                : aiProvider.aliasTargets[forwardedTo].provider,
+            model: args.model,
+            vendorModel,
           }),
         ]),
   ];
