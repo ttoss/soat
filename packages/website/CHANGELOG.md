@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.158.0](https://github.com/naturali-ai/engine/compare/v0.157.0...v0.158.0) (2026-12-08)
+
+* fix(server)!: a refused approval no edge handles fails its orchestration run (#2404) ([efd083c](https://github.com/naturali-ai/engine/commit/efd083c30b6351f5cb397d9a9a29a1e948c036a5)), closes [#2404](https://github.com/naturali-ai/engine/issues/2404)
+
+### BREAKING CHANGES
+
+* an orchestration run whose approval-gated node is rejected
+  or expires with no `rejected` / `expired` edge settles `failed`
+  (ORCHESTRATION_APPROVAL_REJECTED / ORCHESTRATION_APPROVAL_EXPIRED) instead of
+  `completed`; add the matching edge to keep a quiet end.
+
 # [0.157.0](https://github.com/naturali-ai/engine/compare/v0.156.0...v0.157.0) (2026-12-08)
 
 * fix(server)!: every failed route attempt names its class, and every refusal its credential (#2399) ([6b7d7b0](https://github.com/naturali-ai/engine/commit/6b7d7b05)), closes [#2399](https://github.com/naturali-ai/engine/issues/2399)
