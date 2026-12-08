@@ -2387,7 +2387,10 @@ describe('Triggers', () => {
           input_schema: {
             type: 'object',
             required: ['count'],
-            properties: { count: { type: 'integer' } },
+            properties: {
+              count: { type: 'integer' },
+              amount: { type: ['number', 'null'] },
+            },
           },
         });
       schemaTriggerId = (
@@ -2418,6 +2421,28 @@ describe('Triggers', () => {
         .send({ input: { count: 'not-a-number' } });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('TRIGGER_INPUT_INVALID');
+      expect(res.body.error.meta.violations).toEqual([
+        { path: '/count', message: 'must be integer' },
+      ]);
+    });
+
+    test('a value matching a type array fires', async () => {
+      const res = await authenticatedTestClient(userToken)
+        .post(`/api/v1/triggers/${schemaTriggerId}/fire`)
+        .send({ input: { count: 1, amount: 400 } });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('completed');
+    });
+
+    test('a value outside a type array returns 400 naming its path', async () => {
+      const res = await authenticatedTestClient(userToken)
+        .post(`/api/v1/triggers/${schemaTriggerId}/fire`)
+        .send({ input: { count: 1, amount: 'x' } });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('TRIGGER_INPUT_INVALID');
+      expect(res.body.error.meta.violations).toEqual([
+        { path: '/amount', message: 'must be number,null' },
+      ]);
     });
 
     test('valid input fires successfully', async () => {

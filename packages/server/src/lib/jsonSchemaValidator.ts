@@ -1,7 +1,8 @@
-import { Ajv, type ValidateFunction } from 'ajv';
+import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
 import createDebug from 'debug';
 
 import { loggableError } from './loggableError';
+import { isPlainObject } from './plainObject';
 
 const log = createDebug('naturali-engine:schema');
 
@@ -73,4 +74,48 @@ export const describeSchemaErrors = (
     })
     .join('; ');
   return detail || 'unknown violation';
+};
+
+/** One violated keyword, at the JSON Pointer of the value it is about. */
+export type SchemaViolation = { path: string; message: string };
+
+/**
+ * A missing `required` property is reported by ajv at its parent; the path
+ * names the property itself, so every violation points at the field to fix.
+ */
+const violationPath = (entry: ErrorObject): string => {
+  const missing: unknown = entry.params.missingProperty;
+  if (entry.keyword === 'required' && typeof missing === 'string') {
+    return `${entry.instancePath}/${missing}`;
+  }
+  return entry.instancePath || '(root)';
+};
+
+/**
+ * Every way `value` violates a stored JSON Schema, `[]` when it satisfies it.
+ * No schema, a non-object schema or one ajv cannot compile checks nothing
+ * (`compileJsonSchema`).
+ */
+export const schemaViolations = (args: {
+  schema: unknown;
+  value: unknown;
+}): SchemaViolation[] => {
+  if (!isPlainObject(args.schema)) return [];
+  const validate = compileJsonSchema(args.schema);
+  if (!validate || validate(args.value)) return [];
+  return (validate.errors ?? []).map((entry) => {
+    return {
+      path: violationPath(entry),
+      message: entry.message ?? 'is invalid',
+    };
+  });
+};
+
+/** Violations as one line, each naming the field it is about. */
+export const describeViolations = (violations: SchemaViolation[]): string => {
+  return violations
+    .map((violation) => {
+      return `${violation.path} ${violation.message}`;
+    })
+    .join('; ');
 };

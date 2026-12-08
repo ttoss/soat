@@ -842,7 +842,7 @@ export const ERROR_CODES = {
   TRIGGER_INPUT_INVALID: {
     httpStatus: 400,
     description:
-      'The effective input is invalid for the target: an empty agent input, an orchestration input_schema violation, or a workflow target input whose `transition`, `from_state`, `match` or `payload` is missing, malformed, or names a transition that does not leave `from_state`.',
+      'The effective input is invalid for the target: an empty agent input, an orchestration input_schema violation (`meta.violations` lists each `{ path, message }`, `path` a JSON Pointer into the input), or a workflow target input whose `transition`, `from_state`, `match` or `payload` is missing, malformed, or names a transition that does not leave `from_state`.',
   },
   TRIGGER_NOT_ACTIVE: {
     httpStatus: 409,
@@ -1042,7 +1042,7 @@ export const ERROR_CODES = {
   TASK_PAYLOAD_INVALID: {
     httpStatus: 400,
     description:
-      "The task payload does not satisfy the workflow's payload_schema.",
+      "The task payload does not satisfy the workflow's payload_schema, validated as JSON Schema. `meta.violations` lists each `{ path, message }`, `path` a JSON Pointer into the payload.",
   },
   TASK_TRANSITION_NOT_FOUND: {
     httpStatus: 400,
