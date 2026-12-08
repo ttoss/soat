@@ -155,6 +155,21 @@ describe('Task orchestration dispatch held for approval', () => {
     });
   });
 
+  // The reconciler routes a claimed task in the background, after its sweep
+  // returns.
+  const routedTask = (args: { taskId: string; state: string }) => {
+    return pollGet({
+      token: userToken,
+      path: `/api/v1/tasks/${args.taskId}`,
+      select: (body) => {
+        return body;
+      },
+      predicate: (task) => {
+        return task.state === args.state;
+      },
+    });
+  };
+
   const readTask = async (taskId: string) => {
     const res = await api().get(`/api/v1/tasks/${taskId}`);
     expect(res.status).toBe(200);
@@ -245,10 +260,9 @@ describe('Task orchestration dispatch held for approval', () => {
       },
     });
 
-    await reconcileOrphanedDispatches();
+    expect(await reconcileOrphanedDispatches()).toBe(1);
 
-    const task = await readTask(taskId);
-    expect(task.state).toBe('done');
+    const task = await routedTask({ taskId, state: 'done' });
     expect(task.last_result).toMatchObject({ acted: true });
 
     const history = (await api().get(`/api/v1/tasks/${taskId}/history`)).body
@@ -278,10 +292,9 @@ describe('Task orchestration dispatch held for approval', () => {
     });
     expect(settled?.status).toBe('completed');
 
-    await reconcileOrphanedDispatches();
+    expect(await reconcileOrphanedDispatches()).toBe(1);
 
-    const task = await readTask(taskId);
-    expect(task.state).toBe('unacted');
+    const task = await routedTask({ taskId, state: 'unacted' });
     expect(task.last_result).not.toHaveProperty('acted');
     expect(toolCalls).toBe(callsBefore);
   });
@@ -294,9 +307,9 @@ describe('Task orchestration dispatch held for approval', () => {
       .send({});
     expect(cancelled.status).toBe(200);
 
-    await reconcileOrphanedDispatches();
+    expect(await reconcileOrphanedDispatches()).toBe(1);
 
-    const task = await readTask(taskId);
-    expect(task.state).toBe('failed');
+    const task = await routedTask({ taskId, state: 'failed' });
+    expect(task.automation_status).toBeNull();
   });
 });
