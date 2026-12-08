@@ -50,7 +50,7 @@ An item has no `actor_id`: link one as `data.actor_id`, or as a tag when a polic
 
 ### Optimistic concurrency
 
-A write states the version it read as `If-Match` or `expected_version`; an item at another version refuses it with `409 VERSION_CONFLICT` and `meta.current_version`. Without one, concurrent writes to one item still serialize, and the loser is refused the same way. A precondition on a free key is `404`: it names a version of an item that does not exist. See [Concurrent Writes](../advanced/concurrent-writes.md).
+A write states the version it read as `If-Match` or `expected_version`; an item at another version refuses it with `409 VERSION_CONFLICT` and `meta.current_version`. Without one, concurrent writes to one item still serialize, and the loser is refused the same way. A precondition on a free key is `404`: it names a version of an item that does not exist. This is the one-item form of a playbook case's [acting only on what was read](./playbooks.md#acting-only-on-what-was-read). See [Concurrent Writes](../advanced/concurrent-writes.md).
 
 ### Schema
 

@@ -300,6 +300,113 @@ describe('Playbook cases', () => {
       expect(res.body.revision).toBe(1);
     });
 
+    describe('acting only on what was read', () => {
+      const actOn = (caseId: string, readRevision: number) => {
+        return writeInputs(caseId, [
+          {
+            node_id: 'revenue',
+            name: 'annual_revenue',
+            value: 10,
+            expected_revision: readRevision,
+          },
+          {
+            node_id: 'activity',
+            name: 'cnae',
+            value: '6201501',
+            expected_revision: null,
+          },
+        ]);
+      };
+
+      const setRevenue = async (
+        caseId: string,
+        value: number,
+        expected: number | null
+      ) => {
+        const res = await writeInputs(caseId, [
+          {
+            node_id: 'revenue',
+            name: 'annual_revenue',
+            value,
+            expected_revision: expected,
+          },
+        ]);
+        expect(res.status).toBe(200);
+      };
+
+      test('refuses the batch when an unchanged field moved since it was read', async () => {
+        const playbookCase = await newCase();
+        await setRevenue(playbookCase.id, 10, null);
+        await setRevenue(playbookCase.id, 20, 1);
+        await setRevenue(playbookCase.id, 10, 2);
+
+        const res = await actOn(playbookCase.id, 1);
+
+        expect(res.status).toBe(409);
+        expect(res.body.error.code).toBe('PLAYBOOK_INPUT_CONFLICT');
+        expect(res.body.error.meta.conflicts).toEqual([
+          {
+            node_id: 'revenue',
+            input: 'annual_revenue',
+            expected_revision: 1,
+            current_revision: 3,
+          },
+        ]);
+        const entries = await authenticatedTestClient(userToken).get(
+          `/api/v1/playbook-cases/${playbookCase.id}/entries`
+        );
+        expect(
+          entries.body.data.map((entry: { revision: number }) => {
+            return entry.revision;
+          })
+        ).toEqual([3, 2, 1]);
+        const read = await authenticatedTestClient(userToken).get(
+          `/api/v1/playbook-cases/${playbookCase.id}`
+        );
+        expect(read.body.revision).toBe(3);
+        expect(nodeOf(read.body, 'activity').state).toBe('blocked');
+      });
+
+      test('writes only the new input at the revision read, and queues its node', async () => {
+        const playbookCase = await newCase();
+        await setRevenue(playbookCase.id, 10, null);
+
+        const res = await actOn(playbookCase.id, 1);
+
+        expect(res.status).toBe(200);
+        expect(res.body.revision).toBe(2);
+        expect(nodeOf(res.body, 'revenue').inputs).toEqual([
+          { name: 'annual_revenue', value: 10, revision: 1 },
+        ]);
+        const entries = await authenticatedTestClient(userToken).get(
+          `/api/v1/playbook-cases/${playbookCase.id}/entries`
+        );
+        expect(
+          entries.body.data.map(
+            (entry: { revision: number; node_id: string }) => {
+              return [entry.revision, entry.node_id];
+            }
+          )
+        ).toEqual([
+          [2, 'activity'],
+          [1, 'revenue'],
+        ]);
+        const executions = await authenticatedTestClient(adminToken).get(
+          `/api/v1/playbook-cases/${playbookCase.id}/executions`
+        );
+        expect(executions.status).toBe(200);
+        expect(
+          executions.body.data
+            .filter((execution: { node_id: string }) => {
+              return execution.node_id === 'activity';
+            })
+            .map((execution: { status: string }) => {
+              return execution.status;
+            })
+        ).toEqual(['queued']);
+      });
+    });
+
     test('returns 400 for a value its schema refuses', async () => {
       const playbookCase = await newCase();
       const res = await writeInputs(playbookCase.id, [

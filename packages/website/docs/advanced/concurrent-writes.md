@@ -109,4 +109,4 @@ A **write that changes nothing takes no version**. Re-sending the config a resou
 
 ## Scope
 
-The precondition covers one resource's config. It is not a transaction across resources: two writes to two agents are two writes, and there is no way to make them succeed or fail together. Where several records must move as one, model the step as an [orchestration](../modules/orchestrations.md) and make it idempotent.
+The precondition covers one resource's config. It is not a transaction across resources: two writes to two agents are two writes, and there is no way to make them succeed or fail together. Where several records must move as one, model the step as an [orchestration](../modules/orchestrations.md) and make it idempotent. A playbook case states the same precondition per field, across fields in one batch: see [Acting only on what was read](../modules/playbooks.md#acting-only-on-what-was-read).
