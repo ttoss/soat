@@ -158,7 +158,7 @@ A mismatch never fails the run. The node-level schema is a parsing aid, not a va
 [Guardrails](./guardrails.md) classify a `tool` node's call at dispatch over the **project + tool** scopes (no agent in scope); the strictest [action class](./guardrails.md#action-classes) applies:
 
 - **A / passing B** — the tool runs with the (cleaned) `input_mapping` result.
-- **C (human sign-off)** — the run parks on the node (`required_action.type: "approval"`) and files an [ApprovalItem](./approvals.md) with the frozen arguments, like an [approval node](#approval-nodes). Approval re-dispatches the tool and follows its success edge; rejection/expiry never runs it and only a matching `condition: "rejected"` / `"expired"` edge follows.
+- **C (human sign-off)** — the run parks on the node (`required_action.type: "approval"`) and files an [ApprovalItem](./approvals.md) with the frozen arguments, like an [approval node](#approval-nodes). Approval re-dispatches the tool and follows its success edge; rejection/expiry never runs it: a matching `condition: "rejected"` / `"expired"` edge follows, and with none the run fails (`ORCHESTRATION_APPROVAL_REJECTED` / `ORCHESTRATION_APPROVAL_EXPIRED`), as for an [approval node](#approval-nodes).
 - **D / tripwire** — a routable **`blocked`** outcome: a `{ status, reason }` artifact plus a `blocked` (or `tripwire`) branch label for an edge with `condition: "blocked"`. An unlabeled success edge does not follow a blocked node.
 
 Guardrails attach to the [tool](./tools.md) (or the project) via `guardrail_ids`; there is no per-node guardrail field.
@@ -976,7 +976,8 @@ An `approval` node proposes a guarded tool call, files an [ApprovalItem](./appro
 `arguments`, `reasoning`, `evidence` and `predicted_impact` mappings are resolved against run state and **frozen** onto the item at emit time. The decision (`approved` | `rejected` | `expired`) is the node's branch label:
 
 - Edges labeled `condition: "approved"` / `"rejected"` / `"expired"` route by decision.
-- An **unlabeled** edge follows **only on approval**; with no edge matching `rejected`/`expired`, the run ends at the node.
+- An **unlabeled** edge follows **only on approval**.
+- A `rejected` / `expired` decision with no edge matching it fails the run: `status: failed`, `error.code` `ORCHESTRATION_APPROVAL_REJECTED` / `ORCHESTRATION_APPROVAL_EXPIRED`, `error.meta` naming `approval_id` and `node_id`. A parent run, a [workflow `on_enter` dispatch](./workflows.md) and a playbook node read it as any failed run.
 
 ### Common Errors
 
@@ -989,6 +990,8 @@ An `approval` node proposes a guarded tool call, files an [ApprovalItem](./appro
 | _the underlying code_              | varies | A node threw while executing. The originating error propagates **unchanged** rather than being wrapped — a referenced `agent_id`/`tool_id` that no longer exists surfaces `RESOURCE_NOT_FOUND`, and a failing `http` tool surfaces that tool's own error | Do not key error handling on `ORCHESTRATION_NODE_FAILED` for these; read the failing node's `error.code` from its [node execution](#node-executions) record |
 | `ORCHESTRATION_POLL_EXHAUSTED`     | —      | A `poll` node's `max_iterations` was reached with `failOnTimeout: true`                       | Raise `max_iterations`/`interval`, or handle `conditionMet: false` downstream instead of setting `failOnTimeout` — see [Polling](#polling) |
 | `ORCHESTRATION_RUN_DEPTH_LIMIT`    | `409`  | Starting the next `loop` / `sub_orchestration` child would nest past the effective bound — usually a graph naming itself, directly or through a cycle of two graphs | Walk `parent_orchestration_run_id` up from the failed run to find the node that re-enters a graph already in the chain; raise the project's `max_orchestration_run_depth` only if the composition is legitimately that deep — see [Nesting depth](#nesting-depth) |
+| `ORCHESTRATION_APPROVAL_REJECTED`  | `422`  | An `approval` node, or a `tool` node a class-C guardrail held, was rejected and no `condition: "rejected"` edge leaves it | Add a `rejected` edge from `error.meta.node_id` to handle the refusal — see [Approval nodes](#approval-nodes) |
+| `ORCHESTRATION_APPROVAL_EXPIRED`   | `422`  | The same node's approval expired undecided and no `condition: "expired"` edge leaves it | Add an `expired` edge from `error.meta.node_id`, or widen the approval window (`expires_in`) — see [Approval nodes](#approval-nodes) |
 | `ORCHESTRATION_NESTED_RUN_FAILED`  | `422`  | A `loop` / `sub_orchestration` child settled `failed`/`cancelled`/`expired` carrying no code of its own | Read the child run (`parent_orchestration_run_id` points back at this one) — a child that *does* carry a code fails its parent under that code instead — see [A child run's failure fails its parent](#a-child-runs-failure-fails-its-parent) |
 | `IDEMPOTENCY_KEY_REUSED`           | `409`  | An `idempotency_key` was reused with a different `orchestration_id`, `input`, `tool_context` or `metadata`                    | Send the changed request under a new key; repeating the original body under this key replays the run it already names — see [Starting a run at most once](#starting-a-run-at-most-once) |
 | `ORCHESTRATION_RUN_NOT_PAUSABLE`   | `409`  | The run has already settled, so there is nothing left to pause                                | Nothing to do — a settled run keeps its result; pause only applies while a run is `queued`, `running`, `sleeping` or `awaiting_input` — see [Pausing a run](#pausing-a-run) |

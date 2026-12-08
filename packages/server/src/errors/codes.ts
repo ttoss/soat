@@ -566,6 +566,16 @@ export const ERROR_CODES = {
     description:
       'A poll node reached its attempt limit without its exit condition becoming true (only raised when fail_on_timeout is set).',
   },
+  ORCHESTRATION_APPROVAL_REJECTED: {
+    httpStatus: 422,
+    description:
+      'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) was rejected, and no `condition: "rejected"` edge leaves the node, so the run failed. The error `meta` names the `approval_id` and `node_id`. A `rejected` edge routes the refusal instead.',
+  },
+  ORCHESTRATION_APPROVAL_EXPIRED: {
+    httpStatus: 422,
+    description:
+      'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) expired undecided, and no `condition: "expired"` edge leaves the node, so the run failed. The error `meta` names the `approval_id` and `node_id`. An `expired` edge routes the expiry instead.',
+  },
   ORCHESTRATION_DISPATCH_FAILED: {
     httpStatus: 422,
     description:

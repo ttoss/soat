@@ -184,10 +184,10 @@ export const resolveNextNodes = (args: {
   return [...new Set(next)];
 };
 
-/** Whether a failed node has an edge its error label follows. */
-export const hasErrorRoute = (args: {
+/** Whether a node has a `condition` edge its branch label follows. */
+export const hasConditionRoute = (args: {
   nodeId: string;
-  label: ErrorLabel;
+  label: string;
   edges: OrchestrationEdge[];
 }): boolean => {
   return args.edges.some((edge) => {

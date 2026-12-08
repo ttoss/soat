@@ -467,6 +467,63 @@ describe('Orchestration tool-node guardrails', () => {
         return n.node_id === 'done';
       });
       expect(done?.status).not.toBe('completed');
+
+      // No `rejected` edge handles the refusal, so the run fails on it.
+      const getRes = await authenticatedTestClient(userToken).get(
+        `/api/v1/orchestration-runs/${runRes.body.id}`
+      );
+      expect(getRes.body.status).toBe('failed');
+      expect(getRes.body.error.code).toBe('ORCHESTRATION_APPROVAL_REJECTED');
+      expect(getRes.body.error.meta).toMatchObject({
+        approval_id: approvalId,
+        node_id: 'act',
+      });
+    });
+
+    test('a `rejected` edge routes the refusal and the run completes', async () => {
+      const guardrailId = await createGuardrail({
+        name: 'Needs Approval (handled)',
+        document: { class: 'C' },
+      });
+      const toolId = await createTool({
+        name: 'Approvable Tool (handled)',
+        guardrailIds: [guardrailId],
+      });
+      const createRes = await authenticatedTestClient(userToken)
+        .post('/api/v1/orchestrations')
+        .send({
+          name: 'Handled Rejection Pipeline',
+          project_id: projectId,
+          nodes: [
+            { id: 'act', type: 'tool', tool_id: toolId, input_mapping: {} },
+            {
+              id: 'declined',
+              type: 'transform',
+              expression: 'declined',
+              state_mapping: { 'state.branch': { var: 'output.result' } },
+            },
+          ],
+          edges: [{ from: 'act', to: 'declined', condition: 'rejected' }],
+        });
+      expect(createRes.status).toBe(201);
+      const callToolSpy = jest
+        .spyOn(toolsModule, 'callTool')
+        .mockResolvedValue({ ok: 'yes' });
+
+      const runRes = await startApprovalRun(createRes.body.id);
+      const rejectRes = await authenticatedTestClient(userToken)
+        .post(
+          `/api/v1/approvals/${runRes.body.required_action.approval_id}/reject`
+        )
+        .send({ reason: 'Not allowed' });
+      expect(rejectRes.status).toBe(200);
+
+      expect(callToolSpy).not.toHaveBeenCalled();
+      const getRes = await authenticatedTestClient(userToken).get(
+        `/api/v1/orchestration-runs/${runRes.body.id}`
+      );
+      expect(getRes.body.status).toBe('completed');
+      expect(getRes.body.state.branch).toBe('declined');
     });
   });
 });

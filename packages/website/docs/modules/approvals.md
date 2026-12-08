@@ -82,7 +82,8 @@ the approver sees.
 - **`approval` node: the run parks.** The node emits the item and parks the
   run as `awaiting_input`. Resolution re-enqueues the run with the
   [decision output](#decision-output) as the node result, routing
-  `approved` / `rejected` / `on_expired` edges.
+  `approved` / `rejected` / `on_expired` edges; a rejection or expiry no edge
+  handles fails the run ([Approval nodes](./orchestrations.md#approval-nodes)).
 - **Task transition: the gate parks.** The transition files the item and sets
   `pending_transition` on the task; no other transition may fire until it
   resolves. Approval fires the transition as the `approval` principal (guard
