@@ -65,7 +65,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `name`              | string         | Unique within the workflow; the name a caller fires                                                                                                                |
 | `from`              | string[]       | Source states this transition is valid from                                                                                                                        |
 | `to`                | string         | The single destination state                                                                                                                                       |
-| `guard`             | object \| null | [JSON Logic](https://jsonlogic.com) over `{task, transition, principal}`; a false result rejects the move with `TASK_GUARD_REJECTED`                               |
+| `guard`             | object \| null | [JSON Logic](../advanced/expressions-and-templating.md#json-logic) over `{task, transition, principal}`; a false result rejects the move with `TASK_GUARD_REJECTED`                               |
 | `requires_approval` | boolean        | Gate the move behind a human approval. Firing it parks a pending approval instead of transitioning. See [Approval-gated transitions](#approval-gated-transitions). |
 | `fire_on`           | string \| null | `unblocked` or `unheld`: the engine fires the transition itself at that dependency moment. See [Dependency-fired transitions](#dependency-fired-transitions).      |
 

@@ -902,6 +902,92 @@ describe('Tools', () => {
       expect(res.body).toEqual({ preco: 156.25, aliquota: 6 });
     });
 
+    test('a pipeline output compares a time with now minus 72h', async () => {
+      const created = await authenticatedTestClient(adminToken)
+        .post('/api/v1/tools')
+        .send({
+          project_id: projectId,
+          name: 'contact-cooldown',
+          type: 'pipeline',
+          parameters: {
+            type: 'object',
+            properties: {
+              now: { type: 'string' },
+              due_at: { type: 'string' },
+              last_contact_at: { type: 'string' },
+            },
+          },
+          pipeline: {
+            steps: [],
+            output: {
+              overdue: {
+                '<': [
+                  { var: 'input.due_at' },
+                  { time_add: [{ var: 'input.now' }, { '*': [-72, 3600] }] },
+                ],
+              },
+              cooling_down: {
+                '<': [
+                  {
+                    time_diff: [
+                      { var: 'input.now' },
+                      { var: 'input.last_contact_at' },
+                    ],
+                  },
+                  259200,
+                ],
+              },
+            },
+          },
+        });
+      expect(created.status).toBe(201);
+
+      const call = (input: Record<string, string>) => {
+        return authenticatedTestClient(userToken)
+          .post(`/api/v1/tools/${created.body.id}/call`)
+          .send({ input });
+      };
+
+      const recent = await call({
+        now: '2026-12-08T12:00:00.000Z',
+        due_at: '2026-12-05T12:00:00.001Z',
+        last_contact_at: '2026-12-05T09:00:01-03:00',
+      });
+      expect(recent.status).toBe(200);
+      expect(recent.body).toEqual({ overdue: false, cooling_down: true });
+
+      const old = await call({
+        now: '2026-12-08T12:00:00.000Z',
+        due_at: '2026-12-05T11:59:59.999Z',
+        last_contact_at: '2026-12-05T09:00:00-03:00',
+      });
+      expect(old.status).toBe(200);
+      expect(old.body).toEqual({ overdue: true, cooling_down: false });
+    });
+
+    test('a pipeline output refuses a time without a UTC offset (422)', async () => {
+      const created = await authenticatedTestClient(adminToken)
+        .post('/api/v1/tools')
+        .send({
+          project_id: projectId,
+          name: 'contact-cooldown-local',
+          type: 'pipeline',
+          pipeline: {
+            steps: [],
+            output: { time_add: [{ var: 'input.now' }, 60] },
+          },
+        });
+      expect(created.status).toBe(201);
+
+      const res = await authenticatedTestClient(userToken)
+        .post(`/api/v1/tools/${created.body.id}/call`)
+        .send({ input: { now: '2026-12-08T12:00:00' } });
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('EXPRESSION_FAILED');
+      expect(res.body.error.message).toMatch(/time_add/);
+      expect(res.body.error.message).toMatch(/2026-12-08T12:00:00/);
+    });
+
     test('rejects a pipeline referencing an unknown tool (400)', async () => {
       const res = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')

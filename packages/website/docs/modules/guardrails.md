@@ -13,7 +13,7 @@ Guardrails classify every tool call an agent makes into an action class — exec
 
 A guardrail is a standalone, versioned resource, separate from [IAM policies](./policies.md): a policy decides whether a caller may invoke an endpoint; a guardrail decides whether an agent may take this action, with these arguments, in this context, without a human signing off. It maps tool calls to **action classes** (A/B/C/D) and gates class-B autonomy behind guard expressions evaluated after the model produces the call and before it executes.
 
-Class-C actions route into the [approvals queue](./approvals.md), guards read spend from [usage metering](./usage.md), and expressions use the [JSON Logic](https://jsonlogic.com) evaluator that [orchestrations](./orchestrations.md) use. Tools, agents and projects each carry a `guardrail_ids` list, so a guardrail [attaches](#attachment) at any of those scopes; the strictest decision wins.
+Class-C actions route into the [approvals queue](./approvals.md), guards read spend from [usage metering](./usage.md), and expressions use the [JSON Logic](../advanced/expressions-and-templating.md#json-logic) evaluator that [orchestrations](./orchestrations.md) use. Tools, agents and projects each carry a `guardrail_ids` list, so a guardrail [attaches](#attachment) at any of those scopes; the strictest decision wins.
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 

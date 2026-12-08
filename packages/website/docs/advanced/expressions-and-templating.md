@@ -39,8 +39,18 @@ An expression is a **single-key object whose key is a registered operator** (`va
 | `round` | `{"round": [x, digits]}` or `{"round": x}` | `x` rounded to `digits` decimal places (default `0`), half away from zero |
 | `floor` / `ceil` | same as `round` | `x` rounded down / up to `digits` places |
 | `let` | `{"let": [{"<name>": <expr>, …}, <body>]}` | `body` evaluated with each name readable as `{"var": "<name>"}` |
+| `time_add` | `{"time_add": [time, seconds]}` | `time` offset by `seconds` (negative goes back), as `YYYY-MM-DDTHH:mm:ss.sssZ` in UTC |
+| `time_diff` | `{"time_diff": [a, b]}` | `a` minus `b`, in seconds |
 
 `digits` is an integer from `-15` to `15`; a negative one rounds to tens, hundreds, …. `x` is a number or a numeric string; anything else fails with `EXPRESSION_FAILED`.
+
+A `time` is an ISO 8601 date-time with a UTC offset (`2026-12-08T12:00:00Z`, `2026-12-08T09:00:00-03:00`); a time without one, a date alone or an impossible date (`2026-02-30`) fails with `EXPRESSION_FAILED`. `seconds` is a number or a numeric string; `{"*": [72, 3600]}` writes 72 hours. There is no operator for the current time: pass it as input, which keeps every expression deterministic.
+
+`<` and `>` compare strings by character, so compare times through `time_diff`, or compare two `time_add` results, which share one form. A 72-hour cooldown since the last contact:
+
+```json
+{ "<": [{ "time_diff": [{ "var": "input.now" }, { "var": "input.last_contact_at" }] }, 259200] }
+```
 
 `let` evaluates each binding after the bindings it reads, whatever order they are written in, so a value is named once and read by any other binding and the body. Bindings that read each other in a cycle fail with `EXPRESSION_FAILED`. A binding shadows a context key of the same name, except in its own expression, where the name reads the context. Names are letters, digits and `_`.
 

@@ -108,7 +108,7 @@ A record holds external I/O only (resolved input, returned artifact) and no gene
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `agent`        | Invokes a naturali engine [Agent](./agents.md) with a prompt. Uses `agent_id` and `prompt`.                                                    |
 | `tool`         | Calls a naturali engine [Tool](./tools.md). Uses `tool_id` and `input_mapping`. Its artifact is the tool's own result object — see [Node artifacts](#node-artifacts). Gated by [Guardrails](./guardrails.md) at dispatch — see [Guardrail interception](#guardrail-interception-on-tool-nodes).                     |
-| `transform`    | Evaluates a [JSON Logic](https://jsonlogic.com) rule against the current state. Uses `expression`.                                  |
+| `transform`    | Evaluates a [JSON Logic](../advanced/expressions-and-templating.md#json-logic) rule against the current state. Uses `expression`.                                  |
 | `knowledge`    | Searches a knowledge source via the [Knowledge](./knowledge.md) module. Uses `input_mapping` with `query` and optional `memoryStoreIds`. |
 | `condition`    | Evaluates a JSON Logic rule and emits a string label. Downstream edges use `condition: "<label>"` to select the active branch.      |
 | `human`        | Pauses the run and waits for external input. The run enters `awaiting_input` status with `required_action`.                         |
@@ -253,7 +253,7 @@ Each child starts with `{ "doc": <item>, "actor": ..., "title": ... }` and reads
 
 ### Polling
 
-A `poll` node calls a [Tool](./tools.md) until a [JSON Logic](https://jsonlogic.com) **exit condition** on its response holds. Each attempt calls `toolId` (resolving `inputMapping` against state, like a `tool` node), then evaluates `exitCondition` against run state plus `response` (latest result) and `attempt` (1-based). Truthy stops; otherwise the run parks and the scheduler drives the next attempt after `interval`, up to `maxIterations` (default 10, ceiling 1000). No request is held open, so there is no wall-clock ceiling; a poll can span days.
+A `poll` node calls a [Tool](./tools.md) until a [JSON Logic](../advanced/expressions-and-templating.md#json-logic) **exit condition** on its response holds. Each attempt calls `toolId` (resolving `inputMapping` against state, like a `tool` node), then evaluates `exitCondition` against run state plus `response` (latest result) and `attempt` (1-based). Truthy stops; otherwise the run parks and the scheduler drives the next attempt after `interval`, up to `maxIterations` (default 10, ceiling 1000). No request is held open, so there is no wall-clock ceiling; a poll can span days.
 
 Artifact: `{ result, attempts, conditionMet, timedOut }`. On exhaustion the node completes with `conditionMet: false` (branch on it with a `condition` node) unless `failOnTimeout: true`, which fails the run with `ORCHESTRATION_POLL_EXHAUSTED`.
 
@@ -484,7 +484,7 @@ A project-scoped caller gets project rows for its own projects only, `queue_dept
 
 ### State and Mappings
 
-- **`input_mapping`** — node input keys resolved against run state before execution; each value is [JSON Logic](https://jsonlogic.com) ([Input Mapping](#input-mapping-json-logic)).
+- **`input_mapping`** — node input keys resolved against run state before execution; each value is [JSON Logic](../advanced/expressions-and-templating.md#json-logic) ([Input Mapping](#input-mapping-json-logic)).
 - **`state_mapping`** — projects the artifact into state after execution. Each **key** is a write path starting with `state.` (normalized if missing). Each **value** is JSON Logic over `{ "output": <the node's artifact>, "state": <run state> }`, the same evaluator as `input_mapping`/`transform`/`condition`. A literal is written as-is; a **dotted** target such as `"state.proposed.action_id"` builds a nested object, read back with `{"var": "proposed.action_id"}`, and no segment may be `__proto__`, `constructor` or `prototype`; `{ "state.count": { "+": [{ "var": "state.count" }, { "var": "output.delta" }] } }` accumulates a total.
 
   ```json
@@ -530,7 +530,7 @@ Every completed node's artifact is recorded at `state.nodes.<nodeId>`, `state_ma
 
 #### Input Mapping (JSON Logic)
 
-Each `input_mapping` value is [JSON Logic](https://jsonlogic.com) over run state (same evaluator as `transform` and `condition`):
+Each `input_mapping` value is [JSON Logic](../advanced/expressions-and-templating.md#json-logic) over run state (same evaluator as `transform` and `condition`):
 
 | Value | Behaviour |
 | ----- | --------- |

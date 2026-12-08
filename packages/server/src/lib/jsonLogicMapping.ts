@@ -2,6 +2,7 @@ import createDebug from 'debug';
 import { LogicEngine } from 'json-logic-engine';
 
 import { DomainError } from '../errors';
+import { timeAdd, timeDiff } from './jsonLogicTime';
 import { rootVarPaths } from './jsonLogicVars';
 
 const log = createDebug('naturali-engine:jsonLogicMapping');
@@ -57,6 +58,10 @@ engine.addMethod('floor', toDigits('floor', Math.floor), {
   deterministic: true,
 });
 engine.addMethod('ceil', toDigits('ceil', Math.ceil), { deterministic: true });
+engine.addMethod('time_add', timeAdd({ readNumber }), {
+  deterministic: true,
+});
+engine.addMethod('time_diff', timeDiff, { deterministic: true });
 
 /**
  * Structural check matching the legacy `json-logic-js` `is_logic`, tightened
