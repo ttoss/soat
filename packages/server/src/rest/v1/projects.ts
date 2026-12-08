@@ -15,6 +15,7 @@ import {
   updateProject,
 } from 'src/lib/projects';
 import { priceBookSrn, projectSrn, topLevelSrn } from 'src/lib/srnNames';
+import type { TaskRetrievalMode } from 'src/lib/taskSearchIndex';
 import { captureAuthority } from 'src/lib/workAuthority';
 
 import {
@@ -175,6 +176,7 @@ const parseProjectPatchFields = (body: Record<string, unknown>) => {
       body,
       'default_conversation_retrieval'
     ),
+    taskRetrieval: provided<TaskRetrievalMode>(body, 'task_retrieval'),
     // An explicit `null` disables retention.
     traceContentRetentionDays: provided<number | null>(
       body,
@@ -208,6 +210,7 @@ projectsRouter.patch('/projects/:project_id', async (ctx: Context) => {
     auditReadsEnabled,
     requirePricedModel,
     defaultConversationRetrieval,
+    taskRetrieval,
     traceContentRetentionDays,
     traceContentMode,
   } = fields;
@@ -219,7 +222,7 @@ projectsRouter.patch('/projects/:project_id', async (ctx: Context) => {
   ) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      'name, guardrail_ids, agent_policy_ids, content_bound_tag_keys, max_concurrent_runs, max_chain_generations, max_orchestration_run_depth, min_trigger_interval_seconds, default_model_route_id, audit_reads_enabled, require_priced_model, default_conversation_retrieval, trace_content_retention_days, or trace_content_mode is required'
+      'name, guardrail_ids, agent_policy_ids, content_bound_tag_keys, max_concurrent_runs, max_chain_generations, max_orchestration_run_depth, min_trigger_interval_seconds, default_model_route_id, audit_reads_enabled, require_priced_model, default_conversation_retrieval, task_retrieval, trace_content_retention_days, or trace_content_mode is required'
     );
   }
 
@@ -260,6 +263,7 @@ projectsRouter.patch('/projects/:project_id', async (ctx: Context) => {
     auditReadsEnabled,
     requirePricedModel,
     defaultConversationRetrieval,
+    taskRetrieval,
     traceContentRetentionDays,
     traceContentMode,
   });

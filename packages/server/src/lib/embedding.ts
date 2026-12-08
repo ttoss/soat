@@ -115,12 +115,15 @@ export const projectEmbeddingBilling = (args: {
 };
 
 /**
- * What an embedding is of: a document's chunk, or content written to a memory
- * store. `null` for text nothing stores — a search query, the embeddings
+ * What an embedding is of: a document's chunk, content written to a memory
+ * store, or a task's text. `null` for text nothing stores — a search query, the embeddings
  * endpoint, a scorer's operands. Required, so a new caller has to say.
  */
 export type EmbeddingSubject =
-  { documentId: number } | { memoryStoreId: number } | null;
+  | { documentId: number }
+  | { memoryStoreId: number }
+  | { taskId: number }
+  | null;
 
 /**
  * A stored subject only with the write's admission ask (`embeddingAdmission.ts`),

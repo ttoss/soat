@@ -4,12 +4,15 @@ import {
   DataType,
   ForeignKey,
   HasMany,
+  HasOne,
   Model,
   Table,
 } from '@ttoss/postgresdb';
 
+import { taskLexicalIndex } from '../utils/lexicalIndex';
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
 import { Project } from './Project';
+import { TaskEmbedding } from './TaskEmbedding';
 import { TaskTransition } from './TaskTransition';
 import { Workflow } from './Workflow';
 
@@ -54,6 +57,7 @@ import { Workflow } from './Workflow';
       unique: true,
       fields: ['project_id', 'idempotency_key'],
     },
+    taskLexicalIndex(),
   ],
   hooks: {
     beforeValidate: (instance: Task) => {
@@ -246,4 +250,9 @@ export class Task extends Model {
     return TaskTransition;
   })
   declare transitions: TaskTransition[];
+
+  @HasOne(() => {
+    return TaskEmbedding;
+  })
+  declare searchEmbedding: TaskEmbedding | null;
 }

@@ -24,7 +24,7 @@ paths:
       tags:
         - Knowledge
       summary: Search knowledge
-      description: Searches across documents and memories using hybrid retrieval — a vector query and a full-text query per source, fused by reciprocal rank — by the stored vector of an existing document or memory (`similar_to_document_id`, `similar_to_memory_id`), or by file paths, document IDs, memory store IDs, or tags. At least one of `query`, `similar_to_document_id`, `similar_to_memory_id`, `tags`, `document_paths`, `document_ids`, or `memory_store_ids` must be provided.
+      description: Searches across documents, memories and tasks using hybrid retrieval — a vector query and a full-text query per source, fused by reciprocal rank — by the stored vector of an existing document, memory or task (`similar_to_document_id`, `similar_to_memory_id`, `similar_to_task_id`), or by file paths, document IDs, memory store IDs, or tags. A task is found by its title and the strings of its payload, only by `query` or a `similar_to_*` source, and only where the caller holds `tasks:GetTask` on it. At least one of `query`, `similar_to_document_id`, `similar_to_memory_id`, `similar_to_task_id`, `tags`, `document_paths`, `document_ids`, or `memory_store_ids` must be provided.
       operationId: searchKnowledge
       x-raises:
         - AI_PROVIDER_MISCONFIGURED
@@ -81,8 +81,20 @@ paths:
                     Ranks by this memory's stored embedding instead of a query: the
                     vector channel alone, no embedding call, and the memory itself left
                     out of the results. Not combinable with `query` or
-                    `similar_to_document_id`.
+                    another `similar_to_*` source.
                   example: 'mem_V1StGXR8Z5jdHi6B'
+                similar_to_task_id:
+                  x-naturali-engine-ref: tasks
+                  type: string
+                  description: >-
+                    Ranks by this task's stored embedding instead of a query:
+                    the vector channel alone, no embedding call, and the task
+                    itself left out of the results. A task has an embedding
+                    only in a project whose `task_retrieval` is `embed`;
+                    otherwise `409 SIMILARITY_SOURCE_NOT_EMBEDDED`. Needs
+                    `tasks:GetTask` on the task. Not combinable with `query`
+                    or another `similar_to_*` source.
+                  example: 'task_V1StGXR8Z5jdHi6B'
                 min_similarity:
                   type: number
                   description: >-
@@ -145,8 +157,9 @@ paths:
                     A `query` names no store, so it reaches both; the
                     store-specific filters narrow *within* a store rather than
                     choosing between them. This is the switch, and a filter
-                    naming the other store never overrides it. `false` for both
-                    stores is `400`.
+                    naming the other store never overrides it. `false` for
+                    every source (`include_documents`, `include_memories`,
+                    `include_tasks`) is `400`.
                   example: false
                 include_memories:
                   type: boolean
@@ -155,6 +168,17 @@ paths:
                     Set `false` to leave the memory store out of this search.
                     The mirror of `include_documents`, for a caller that wants
                     documents alone.
+                  example: false
+                include_tasks:
+                  type: boolean
+                  default: true
+                  description: >-
+                    Set `false` to leave tasks out of this search. Tasks are
+                    read only by `query` or a `similar_to_*` source, never by a
+                    filter alone, and only those the caller holds
+                    `tasks:GetTask` on. A `tags` filter leaves every task out,
+                    since a task carries no tags; `metadata` narrows tasks by
+                    their own `metadata` bag.
                   example: false
                 memory_store_ids:
                   x-naturali-engine-ref: memory-stores
@@ -197,10 +221,9 @@ paths:
                     - $ref: './tags.yaml#/components/schemas/TagBag'
                 metadata:
                   description: >-
-                    Filter document results by their `metadata` bag. A
-                    document-store filter: a memory carries no such bag, so
-                    passing it alone searches documents, as `document_paths`
-                    does.
+                    Filter document and task results by their `metadata` bag. A
+                    memory carries no such bag, so passing it alone searches
+                    documents, as `document_paths` does.
                   allOf:
                     - $ref: './structured-filters.yaml#/components/schemas/StructuredFilter'
       responses:
@@ -297,11 +320,13 @@ components:
       oneOf:
         - $ref: '#/components/schemas/DocumentKnowledgeResult'
         - $ref: '#/components/schemas/MemoryKnowledgeResult'
+        - $ref: '#/components/schemas/TaskKnowledgeResult'
       discriminator:
         propertyName: source_type
         mapping:
           document: '#/components/schemas/DocumentKnowledgeResult'
           memory: '#/components/schemas/MemoryKnowledgeResult'
+          task: '#/components/schemas/TaskKnowledgeResult'
     DocumentKnowledgeResult:
       type: object
       required:
@@ -513,6 +538,98 @@ components:
             result of a `query` search, a lexical-only hit included. Absent only when the
             embedding provider was unreachable and the search answered from the lexical
             channel alone, where there is no query vector to measure against.
+          example: 0.79
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last updated timestamp
+    TaskKnowledgeResult:
+      type: object
+      required:
+        - source_type
+        - task_id
+        - title
+        - state
+        - status
+        - snippet
+        - created_at
+        - updated_at
+      properties:
+        source_type:
+          type: string
+          enum:
+            - task
+          description: The type of knowledge source this result comes from
+          example: task
+        task_id:
+          x-naturali-engine-ref: tasks
+          type: string
+          description: Public ID of the task
+          example: 'task_V1StGXR8Z5jdHi6B'
+        project_id:
+          x-naturali-engine-ref: projects
+          type: string
+          description: Public ID of the task's project
+          example: 'proj_V1StGXR8Z5jdHi6B'
+        workflow_id:
+          x-naturali-engine-ref: workflows
+          type: string
+          description: Public ID of the task's workflow
+          example: 'wfl_V1StGXR8Z5jdHi6B'
+        title:
+          type: string
+          description: The task's title
+          example: 'Rotate the API credentials'
+        state:
+          type: string
+          description: The task's current state
+          example: 'open'
+        status:
+          type: string
+          enum: [open, closed]
+          description: Whether the task is open or closed
+          example: open
+        snippet:
+          type: string
+          description: >-
+            The title or payload string the query matched, cut to at most 200
+            characters around the match; the title when none holds a query
+            term. Read the task for its whole payload.
+          example: 'the customer asked to rotate the API credentials'
+        score:
+          type: number
+          description: >-
+            Reciprocal-rank-fusion relevance ranking — higher is better. The
+            **ordering** it produces is the contract; the absolute value is not.
+          example: 0.0161
+        signals:
+          type: object
+          description: >-
+            Which retrieval channels ranked this result before fusion, and its
+            1-based position in that channel's own ordering. See
+            `MemoryKnowledgeResult.signals`.
+          properties:
+            vector:
+              type: integer
+              minimum: 1
+              description: Rank in the vector (cosine) channel, best first.
+              example: 2
+            lexical:
+              type: integer
+              minimum: 1
+              description: Rank in the lexical (full-text) channel, best first.
+              example: 1
+        similarity_score:
+          allOf:
+            - $ref: '#/components/schemas/SimilarityScore'
+          description: >-
+            Raw cosine similarity between the probe and this task. Absent when
+            the task has no embedding (its project's `task_retrieval` is
+            `none`) or the search answered from the lexical channel alone.
           example: 0.79
         created_at:
           type: string

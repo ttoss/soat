@@ -1,4 +1,4 @@
-import type { KnowledgeResult } from './knowledge';
+import type { StoreKnowledgeResult } from './knowledge';
 
 /**
  * One result `knowledge_config` retrieval injected into a turn, as recorded on
@@ -33,7 +33,7 @@ export type KnowledgeRetrievalEntry =
 export type KnowledgeRetrieval = KnowledgeRetrievalEntry[] | null;
 
 export const toKnowledgeRetrieval = (
-  results: KnowledgeResult[]
+  results: StoreKnowledgeResult[]
 ): KnowledgeRetrievalEntry[] => {
   return results.map((result): KnowledgeRetrievalEntry => {
     if (result.source_type === 'document') {

@@ -609,6 +609,10 @@ Firing a `requires_approval: true` transition (user, API key or automation outco
 
 `resolver_kinds: ["user"]` beside `requires_approval` files an item an API key cannot resolve (`403 APPROVAL_RESOLVER_NOT_ALLOWED`); see [Who may resolve](./approvals.md#who-may-resolve). On a transition without `requires_approval`, as an empty list or with an unknown kind it is refused with `400 WORKFLOW_VALIDATION_FAILED` naming `transitions[i].resolver_kinds`.
 
+### Finding a task by its text
+
+[Knowledge search](./knowledge.md#tasks) reads a task's title and every string in its payload: a `query` naming a word of either returns the task as a `task` result, to a caller holding `tasks:GetTask` on it. Each write is what the next search reads, and a deleted task is gone from it. Full-text matching costs nothing; with the project's `task_retrieval` set to `embed`, each write that changes the title or payload also embeds the task, and `similar_to_task_id` finds the tasks closest to one.
+
 ### Task metadata
 
 `create-task` accepts a `metadata` bag: caller-owned annotations (tenant, originating ticket, import batch, labels) stored on the task and returned verbatim by every read, the list included. [`PATCH /api/v1/tasks/{task_id}`](/docs/api/tasks/update-task) replaces the whole bag, in any state, terminal included; `null` clears it and omitting it keeps it. Unlike `payload`, it is never merged.

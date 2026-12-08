@@ -252,6 +252,12 @@ describe('schema drift after sync({ alter: true })', () => {
         method: 'hnsw',
         opclass: 'vector_cosine_ops',
       },
+      {
+        table: 'task_embeddings',
+        column: 'embedding',
+        method: 'hnsw',
+        opclass: 'vector_cosine_ops',
+      },
     ]);
   });
 

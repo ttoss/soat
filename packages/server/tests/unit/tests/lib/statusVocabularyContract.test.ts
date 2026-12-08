@@ -94,6 +94,8 @@ const DOMAIN_LIFECYCLES: Record<string, string> = {
     'a task is a work item moving through its workflow states',
   'tasks.yaml#TaskDependencyEnd.status':
     'a task is a work item moving through its workflow states',
+  'knowledge.yaml#TaskKnowledgeResult.status':
+    'a task is a work item moving through its workflow states',
   'formations.yaml#Formation.status': 'the deployed state of a stack',
   'oauth-connections.yaml#OauthConnection.status':
     'whether an actor holds a usable grant at a provider',

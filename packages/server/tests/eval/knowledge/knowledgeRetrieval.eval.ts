@@ -1,4 +1,4 @@
-import type { KnowledgeResult } from 'src/lib/knowledge';
+import type { StoreKnowledgeResult } from 'src/lib/knowledge';
 import { searchKnowledge } from 'src/lib/knowledge';
 
 import { shouldUpdateBaseline } from '../updateBaseline';
@@ -30,7 +30,7 @@ import { CORPUS_TAGS, seedGoldenCorpus } from './seedCorpus';
  */
 
 const resolveKey = (args: {
-  result: KnowledgeResult;
+  result: StoreKnowledgeResult;
   corpus: SeededCorpus;
 }): string => {
   const key =

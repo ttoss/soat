@@ -19,6 +19,7 @@ import {
   forceDeleteProjectWithDependents,
 } from './projectDependents';
 import { projectSrn, resourceSrn } from './srnNames';
+import type { TaskRetrievalMode } from './taskSearchIndex';
 import {
   clearTraceContentModeCache,
   validateTraceContentMode,
@@ -44,6 +45,7 @@ export const mapProject = (project: InstanceType<(typeof db)['Project']>) => {
     audit_reads_enabled: project.auditReadsEnabled,
     require_priced_model: project.requirePricedModel,
     default_conversation_retrieval: project.defaultConversationRetrieval,
+    task_retrieval: project.taskRetrieval,
     trace_content_retention_days: project.traceContentRetentionDays,
     trace_content_mode: project.traceContentMode,
     paused_at: project.pausedAt,
@@ -287,6 +289,7 @@ const PROJECT_UPDATABLE_FIELDS = [
   'auditReadsEnabled',
   'requirePricedModel',
   'defaultConversationRetrieval',
+  'taskRetrieval',
   'traceContentRetentionDays',
   'traceContentMode',
 ] as const;
@@ -343,6 +346,7 @@ export const updateProject = async (args: {
   auditReadsEnabled?: boolean;
   requirePricedModel?: boolean;
   defaultConversationRetrieval?: RetrievalMode;
+  taskRetrieval?: TaskRetrievalMode;
   traceContentRetentionDays?: number | null;
   traceContentMode?: string;
 }) => {

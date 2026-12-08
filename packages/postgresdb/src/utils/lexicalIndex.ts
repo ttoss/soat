@@ -36,3 +36,45 @@ export const lexicalContentIndex = (args: {
     ),
   };
 };
+
+/**
+ * A task's searchable text: its title and every string value of its payload,
+ * at any depth. Keys, numbers and booleans are not text. `qualifier` names the
+ * query's alias for `tasks`; the index leaves it out, and the planner matches
+ * the two because both resolve to the same columns.
+ */
+export const taskSearchVectorSql = (args: {
+  config: string;
+  qualifier?: string;
+}): string => {
+  const column = (name: string) => {
+    return args.qualifier ? `"${args.qualifier}".${name}` : name;
+  };
+  // Spelled as `pg_get_indexdef` reads the index back (`schemaDrift.test.ts`).
+  return `((to_tsvector(${args.config}::regconfig, (${column('title')})::text) || json_to_tsvector(${args.config}::regconfig, ${column('payload')}, '["string"]'::jsonb)))`;
+};
+
+/** A payload past the content ceiling is left out, as a long `content` is. */
+export const taskSearchSizeSql = (args: { qualifier?: string }): string => {
+  const payload = args.qualifier ? `"${args.qualifier}".payload` : 'payload';
+  return `octet_length(${payload}::text) <= ${LEXICAL_MAX_CONTENT_BYTES}`;
+};
+
+/** The GIN index the lexical channel of a task search reads. */
+export const taskLexicalIndex = (): {
+  name: string;
+  using: string;
+  fields: Literal[];
+  where: Literal;
+} => {
+  return {
+    name: 'tasks_search_lexical_gin_idx',
+    using: 'gin',
+    fields: [
+      Sequelize.literal(
+        taskSearchVectorSql({ config: `'${LEXICAL_INDEX_TEXT_SEARCH_CONFIG}'` })
+      ),
+    ],
+    where: Sequelize.literal(taskSearchSizeSql({})),
+  };
+};
