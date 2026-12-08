@@ -10,6 +10,11 @@ import {
   resolvedActionName,
   stripApprovalJustification,
 } from './agentToolApproval';
+import {
+  type ApprovalResolverKinds,
+  declaredResolverKinds,
+  intersectResolverKinds,
+} from './approvalResolverKinds';
 import { emitApproval } from './approvals';
 import { emitGuardrailTripwireEvent } from './exceptionAutoFile';
 import {
@@ -282,6 +287,28 @@ export const governingApprovalExpiresIn = (args: {
     : DEFAULT_TOOL_APPROVAL_EXPIRES_IN_SECONDS;
 };
 
+/**
+ * The kinds every guardrail routing the call to approval admits as resolver;
+ * an empty list when they share none.
+ */
+const routedResolverKinds = (args: {
+  guardrails: CollectedGuardrail[];
+  evaluated: EvaluatedGuardrail[];
+}): ApprovalResolverKinds => {
+  return intersectResolverKinds(
+    args.evaluated
+      .filter((entry) => {
+        return entry.result.decision === 'route_to_approval';
+      })
+      .map((entry) => {
+        const guardrail = args.guardrails.find((collected) => {
+          return collected.guardrailId === entry.result.guardrailId;
+        });
+        return declaredResolverKinds(guardrail?.document.resolver_kinds);
+      })
+  );
+};
+
 const routeToApproval = async (args: {
   gate: {
     toolId: string | null;
@@ -292,6 +319,7 @@ const routeToApproval = async (args: {
   effectiveArgs: Record<string, unknown>;
   justification: Justification;
   expiresInSeconds: number;
+  resolverKinds: ApprovalResolverKinds;
   evaluated: EvaluatedGuardrail[];
   records: GuardrailEvaluationRecord[];
 }): Promise<Record<string, unknown>> => {
@@ -320,6 +348,7 @@ const routeToApproval = async (args: {
       evidence: args.justification.evidence,
       predictedImpact: args.justification.predictedImpact,
       expiresInSeconds: args.expiresInSeconds,
+      resolverKinds: args.resolverKinds,
       dedupKey: computeToolCallDedupKey({
         projectId: gate.context.projectId,
         // Non-null on the agent path (the only caller of routeToApproval); the
@@ -397,6 +426,8 @@ export type GuardrailClassification = {
   // governing guardrail's `expires_in`, or the platform default. Always a valid
   // number so callers need no fallback of their own.
   approvalExpiresInSeconds: number;
+  // Who may resolve the approval if this routes to one; null admits every kind.
+  approvalResolverKinds: ApprovalResolverKinds;
   evaluated: EvaluatedGuardrail[];
   records: GuardrailEvaluationRecord[];
 };
@@ -446,7 +477,13 @@ export const classifyGuardrailCall = async (args: {
     identity,
     context: args.context,
   });
-  const { decision } = composed;
+  const approvalResolverKinds =
+    composed.decision === 'route_to_approval'
+      ? routedResolverKinds({ guardrails: args.guardrails, evaluated })
+      : null;
+  // An approval no principal kind may resolve is never filed.
+  const decision =
+    approvalResolverKinds?.length === 0 ? 'blocked' : composed.decision;
   log(
     'guardrail gate: action=%s decision=%s guardrails=%d',
     args.action,
@@ -467,6 +504,7 @@ export const classifyGuardrailCall = async (args: {
       evaluated,
       decision,
     }),
+    approvalResolverKinds,
     evaluated,
     records,
   };
@@ -496,6 +534,7 @@ export const evaluateAndRoute = async (args: {
     effectiveArgs,
     justification,
     approvalExpiresInSeconds,
+    approvalResolverKinds,
     evaluated,
     records,
   } = await classifyGuardrailCall(args);
@@ -511,6 +550,7 @@ export const evaluateAndRoute = async (args: {
       effectiveArgs,
       justification,
       expiresInSeconds: approvalExpiresInSeconds,
+      resolverKinds: approvalResolverKinds,
       evaluated,
       records,
     });

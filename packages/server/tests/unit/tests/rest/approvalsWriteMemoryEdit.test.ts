@@ -42,6 +42,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
     return emitApproval({
       projectId: projectInternalId,
       expiresInSeconds: 3600,
+      resolverKinds: null,
       agentId,
       proposedAction: {
         toolId: 'native:write_memory',

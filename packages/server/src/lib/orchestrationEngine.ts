@@ -229,6 +229,7 @@ const emitParkedApproval = async (args: {
           evidence: spec.evidence,
           predictedImpact: spec.predictedImpact,
           expiresInSeconds: spec.expiresInSeconds,
+          resolverKinds: spec.resolverKinds,
           orchestrationRunId: runRecord.id as number,
           nodeId: requiredAction.nodeId,
           policyVersion: spec.policyVersion,

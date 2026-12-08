@@ -899,6 +899,11 @@ export const ERROR_CODES = {
     httpStatus: 400,
     description: 'A reason is required when rejecting an approval item.',
   },
+  APPROVAL_RESOLVER_NOT_ALLOWED: {
+    httpStatus: 403,
+    description:
+      "The approval item's `resolver_kinds` does not admit the caller's principal kind, so the caller may neither approve nor reject it. The item stays pending.",
+  },
   CHAIN_NOT_FOUND: {
     httpStatus: 404,
     description: 'The continuation chain does not exist or is not accessible.',

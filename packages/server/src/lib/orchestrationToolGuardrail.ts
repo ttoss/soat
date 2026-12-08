@@ -10,6 +10,7 @@ import {
   governingGuardrailVersion,
   governingResult,
 } from './agentToolGuardrail';
+import type { ApprovalResolverKinds } from './approvalResolverKinds';
 import { emitGuardrailTripwireEvent } from './exceptionAutoFile';
 import type { CollectedGuardrail } from './guardrailCollection';
 import { collectApplicableGuardrails } from './guardrailCollection';
@@ -110,6 +111,7 @@ const approvalResult = (args: {
   evidence: object | null;
   predictedImpact: string | null;
   expiresInSeconds: number;
+  resolverKinds: ApprovalResolverKinds;
   policyVersion: string | null;
   guardrailEvaluationRecords: GuardrailEvaluationRecord[];
 }): NodeExecutionResult => {
@@ -120,6 +122,7 @@ const approvalResult = (args: {
     evidence: args.evidence,
     predictedImpact: args.predictedImpact,
     expiresInSeconds: args.expiresInSeconds,
+    resolverKinds: args.resolverKinds,
     policyVersion: args.policyVersion,
     guardrailEvaluationRecords: args.guardrailEvaluationRecords,
   };
@@ -159,6 +162,7 @@ const enactToolNodeDecision = (args: {
         evidence: justification.evidence,
         predictedImpact: justification.predictedImpact,
         expiresInSeconds: args.classification.approvalExpiresInSeconds,
+        resolverKinds: args.classification.approvalResolverKinds,
         policyVersion: governingGuardrailVersion({ evaluated, decision }),
         guardrailEvaluationRecords: args.classification.records,
       }),

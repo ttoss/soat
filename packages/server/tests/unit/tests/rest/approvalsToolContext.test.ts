@@ -231,6 +231,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
       origin: 'tool_call',
       proposedAction: { toolId: httpToolId, arguments: { amount: 5 } },
       expiresInSeconds: 3600,
+      resolverKinds: null,
       agentId,
       generationId: proposingGenerationId,
     });
@@ -372,6 +373,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
           arguments: { amount: 5, account: 'acct-proposer' },
         },
         expiresInSeconds: 3600,
+        resolverKinds: null,
         agentId,
         generationId: proposingGenerationId,
       });

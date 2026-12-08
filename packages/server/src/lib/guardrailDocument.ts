@@ -1,4 +1,8 @@
 import { DomainError } from '../errors';
+import {
+  type ApprovalResolverKind,
+  resolverKindsProblems,
+} from './approvalResolverKinds';
 import { RUNTIME_CONTEXT_CATALOG } from './guardrailRuntimeCatalog';
 import { isLogic } from './jsonLogicMapping';
 import { rootVarPaths } from './jsonLogicVars';
@@ -26,6 +30,9 @@ export type GuardrailDocument = {
   // Lets a guardrail carry its own sign-off deadline without a separate
   // taxonomy; the governing guardrail's value wins when several apply.
   expires_in?: number;
+  // Who may resolve a class-C approval it files; intersected across the
+  // guardrails that route one call to approval.
+  resolver_kinds?: ApprovalResolverKind[];
 };
 
 const DOCUMENT_KEYS = [
@@ -34,6 +41,7 @@ const DOCUMENT_KEYS = [
   'guard',
   'escalate',
   'expires_in',
+  'resolver_kinds',
 ];
 
 export const isActionClass = (value: unknown): value is ActionClass => {
@@ -152,6 +160,16 @@ const validateOptionalFields = (document: Record<string, unknown>): void => {
       'VALIDATION_FAILED',
       "Guardrail 'expires_in' must be a positive integer (seconds)."
     );
+  }
+  const [problem] = resolverKindsProblems({
+    value: document.resolver_kinds,
+    path: 'document.resolver_kinds',
+  });
+  if (problem) {
+    throw new DomainError('VALIDATION_FAILED', problem.message, {
+      field: 'resolver_kinds',
+      path: problem.path,
+    });
   }
 };
 

@@ -19,6 +19,7 @@ const DOCUMENT_FIELDS = [
   'default_class',
   'guard',
   'escalate',
+  'resolver_kinds',
 ] as const;
 
 // The formation resource flattens the REST `document` object to top-level
@@ -48,6 +49,9 @@ const buildGuardrailDocument = (
   if (properties.escalate != null) {
     document.escalate = properties.escalate;
   }
+  if (properties.resolver_kinds != null) {
+    document.resolver_kinds = properties.resolver_kinds;
+  }
   return document;
 };
 
@@ -72,7 +76,11 @@ export const guardrailsFormationModule = defineFormationModule({
     } catch (error) {
       const message =
         error instanceof DomainError ? error.message : String(error);
-      errors.push({ path: `${basePath}.class`, message });
+      const field =
+        error instanceof DomainError && error.meta?.field === 'resolver_kinds'
+          ? 'resolver_kinds'
+          : 'class';
+      errors.push({ path: `${basePath}.${field}`, message });
     }
   },
 
@@ -110,7 +118,7 @@ export const guardrailsFormationModule = defineFormationModule({
     return getGuardrail({ id: physicalResourceId });
   },
 
-  // The stored `document` is flattened back to the four template fields, so
+  // The stored `document` is flattened back to the template fields, so
   // this view is a mapping rather than a plain field selection.
   read: (guardrail) => {
     const document = guardrail.document as GuardrailDocument;
@@ -121,6 +129,7 @@ export const guardrailsFormationModule = defineFormationModule({
       default_class: document.default_class ?? null,
       guard: document.guard ?? null,
       escalate: document.escalate ?? null,
+      resolver_kinds: document.resolver_kinds ?? null,
       context_tool_id: guardrail.context_tool_id,
       context_mode: guardrail.context_mode,
     };

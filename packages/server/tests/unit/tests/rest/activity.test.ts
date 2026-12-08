@@ -426,6 +426,7 @@ describe('Activity', () => {
         },
         reasoning: 'activity created wiring test',
         expiresInSeconds: 3600,
+        resolverKinds: null,
       });
 
       const found = await waitForActivity((e) => {
@@ -449,6 +450,7 @@ describe('Activity', () => {
         },
         reasoning: 'activity wiring test',
         expiresInSeconds: 3600,
+        resolverKinds: null,
       });
 
       const approveRes = await authenticatedTestClient(userToken)

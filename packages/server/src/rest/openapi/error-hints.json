@@ -136,6 +136,11 @@
       "hint": "Fix the request and retry — the payload, parameters, or referenced ids are invalid. Compare the request against the operation in `/api/v1/openapi.json`.",
       "routes": []
     },
+    "APPROVAL_RESOLVER_NOT_ALLOWED": {
+      "http_status": 403,
+      "hint": "Resolve the item as a principal of a kind listed in `error.meta.resolver_kinds`: a signed-in user when it lists only `user`.",
+      "routes": []
+    },
     "AUDIT_UNAVAILABLE": {
       "http_status": 503,
       "hint": "Retry the same request after the `Retry-After` seconds. Nothing was applied, so a retry cannot apply it twice.",

@@ -2,6 +2,7 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 
 import { DomainError } from '../errors';
+import { declaredResolverKinds } from './approvalResolverKinds';
 import {
   type ApprovalResumeHandler,
   type DecisionOutput,
@@ -69,6 +70,7 @@ const emitGateApproval = async (args: {
       idempotencyKey: args.idempotency?.key ?? null,
       idempotencyDigest: args.idempotency?.digest ?? null,
       taskPayload: args.payload ?? null,
+      resolverKinds: declaredResolverKinds(args.transition.resolverKinds),
     });
   } catch (error) {
     await db.Task.update(

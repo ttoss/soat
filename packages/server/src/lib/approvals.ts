@@ -7,6 +7,11 @@ import {
   type ApprovalStatus,
   assertValidApprovalFilters,
 } from './approvalFilters';
+import {
+  type ApprovalResolverKinds,
+  assertResolverAdmitted,
+  declaredResolverKinds,
+} from './approvalResolverKinds';
 import { emitResourceEvent, resolveProjectPublicId } from './eventBus';
 import { compileJsonSchema, describeSchemaErrors } from './jsonSchemaValidator';
 import { loggableError } from './loggableError';
@@ -107,6 +112,7 @@ export const mapApproval = (instance: ApprovalInstance) => {
     task_transition: instance.taskTransition,
     policy_version: instance.policyVersion,
     previous_item_id: instance.previousItemId,
+    resolver_kinds: declaredResolverKinds(instance.resolverKinds),
     ...servedPrincipal({
       row: instance,
       prefix: 'resolvedBy',
@@ -305,6 +311,8 @@ type EmitApprovalArgs = {
   taskPayload?: Record<string, unknown> | null;
   policyVersion?: string | null;
   previousItemId?: string | null;
+  /** Frozen from the declaration that files the item; null admits every kind. */
+  resolverKinds: ApprovalResolverKinds;
 };
 
 // Inserts the row, or — on a dedup unique-constraint race — resolves the pending
@@ -336,6 +344,7 @@ const insertApprovalItem = async (
       taskPayload: args.taskPayload ?? null,
       policyVersion: args.policyVersion,
       previousItemId: args.previousItemId,
+      resolverKinds: args.resolverKinds,
     });
     return { instance };
   } catch (error) {
@@ -751,7 +760,8 @@ const assertEditMatchesToolSchema = async (args: {
 /**
  * Writes a decision only while the item is still `pending` and unexpired, so
  * of concurrent decisions exactly one resumes the producer; a loser gets the
- * error its re-read state calls for.
+ * error its re-read state calls for. Every resolution crosses the item's
+ * `resolver_kinds` here.
  */
 const claimResolution = async (args: {
   item: ApprovalInstance;
@@ -763,6 +773,11 @@ const claimResolution = async (args: {
     resolutionReason?: string;
   };
 }): Promise<void> => {
+  assertResolverAdmitted({
+    approvalId: args.item.publicId,
+    resolverKinds: declaredResolverKinds(args.item.resolverKinds),
+    resolvedBy: args.resolvedBy,
+  });
   const now = new Date();
   const fields = {
     ...args.fields,

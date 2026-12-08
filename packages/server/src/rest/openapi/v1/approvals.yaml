@@ -286,6 +286,7 @@ paths:
         - APPROVAL_EXPIRED
         - APPROVAL_INVALID_EDIT
         - APPROVAL_NOT_FOUND
+        - APPROVAL_RESOLVER_NOT_ALLOWED
         - EMBEDDING_NOT_CONFIGURED
         - FORBIDDEN
         - INTERNAL_ERROR
@@ -359,7 +360,9 @@ paths:
         '403':
           description: >-
             Forbidden — including an edit by a caller who may resolve the item
-            but not make the call it proposes
+            but not make the call it proposes, and a caller whose principal
+            kind the item's `resolver_kinds` does not admit
+            (`APPROVAL_RESOLVER_NOT_ALLOWED`)
           content:
             application/json:
               schema:
@@ -400,6 +403,7 @@ paths:
         - APPROVAL_EXPIRED
         - APPROVAL_NOT_FOUND
         - APPROVAL_REASON_REQUIRED
+        - APPROVAL_RESOLVER_NOT_ALLOWED
         - FORBIDDEN
         - UNAUTHORIZED
       x-iam-action: approvals:ResolveApproval
@@ -441,7 +445,9 @@ paths:
               schema:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '403':
-          description: Forbidden
+          description: >-
+            Forbidden — including a caller whose principal kind the item's
+            `resolver_kinds` does not admit (`APPROVAL_RESOLVER_NOT_ALLOWED`)
           content:
             application/json:
               schema:
@@ -486,6 +492,23 @@ components:
         type: string
         example: apr_V1StGXR8Z5jdHi6B
   schemas:
+    ApprovalResolverKind:
+      type: string
+      enum: [user, api_key]
+      description: >-
+        A principal kind that may resolve an approval. `user` includes an
+        OAuth grant acting for that user, so it is not proof a person was
+        present.
+    ApprovalResolverKinds:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/components/schemas/ApprovalResolverKind'
+      description: >-
+        The principal kinds that may approve or reject the approval this
+        declaration files, frozen on the item. Omitted, every principal
+        holding `approvals:ResolveApproval` resolves it. An empty list is
+        refused.
     ApprovalRecurrenceGroup:
       type: object
       description: >-
@@ -626,6 +649,16 @@ components:
             Prior item's ID when this proposal was re-filed after an earlier
             matching item (same dedup_key) had been rejected
           example: apr_V1StGXR8Z5jdHi6B
+        resolver_kinds:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ApprovalResolverKind'
+          description: >-
+            The principal kinds that may approve or reject the item, frozen
+            from its declaration when it was filed. Null when the declaration
+            states none: every principal holding `approvals:ResolveApproval`
+            resolves it.
         resolved_by_principal_type:
           nullable: true
           allOf:
