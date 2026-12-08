@@ -295,8 +295,9 @@ describe('Task orchestration dispatch held for approval', () => {
     expect(await reconcileOrphanedDispatches()).toBe(1);
 
     const task = await routedTask({ taskId, state: 'unacted' });
-    const lastResult = task.last_result as { acted?: boolean } | null;
-    expect(lastResult?.acted).toBeUndefined();
+    // The node's mapping read an output the rejected call never produced.
+    const lastResult = task.last_result as { acted?: boolean | null } | null;
+    expect(lastResult?.acted ?? null).toBeNull();
     expect(toolCalls).toBe(callsBefore);
   });
 
