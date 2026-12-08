@@ -231,8 +231,8 @@ describe('Approval resolver kinds', () => {
       const res = await workflowWith(t);
 
       expect(res.status).toBe(400);
-      expect(JSON.stringify(res.body.error)).toContain(
-        'transitions[0].resolver_kinds'
+      expect(JSON.stringify(res.body.error)).toMatch(
+        /transitions(\[0\]|\.0)\.resolver_kinds/
       );
     });
   });
@@ -304,8 +304,8 @@ describe('Approval resolver kinds', () => {
       const res = await startApprovalRun({ resolver_kinds: [] });
 
       expect(res.status).toBe(400);
-      expect(JSON.stringify(res.body.error)).toContain(
-        'nodes[0].resolver_kinds'
+      expect(JSON.stringify(res.body.error)).toMatch(
+        /nodes(\[0\]|\.0)\.resolver_kinds/
       );
     });
   });
