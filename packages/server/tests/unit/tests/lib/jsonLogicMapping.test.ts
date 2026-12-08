@@ -145,6 +145,105 @@ describe('jsonLogicMapping', () => {
     });
   });
 
+  describe('time_add and time_diff', () => {
+    test.each([
+      [
+        { time_add: ['2026-12-08T12:00:00Z', -259200] },
+        '2026-12-05T12:00:00.000Z',
+      ],
+      [
+        { time_add: ['2026-12-08T09:00:00-03:00', 0] },
+        '2026-12-08T12:00:00.000Z',
+      ],
+      [
+        { time_add: ['2026-12-08T12:00:00.250Z', 0.5] },
+        '2026-12-08T12:00:00.750Z',
+      ],
+      [{ time_add: ['2026-12-08T12:00Z', '60'] }, '2026-12-08T12:01:00.000Z'],
+      [
+        { time_add: ['2024-02-28T23:00:00+00:00', 3600] },
+        '2024-02-29T00:00:00.000Z',
+      ],
+    ])('%j is %s', (expression, expected) => {
+      expect(evaluateLogic(expression, {})).toBe(expected);
+    });
+
+    test.each([
+      [{ time_diff: ['2026-12-08T12:00:00Z', '2026-12-05T12:00:00Z'] }, 259200],
+      [
+        { time_diff: ['2026-12-05T12:00:00Z', '2026-12-08T12:00:00Z'] },
+        -259200,
+      ],
+      [{ time_diff: ['2026-12-08T09:00:00-03:00', '2026-12-08T12:00:00Z'] }, 0],
+      [
+        { time_diff: ['2026-12-08T12:00:00.500Z', '2026-12-08T12:00:00Z'] },
+        0.5,
+      ],
+    ])('%j is %d', (expression, expected) => {
+      expect(evaluateLogic(expression, {})).toBe(expected);
+    });
+
+    test('offsets a time read from the context', () => {
+      expect(
+        evaluateLogic(
+          { time_add: [{ var: 'now' }, { '*': [72, 3600] }] },
+          { now: '2026-12-05T12:00:00Z' }
+        )
+      ).toBe('2026-12-08T12:00:00.000Z');
+    });
+
+    test.each([
+      ['2026-12-08T12:00:00'],
+      ['2026-12-08'],
+      ['2026-02-30T12:00:00Z'],
+      ['2026-12-08T24:00:00Z'],
+      ['2026-12-08T12:00:00+25:00'],
+      ['December 8, 2026'],
+      [''],
+    ])('time_add refuses %j, naming the operator and the value', (value) => {
+      expect(() => {
+        return evaluateLogic({ time_add: [value, 60] }, {});
+      }).toThrow(
+        `time_add needs an ISO 8601 time with a UTC offset, got ${JSON.stringify(value)}.`
+      );
+    });
+
+    test('time_diff refuses a value that is not a string', () => {
+      expect(() => {
+        return evaluateLogic(
+          { time_diff: ['2026-12-08T12:00:00Z', { var: 'missing' }] },
+          {}
+        );
+      }).toThrow(
+        'time_diff needs an ISO 8601 time with a UTC offset, got null.'
+      );
+    });
+
+    test('time_add refuses seconds that are not a number', () => {
+      expect(() => {
+        return evaluateLogic(
+          { time_add: ['2026-12-08T12:00:00Z', 'soon'] },
+          {}
+        );
+      }).toThrow('time_add needs a number, got "soon".');
+    });
+
+    test('time_add refuses a result outside the representable range', () => {
+      expect(() => {
+        return evaluateLogic({ time_add: ['2026-12-08T12:00:00Z', 1e16] }, {});
+      }).toThrow(/time_add/);
+    });
+
+    test.each([
+      [{ time_add: '2026-12-08T12:00:00Z' }, 'time_add'],
+      [{ time_diff: ['2026-12-08T12:00:00Z'] }, 'time_diff'],
+    ])('%j refuses a form other than two arguments', (expression, operator) => {
+      expect(() => {
+        return evaluateLogic(expression, {});
+      }).toThrow(`${operator} takes [`);
+    });
+  });
+
   describe('let', () => {
     test('names values once and reads them in the body', () => {
       expect(
