@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.157.0](https://github.com/naturali-ai/engine/compare/v0.156.0...v0.157.0) (2026-12-08)
+
+* fix(server)!: every failed route attempt names its class, and every refusal its credential (#2399) ([6b7d7b0](https://github.com/naturali-ai/engine/commit/6b7d7b05)), closes [#2399](https://github.com/naturali-ai/engine/issues/2399)
+* fix(server)!: a task's orchestration dispatch waits while its run awaits input (#2400) ([21c4acf](https://github.com/naturali-ai/engine/commit/21c4acf3a51fcd005965ee53f42ae40a2ec62e32)), closes [#2400](https://github.com/naturali-ai/engine/issues/2400)
+
+### Features
+
+* **server:** JSON Logic time_add and time_diff operators ([#2402](https://github.com/naturali-ai/engine/issues/2402)) ([1bde704](https://github.com/naturali-ai/engine/commit/1bde70497a67a9c5a0037038e0a73a6fde24c4a9))
+
+### BREAKING CHANGES
+
+* a generation's `routing.attempts[].error_class` gains `aborted` (the caller's signal fired) and `rejected` (a deterministic failure); only the serving attempt has no `error_class`.
+* a task whose `on_enter` orchestration parks
+  `awaiting_input` no longer routes `on_complete` at the park; it stays in its
+  state until the run reaches completed/failed/cancelled/expired and routes on
+  that final state.
+
 # [0.156.0](https://github.com/naturali-ai/engine/compare/v0.155.0...v0.156.0) (2026-12-07)
 
 ### Bug Fixes

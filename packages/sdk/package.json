@@ -1,6 +1,6 @@
 {
   "name": "@naturali/engine-sdk",
-  "version": "0.156.0",
+  "version": "0.157.0",
   "description": "TypeScript SDK for naturali engine. The self-hosted backend for AI applications. Ship the product, not the plumbing.",
   "keywords": [
     "ai-agents",
