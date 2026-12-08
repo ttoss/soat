@@ -108,7 +108,7 @@ export const withheldVendorFault = (args: {
   const known = APICallError.isInstance(args.error) ? args.error : undefined;
   const cause = known ? causeOf(known) : null;
   const Fault = args.shared ? SharedProviderFailure : APICallError;
-  return new Fault({
+  const fault = new Fault({
     message: args.message,
     url: '',
     requestBodyValues: {},
@@ -116,6 +116,13 @@ export const withheldVendorFault = (args: {
     data: cause ? { [CAUSE_KEY]: cause } : {},
     isRetryable: args.isRetryable,
   });
+  // For `loggableError` only, so not enumerable: a serialized fault never
+  // carries what it withholds.
+  Object.defineProperty(fault, 'cause', {
+    value: args.error,
+    enumerable: false,
+  });
+  return fault;
 };
 
 /**

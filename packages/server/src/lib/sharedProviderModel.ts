@@ -1,3 +1,4 @@
+import type { AiProviderSlug } from '@naturali/engine-postgresdb';
 import type { LanguageModelMiddleware } from 'ai';
 import { APICallError } from 'ai';
 import createDebug from 'debug';
@@ -20,24 +21,41 @@ const sharedFailure = (args: { error: unknown; isRetryable: boolean }) => {
   });
 };
 
+/** What the runtime's error log names a shared provider's failing call by. */
+type SharedCall = {
+  providerPublicId: string;
+  /** The vendor the call went to: a forwarded alias's target's. */
+  vendor: AiProviderSlug;
+  /** The name the grantee asked for. */
+  model: string;
+  /** The id the vendor was asked for. */
+  vendorModel: string;
+};
+
+const logFailure = (args: {
+  call: SharedCall;
+  what: 'failed' | 'streamed an error';
+  error: unknown;
+}) => {
+  const { providerPublicId, ...named } = args.call;
+  // eslint-disable-next-line no-console
+  console.error(`shared AI provider ${providerPublicId} ${args.what}:`, {
+    ...named,
+    fault: loggableError(args.error),
+  });
+};
+
 /**
  * The vendor's status and body belong to the publisher, whose credential and
  * endpoint they describe: the grantee gets a retryable-or-not failure and the
  * refusal's classified cause only, and the detail goes to the runtime's error
  * log.
  */
-const withheld = (args: {
-  error: unknown;
-  providerPublicId: string;
-}): unknown => {
+const withheld = (args: { error: unknown; call: SharedCall }): unknown => {
   const fromVendor =
     APICallError.isInstance(args.error) || isFetchFailure(args.error);
   if (!fromVendor) return args.error;
-  // eslint-disable-next-line no-console
-  console.error(
-    `shared AI provider ${args.providerPublicId} failed:`,
-    loggableError(args.error)
-  );
+  logFailure({ call: args.call, what: 'failed', error: args.error });
   return sharedFailure({
     error: args.error,
     isRetryable: APICallError.isInstance(args.error)
@@ -51,24 +69,20 @@ const withheld = (args: {
  * call counts against the share's cap before it leaves, and a vendor failure
  * reaches the grantee without the vendor's detail.
  */
-export const throughShare = (args: {
-  providerPublicId: string;
-  grantee: number;
-}): LanguageModelMiddleware => {
+export const throughShare = (
+  args: SharedCall & { grantee: number }
+): LanguageModelMiddleware => {
+  const { grantee, ...call } = args;
   const admit = async () => {
-    log(
-      'throughShare: provider=%s grantee=%d',
-      args.providerPublicId,
-      args.grantee
-    );
+    log('throughShare: provider=%s grantee=%d', call.providerPublicId, grantee);
     await admitSharedCall({
       resourceType: 'ai_provider',
-      resourceId: args.providerPublicId,
-      projectId: args.grantee,
+      resourceId: call.providerPublicId,
+      projectId: grantee,
     });
   };
   const hide = (error: unknown): unknown => {
-    return withheld({ error, providerPublicId: args.providerPublicId });
+    return withheld({ error, call });
   };
 
   return {
@@ -97,11 +111,11 @@ export const throughShare = (args: {
                 controller.enqueue(part);
                 return;
               }
-              // eslint-disable-next-line no-console
-              console.error(
-                `shared AI provider ${args.providerPublicId} streamed an error:`,
-                loggableError(part.error)
-              );
+              logFailure({
+                call,
+                what: 'streamed an error',
+                error: part.error,
+              });
               controller.enqueue({
                 ...part,
                 error: sharedFailure({
