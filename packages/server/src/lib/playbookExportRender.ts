@@ -13,7 +13,7 @@ import {
   type StoredError,
   toStoredError,
 } from './storedError';
-import { runDispatch } from './tasksDispatch';
+import { runToolDispatch } from './tasksDispatch';
 import type { WorkAuthority } from './workAuthority';
 
 const log = createDebug('naturali-engine:playbookExports');
@@ -66,19 +66,15 @@ const renderFile = async (args: {
     revision: exported.revision,
     output: entry!.value,
   };
-  const dispatched = await runDispatch({
-    dispatch: {
-      kind: 'tool',
-      toolId: exported.toolId,
-      inputMapping: Object.fromEntries(
-        Object.keys(context).map((key) => {
-          return [key, { var: key }];
-        })
-      ),
-    },
+  const dispatched = await runToolDispatch({
+    toolId: exported.toolId,
+    inputMapping: Object.fromEntries(
+      Object.keys(context).map((key) => {
+        return [key, { var: key }];
+      })
+    ),
     projectId: exportCase.projectId,
     taskPublicId: exported.publicId,
-    inputs: context,
     taskContext: context,
     authority: args.authority,
   });

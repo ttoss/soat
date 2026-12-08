@@ -16,7 +16,7 @@ import {
 } from './tasksAutomationLocking';
 import {
   NON_SUCCESS_TERMINAL_STATUSES,
-  RUN_IN_FLIGHT_STATUSES,
+  RUN_SETTLED_STATUSES,
 } from './tasksDispatch';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import type { OnEnter } from './workflowsValidation';
@@ -26,8 +26,8 @@ const log = createDebug('naturali-engine:tasks');
 /**
  * How long a dispatch may read `running` before the reconciler considers it
  * orphaned. The window exists because a healthy dispatch is awaited in-process
- * (`waitForOrchestrationRunSettlement`), and that awaiter routes the outcome
- * within milliseconds of the run settling. Reconciling sooner would race it —
+ * (`waitForOrchestrationRunRest`) until its run settles or parks on outside
+ * input, and that awaiter routes a settled outcome within milliseconds. Reconciling sooner would race it —
  * `claimOrphanedDispatch` would still pick exactly one winner, but the loser
  * would do its work for nothing. A minute is far longer than any healthy
  * hand-off and far shorter than the sleeps this exists to survive.
@@ -65,12 +65,13 @@ export const findStaleDispatches = async (args: {
 };
 
 /**
- * The run a task's `active_dispatch` points at, if it has reached a resting
- * point. `RUN_IN_FLIGHT_STATUSES` is the same set the in-process awaiter uses,
- * imported rather than restated so a reconciled outcome can never disagree with
- * a live one about what "settled" means.
+ * The run a task's `active_dispatch` points at, if it has settled. Settled is
+ * `RUN_SETTLED_STATUSES`, the set the in-process awaiter routes on, imported
+ * rather than restated so a reconciled outcome can never disagree with a live
+ * one. A run parked on outside input is not settled: the awaiter hands it off
+ * here, and its task is routed once the approval, input or webhook resolves it.
  *
- * Returns `null` while the run is still in flight, when the dispatch names no
+ * Returns `null` while the run is not settled, when the dispatch names no
  * run, or when the dispatch is a `generation` — an agent generation can park in
  * `requires_action` waiting for client tool outputs, which reads identical to an
  * orphan from here and must not be routed. Reconciling those needs its own
@@ -90,7 +91,7 @@ const settledRun = async (
   });
   if (!row) return null;
   if (
-    RUN_IN_FLIGHT_STATUSES.has(row.status as MappedOrchestrationRun['status'])
+    !RUN_SETTLED_STATUSES.has(row.status as MappedOrchestrationRun['status'])
   ) {
     return null;
   }
@@ -131,8 +132,7 @@ export const claimOrphanedDispatch = async (args: {
   if (!onEnter) return false;
 
   // Classified by the dispatcher's own set, so a recovered run routes down the
-  // branch a live one would have — `awaiting_input` included, a resting point
-  // rather than a failure.
+  // branch a live one would have.
   const succeeded = !NON_SUCCESS_TERMINAL_STATUSES.has(run.status);
   const dispatch = args.task.activeDispatch as ActiveDispatch;
   const enteredAt = (args.task.enteredStateAt as Date).getTime();

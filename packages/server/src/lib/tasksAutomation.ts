@@ -437,7 +437,7 @@ export const runStateAutomation = async (args: {
     toolContext: task.toolContext ?? undefined,
   });
 
-  if (outcome.kind === 'abandoned') return;
+  if (outcome.kind === 'abandoned' || outcome.kind === 'handed_off') return;
   if (outcome.kind === 'failed') {
     // Only the last attempt reaches here, so `on_failure` (or the parked
     // `automation_status: 'failed'`) fires once per dispatch, never per attempt.

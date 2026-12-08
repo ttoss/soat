@@ -13,6 +13,7 @@ import {
   stillInState,
 } from './tasksAutomationLocking';
 import {
+  type DispatchOutcome,
   type DispatchResult,
   failedDispatchIds,
   runDispatch,
@@ -40,6 +41,7 @@ export type DispatchAttemptOutcome =
       attempt: number | undefined;
     }
   | { kind: 'failed'; error: unknown; attempt: number | undefined }
+  | { kind: 'handed_off'; orchestrationRunId: string }
   | { kind: 'abandoned' };
 
 // Backoff before `attempt` (always ≥ 2 here — the first attempt never waits):
@@ -181,7 +183,7 @@ type AttemptContext = {
 const runOneAttempt = async (args: {
   context: AttemptContext;
   attempt: number;
-}): Promise<DispatchResult> => {
+}): Promise<DispatchOutcome> => {
   const { context: ctx, attempt } = args;
   const attemptKey = ctx.retry ? { attempt } : {};
   if (attempt > 1) {
@@ -287,6 +289,9 @@ const pauseRefusedDispatch = async (args: {
  * the last attempt. With no `retry` policy this is exactly one attempt with no
  * attempt bookkeeping.
  *
+ * A run parked on outside input is handed off (`kind: 'handed_off'`): its
+ * outcome is routed by the reconciler once the run settles, without retry.
+ *
  * Attempts respect the same cancellation-on-exit token a single attempt does: if
  * the task leaves the state between attempts the remaining ones are abandoned
  * (`kind: 'abandoned'`). Admission's refusal is never retried: the task
@@ -302,10 +307,18 @@ export const runDispatchWithRetry = async (
 
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const dispatched = await runOneAttempt({ context: args, attempt });
+      const outcome = await runOneAttempt({ context: args, attempt });
+      if (outcome.kind === 'handed_off') {
+        log(
+          'runDispatchWithRetry: task=%s handed off run=%s parked on input',
+          args.taskPublicId,
+          outcome.orchestrationRunId
+        );
+        return outcome;
+      }
       return {
         kind: 'completed',
-        dispatched,
+        dispatched: outcome.dispatched,
         attempt: attemptNumber(attempt),
       };
     } catch (error) {
