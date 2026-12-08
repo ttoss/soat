@@ -128,7 +128,9 @@ data stored in the same form:
 Per target:
 
 - **Orchestration** → the run `input`, validated against a declared
-  `input_schema` (`required` + primitive-type checks); a violation returns `400`.
+  `input_schema`, enforced as JSON Schema; a violation returns
+  `400 TRIGGER_INPUT_INVALID`, `meta.violations` naming each
+  `{ path, message }`.
 - **Agent** → messages: `input.messages` (array of `{ role, content }`) verbatim; else
   `input.message` (string) as one user message; else a non-empty object
   JSON-encoded into a user message. Empty input returns

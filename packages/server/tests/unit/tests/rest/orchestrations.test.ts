@@ -4827,11 +4827,16 @@ describe('Orchestrations', () => {
     };
 
     test('a pause mid-round parks the frontier at the next checkpoint, and resume runs exactly it', async () => {
-      let runId: string | null = null;
+      // The queued run can reach its tool before the start's response is read,
+      // so the tool call waits for the id instead of skipping the pause.
+      let resolveRunId: (id: string) => void = () => {};
+      const runIdKnown = new Promise<string>((resolve) => {
+        resolveRunId = resolve;
+      });
       const { server, port } = await startPausingServer({
         onRequest: async () => {
-          if (!runId) return;
-          const res = await pause(runId, { reason: 'balance went negative' });
+          const id = await runIdKnown;
+          const res = await pause(id, { reason: 'balance went negative' });
           expect(res.status).toBe(200);
           // Nothing is parked yet: the run is still driving its own round.
           expect(res.body.status).toBe('running');
@@ -4872,11 +4877,12 @@ describe('Orchestrations', () => {
           .post('/api/v1/orchestration-runs')
           .send({ orchestration_id: orchId, input: {}, wait: false });
         expect(startRes.status).toBe(201);
-        runId = startRes.body.id as string;
+        const runId = startRes.body.id as string;
+        resolveRunId(runId);
 
         const parked = await pollFor({
           read: async () => {
-            return (await getRun(runId!)).body;
+            return (await getRun(runId)).body;
           },
           pick: (run) => {
             if (['completed', 'failed'].includes(run.status as string)) {

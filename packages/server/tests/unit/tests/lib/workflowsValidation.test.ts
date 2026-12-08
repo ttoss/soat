@@ -2,7 +2,6 @@ import { DomainError } from 'src/errors';
 import {
   assertWorkflowValid,
   findValidTransition,
-  validatePayload,
   workflowCollectionToCamel,
   workflowCollectionToSnake,
   type WorkflowState,
@@ -552,50 +551,5 @@ describe('findValidTransition', () => {
     expect(
       findValidTransition({ transitions, name: 'go', fromState: 'b' })
     ).toBeNull();
-  });
-});
-
-describe('validatePayload', () => {
-  const schema = {
-    required: ['topic'],
-    properties: { topic: { type: 'string' }, priority: { type: 'integer' } },
-  };
-
-  test('passes a payload that satisfies the schema', () => {
-    expect(() => {
-      return validatePayload({
-        payloadSchema: schema,
-        payload: { topic: 'x', priority: 3 },
-      });
-    }).not.toThrow();
-  });
-
-  test('is a no-op when no schema is present', () => {
-    expect(() => {
-      return validatePayload({ payloadSchema: null, payload: { anything: 1 } });
-    }).not.toThrow();
-  });
-
-  test('rejects a missing required field', () => {
-    try {
-      validatePayload({ payloadSchema: schema, payload: { priority: 1 } });
-      throw new Error('expected throw');
-    } catch (error) {
-      expect((error as DomainError).code).toBe('TASK_PAYLOAD_INVALID');
-      expect((error as DomainError).message).toMatch(/topic/);
-    }
-  });
-
-  test('rejects a type mismatch', () => {
-    try {
-      validatePayload({
-        payloadSchema: schema,
-        payload: { topic: 'x', priority: 'high' },
-      });
-      throw new Error('expected throw');
-    } catch (error) {
-      expect((error as DomainError).code).toBe('TASK_PAYLOAD_INVALID');
-      expect((error as DomainError).message).toMatch(/priority/);
-    }
   });
 });

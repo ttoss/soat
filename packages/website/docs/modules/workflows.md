@@ -42,7 +42,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `version`        | integer        | Incremented on every write that changes the state machine; prior versions are archived (see [Versioning](#versioning)) |
 | `states`         | array          | State definitions (see below)                                                                                          |
 | `transitions`    | array          | Allowed moves (see below)                                                                                              |
-| `payload_schema` | object \| null | Optional JSON Schema validated against task payloads                                                                   |
+| `payload_schema` | object \| null | Optional JSON Schema every task payload must satisfy, enforced as written                                              |
 | `created_at`     | string         | ISO 8601 creation timestamp                                                                                            |
 | `updated_at`     | string         | ISO 8601 last-updated timestamp                                                                                        |
 
@@ -764,7 +764,7 @@ When the depth would exceed `TASK_AUTOMATION_CHAIN_LIMIT` (default `50`), the tr
 | `WORKFLOW_VALIDATION_FAILED`         | 400    | The workflow definition is invalid; `meta.problems` lists every problem as a [validation problem](/docs/api#validation-problems)                                                                                                |
 | `WORKFLOW_HAS_OPEN_TASKS`            | 409    | The workflow has open tasks and cannot be deleted                                                                                                                                                                               |
 | `TASK_NOT_FOUND`                     | 404    | The task does not exist or is not accessible                                                                                                                                                                                    |
-| `TASK_PAYLOAD_INVALID`               | 400    | The payload violates the workflow's `payload_schema`                                                                                                                                                                            |
+| `TASK_PAYLOAD_INVALID`               | 400    | The payload violates the workflow's `payload_schema`; `meta.violations` names each `{ path, message }`                                                                                                                          |
 | `TASK_STATE_NOT_FOUND`               | 400    | [`POST /tasks`](/docs/api/tasks/create-task) `state`, or a migration's `state_map` target, does not name a declared state of the workflow version                                                                               |
 | `TASK_MIGRATION_STATE_UNMAPPED`      | 400    | The target version lacks the task's state and `state_map` does not map it. See [Migrating a task](#migrating-a-task-to-a-newer-version)                                                                                         |
 | `TASK_MIGRATION_CONFLICT`            | 409    | The task is closed, has a transition pending approval, or has a dispatch in flight                                                                                                                                              |

@@ -1,6 +1,7 @@
 import { db } from 'src/db';
 
 import { DomainError } from '../errors';
+import { describeViolations, schemaViolations } from './jsonSchemaValidator';
 import { agentReferences, toolReferences } from './resourceReferences';
 import { serverSideToolValidationProblem } from './serverSideToolValidation';
 import type { ValidationProblem } from './validationProblems';
@@ -116,62 +117,25 @@ export const assertDispatchTargetsValid = async (args: {
   if (problems.length > 0) refuseWorkflow(problems);
 };
 
-type JsonSchemaLike = {
-  required?: string[];
-  properties?: Record<string, { type?: string }>;
-};
-
-const isPrimitiveTypeMatch = (expected: string, value: unknown): boolean => {
-  if (expected === 'integer') {
-    return typeof value === 'number' && Number.isInteger(value);
-  }
-  const actual = Array.isArray(value) ? 'array' : typeof value;
-  return actual === expected;
-};
-
 /**
- * Lightweight payload validation against a workflow's `payload_schema`: checks
- * `required` keys are present and primitive-typed properties match their
- * declared JSON-schema `type`. Same no-ajv approach as
- * `validateOrchestrationInput`. Throws `TASK_PAYLOAD_INVALID` on violation.
+ * Validates a payload against a workflow's `payload_schema` as JSON Schema
+ * (`schemaViolations`). Throws `TASK_PAYLOAD_INVALID`; `meta.violations`
+ * names each violated path.
  */
 export const validatePayload = (args: {
   payloadSchema: unknown;
   payload: Record<string, unknown>;
 }): void => {
-  const schema = args.payloadSchema as JsonSchemaLike | null | undefined;
-  if (!schema || typeof schema !== 'object') return;
-
-  const missing = (schema.required ?? []).filter((key) => {
-    return args.payload[key] === undefined;
+  const violations = schemaViolations({
+    schema: args.payloadSchema,
+    value: args.payload,
   });
-  if (missing.length > 0) {
-    throw new DomainError(
-      'TASK_PAYLOAD_INVALID',
-      `Missing required payload field(s): ${missing.join(', ')}.`,
-      { missing }
-    );
-  }
-
-  const mismatches = Object.entries(schema.properties ?? {})
-    .filter(([key, spec]) => {
-      const value = args.payload[key];
-      return (
-        value !== undefined &&
-        spec.type !== undefined &&
-        !isPrimitiveTypeMatch(spec.type, value)
-      );
-    })
-    .map(([key, spec]) => {
-      return `${key} (expected ${spec.type})`;
-    });
-  if (mismatches.length > 0) {
-    throw new DomainError(
-      'TASK_PAYLOAD_INVALID',
-      `Payload type mismatch: ${mismatches.join('; ')}.`,
-      { mismatches }
-    );
-  }
+  if (violations.length === 0) return;
+  throw new DomainError(
+    'TASK_PAYLOAD_INVALID',
+    `Payload does not satisfy payload_schema: ${describeViolations(violations)}.`,
+    { violations }
+  );
 };
 
 /** Returns the transition named `name` that is valid from `fromState`, or null. */

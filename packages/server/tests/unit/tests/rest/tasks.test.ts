@@ -330,6 +330,95 @@ describe('Tasks', () => {
       const res = await createTask({ topic: 123 });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('TASK_PAYLOAD_INVALID');
+      expect(res.body.error.meta.violations).toEqual([
+        { path: '/topic', message: 'must be string' },
+      ]);
+    });
+
+    describe('payload_schema is enforced as JSON Schema', () => {
+      let schemaWorkflowId: string;
+
+      beforeAll(async () => {
+        const res = await authenticatedTestClient(userToken)
+          .post('/api/v1/workflows')
+          .send({
+            project_id: projectId,
+            name: 'tasks-json-schema',
+            states: STATES,
+            transitions: TRANSITIONS,
+            payload_schema: {
+              type: 'object',
+              required: ['amount'],
+              properties: {
+                amount: { type: ['number', 'null'] },
+                tier: { enum: ['gold', 'silver'] },
+                address: {
+                  type: 'object',
+                  required: ['city'],
+                  properties: { city: { type: 'string' } },
+                },
+              },
+            },
+          });
+        expect(res.status).toBe(201);
+        schemaWorkflowId = res.body.id;
+      });
+
+      const createSchemaTask = (payload: object) => {
+        return authenticatedTestClient(userToken).post('/api/v1/tasks').send({
+          project_id: projectId,
+          workflow_id: schemaWorkflowId,
+          title: 'A schema card',
+          payload,
+        });
+      };
+
+      test('a value matching a type array is accepted', async () => {
+        const res = await createSchemaTask({ amount: 400 });
+        expect(res.status).toBe(201);
+        expect(res.body.payload).toEqual({ amount: 400 });
+      });
+
+      test('null matching a type array is accepted', async () => {
+        const res = await createSchemaTask({ amount: null });
+        expect(res.status).toBe(201);
+      });
+
+      test('a value outside a type array is refused', async () => {
+        const res = await createSchemaTask({ amount: 'x' });
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('TASK_PAYLOAD_INVALID');
+        expect(res.body.error.meta.violations).toEqual([
+          { path: '/amount', message: 'must be number,null' },
+        ]);
+      });
+
+      test('a missing required field names its path', async () => {
+        const res = await createSchemaTask({});
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('TASK_PAYLOAD_INVALID');
+        expect(res.body.error.meta.violations).toEqual([
+          {
+            path: '/amount',
+            message: "must have required property 'amount'",
+          },
+        ]);
+      });
+
+      test('enum and nested objects are enforced, every violation named', async () => {
+        const res = await createSchemaTask({
+          amount: 1,
+          tier: 'bronze',
+          address: { city: 7 },
+        });
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('TASK_PAYLOAD_INVALID');
+        expect(
+          res.body.error.meta.violations.map((v: { path: string }) => {
+            return v.path;
+          })
+        ).toEqual(['/tier', '/address/city']);
+      });
     });
 
     test('404 for an unknown workflow', async () => {

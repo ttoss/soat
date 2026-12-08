@@ -5,6 +5,7 @@ import type { AuthUser } from '../Context';
 import { DomainError, notFound } from '../errors';
 import { workCaller } from '../middleware/auth';
 import type { GenerationInputMessage } from './generationInputMessages';
+import { describeViolations, schemaViolations } from './jsonSchemaValidator';
 import { loggableError } from './loggableError';
 import { principalOfAuthority } from './principals';
 import { assertProjectAcceptsWork } from './projectPause';
@@ -63,61 +64,25 @@ export const buildAgentMessages = (
   );
 };
 
-type JsonSchemaLike = {
-  required?: string[];
-  properties?: Record<string, { type?: string }>;
-};
-
-const isPrimitiveTypeMatch = (expected: string, value: unknown): boolean => {
-  if (expected === 'integer') {
-    return typeof value === 'number' && Number.isInteger(value);
-  }
-  const actual = Array.isArray(value) ? 'array' : typeof value;
-  return actual === expected;
-};
-
 /**
- * Lightweight orchestration input validation: checks `required` keys are present
- * and that primitive-typed properties match their declared JSON-schema `type`.
- * No ajv dependency. Throws `TRIGGER_INPUT_INVALID` with details on violation.
+ * Validates an orchestration input against its `input_schema` as JSON Schema
+ * (`schemaViolations`). Throws `TRIGGER_INPUT_INVALID`; `meta.violations`
+ * names each violated path.
  */
 export const validateOrchestrationInput = (args: {
   inputSchema: unknown;
   input: Record<string, unknown>;
 }): void => {
-  const schema = args.inputSchema as JsonSchemaLike | null | undefined;
-  if (!schema || typeof schema !== 'object') return;
-
-  const missing = (schema.required ?? []).filter((key) => {
-    return args.input[key] === undefined;
+  const violations = schemaViolations({
+    schema: args.inputSchema,
+    value: args.input,
   });
-  if (missing.length > 0) {
-    throw new DomainError(
-      'TRIGGER_INPUT_INVALID',
-      `Missing required input field(s): ${missing.join(', ')}.`,
-      { missing }
-    );
-  }
-
-  const mismatches = Object.entries(schema.properties ?? {})
-    .filter(([key, spec]) => {
-      const value = args.input[key];
-      return (
-        value !== undefined &&
-        spec.type !== undefined &&
-        !isPrimitiveTypeMatch(spec.type, value)
-      );
-    })
-    .map(([key, spec]) => {
-      return `${key} (expected ${spec.type})`;
-    });
-  if (mismatches.length > 0) {
-    throw new DomainError(
-      'TRIGGER_INPUT_INVALID',
-      `Input type mismatch: ${mismatches.join('; ')}.`,
-      { mismatches }
-    );
-  }
+  if (violations.length === 0) return;
+  throw new DomainError(
+    'TRIGGER_INPUT_INVALID',
+    `Input does not satisfy input_schema: ${describeViolations(violations)}.`,
+    { violations }
+  );
 };
 
 /** The principal a firing acted as: the trigger, or the caller of a fire. */
