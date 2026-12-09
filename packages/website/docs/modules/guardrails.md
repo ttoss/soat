@@ -427,7 +427,7 @@ Evaluations that changed the call's outcome (`route_to_approval`, `blocked`, `tr
 
 ### Formation resource
 
-A `guardrail` [formation](./formations.md) resource (`GuardrailResourceProperties`) takes `name`, `description`, `class`, `default_class`, `guard`, `escalate`, `context_tool_id`, `context_mode`: the fields of [Create a guardrail](#create-a-guardrail) with `document` flattened to top-level properties. `context_tool_id` may be a `{ "ref": "ResourceName" }` to a `tool` resource in the same template, and a tool or agent resource can attach it via `guardrail_ids: [{ "ref": "ResourceName" }]`. `class`/`default_class`/`guard`/`escalate` are recombined into one `document` write on every create/update, so an update omitting one drops it (matching [`PATCH /api/v1/guardrails/{guardrail_id}`](/docs/api/guardrails/update-guardrail)'s full-replace semantics for `document`).
+A `guardrail` [formation](./formations.md) resource (`GuardrailResourceProperties`) takes the fields of [Create a guardrail](#create-a-guardrail) with every `document` field flattened to a top-level property: `name`, `description`, `class`, `default_class`, `guard`, `escalate`, `expires_in`, `resolver_kinds`, `context_tool_id`, `context_mode`. `context_tool_id` may be a `{ "ref": "ResourceName" }` to a `tool` resource in the same template, and a tool or agent resource can attach it via `guardrail_ids: [{ "ref": "ResourceName" }]`. The document fields are recombined into one `document` write on every create/update, so an update omitting one drops it (matching [`PATCH /api/v1/guardrails/{guardrail_id}`](/docs/api/guardrails/update-guardrail)'s full-replace semantics for `document`).
 
 ### Who may act on a guardrail
 

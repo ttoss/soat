@@ -1,6 +1,9 @@
 import { DomainError } from '../../errors';
 import type { GuardrailDocument } from '../guardrailDocument';
-import { validateGuardrailDocument } from '../guardrailDocument';
+import {
+  GUARDRAIL_DOCUMENT_KEYS,
+  validateGuardrailDocument,
+} from '../guardrailDocument';
 import {
   createGuardrail,
   deleteGuardrail,
@@ -14,14 +17,6 @@ import {
 import { defineFormationModule } from './defineFormationModule';
 import { isFormationExpression } from './formationSpecLoader';
 
-const DOCUMENT_FIELDS = [
-  'class',
-  'default_class',
-  'guard',
-  'escalate',
-  'resolver_kinds',
-] as const;
-
 // The formation resource flattens the REST `document` object to top-level
 // properties. Rebuilt from scratch on every create/update rather than merged:
 // a resource declaration is always full desired state, and `updateGuardrail`
@@ -29,7 +24,7 @@ const DOCUMENT_FIELDS = [
 // stopped declaring) is left out of the document.
 
 const hasExpressionField = (properties: Record<string, unknown>): boolean => {
-  return DOCUMENT_FIELDS.some((key) => {
+  return GUARDRAIL_DOCUMENT_KEYS.some((key) => {
     return isFormationExpression(properties[key]);
   });
 };
@@ -39,20 +34,11 @@ const buildGuardrailDocument = (
 ): Record<string, unknown> | undefined => {
   if (properties.class === undefined) return undefined;
 
-  const document: Record<string, unknown> = { class: properties.class };
-  if (properties.default_class != null) {
-    document.default_class = properties.default_class;
-  }
-  if (properties.guard != null) {
-    document.guard = properties.guard;
-  }
-  if (properties.escalate != null) {
-    document.escalate = properties.escalate;
-  }
-  if (properties.resolver_kinds != null) {
-    document.resolver_kinds = properties.resolver_kinds;
-  }
-  return document;
+  return Object.fromEntries(
+    GUARDRAIL_DOCUMENT_KEYS.flatMap((key) => {
+      return properties[key] == null ? [] : [[key, properties[key]]];
+    })
+  );
 };
 
 export const guardrailsFormationModule = defineFormationModule({
@@ -76,11 +62,12 @@ export const guardrailsFormationModule = defineFormationModule({
     } catch (error) {
       const message =
         error instanceof DomainError ? error.message : String(error);
-      const field =
-        error instanceof DomainError && error.meta?.field === 'resolver_kinds'
-          ? 'resolver_kinds'
-          : 'class';
-      errors.push({ path: `${basePath}.${field}`, message });
+      const named =
+        error instanceof DomainError ? error.meta?.field : undefined;
+      const field = GUARDRAIL_DOCUMENT_KEYS.find((key) => {
+        return key === named;
+      });
+      errors.push({ path: `${basePath}.${field ?? 'class'}`, message });
     }
   },
 
@@ -125,11 +112,11 @@ export const guardrailsFormationModule = defineFormationModule({
     return {
       name: guardrail.name,
       description: guardrail.description,
-      class: document.class,
-      default_class: document.default_class ?? null,
-      guard: document.guard ?? null,
-      escalate: document.escalate ?? null,
-      resolver_kinds: document.resolver_kinds ?? null,
+      ...Object.fromEntries(
+        GUARDRAIL_DOCUMENT_KEYS.map((key) => {
+          return [key, document[key] ?? null];
+        })
+      ),
       context_tool_id: guardrail.context_tool_id,
       context_mode: guardrail.context_mode,
     };
