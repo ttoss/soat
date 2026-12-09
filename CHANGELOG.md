@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.162.0](https://github.com/naturali-ai/engine/compare/v0.161.0...v0.162.0) (2026-12-09)
+
+* feat(server)!: idempotency key and on_interrupted for task and orchestration tool dispatch (#2446) ([ac54413](https://github.com/naturali-ai/engine/commit/ac54413e6b2d3eb849501f641a368162cce25ade)), closes [#2446](https://github.com/naturali-ai/engine/issues/2446)
+* feat(server)!: resolving an approval is decided by permission alone (#2444) ([d2b36e8](https://github.com/naturali-ai/engine/commit/d2b36e80dde0c6dde06051956b9807772ceebaee)), closes [#2444](https://github.com/naturali-ai/engine/issues/2444)
+
+### Features
+
+* **server:** authenticate an actor access token as its actor ([#2445](https://github.com/naturali-ai/engine/issues/2445)) ([7e38252](https://github.com/naturali-ai/engine/commit/7e38252067a138b50d010607d8632d9403e39fb8))
+
+### BREAKING CHANGES
+
+* `resolver_kinds` is refused as an unknown field on workflow transitions, orchestration `approval` nodes, guardrails and formation guardrails; the ApprovalItem no longer carries it and `APPROVAL_RESOLVER_NOT_ALLOWED` is gone.
+* a task's `kind: tool` dispatch interrupted mid-call is made again under the same `Idempotency-Key`; set `dispatch.on_interrupted: unknown` where a second call is not acceptable.
+* **server:** PLAYBOOK_CASE_ACTOR_MISMATCH is renamed ACTOR_MISMATCH and
+  also answers sessions, conversations and memories. Under a served actor,
+  another actor's or an actorless session, conversation or memory is 404.
+  Creating a conversation for an unknown actor is 400 ACTOR_NOT_FOUND.
+
 # [0.161.0](https://github.com/naturali-ai/engine/compare/v0.160.2...v0.161.0) (2026-12-09)
 
 * feat(server)!: knowledge is declared on a playbook and on any node (#2440) ([bdcf8d3](https://github.com/naturali-ai/engine/commit/bdcf8d38749e4b39a2614254259000988f9ef39b)), closes [#2440](https://github.com/naturali-ai/engine/issues/2440)
