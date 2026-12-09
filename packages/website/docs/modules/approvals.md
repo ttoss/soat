@@ -61,7 +61,6 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `task_transition`            | string \| null | Transition fired on approval (`task_transition` producer)                                                                                                                                                                                                                                                  |
 | `policy_version`             | string \| null | Guardrail policy version that routed here                                                                                                                                                                                                                                                                  |
 | `previous_item_id`           | string \| null | Prior item's ID when this proposal was re-filed after an earlier matching item (same `dedup_key`) was rejected                                                                                                                                                                                             |
-| `resolver_kinds` | string[] \| null | Principal kinds that may resolve the item (`user`, `api_key`), frozen from its declaration when filed; `null` admits every principal holding `approvals:ResolveApproval`. See [Who may resolve](#who-may-resolve) |
 | `resolved_by_principal_type` | string \| null | Who resolved the item: `user` or `api_key`; `null` while pending and on expiry                                                                                                                                                                                                                             |
 | `resolved_by_principal_id`   | string \| null | Public id of that principal — the key's own `key_…` when a key resolved it                                                                                                                                                                                                                                 |
 | `resolved_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
@@ -243,27 +242,15 @@ continuation as the tool result. Same shape:
 
 ### Who may resolve
 
-Any principal with `approvals:ResolveApproval` in the project may resolve any
-of its items; there is no per-item assignment.
+Resolving an item is decided by `approvals:ResolveApproval` alone: any
+principal holding it in the project (a user, an API key, or an IAM token whose
+bound includes it) may approve or reject any of its items; there is no
+per-item assignment and no check of the caller's principal kind. A caller
+without it answers `403 FORBIDDEN` and the item stays `pending`.
 
-**`resolver_kinds` narrows the principal kinds** that may approve or reject an
-item. It is declared where the approval is: beside `requires_approval` on a
-[workflow transition](./workflows.md#approval-gated-transitions), beside
-`expires_in` on an [orchestration `approval` node](./orchestrations.md#approval-nodes)
-and on a [guardrail](./guardrails.md) for the class-C approval it files.
-
-- `["user"]` admits only a user. `user` includes an OAuth grant acting for that
-  user, so it is not proof a person was present; it does exclude an API key.
-- `["api_key"]` admits only an API key; both kinds, or omitting the field, admit
-  either. Omitted, the item carries `resolver_kinds: null`.
-- The item freezes the kinds when it is filed; changing the declaration does
-  not change items already filed.
-- An approve or reject by a kind the item does not admit answers
-  `403 APPROVAL_RESOLVER_NOT_ALLOWED` (`meta.approval_id`,
-  `meta.resolver_kinds`) and the item stays `pending`. The check runs after
-  `approvals:ResolveApproval`, so a caller without it answers `403 FORBIDDEN`.
-- An empty list or an unknown kind is refused at write with `400` naming the
-  path.
+**To keep an agent from approving**, leave `approvals:ResolveApproval` out of
+the policies of the key it runs on (its `policy_ids`, or the key that mints
+its IAM token).
 
 **Editing the arguments takes more than resolving**, since the approved action
 executes under the **proposing** generation's principal. An edit additionally

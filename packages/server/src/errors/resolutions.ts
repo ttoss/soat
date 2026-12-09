@@ -34,8 +34,6 @@ export const errorCodesDocsUrl = (): string => {
 export const ERROR_RESOLUTIONS: Record<string, string> = {
   ORCHESTRATION_APPROVAL_REJECTED:
     'Add a `condition: "rejected"` edge from the node named in `error.meta.node_id` to handle the refusal, or start a new run once the proposal can be approved.',
-  APPROVAL_RESOLVER_NOT_ALLOWED:
-    'Resolve the item as a principal of a kind listed in `error.meta.resolver_kinds`: a signed-in user when it lists only `user`.',
   ORCHESTRATION_APPROVAL_EXPIRED:
     'Add a `condition: "expired"` edge from the node named in `error.meta.node_id` to handle the expiry, or resolve the next approval before it expires (a guardrail or node `expires_in` sets the window).',
   OAUTH_CALLBACK_FAILED:

@@ -96,8 +96,6 @@ Class C uses the [approvals queue](./approvals.md)'s return-pending mechanics: t
 
 The document may carry `expires_in` (seconds): the sign-off window for a class-C approval it files (default 24h). When several guardrails route one call to approval, the item takes the shortest window among them (one without `expires_in` counts as 24h), in agent tool dispatch and the [orchestration tool node](#orchestration-tool-nodes) alike.
 
-The document may carry `resolver_kinds` (`user`, `api_key`): the principal kinds that may resolve a class-C approval it files ([Who may resolve](./approvals.md#who-may-resolve)). Omitted, both may. When several guardrails route one call to approval, the item admits only the kinds every one of them admits; when they share none, no item is filed and the call is blocked as a class-D call is. An empty list or an unknown kind is refused at write (`400 VALIDATION_FAILED`).
-
 ### Classification
 
 `class` is a literal (`{ "class": "C" }` always requires sign-off) or a single JSON Logic expression returning the class, evaluated over the same namespaces as guards (`args.*` / `context.*` / `runtime.*`). There is no rule list; anything other than a valid class falls through to `default_class`.
@@ -427,7 +425,7 @@ Evaluations that changed the call's outcome (`route_to_approval`, `blocked`, `tr
 
 ### Formation resource
 
-A `guardrail` [formation](./formations.md) resource (`GuardrailResourceProperties`) takes the fields of [Create a guardrail](#create-a-guardrail) with every `document` field flattened to a top-level property: `name`, `description`, `class`, `default_class`, `guard`, `escalate`, `expires_in`, `resolver_kinds`, `context_tool_id`, `context_mode`. `context_tool_id` may be a `{ "ref": "ResourceName" }` to a `tool` resource in the same template, and a tool or agent resource can attach it via `guardrail_ids: [{ "ref": "ResourceName" }]`. The document fields are recombined into one `document` write on every create/update, so an update omitting one drops it (matching [`PATCH /api/v1/guardrails/{guardrail_id}`](/docs/api/guardrails/update-guardrail)'s full-replace semantics for `document`).
+A `guardrail` [formation](./formations.md) resource (`GuardrailResourceProperties`) takes the fields of [Create a guardrail](#create-a-guardrail) with every `document` field flattened to a top-level property: `name`, `description`, `class`, `default_class`, `guard`, `escalate`, `expires_in`, `context_tool_id`, `context_mode`. `context_tool_id` may be a `{ "ref": "ResourceName" }` to a `tool` resource in the same template, and a tool or agent resource can attach it via `guardrail_ids: [{ "ref": "ResourceName" }]`. The document fields are recombined into one `document` write on every create/update, so an update omitting one drops it (matching [`PATCH /api/v1/guardrails/{guardrail_id}`](/docs/api/guardrails/update-guardrail)'s full-replace semantics for `document`).
 
 ### Who may act on a guardrail
 

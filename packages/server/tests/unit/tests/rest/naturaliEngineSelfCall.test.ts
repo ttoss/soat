@@ -1146,7 +1146,6 @@ describe('naturali engine self-call', () => {
         origin: 'tool_call',
         proposedAction: { toolId: '', arguments: {} },
         expiresInSeconds: 3600,
-        resolverKinds: null,
         generationId: args.generationId,
         agentId: continuationAgentId,
         sessionId: args.sessionId,

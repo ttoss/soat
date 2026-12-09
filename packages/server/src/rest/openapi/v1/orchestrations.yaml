@@ -1792,12 +1792,6 @@ components:
             For approval nodes — seconds until the created approval item expires.
             Defaults to 86400 (24h) when omitted. An expired item can never
             execute; the run routes down its `on_expired` edge.
-        resolver_kinds:
-          description: >-
-            For approval nodes — the principal kinds that may resolve the
-            created approval item (`user`, `api_key`). Omitted, both do.
-          allOf:
-            - $ref: './approvals.yaml#/components/schemas/ApprovalResolverKinds'
         instructions:
           type: string
           description: For approval nodes — optional guidance shown to the approver.

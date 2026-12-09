@@ -92,7 +92,6 @@ export type OrchestrationNode = {
   // JSON Logic resolved against run state at emit time.
   arguments?: Record<string, unknown>;
   expiresIn?: number;
-  resolverKinds?: unknown;
   instructions?: string;
   reasoning?: unknown;
   evidence?: unknown;

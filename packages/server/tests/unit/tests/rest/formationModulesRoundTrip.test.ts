@@ -624,7 +624,6 @@ const CASES: RoundTripCase[] = [
         guard: { '<': [{ var: 'runtime.projects.cost_usd.24h' }, 1000] },
         escalate: true,
         expires_in: 3600,
-        resolver_kinds: ['user'],
         context_tool_id: fx.converterToolId,
         context_mode: 'merge',
       };
@@ -641,7 +640,6 @@ const CASES: RoundTripCase[] = [
           guard: null,
           escalate: null,
           expires_in: null,
-          resolver_kinds: null,
         },
       };
     },

@@ -38,7 +38,6 @@ describe('Approvals', () => {
       evidence: { orderId: 'ord_123' },
       predictedImpact: 'Issues a $500 refund',
       expiresInSeconds: 3600,
-      resolverKinds: null,
       ...overrides,
     });
   };
