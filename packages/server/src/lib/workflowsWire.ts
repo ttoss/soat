@@ -55,7 +55,6 @@ const ITEM_KEYS: KeyRename[] = [
   ['max_tasks', 'maxTasks'],
   ['on_enter', 'onEnter'],
   ['requires_approval', 'requiresApproval'],
-  ['resolver_kinds', 'resolverKinds'],
   ['fire_on', 'fireOn'],
 ];
 

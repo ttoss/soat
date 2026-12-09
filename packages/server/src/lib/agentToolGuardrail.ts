@@ -9,7 +9,6 @@ import {
   resolvedActionName,
   stripApprovalJustification,
 } from './agentToolApproval';
-import type { ApprovalResolverKinds } from './approvalResolverKinds';
 import { emitApproval } from './approvals';
 import { emitGuardrailTripwireEvent } from './exceptionAutoFile';
 import {
@@ -273,7 +272,6 @@ const routeToApproval = async (args: {
   effectiveArgs: Record<string, unknown>;
   justification: Justification;
   expiresInSeconds: number;
-  resolverKinds: ApprovalResolverKinds;
   evaluated: EvaluatedGuardrail[];
   records: GuardrailEvaluationRecord[];
 }): Promise<Record<string, unknown>> => {
@@ -302,7 +300,6 @@ const routeToApproval = async (args: {
       evidence: args.justification.evidence,
       predictedImpact: args.justification.predictedImpact,
       expiresInSeconds: args.expiresInSeconds,
-      resolverKinds: args.resolverKinds,
       dedupKey: computeToolCallDedupKey({
         projectId: gate.context.projectId,
         // Non-null on the agent path (the only caller of routeToApproval); the
@@ -378,7 +375,6 @@ export type GuardrailClassification = {
   justification: Justification;
   // The approval's terms if this routes to one (`routedApprovalTerms`).
   approvalExpiresInSeconds: number;
-  approvalResolverKinds: ApprovalResolverKinds;
   evaluated: EvaluatedGuardrail[];
   records: GuardrailEvaluationRecord[];
 };
@@ -432,12 +428,7 @@ export const classifyGuardrailCall = async (args: {
     guardrails: args.guardrails,
     results: composed.evaluations,
   });
-  // An approval no principal kind may resolve is never filed.
-  const decision =
-    composed.decision === 'route_to_approval' &&
-    terms.resolverKinds?.length === 0
-      ? 'blocked'
-      : composed.decision;
+  const { decision } = composed;
   log(
     'guardrail gate: action=%s decision=%s guardrails=%d',
     args.action,
@@ -454,7 +445,6 @@ export const classifyGuardrailCall = async (args: {
     effectiveArgs,
     justification: { reasoning, evidence, predictedImpact },
     approvalExpiresInSeconds: terms.expiresInSeconds,
-    approvalResolverKinds: terms.resolverKinds,
     evaluated,
     records,
   };
@@ -484,7 +474,6 @@ export const evaluateAndRoute = async (args: {
     effectiveArgs,
     justification,
     approvalExpiresInSeconds,
-    approvalResolverKinds,
     evaluated,
     records,
   } = await classifyGuardrailCall(args);
@@ -500,7 +489,6 @@ export const evaluateAndRoute = async (args: {
       effectiveArgs,
       justification,
       expiresInSeconds: approvalExpiresInSeconds,
-      resolverKinds: approvalResolverKinds,
       evaluated,
       records,
     });

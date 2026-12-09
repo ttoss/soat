@@ -105,7 +105,6 @@ describe("an approved builtin action is held to the agent's boundary", () => {
         arguments: { memory_store_id: memoryStoreId },
       },
       expiresInSeconds: 3600,
-      resolverKinds: null,
       generationId: root.body.id as string,
       agentId,
     });

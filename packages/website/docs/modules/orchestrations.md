@@ -999,8 +999,6 @@ At a `human` node the run pauses and the run read carries `required_action`:
 
 An `approval` node proposes a guarded tool call, files an [ApprovalItem](./approvals.md) at emit time and pauses with `required_action.type: "approval"` (`approval_id`, `expires_at`). It resumes **only** by resolving that item through the [Approvals](./approvals.md) queue or by server-side expiry ([Expiry is a hard gate](./approvals.md#expiry-is-a-hard-gate): an expired item never executes).
 
-`resolver_kinds` (`user`, `api_key`) states which principal kinds may resolve the item, frozen onto it; omitted, both may. `["user"]` keeps an API key from approving what the run proposed ([Who may resolve](./approvals.md#who-may-resolve)). An empty list or an unknown kind is refused at write with `400` naming `nodes[i].resolver_kinds`.
-
 `arguments`, `reasoning`, `evidence` and `predicted_impact` mappings are resolved against run state and **frozen** onto the item at emit time. The decision (`approved` | `rejected` | `expired`) is the node's branch label:
 
 - Edges labeled `condition: "approved"` / `"rejected"` / `"expired"` route by decision.

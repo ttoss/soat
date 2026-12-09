@@ -1,4 +1,3 @@
-import type { ApprovalResolverKind } from './approvalResolverKinds';
 import type { OnInterrupted } from './dispatchInterruption';
 import type { RetryPolicy } from './workflowsRetryPolicy';
 
@@ -69,8 +68,6 @@ export type WorkflowTransition = {
   to: string;
   guard?: unknown;
   requiresApproval?: boolean;
-  /** Who may resolve the approval a `requiresApproval` transition files. */
-  resolverKinds?: ApprovalResolverKind[] | null;
   /** The dependency moment at which the engine fires it on its own. */
   fireOn?: FireOnMoment | null;
 };

@@ -3,7 +3,6 @@
  * typed field accepts. Graph-wide checks (edges, reachability, cycles) stay in
  * `orchestrationValidation.ts`.
  */
-import { resolverKindsProblems } from './approvalResolverKinds';
 import { onInterruptedProblems } from './dispatchInterruption';
 import { loopItemVariable } from './orchestrationLoopItemContext';
 import { REQUIRED_NODE_FIELDS } from './orchestrationNodeFields';
@@ -180,13 +179,7 @@ const validateNodeShape = (args: {
     issues.push(...loopNodeShapeIssues({ node, basePath }));
   }
 
-  issues.push(
-    ...interruptionIssues({ node, basePath }),
-    ...resolverKindsProblems({
-      value: node.resolverKinds,
-      path: `${basePath}.resolver_kinds`,
-    })
-  );
+  issues.push(...interruptionIssues({ node, basePath }));
 
   return issues;
 };

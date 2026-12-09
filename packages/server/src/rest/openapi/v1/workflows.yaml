@@ -971,12 +971,6 @@ components:
             the transition as the `approval` principal (its guard re-evaluated at
             resolution time); rejection or expiry clears the gate and appends a
             history note.
-        resolver_kinds:
-          description: >-
-            Only with `requires_approval`: the principal kinds that may resolve
-            the approval it files (`user`, `api_key`). Omitted, both do.
-          allOf:
-            - $ref: './approvals.yaml#/components/schemas/ApprovalResolverKinds'
         fire_on:
           type: string
           nullable: true
