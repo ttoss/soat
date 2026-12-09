@@ -124,10 +124,19 @@ services:
     # whole stack down when ANY container exits, a completed one-shot task
     # included. The server itself still boots with the sync gate off, so
     # `assertSchemaPrepared` is what lets it serve.
+    #
+    # `env -i` gives the step only what a deployer's one-off task has: the
+    # database settings and the vector width the models read at load, never a
+    # serving secret (`tests/harness/schemaStepEnv.test.mjs`).
     command:
       - sh
       - -c
       - >-
+        env -i PATH="$$PATH" NODE_ENV="$$NODE_ENV"
+        DATABASE_HOST="$$DATABASE_HOST" DATABASE_PORT="$$DATABASE_PORT"
+        DATABASE_NAME="$$DATABASE_NAME" DATABASE_USER="$$DATABASE_USER"
+        DATABASE_PASSWORD="$$DATABASE_PASSWORD"
+        EMBEDDING_DIMENSIONS="$$EMBEDDING_DIMENSIONS"
         node packages/server/dist/migrate.mjs run && exec node
         --enable-source-maps packages/server/dist/server.mjs
     volumes:
