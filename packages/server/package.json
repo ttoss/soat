@@ -1,6 +1,6 @@
 {
   "name": "@naturali/engine-server",
-  "version": "0.160.1",
+  "version": "0.160.2",
   "private": true,
   "description": "naturali engine server. The self-hosted backend for AI applications. Ship the product, not the plumbing.",
   "keywords": [
