@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@naturali/engine-postgresdb",
-  "version": "0.160.2",
+  "version": "0.161.0",
   "description": "Database models and operations for naturali engine packages",
   "type": "module",
   "exports": {
