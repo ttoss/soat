@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import { ACTOR_REFRESH_TOKEN_TTL_SECONDS } from '../../../../src/lib/actorIssuer';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
@@ -197,6 +198,40 @@ describe('Actor tokens', () => {
       const latest = await refresh(rotated.body.refresh_token);
       expect(latest.status).toBe(401);
       expect(latest.body.error.code).toBe('ACTOR_TOKEN_INVALID');
+    });
+
+    test('two concurrent refreshes with one token: exactly one succeeds', async () => {
+      const actorToken = await createActorToken(await createActor());
+
+      const statuses = (
+        await Promise.all([
+          refresh(actorToken.refresh_token),
+          refresh(actorToken.refresh_token),
+        ])
+      ).map((res) => {
+        return res.status;
+      });
+
+      expect(statuses.sort()).toEqual([200, 401]);
+    });
+
+    test('an expired refresh token is 401 ACTOR_TOKEN_INVALID', async () => {
+      // Issued one refresh lifetime and a minute ago, so it is expired now.
+      jest.useFakeTimers({ advanceTimers: true });
+      jest.setSystemTime(
+        Date.now() - (ACTOR_REFRESH_TOKEN_TTL_SECONDS + 60) * 1000
+      );
+      let actorToken: { refresh_token: string };
+      try {
+        actorToken = await createActorToken(await createActor());
+      } finally {
+        jest.useRealTimers();
+      }
+
+      const res = await refresh(actorToken.refresh_token);
+
+      expect(res.status).toBe(401);
+      expect(res.body.error.code).toBe('ACTOR_TOKEN_INVALID');
     });
 
     test('an unknown refresh token is 401 ACTOR_TOKEN_INVALID', async () => {
