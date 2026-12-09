@@ -79,7 +79,9 @@ const textWhere = (column: string): string => {
   }).join(' OR ');
 };
 
-const holdsOldForm = async (context: MigrationContext): Promise<boolean> => {
+export const holdsProjectGroupForm = async (
+  context: MigrationContext
+): Promise<boolean> => {
   const probes = [
     ...DOCUMENT_COLUMNS.map((c) => {
       return { ...c, where: documentWhere(c.column) };
@@ -103,7 +105,7 @@ export const organizationRename = defineMigration({
   description:
     'Stored SRNs, actions and resource types of project groups in the organization form: policies, work authority, formations, event_resources and audit rows.',
   isApplied: async (context) => {
-    return !(await holdsOldForm(context));
+    return !(await holdsProjectGroupForm(context));
   },
   up: async (context) => {
     for (const { table, column } of DOCUMENT_COLUMNS) {

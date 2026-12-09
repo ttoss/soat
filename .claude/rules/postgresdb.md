@@ -29,6 +29,10 @@ contract runs.
 - **Register every expand** in `PENDING_CONTRACTIONS`
   (`src/migrations/pendingContractions.ts`): the migration, the old shape and
   every file carrying its marker.
+- **A migration that writes stored rows is an expand.** N−1 keeps writing
+  the old form while N deploys, so register it, and its contract reruns the
+  rewrite. A contract writing rows names its expand in a comment
+  `contract-of: <expand migration name>` instead.
 - **Contract (release N+1, the release right after the expand ships).
   Mandatory, and the step that matters most.** One change: a migration drops
   the old column or table and its trigger or view, rewrites any old values
@@ -41,8 +45,9 @@ contract runs.
   ships the expand.
 - **Checks.** `tests/harness/pendingContractions.test.mjs` fails when an
   entry's expand shipped in a release before the latest (the contract is
-  overdue), when a marker and the registry disagree, and when a sync in `src`
-  does not use `SCHEMA_SYNC_OPTIONS`. Run it from the workspace root:
+  overdue), when a marker and the registry disagree, when an unreleased
+  migration `UPDATE`s rows unregistered and without `contract-of:`, and when
+  a sync in `src` does not use `SCHEMA_SYNC_OPTIONS`. Run it from the workspace root:
   `node --test tests/harness/pendingContractions.test.mjs` (or
   `pnpm run test:harness`). The `previous-release-smoke` job in `pr.yml`,
   run when `scripts/schemaChanges.mjs` reads the change as a schema change

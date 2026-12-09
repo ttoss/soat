@@ -113,6 +113,70 @@ export const overdueContractions = (args) => {
   });
 };
 
+const REWRITE = /\bUPDATE\s+[\w"${}.]+\s+SET\b/i;
+const CONTRACT_OF = /contract-of: (\d{4}-\d{2}-\d{2}-[a-z0-9-]+)/g;
+const LOCAL_IMPORT = /from '\.\/([\w.-]+)'/g;
+
+/**
+ * Each migration: its name, file, own source, and that source joined with
+ * every migrations-directory module it imports, transitively.
+ */
+const migrationSources = () => {
+  const read = (file) => {
+    return fs.readFileSync(path.join(repoRoot, MIGRATIONS_DIR, file), 'utf8');
+  };
+  const withImports = (file) => {
+    const seen = new Set();
+    const visit = (name) => {
+      if (seen.has(name)) return '';
+      seen.add(name);
+      const source = read(name);
+      return [...source.matchAll(LOCAL_IMPORT)].reduce((text, match) => {
+        return `${text}\n${visit(`${match[1]}.ts`)}`;
+      }, source);
+    };
+    return visit(file);
+  };
+  return [...migrationFiles()].map(([name, file]) => {
+    const base = path.basename(file);
+    return { name, file, own: read(base), text: withImports(base) };
+  });
+};
+
+/**
+ * Unreleased migrations that write stored rows without a contract to come.
+ * The previous release keeps writing the old form while one deploys, so an
+ * `UPDATE` is an expand (registered) unless it is itself a contract
+ * (`contract-of: <released expand>`), which runs once that release stopped.
+ */
+export const unregisteredRewrites = (args) => {
+  const registered = new Set(
+    args.entries.map((entry) => {
+      return entry.expand;
+    })
+  );
+  const problems = [];
+  for (const migration of args.migrations) {
+    if (args.released.has(migration.file)) continue;
+    const contracts = [...migration.own.matchAll(CONTRACT_OF)].map((match) => {
+      return match[1];
+    });
+    for (const expand of contracts) {
+      if (!args.released.has(args.migrationFileOf.get(expand))) {
+        problems.push(
+          `${migration.name}: contract-of ${expand}, which no release shipped`
+        );
+      }
+    }
+    if (!REWRITE.test(migration.text)) continue;
+    if (registered.has(migration.name) || contracts.length > 0) continue;
+    problems.push(
+      `${migration.name}: writes stored rows; register it in PENDING_CONTRACTIONS, or name the expand it contracts (contract-of: <expand>)`
+    );
+  }
+  return problems;
+};
+
 /** Where the registry and the markers in code disagree. */
 export const registryMismatches = (args) => {
   const problems = [];
@@ -177,6 +241,94 @@ describe('pending contractions', () => {
         markers: markers(),
       }),
       []
+    );
+  });
+});
+
+/**
+ * The newest version whose tag is pushed. `main.yml` tags a release only after
+ * its checks pass, so a merged release can lack its tag; its migrations then
+ * count as unreleased, which checks more of them, never fewer.
+ */
+const newestTaggedVersion = () => {
+  const [latest, previous] = publishedVersions();
+  const remote = git(['ls-remote', '--tags', 'origin', `refs/tags/v${latest}`]);
+  return remote.trim() ? latest : previous;
+};
+
+test('an unreleased migration writing stored rows has a contract to come', () => {
+  const latest = newestTaggedVersion();
+  assert.deepEqual(
+    unregisteredRewrites({
+      migrations: migrationSources(),
+      entries: PENDING_CONTRACTIONS,
+      migrationFileOf: migrationFiles(),
+      released: migrationFilesInRelease(latest),
+    }),
+    []
+  );
+});
+
+describe('unregistered rewrite checks on fixtures', () => {
+  const rewrite = {
+    name: '2026-12-10-fixture',
+    file: 'new.ts',
+    own: "import { x } from './helper';",
+    text: "import { x } from './helper';\nUPDATE ${table} SET name = 'b'",
+  };
+  const migrationFileOf = new Map([
+    ['2026-12-01-expand', 'old.ts'],
+    ['2026-12-10-fixture', 'new.ts'],
+  ]);
+
+  test('an unreleased rewrite, even through a helper, fails unregistered', () => {
+    assert.deepEqual(
+      unregisteredRewrites({
+        migrations: [rewrite],
+        entries: [],
+        migrationFileOf,
+        released: new Set(['old.ts']),
+      }),
+      [
+        '2026-12-10-fixture: writes stored rows; register it in PENDING_CONTRACTIONS, or name the expand it contracts (contract-of: <expand>)',
+      ]
+    );
+  });
+
+  test('a registered rewrite, a released one and a contract pass', () => {
+    const contract = {
+      ...rewrite,
+      own: `// contract-of: 2026-12-01-expand\n${rewrite.own}`,
+    };
+    for (const args of [
+      { migrations: [rewrite], entries: [{ expand: rewrite.name }] },
+      { migrations: [{ ...rewrite, file: 'old.ts' }], entries: [] },
+      { migrations: [contract], entries: [] },
+    ]) {
+      assert.deepEqual(
+        unregisteredRewrites({
+          ...args,
+          migrationFileOf,
+          released: new Set(['old.ts']),
+        }),
+        []
+      );
+    }
+  });
+
+  test('a contract of an unreleased expand fails', () => {
+    assert.deepEqual(
+      unregisteredRewrites({
+        migrations: [
+          { ...rewrite, own: '// contract-of: 2026-12-01-expand', text: '' },
+        ],
+        entries: [],
+        migrationFileOf,
+        released: new Set(),
+      }),
+      [
+        '2026-12-10-fixture: contract-of 2026-12-01-expand, which no release shipped',
+      ]
     );
   });
 });

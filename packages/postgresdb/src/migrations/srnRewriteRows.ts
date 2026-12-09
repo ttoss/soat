@@ -12,6 +12,7 @@ import {
   rewritePolicyDocument,
 } from './srnRewriteDocuments';
 import { withLookups } from './srnRewriteLookups';
+import { type RowScope, scoped } from './srnRewriteOldForm';
 import {
   renameFormationType,
   renameFormationTypeValues,
@@ -90,17 +91,19 @@ const rewriteRows = async (args: {
 };
 
 const policyUpdates = async (
-  context: MigrationContext
+  context: MigrationContext,
+  rows: RowScope
 ): Promise<RowUpdate[]> => {
   if (!(await present(context, 'policies', 'document'))) return [];
-  const rows = await selectRows(
+  const read = await selectRows(
     context,
     `SELECT p.id, p.project_id, pr.public_id AS project, p.document::text AS document
-       FROM policies p LEFT JOIN projects pr ON pr.id = p.project_id ORDER BY p.id`
+       FROM policies p LEFT JOIN projects pr ON pr.id = p.project_id
+       WHERE ${scoped({ rows, where: 'TRUE', column: 'p.document' })} ORDER BY p.id`
   );
   return rewriteRows({
     context,
-    rows,
+    rows: read,
     rewrite: (row, lookups) => {
       const result = rewritePolicyDocument({
         document: parse(row.document),
@@ -121,18 +124,19 @@ const policyUpdates = async (
 
 const authorityUpdates = async (
   context: MigrationContext,
-  table: string
+  table: string,
+  rows: RowScope
 ): Promise<RowUpdate[]> => {
   if (!(await present(context, table, 'authority'))) return [];
-  const rows = await selectRows(
+  const read = await selectRows(
     context,
     `SELECT t.id, pr.id AS project_id, pr.public_id AS project, t.authority::text AS authority
        FROM ${table} t LEFT JOIN projects pr ON pr.public_id = t.authority::json->>'project'
-       WHERE t.authority::text LIKE '%"statement"%' ORDER BY t.id`
+       WHERE ${scoped({ rows, where: `t.authority::text LIKE '%"statement"%'`, column: 't.authority' })} ORDER BY t.id`
   );
   return rewriteRows({
     context,
-    rows,
+    rows: read,
     rewrite: (row, lookups) => {
       const result = rewriteAuthority({
         authority: parse(row.authority),
@@ -153,17 +157,19 @@ const authorityUpdates = async (
 
 const subscriberUpdates = async (
   context: MigrationContext,
-  table: string
+  table: string,
+  rows: RowScope
 ): Promise<RowUpdate[]> => {
   if (!(await present(context, table, 'event_resources'))) return [];
-  const rows = await selectRows(
+  const read = await selectRows(
     context,
     `SELECT id, project_id, event_resources::text AS event_resources
-       FROM ${table} WHERE event_resources IS NOT NULL ORDER BY id`
+       FROM ${table}
+       WHERE ${scoped({ rows, where: 'event_resources IS NOT NULL', column: 'event_resources' })} ORDER BY id`
   );
   return rewriteRows({
     context,
-    rows,
+    rows: read,
     rewrite: (row, lookups) => {
       const result = rewriteEventResources({
         resources: parse(row.event_resources),
@@ -183,18 +189,19 @@ const subscriberUpdates = async (
 };
 
 const formationUpdates = async (
-  context: MigrationContext
+  context: MigrationContext,
+  rows: RowScope
 ): Promise<RowUpdate[]> => {
   if (!(await present(context, 'formations', 'template'))) return [];
-  const rows = await selectRows(
+  const read = await selectRows(
     context,
     `SELECT f.id, f.project_id, pr.public_id AS project, f.template::text AS template
        FROM formations f LEFT JOIN projects pr ON pr.id = f.project_id
-       WHERE f.template IS NOT NULL ORDER BY f.id`
+       WHERE ${scoped({ rows, where: 'f.template IS NOT NULL', column: 'f.template', also: `f.template::text LIKE '%"project_price"%'` })} ORDER BY f.id`
   );
   return rewriteRows({
     context,
-    rows,
+    rows: read,
     rewrite: (row, lookups) => {
       const result = rewriteFormationTemplate({
         template: parse(row.template),
@@ -214,18 +221,20 @@ const formationUpdates = async (
 };
 
 const formationResourceUpdates = async (
-  context: MigrationContext
+  context: MigrationContext,
+  rows: RowScope
 ): Promise<RowUpdate[]> => {
   if (!(await present(context, 'formation_resources', 'resource_type')))
     return [];
-  const rows = await selectRows(
+  const read = await selectRows(
     context,
     `SELECT r.id, f.project_id, r.resource_type, r.last_applied_properties::text AS properties
-       FROM formation_resources r JOIN formations f ON f.id = r.formation_id ORDER BY r.id`
+       FROM formation_resources r JOIN formations f ON f.id = r.formation_id
+       WHERE ${scoped({ rows, where: 'TRUE', column: 'r.last_applied_properties', also: `r.resource_type = 'project_price'` })} ORDER BY r.id`
   );
   return rewriteRows({
     context,
-    rows,
+    rows: read,
     rewrite: (row, lookups) => {
       const type = renameFormationType(String(row.resource_type));
       const result = rewriteFormationProperties({
@@ -312,16 +321,18 @@ const priceUpdates = async (
 };
 
 /** Every row update the stores need, failing on the first pattern nothing maps. */
-export const storeUpdates = async (
-  context: MigrationContext
-): Promise<RowUpdate[]> => {
-  const updates = [...(await policyUpdates(context))];
+export const storeUpdates = async (args: {
+  context: MigrationContext;
+  rows: RowScope;
+}): Promise<RowUpdate[]> => {
+  const { context, rows } = args;
+  const updates = [...(await policyUpdates(context, rows))];
   for (const table of AUTHORITY_TABLES)
-    updates.push(...(await authorityUpdates(context, table)));
+    updates.push(...(await authorityUpdates(context, table, rows)));
   for (const table of ['triggers', 'webhooks'])
-    updates.push(...(await subscriberUpdates(context, table)));
-  updates.push(...(await formationUpdates(context)));
-  updates.push(...(await formationResourceUpdates(context)));
+    updates.push(...(await subscriberUpdates(context, table, rows)));
+  updates.push(...(await formationUpdates(context, rows)));
+  updates.push(...(await formationResourceUpdates(context, rows)));
   updates.push(...(await formationOperationUpdates(context)));
   updates.push(...(await priceUpdates(context)));
   return updates;
