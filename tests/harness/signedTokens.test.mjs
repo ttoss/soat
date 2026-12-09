@@ -9,6 +9,7 @@ import { stripComments } from './sourceText.mjs';
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const srcDir = path.join(repoRoot, 'packages/server/src');
 const CHOKEPOINT = path.join(srcDir, 'lib/signedTokens.ts');
+const serverPackage = path.join(repoRoot, 'packages/server/package.json');
 
 /**
  * Signs with a Google service account's private key, for Google: not a token
@@ -54,7 +55,7 @@ describe('signed tokens', () => {
       source,
       /export const signToken = \(args: \{\s*typ: TokenType;/
     );
-    assert.match(source, /expiresIn: TokenTtl;/);
+    assert.match(source, /expiresInSeconds: number;/);
   });
 
   test('verifyToken requires the kinds it accepts', () => {
@@ -66,7 +67,7 @@ describe('signed tokens', () => {
 
   test('no other module signs a token', () => {
     assert.deepEqual(
-      offendersOf(/\bjwt\.sign\(|\bsignJwt\b/, OUTBOUND_SIGNERS),
+      offendersOf(/\bsignJwt\b|\bcrypto\.sign\(/, OUTBOUND_SIGNERS),
       []
     );
   });
@@ -74,9 +75,19 @@ describe('signed tokens', () => {
   test('no other module verifies a token or reads the secret', () => {
     assert.deepEqual(
       offendersOf(
-        /\bjwt\.verify\(|\bverifyJwt\b|\bJWT_SECRET\b|process\.env\.JWT_SECRET/
+        /\bverifyJwt\b|\bcrypto\.verify\(|\bJWT_SECRET\b|process\.env\.JWT_SECRET/
       ),
       []
     );
+  });
+
+  test('every JWT is signed and verified by @ttoss/auth-core, never jsonwebtoken', () => {
+    const { dependencies = {}, devDependencies = {} } = JSON.parse(
+      fs.readFileSync(serverPackage, 'utf-8')
+    );
+    assert.equal(dependencies.jsonwebtoken, undefined);
+    assert.equal(devDependencies.jsonwebtoken, undefined);
+    assert.equal(devDependencies['@types/jsonwebtoken'], undefined);
+    assert.deepEqual(offendersOf(/['"]jsonwebtoken['"]/), []);
   });
 });

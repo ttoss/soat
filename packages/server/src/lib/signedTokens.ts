@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 
-import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
+import { type JwtPayload, signJwt, verifyJwt } from '@ttoss/auth-core';
 
-import { deploymentSigningKey } from './deploymentSigningKey';
+import { deploymentJwks, deploymentSigningKey } from './deploymentSigningKey';
 
 /**
  * The secret every server-signed JWT shares. Read per call; `loadBootConfig`
@@ -42,16 +42,24 @@ export type BearerTokenType = (typeof BEARER_TOKEN_TYPES)[number];
 
 export type VerifiedToken<T extends TokenType> = JwtPayload & { typ: T };
 
-export type TokenTtl = NonNullable<SignOptions['expiresIn']>;
-
-/** `typ` is written last, so no claim can overwrite it. */
+/**
+ * `typ` and `exp` are written last, so no claim can overwrite them. `exp`
+ * counts from `issuedAtSeconds` when the caller reports an expiry of its own.
+ */
 export const signToken = (args: {
   typ: TokenType;
   claims: Record<string, unknown>;
-  expiresIn: TokenTtl;
+  expiresInSeconds: number;
+  issuedAtSeconds?: number;
 }): string => {
-  return jwt.sign({ ...args.claims, typ: args.typ }, readJwtSecret(), {
-    expiresIn: args.expiresIn,
+  const issuedAt = args.issuedAtSeconds ?? Math.floor(Date.now() / 1000);
+  return signJwt({
+    secret: readJwtSecret(),
+    payload: {
+      ...args.claims,
+      typ: args.typ,
+      exp: issuedAt + args.expiresInSeconds,
+    },
   });
 };
 
@@ -69,58 +77,62 @@ export const verifyToken = <T extends TokenType>(args: {
   token: string;
   accept: readonly T[];
 }): VerifiedToken<T> | null => {
-  try {
-    const payload = jwt.verify(args.token, readJwtSecret());
-    if (typeof payload === 'string' || typeof payload.exp !== 'number') {
-      return null;
-    }
-    const { typ } = payload;
-    if (!isAccepted(args.accept, typ)) return null;
-    return { ...payload, typ };
-  } catch {
-    return null;
-  }
+  // The server is both issuer and audience of every kind, all on one secret:
+  // `typ` is what tells one kind from another.
+  const payload = verifyJwt({
+    token: args.token,
+    secret: readJwtSecret(),
+    audience: null,
+    issuer: null,
+  });
+  if (!payload) return null;
+  const { typ } = payload;
+  if (!isAccepted(args.accept, typ)) return null;
+  return { ...payload, typ };
 };
 
 /**
  * The kinds signed with the deployment's Ed25519 key, for a receiver outside
- * the server to verify against a published JWKS. The server never accepts one.
+ * the server to verify against a published JWKS. The server accepts one only
+ * through `verifyDeploymentToken`. A tool assertion carries no `typ`.
  */
 export const DEPLOYMENT_TOKEN_TYPES = ['actor'] as const;
 
 export type DeploymentTokenType = (typeof DEPLOYMENT_TOKEN_TYPES)[number];
-
-const encodeSegment = (value: object): string => {
-  return Buffer.from(JSON.stringify(value)).toString('base64url');
-};
 
 /**
  * An EdDSA JWT over `claims`, `typ` and `iat`/`exp` written last; `null` when
  * the deployment configures no key.
  */
 export const signDeploymentToken = (args: {
-  typ: DeploymentTokenType;
+  typ: DeploymentTokenType | null;
   claims: Record<string, unknown>;
   expiresInSeconds: number;
-  now?: Date;
 }): string | null => {
   const key = deploymentSigningKey();
   if (!key) return null;
-  const iat = Math.floor((args.now ?? new Date()).getTime() / 1000);
-  const signingInput = `${encodeSegment({
-    alg: 'EdDSA',
-    typ: 'JWT',
-    kid: key.published.kid,
-  })}.${encodeSegment({
-    ...args.claims,
-    typ: args.typ,
-    iat,
-    exp: iat + args.expiresInSeconds,
-  })}`;
-  const signature = crypto
-    .sign(null, Buffer.from(signingInput), key.privateKey)
-    .toString('base64url');
-  return `${signingInput}.${signature}`;
+  return signJwt({
+    key,
+    payload: args.typ ? { ...args.claims, typ: args.typ } : args.claims,
+    expiresInSeconds: args.expiresInSeconds,
+  });
+};
+
+/**
+ * The claims of an unexpired token the deployment's current key signed for
+ * `issuer`, or `null`, also when the deployment configures no key.
+ */
+export const verifyDeploymentToken = (args: {
+  token: string;
+  issuer: string;
+}): JwtPayload | null => {
+  if (!deploymentSigningKey()) return null;
+  return verifyJwt({
+    token: args.token,
+    jwks: deploymentJwks(),
+    issuer: args.issuer,
+    audience: null,
+  });
 };
 
 /** A 32-byte key derived from the server's secret, distinct per `info` label. */

@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 
-import jwt from 'jsonwebtoken';
 import { db } from 'src/db';
 import { signToken } from 'src/lib/signedTokens';
 
 import { createAllowAllPolicy, testGrant } from '../../fixtures/bootstrap';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 describe('Projects', () => {
@@ -235,7 +235,7 @@ describe('Projects', () => {
         // An OAuth-style token with a `prj` claim, mirroring the issueTokens
         // hook. The `*` scope is an all-permissions consent: consent is enforced
         // at request time, so a token with no action scopes grants nothing.
-        const decoded = jwt.decode(adminToken) as {
+        const decoded = decodeJwtClaims(adminToken) as {
           publicId: string;
           role: string;
         };
@@ -248,7 +248,7 @@ describe('Projects', () => {
             scope: `* mcp:access prj:${oauthScopedProjectId}`,
             prj: oauthScopedProjectId,
           },
-          expiresIn: '1h',
+          expiresInSeconds: 3600,
         });
       });
 

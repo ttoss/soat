@@ -1,8 +1,8 @@
-import jwt from 'jsonwebtoken';
 import { signToken } from 'src/lib/signedTokens';
 import { flushTaskAutomations } from 'src/lib/tasks';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { authenticatedTestClient } from '../../testClient';
 
 /**
@@ -111,9 +111,9 @@ describe('an IAM token with a principal and no bound', () => {
   });
 
   test('401 for a token whose bound claim is absent', async () => {
-    const claims = jwt.decode(await mintToken(), { json: true }) ?? {};
+    const claims = decodeJwtClaims(await mintToken());
     const { bnd: _bnd, exp: _exp, ...rest } = claims;
-    const token = signToken({ typ: 'iam', claims: rest, expiresIn: 60 });
+    const token = signToken({ typ: 'iam', claims: rest, expiresInSeconds: 60 });
     const res = await authenticatedTestClient(token).get(
       `/api/v1/tasks?project_id=${projectId}`
     );

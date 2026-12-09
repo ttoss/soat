@@ -56,8 +56,14 @@ export const comparePassword = (password: string, hash: string) => {
   return bcrypt.compare(password, hash);
 };
 
+const LOGIN_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+
 export const signUserToken = (payload: { publicId: string; role: string }) => {
-  return signToken({ typ: 'login', claims: payload, expiresIn: '7d' });
+  return signToken({
+    typ: 'login',
+    claims: payload,
+    expiresInSeconds: LOGIN_TOKEN_TTL_SECONDS,
+  });
 };
 
 type Next = () => Promise<void>;

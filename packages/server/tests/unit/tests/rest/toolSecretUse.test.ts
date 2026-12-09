@@ -1,5 +1,4 @@
-import jwt from 'jsonwebtoken';
-
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
@@ -120,7 +119,7 @@ describe('Tool secret use', () => {
         secret_ids: [secretId],
         denied_by: {
           type: 'user',
-          id: jwt.decode(toolsOnlyToken, { json: true })?.publicId,
+          id: decodeJwtClaims(toolsOnlyToken).publicId,
         },
       });
     });

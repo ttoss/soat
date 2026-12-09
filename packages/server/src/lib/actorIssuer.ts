@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 
+import { type JsonWebKeySet } from '@ttoss/auth-core';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
-import { deploymentJwks, type PublishedKey } from './deploymentSigningKey';
+import { deploymentJwks } from './deploymentSigningKey';
 import { ISSUER } from './serverIssuer';
 import { signDeploymentToken } from './signedTokens';
 import { fillUrlTemplate, readUrlTemplate } from './urlTemplate';
@@ -84,7 +85,7 @@ export const actorIssuerMetadata = (args: { projectPublicId: string }) => {
   };
 };
 
-export const actorIssuerJwks = (): { keys: PublishedKey[] } => {
+export const actorIssuerJwks = (): JsonWebKeySet => {
   return deploymentJwks();
 };
 
@@ -101,7 +102,6 @@ export type TokenActor = {
 export const mintActorAccessToken = (args: {
   actor: TokenActor;
   audience: string;
-  now?: Date;
 }): { accessToken: string; expiresIn: number } => {
   log(
     'mintActorAccessToken: actor=%s audience=%s',
@@ -118,7 +118,6 @@ export const mintActorAccessToken = (args: {
       jti: crypto.randomUUID(),
     },
     expiresInSeconds: ACTOR_ACCESS_TOKEN_TTL_SECONDS,
-    now: args.now,
   });
   if (!token) {
     throw new DomainError(

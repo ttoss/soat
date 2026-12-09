@@ -13,7 +13,7 @@ export const signFileDownloadToken = (args: {
   return signToken({
     typ: 'file-download',
     claims: { fileId: args.fileId },
-    expiresIn: args.ttlSeconds ?? DEFAULT_TTL_SECONDS,
+    expiresInSeconds: args.ttlSeconds ?? DEFAULT_TTL_SECONDS,
   });
 };
 

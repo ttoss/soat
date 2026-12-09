@@ -160,6 +160,8 @@ The access token is an HS256 JWT (`@ttoss/auth-core` `signJwt`) carrying:
 
 A token carrying `scope` without `prj` is rejected (`401`).
 
+An authorization code is redeemed once: of concurrent `authorization_code` grants presenting the same code, exactly one receives tokens and the others answer `400 invalid_grant`.
+
 A refresh token is single-use and rotated on every exchange. Spending it is one conditional write, so of concurrent `refresh_token` grants presenting the same token exactly one succeeds; the others answer `400 invalid_grant`. Presenting a spent token revokes every refresh token of that client and user, forcing a new authorization. A refresh-token grant may narrow `scope` to a subset of the granted scopes, but the subset must keep the `prj:<project_id>` marker; one without it answers `400 invalid_grant` and leaves the refresh token unconsumed.
 
 ## Configuration

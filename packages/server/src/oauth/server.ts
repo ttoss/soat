@@ -99,7 +99,7 @@ export const oauthAuthorizationServer = oauthServer({
           scope: scopes.join(' '),
           prj: project,
         },
-        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        expiresInSeconds: ACCESS_TOKEN_TTL_SECONDS,
       }),
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       refreshToken,

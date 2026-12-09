@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
 import { db } from 'src/db';
 import { ISSUER } from 'src/lib/serverIssuer';
 import { signToken } from 'src/lib/signedTokens';
@@ -9,6 +8,7 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { proposeCalls } from '../../fixtures/scriptedModel';
 import { authenticatedTestClient } from '../../testClient';
 
@@ -412,7 +412,7 @@ describe('On-Behalf-Of authority', () => {
       const agentId = await turn.createAgent({
         tool_bindings: [{ tool_id: toolId }],
       });
-      const admin = jwt.decode(turn.adminToken) as { publicId: string };
+      const admin = decodeJwtClaims(turn.adminToken) as { publicId: string };
       // The generation stores the token's user held to the consented scope.
       const oauthToken = signToken({
         typ: 'oauth',
@@ -422,7 +422,7 @@ describe('On-Behalf-Of authority', () => {
           scope: `agents:* tools:* prj:${turn.projectId}`,
           prj: turn.projectId,
         },
-        expiresIn: '1h',
+        expiresInSeconds: 3600,
       });
       const generation = await authenticatedTestClient(oauthToken)
         .post(`/api/v1/agents/${agentId}/generate?wait=true`)

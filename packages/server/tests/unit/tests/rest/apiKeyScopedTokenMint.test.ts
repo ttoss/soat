@@ -49,7 +49,7 @@ describe('API key writes from a project-scoped token', () => {
               scope: `* prj:${projectId}`,
               prj: projectId,
             },
-            expiresIn: '1h',
+            expiresInSeconds: 3600,
           });
         },
       ],

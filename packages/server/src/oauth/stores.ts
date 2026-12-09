@@ -49,14 +49,19 @@ export const authCodeStore: AuthCodeStore = {
       expiresAt: new Date(code.expiresAt),
     });
   },
-  get: async (code: string): Promise<StoredAuthorizationCode | undefined> => {
-    const row = await db.OauthAuthCode.findOne({
-      where: { code, expiresAt: { [Op.gt]: new Date() } },
-    });
-    return row ? (row.codeData as StoredAuthorizationCode) : undefined;
-  },
-  delete: async (code: string): Promise<void> => {
-    await db.OauthAuthCode.destroy({ where: { code } });
+  consume: async (
+    code: string
+  ): Promise<StoredAuthorizationCode | undefined> => {
+    const row = await db.OauthAuthCode.findOne({ where: { code } });
+    if (!row) return undefined;
+    // Of concurrent redemptions, only the one whose delete removed the row
+    // gets the code.
+    const removed = await db.OauthAuthCode.destroy({ where: { code } });
+    log('authCodeStore.consume: redeemed=%s', removed === 1);
+    if (removed !== 1 || row.expiresAt.getTime() <= Date.now()) {
+      return undefined;
+    }
+    return row.codeData as StoredAuthorizationCode;
   },
 };
 

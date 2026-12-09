@@ -28,7 +28,7 @@ export const signIngestionCallbackToken = (args: {
   return signToken({
     typ: 'ingestion-callback',
     claims: { documentId: args.documentId, attemptId: args.attemptId },
-    expiresIn: Math.ceil(getConversionStallTimeoutMs() / 1000),
+    expiresInSeconds: Math.ceil(getConversionStallTimeoutMs() / 1000),
   });
 };
 

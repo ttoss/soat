@@ -68,7 +68,7 @@ beforeAll(async () => {
       scope: `* mcp:access prj:${projectId}`,
       prj: projectId,
     },
-    expiresIn: '1h',
+    expiresInSeconds: 3600,
   });
 
   const orchestrationRes = await authenticatedTestClient(userToken)

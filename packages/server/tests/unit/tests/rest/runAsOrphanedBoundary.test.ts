@@ -1,6 +1,5 @@
-import jwt from 'jsonwebtoken';
-
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { triggerWorkAuthority } from '../../fixtures/triggerWorkAuthority';
 import {
   authenticatedTestClient,
@@ -29,7 +28,8 @@ beforeAll(async () => {
   adminToken = setup.adminToken;
   projectId = setup.projectId;
   policyId = setup.policyId;
-  adminPublicId = (jwt.decode(adminToken) as { publicId: string }).publicId;
+  adminPublicId = (decodeJwtClaims(adminToken) as { publicId: string })
+    .publicId;
 });
 
 describe('stored work whose boundary source is gone', () => {

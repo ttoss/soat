@@ -50,7 +50,7 @@ const withCausationHeader = (
     [name]: signToken({
       typ: 'causation',
       claims: { chain: [...chain] },
-      expiresIn: CAUSATION_TTL_SECONDS,
+      expiresInSeconds: CAUSATION_TTL_SECONDS,
     }),
   };
 };
