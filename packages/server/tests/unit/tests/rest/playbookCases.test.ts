@@ -664,6 +664,7 @@ describe('Playbook cases', () => {
               expect.objectContaining({ input: 'competitor_price' }),
             ],
           ],
+          instructions: [],
         },
         {
           node_id: 'registration',
@@ -676,6 +677,7 @@ describe('Playbook cases', () => {
               }),
             ],
           ],
+          instructions: [],
         },
       ]);
     });

@@ -8,17 +8,20 @@ import {
   type PlaybookCaseStatesOf,
   upstreamCaseStates,
 } from './playbookCaseUpstreams';
+import type { PlaybookDefinition } from './playbookDefinition';
 import { nodesByKey, upstreamOf } from './playbookGraph';
 import {
   type PlaybookMissingInput,
   playbookMissingInputs,
 } from './playbookMissing';
+import { missingInstructions } from './playbookMissingInstructions';
 import { servedPrincipal } from './principals';
 
 const log = createDebug('naturali-engine:playbookCases');
 
 type CaseStates = Awaited<ReturnType<PlaybookCaseStatesOf>>;
 type MissingWaves = (PlaybookMissingInput & { case_id: string })[][];
+type Definitions = Map<string, PlaybookDefinition>;
 
 /** Wave `i` of every list, together. */
 const mergeWaves = (lists: MissingWaves[]): MissingWaves => {
@@ -39,8 +42,10 @@ const mergeWaves = (lists: MissingWaves[]): MissingWaves => {
 const missingAcrossCases = async (args: {
   states: CaseStates;
   node: string;
+  definitions: Definitions;
 }): Promise<MissingWaves> => {
   const { states } = args;
+  args.definitions.set(states.publicId, states.definition);
   const own = playbookMissingInputs({
     definition: states.definition,
     views: states.views,
@@ -70,7 +75,11 @@ const missingAcrossCases = async (args: {
     pulls.map((ref) => {
       const upstreamStates = bound.get(ref.name);
       return upstreamStates?.views.has(ref.node_id)
-        ? missingAcrossCases({ states: upstreamStates, node: ref.node_id })
+        ? missingAcrossCases({
+            states: upstreamStates,
+            node: ref.node_id,
+            definitions: args.definitions,
+          })
         : [];
     })
   );
@@ -82,6 +91,7 @@ const missingAcrossCases = async (args: {
  * agent asks for the first wave first, since nothing later can run before it.
  * Each names its case: a bound upstream case's inputs are listed too. Without
  * `node`, one entry per final node: final nodes can need different inputs.
+ * Beside the waves, the instructions of the cases and nodes they list.
  */
 export const getPlaybookCaseMissing = async (args: {
   projectIds?: number[];
@@ -105,9 +115,22 @@ export const getPlaybookCaseMissing = async (args: {
   }
 
   const states = await caseStates({ caseDbId: row.id as number });
+  const missingAt = async (node: string) => {
+    const definitions: Definitions = new Map();
+    const waves = await missingAcrossCases({ states, node, definitions });
+    const instructions = missingInstructions({
+      caseId: row.publicId,
+      waves,
+      definitions,
+    });
+    return { waves, instructions };
+  };
   if (typeof args.node === 'string') {
-    const waves = await missingAcrossCases({ states, node: args.node });
-    return { case_id: row.publicId, node_id: args.node, waves };
+    return {
+      case_id: row.publicId,
+      node_id: args.node,
+      ...(await missingAt(args.node)),
+    };
   }
 
   const finals = [...byKey.values()].filter((node) => {
@@ -115,10 +138,7 @@ export const getPlaybookCaseMissing = async (args: {
   });
   const nodes = await Promise.all(
     finals.map(async (node) => {
-      return {
-        node_id: node.id,
-        waves: await missingAcrossCases({ states, node: node.id }),
-      };
+      return { node_id: node.id, ...(await missingAt(node.id)) };
     })
   );
   return { case_id: row.publicId, nodes };

@@ -79,6 +79,22 @@ const readOptionalString = (args: {
   return args.value;
 };
 
+const MAX_INSTRUCTIONS = 20_000;
+
+const readInstructions = (args: {
+  path: string;
+  value: unknown;
+}): { instructions?: string } => {
+  const instructions = readOptionalString(args);
+  if (instructions === undefined) return {};
+  if (instructions.length > MAX_INSTRUCTIONS) {
+    throw invalid(
+      `${args.path} must be at most ${MAX_INSTRUCTIONS} characters.`
+    );
+  }
+  return { instructions };
+};
+
 const readSource = (args: {
   path: string;
   source: unknown;
@@ -307,6 +323,10 @@ const readNode = (args: { path: string; node: unknown }): PlaybookNode => {
     id: readIdentifier({ path: `${path}.id`, value: node.id }),
     title: node.title,
     ...(description !== undefined && { description }),
+    ...readInstructions({
+      path: `${path}.instructions`,
+      value: node.instructions,
+    }),
     kind: node.kind as PlaybookNodeKind,
     final: node.final === true,
     inputs: node.inputs.map((input, index) => {
@@ -341,6 +361,10 @@ export const parsePlaybookDefinition = (args: {
     value: definition.knowledge,
   });
   return {
+    ...readInstructions({
+      path: 'definition.instructions',
+      value: definition.instructions,
+    }),
     ...(knowledge && { knowledge }),
     ...readUpstreams(definition.upstreams),
     nodes: definition.nodes.map((node, index) => {
