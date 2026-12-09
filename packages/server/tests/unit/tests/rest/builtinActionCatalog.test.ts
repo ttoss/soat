@@ -401,7 +401,6 @@ describe('POST /api/v1/approvals/:approval_id/approve — added action', () => {
       },
       reasoning: 'Sends a note',
       expiresInSeconds: 3600,
-      resolverKinds: null,
     });
   };
 

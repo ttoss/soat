@@ -1,6 +1,5 @@
 import createDebug from 'debug';
 
-import { resolverKindsProblems } from './approvalResolverKinds';
 import { isPlainObject } from './plainObject';
 import {
   throwValidationProblems,
@@ -278,25 +277,6 @@ const transitionStateProblems = (args: {
   return problems;
 };
 
-// Only a gated transition files an approval for `resolver_kinds` to bind.
-const resolverKindsDeclarationProblems = (args: {
-  transition: WorkflowTransition;
-  path: string;
-}): ValidationProblem[] => {
-  const { transition: t } = args;
-  const path = `${args.path}.resolver_kinds`;
-  if (t.resolverKinds != null && t.requiresApproval !== true) {
-    return [
-      {
-        code: 'FIELD_NOT_ALLOWED',
-        path,
-        message: `Transition '${t.name}' declares resolver_kinds without requires_approval.`,
-      },
-    ];
-  }
-  return resolverKindsProblems({ value: t.resolverKinds, path });
-};
-
 const transitionProblems = (args: {
   states: WorkflowState[];
   transitions: WorkflowTransition[];
@@ -337,7 +317,6 @@ const transitionProblems = (args: {
     return [
       ...entry,
       ...transitionStateProblems({ transition: t, path, stateNames }),
-      ...resolverKindsDeclarationProblems({ transition: t, path }),
     ];
   });
 

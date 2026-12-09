@@ -819,14 +819,6 @@ components:
             guardrail files. Omitted → the platform's 24h default. When several
             guardrails apply, the governing (strictest-matching) one's value is
             used.
-        resolver_kinds:
-          description: >-
-            The principal kinds that may resolve a class-C approval this
-            guardrail files (`user`, `api_key`). Omitted, both do. When several
-            guardrails route one call to approval, the item admits only the
-            kinds every one of them admits; none in common blocks the call.
-          allOf:
-            - $ref: './approvals.yaml#/components/schemas/ApprovalResolverKinds'
     Guardrail:
       type: object
       required:

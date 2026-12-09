@@ -67,7 +67,6 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `to`                | string         | The single destination state                                                                                                                                       |
 | `guard`             | object \| null | [JSON Logic](../advanced/expressions-and-templating.md#json-logic) over `{task, transition, principal}`; a false result rejects the move with `TASK_GUARD_REJECTED`                               |
 | `requires_approval` | boolean        | Gate the move behind a human approval. Firing it parks a pending approval instead of transitioning. See [Approval-gated transitions](#approval-gated-transitions). |
-| `resolver_kinds`    | string[]       | Only with `requires_approval`: the principal kinds that may resolve its approval (`user`, `api_key`). Omitted, both do. See [Who may resolve](./approvals.md#who-may-resolve). |
 | `fire_on`           | string \| null | `unblocked` or `unheld`: the engine fires the transition itself at that dependency moment. See [Dependency-fired transitions](#dependency-fired-transitions).      |
 
 Only defined transitions fire; an any-state transition lists every state in `from`.
@@ -606,8 +605,6 @@ Firing a `requires_approval: true` transition (user, API key or automation outco
 - **Approve** → the transition fires **as the `approval` principal** through the single transition path, guard **re-evaluated at resolution time**; if no longer valid, the gate clears and `tasks.approval_failed` fires with `transition` and `error_code`. The approver needs what firing it needs, `tasks:TransitionTask` with its `tasks:Transition`, or the approve is `403 FORBIDDEN` and the gate stays open.
 - **Reject** → the gate clears; history gets a note (`principal_type: approval`, `transition: null`). The task never moved.
 - **Expire** → the approvals expiry sweeper clears the gate and appends an expiry note.
-
-`resolver_kinds: ["user"]` beside `requires_approval` files an item an API key cannot resolve (`403 APPROVAL_RESOLVER_NOT_ALLOWED`); see [Who may resolve](./approvals.md#who-may-resolve). On a transition without `requires_approval`, as an empty list or with an unknown kind it is refused with `400 WORKFLOW_VALIDATION_FAILED` naming `transitions[i].resolver_kinds`.
 
 ### Finding a task by its text
 

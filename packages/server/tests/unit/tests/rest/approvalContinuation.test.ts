@@ -240,7 +240,6 @@ describe('Tool-call approval continuation', () => {
         arguments: args.arguments ?? { amount: args.amount ?? 0 },
       },
       expiresInSeconds: args.expiresInSeconds ?? 3600,
-      resolverKinds: null,
       generationId: args.generationId,
       sessionId: args.sessionId,
       agentId: args.agentId === undefined ? agentId : args.agentId,

@@ -1,4 +1,3 @@
-import { declaredResolverKinds } from './approvalResolverKinds';
 import { applyInputMapping, evaluateLogic } from './jsonLogicMapping';
 import { requireNodeField } from './orchestrationNodeFields';
 import type {
@@ -57,7 +56,6 @@ export const executeApprovalNode = (args: {
         ? null
         : asStringOrNull(evaluateLogic(node.predictedImpact, state)),
     expiresInSeconds: resolveExpiresIn(node.expiresIn),
-    resolverKinds: declaredResolverKinds(node.resolverKinds),
     policyVersion: null,
   };
 
