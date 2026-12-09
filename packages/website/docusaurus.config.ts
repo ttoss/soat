@@ -60,6 +60,15 @@ const config: Config = {
 
   // Set the production url of your site here
   url: SITE_ORIGIN,
+  // The shared header (`src/theme/Navbar/Logo`) names this docs set and draws
+  // the naturali wordmark from these paths.
+  customFields: {
+    product: 'Engine',
+    wordmark: {
+      light: '/img/brand/naturali-wordmark-light.svg',
+      dark: '/img/brand/naturali-wordmark-dark.svg',
+    },
+  },
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: BASE_URL,
