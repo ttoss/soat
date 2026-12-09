@@ -10,16 +10,14 @@ import {
   type PlaybookExecutorType,
   type PlaybookInput,
   type PlaybookInputSource,
+  type PlaybookKnowledge,
   type PlaybookNode,
   type PlaybookNodeKind,
   type PlaybookTransformation,
   type PlaybookUpstream,
   type PlaybookUpstreamRef,
 } from './playbookDefinition';
-import {
-  readExecutorKnowledge,
-  readPlaybookKnowledge,
-} from './playbookKnowledge';
+import { readPlaybookKnowledge } from './playbookKnowledge';
 import { readRequired } from './playbookRequired';
 import type { PlaybookDefinitionProblem } from './playbookValidation';
 import { throwValidationProblems } from './validationProblems';
@@ -180,13 +178,11 @@ const readExecutor = (args: {
   }
   const operationId = readOperationId({ path, executor });
   const input = readExecutorInput({ path, executor });
-  const knowledge = readExecutorKnowledge({ path, executor });
   return {
     type: executor.type as PlaybookExecutorType,
     id: executor.id,
     ...(operationId !== undefined && { operation_id: operationId }),
     ...(input && { input }),
-    ...(knowledge && { knowledge }),
   };
 };
 
@@ -303,6 +299,17 @@ const readUpstreams = (
   };
 };
 
+const readNodeKnowledge = (args: {
+  path: string;
+  node: Record<string, unknown>;
+}): { knowledge?: PlaybookKnowledge } => {
+  const knowledge = readPlaybookKnowledge({
+    path: `${args.path}.knowledge`,
+    value: args.node.knowledge,
+  });
+  return knowledge ? { knowledge } : {};
+};
+
 const readNode = (args: { path: string; node: unknown }): PlaybookNode => {
   const { path } = args;
   const node = readNodeHeader(args);
@@ -327,6 +334,7 @@ const readNode = (args: { path: string; node: unknown }): PlaybookNode => {
       path: `${path}.instructions`,
       value: node.instructions,
     }),
+    ...readNodeKnowledge({ path, node }),
     kind: node.kind as PlaybookNodeKind,
     final: node.final === true,
     inputs: node.inputs.map((input, index) => {

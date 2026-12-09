@@ -44,10 +44,11 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `title`           | string  | Human-readable label                                                                                                                                                                                                                                                                                                                                                         |
 | `description`     | string  | Optional                                                                                                                                                                                                                                                                                                                                                                     |
 | `instructions`    | string  | Up to 20,000 characters: how the agent working a case handles this node ([Instructions](#instructions))                                                                                                                                                                                                                                                                      |
+| `knowledge`       | object  | Merged over the definition's `knowledge` for this node; an `agent` executor's generation receives it (see [Knowledge](#knowledge))                                                                                                                                                                                                                                           |
 | `kind`            | string  | `collect` (its output is its inputs), `execute` (its executor produces the output), `confirm` (a person confirms its inputs), `upstream` (its output is a node of a bound [upstream case](#upstream-cases))                                                                                                                                                                  |
 | `final`           | boolean | A goal of the playbook. Default `false`                                                                                                                                                                                                                                                                                                                                      |
 | `inputs`          | array   | Up to 50 [inputs](#input)                                                                                                                                                                                                                                                                                                                                                    |
-| `executor`        | object  | Required on an `execute` node, refused on any other: `{ type, id, operation_id?, input?, knowledge? }`, `type` one of `agent`, `tool`, `decider`, `workflow`, `orchestration`; `operation_id`, only on a `tool` executor, names the action of a multi-action tool and is required by an `mcp` tool; `input` maps each field of the executor's input to JSON Logic over the node's inputs; `knowledge`, only on an `agent` executor, merges over the definition's (see [Knowledge](#knowledge)) |
+| `executor`        | object  | Required on an `execute` node, refused on any other: `{ type, id, operation_id?, input? }`, `type` one of `agent`, `tool`, `decider`, `workflow`, `orchestration`; `operation_id`, only on a `tool` executor, names the action of a multi-action tool and is required by an `mcp` tool; `input` maps each field of the executor's input to JSON Logic over the node's inputs |
 | `upstream`        | object  | Required on an `upstream` node, refused on any other: `{ name, node_id }`, the declared upstream and the node of its playbook it pulls. An `upstream` node has no inputs and no executor                                                                                                                                                                                     |
 | `transformations` | array   | Final nodes only: `{ name, format, tool }`, a tool that renders the node's output as a file of `format`; see [Exports](#exports)                                                                                                                                                                                                                                             |
 
@@ -402,7 +403,7 @@ The same holds for the work of every case that reads it as an [upstream](#upstre
 
 ### Knowledge
 
-A definition's `knowledge` is what every `agent` node's generation retrieves, so one agent serves every node of a playbook and the knowledge is versioned with it. It takes the fields of a generation's per-call [`knowledge_config`](./agents.md#knowledge-config): `document_paths`, `document_ids`, `memory_store_ids`, `tags`, `limit`, `min_score`, `rrf_k`, `recency_half_life_days`. An `agent` executor's own `knowledge` merges over it as a per-call config merges over an agent's stored one: arrays unioned, `tags` merged with the executor winning per key, scalars overriding. The result is sent as the node generation's per-call `knowledge_config`, so it is read under the version's `policy_ids` like any config a caller names: a path or document they deny is not retrieved. The generation's `retrieval` names what was served.
+Knowledge is declared at two levels: a definition's `knowledge`, for every node, and a node's own `knowledge`, on any kind. One agent serves every node of a playbook and the knowledge is versioned with it. It takes the fields of a generation's per-call [`knowledge_config`](./agents.md#knowledge-config): `document_paths`, `document_ids`, `memory_store_ids`, `tags`, `limit`, `min_score`, `rrf_k`, `recency_half_life_days`. A node's `knowledge` merges over the definition's as a per-call config merges over an agent's stored one: arrays unioned, `tags` merged with the node winning per key, scalars overriding. On an `agent` executor, the result is sent as the node generation's per-call `knowledge_config`, so it is read under the version's `policy_ids` like any config a caller names: a path or document they deny is not retrieved. The generation's `retrieval` names what was served.
 
 ```json
 {
@@ -412,18 +413,15 @@ A definition's `knowledge` is what every `agent` node's generation retrieves, so
       "id": "regime",
       "title": "Tax regime",
       "kind": "execute",
+      "knowledge": { "document_paths": ["/regimes/"] },
       "inputs": [],
-      "executor": {
-        "type": "agent",
-        "id": "agent_V1StGXR8Z5jdHi6B",
-        "knowledge": { "document_paths": ["/regimes/"] }
-      }
+      "executor": { "type": "agent", "id": "agent_V1StGXR8Z5jdHi6B" }
     }
   ]
 }
 ```
 
-A change to `knowledge` is a change to `definition`, so it archives a new [version](#versions); a case keeps the knowledge of the version it is on until it is [upgraded](#upgrading-a-case). `knowledge` on any other executor type, `null`, a field outside the list above (`write_memory_store_id` included) or a value of the wrong type is `400 VALIDATION_FAILED`.
+A change to `knowledge` is a change to `definition`, so it archives a new [version](#versions); a case keeps the knowledge of the version it is on until it is [upgraded](#upgrading-a-case). `knowledge` on an executor, `null`, a field outside the list above (`write_memory_store_id` included) or a value of the wrong type is `400 VALIDATION_FAILED`.
 
 ### Who a node runs as
 

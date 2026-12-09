@@ -32,8 +32,6 @@ export type PlaybookExecutor = {
   operation_id?: string;
   /** JSON Logic over the node's inputs, as an orchestration's `input_mapping`. */
   input?: Record<string, JsonValue>;
-  /** Only on an `agent` executor: merged over the definition's `knowledge`. */
-  knowledge?: PlaybookKnowledge;
 };
 
 /** The content type an export of each format must carry. */
@@ -80,6 +78,8 @@ export type PlaybookNode = {
   description?: string;
   /** How the agent working a case handles this node. */
   instructions?: string;
+  /** Merged over the definition's `knowledge`. */
+  knowledge?: PlaybookKnowledge;
   kind: PlaybookNodeKind;
   final: boolean;
   inputs: PlaybookInput[];
