@@ -5,7 +5,7 @@ const ENV = 'SECRETS_ENCRYPTION_KEY';
  * `loadBootConfig` reads it at boot, so an unset or malformed key stops the
  * process before any secret is written or read.
  */
-export const readSecretsEncryptionKey = (): Buffer => {
+export const readSecretsEncryptionKey = (): string => {
   const key = process.env[ENV];
   if (!key) {
     throw new Error(`${ENV} environment variable is not set`);
@@ -14,5 +14,5 @@ export const readSecretsEncryptionKey = (): Buffer => {
   if (buf.length !== 32 || buf.toString('hex') !== key.toLowerCase()) {
     throw new Error(`${ENV} must be a 64-character hex string (32 bytes)`);
   }
-  return buf;
+  return key;
 };

@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
 
+import {
+  decryptValue as decrypt,
+  encryptValue as encrypt,
+} from '@ttoss/auth-core';
 import createDebug from 'debug';
 import { db } from 'src/db';
 import { paginatedList } from 'src/lib/pagination';
@@ -12,35 +16,12 @@ import { rowSrn } from './srnNames';
 
 const log = createDebug('naturali-engine:secrets');
 
-const ALGORITHM = 'aes-256-gcm';
-const IV_LENGTH = 12;
-const AUTH_TAG_LENGTH = 16;
-
 export const encryptValue = (plaintext: string): string => {
-  const key = readSecretsEncryptionKey();
-  const iv = crypto.randomBytes(IV_LENGTH);
-  const cipher = crypto.createCipheriv(ALGORITHM, key, iv, {
-    authTagLength: AUTH_TAG_LENGTH,
-  });
-  const encrypted = Buffer.concat([
-    cipher.update(plaintext, 'utf8'),
-    cipher.final(),
-  ]);
-  const authTag = cipher.getAuthTag();
-  return Buffer.concat([iv, authTag, encrypted]).toString('base64');
+  return encrypt({ plaintext, key: readSecretsEncryptionKey() });
 };
 
 export const decryptValue = (ciphertext: string): string => {
-  const key = readSecretsEncryptionKey();
-  const buf = Buffer.from(ciphertext, 'base64');
-  const iv = buf.subarray(0, IV_LENGTH);
-  const authTag = buf.subarray(IV_LENGTH, IV_LENGTH + AUTH_TAG_LENGTH);
-  const encrypted = buf.subarray(IV_LENGTH + AUTH_TAG_LENGTH);
-  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv, {
-    authTagLength: AUTH_TAG_LENGTH,
-  });
-  decipher.setAuthTag(authTag);
-  return decipher.update(encrypted) + decipher.final('utf8');
+  return decrypt({ ciphertext, key: readSecretsEncryptionKey() });
 };
 
 /**
