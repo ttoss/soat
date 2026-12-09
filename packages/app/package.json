@@ -1,6 +1,6 @@
 {
   "name": "@naturali/engine-app",
-  "version": "0.159.2",
+  "version": "0.159.3",
   "private": true,
   "type": "module",
   "scripts": {
