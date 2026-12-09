@@ -14,6 +14,12 @@ import {
   type ResourceAccess,
 } from './resourceAccess';
 import { resourcePins } from './resourcePins';
+import {
+  assertServedActorItem,
+  outsideServedActor,
+  servedActor,
+  servedListActor,
+} from './servedActor';
 
 /** Every `/playbooks/:playbook_id` route authorizes against the playbook's SRN. */
 export const playbookAccess = makeItemRouteAuthorizer({
@@ -88,32 +94,6 @@ const playbookCasePins = resourcePins({
 });
 
 /**
- * The end user a request serves (a session turn's builtin call, an
- * `On-Behalf-Of` assertion naming one): it reaches that actor's cases only,
- * whether or not the call names `?actor_id`.
- */
-const servedActor = (ctx: Context): string | null => {
-  return ctx.authUser?.actor ?? null;
-};
-
-const actorMismatch = (actor: string): DomainError => {
-  return new DomainError(
-    'PLAYBOOK_CASE_ACTOR_MISMATCH',
-    `This request serves actor ${actor}, so \`actor_id\` must name it.`,
-    { actor_id: actor }
-  );
-};
-
-/** Whether a case is outside the actor the request serves. */
-const outsideServedActor = (args: {
-  ctx: Context;
-  item: { actor_id: string | null } | null;
-}): boolean => {
-  const actor = servedActor(args.ctx);
-  return actor !== null && args.item?.actor_id !== actor;
-};
-
-/**
  * The case pins and the served actor ride on authorization, so no case route
  * can act without them: a case outside either is `404`.
  */
@@ -130,7 +110,11 @@ const pinnedCase = (authorize: CaseAuthorize): CaseAuthorize => {
         item: await findCasePinnedFields({ id }),
         notFound,
       });
-      if (outsideServedActor({ ctx: args.ctx, item })) throw notFound();
+      assertServedActorItem({
+        ctx: args.ctx,
+        actorId: item.actor_id,
+        notFound,
+      });
     }
     return access;
   };
@@ -141,24 +125,10 @@ const pinnedCase = (authorize: CaseAuthorize): CaseAuthorize => {
  * `?actor_id` pin. A pin naming another actor than the served one is refused.
  */
 export const caseListActor = (ctx: Context): string | undefined => {
-  const pinned = playbookCasePins.read(ctx, 'actor_id');
-  const actor = servedActor(ctx);
-  if (actor === null) return pinned;
-  if (pinned !== undefined && pinned !== actor) throw actorMismatch(actor);
-  return actor;
-};
-
-/**
- * The `actor_id` a case is created with. A request serving an actor names
- * that actor, so a case's owner is always explicit.
- */
-export const caseCreateActor = (args: {
-  ctx: Context;
-  actorId: unknown;
-}): unknown => {
-  const actor = servedActor(args.ctx);
-  if (actor !== null && args.actorId !== actor) throw actorMismatch(actor);
-  return args.actorId;
+  return servedListActor({
+    ctx,
+    actorId: playbookCasePins.read(ctx, 'actor_id'),
+  });
 };
 
 /**
@@ -180,7 +150,7 @@ export const caseReadableBy = (ctx: Context) => {
       servedActor(ctx) &&
       outsideServedActor({
         ctx,
-        item: await findCasePinnedFields({ id: casePublicId }),
+        actorId: (await findCasePinnedFields({ id: casePublicId }))?.actor_id,
       })
     ) {
       return false;

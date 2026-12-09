@@ -44,7 +44,6 @@ import {
 import { callerKnowledgeAccess } from './knowledgeSearchAccess';
 import { resolveListScope } from './listScope';
 import {
-  caseCreateActor,
   caseListActor,
   caseReadableBy,
   playbookCaseAccess,
@@ -52,6 +51,7 @@ import {
 } from './playbookAccess';
 import { readKnowledgeSearchBody } from './playbookKnowledgeSearchBody';
 import { compileReadPolicy, namedListParent } from './readPolicy';
+import { servedCreateActor } from './servedActor';
 
 const playbookCasesRouter = new Router<Context>();
 
@@ -78,7 +78,7 @@ playbookCasesRouter.post(
       projectIds,
       playbookId: ctx.params.playbook_id,
       subject: body.subject,
-      actorId: caseCreateActor({ ctx, actorId: body.actor_id }),
+      actorId: servedCreateActor({ ctx, actorId: body.actor_id }),
       upstreams: body.upstreams,
       canReadCase: caseReadableBy(ctx),
       reuseExisting: body.reuse_existing,

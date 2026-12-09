@@ -26,6 +26,7 @@ import { authorizeGenerationResume } from './generations';
 import { resolveStreamWait, withProgressFrames } from './generationStream';
 import { parseToolContextBody } from './helpers';
 import { idempotencyKeyOf } from './idempotencyKey';
+import { servedActor } from './servedActor';
 import { authorizeSharedUse } from './sharedAccess';
 
 const toSseFrame = (part: StreamedGenerationPart): SseFrame => {
@@ -152,7 +153,7 @@ const buildGenerationArgs = (args: {
       raw: body.tool_context,
       reservedPrefix: 'refuse',
     }),
-    actorId: ctx.authUser?.actor ?? undefined,
+    actorId: servedActor(ctx) ?? undefined,
     knowledgeConfig: toObjectOrUndefined(body.knowledge_config),
     citationConfig: toObjectOrUndefined(body.citation_config),
     actionId: typeof body.action_id === 'string' ? body.action_id : undefined,

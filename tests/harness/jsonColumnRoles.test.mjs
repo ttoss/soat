@@ -221,6 +221,7 @@ const ROLES = {
     'MemoryRule.policyIds',
     'MemoryStore.tags',
     'Playbook.policyIds',
+    'Project.actorPolicyIds',
     'Project.agentPolicyIds',
     'Session.tags',
     'Task.metadata',

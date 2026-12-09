@@ -14,6 +14,7 @@ type DeniedPrincipalType =
   | 'generation'
   | 'project'
   | 'organization'
+  | 'actor'
   | 'agent'
   | 'trigger'
   | ResourceGrantPrincipalType;
@@ -26,8 +27,8 @@ export type MintedPrincipal = { type: string; id: string };
  * `caller` where the site holds its policies but not its id), what narrows it
  * (an `iam_token` bound, an `on_behalf_of` assertion's cap, a `generation`'s
  * execution identity, a `project`'s `agent_policy_ids`, an `organization`'s attached
- * policies), or a resource acting
- * under its own `policy_ids` (`agent`, `trigger`, or a
+ * policies), an `actor` holding its project's `actor_policy_ids`, or a
+ * resource acting under its own `policy_ids` (`agent`, `trigger`, or a
  * `RESOURCE_GRANT_PRINCIPALS` type). `id` is `null` where the refusing site holds the policy
  * but not its owner's id. An `iam_token` minted for a `principal` carries it.
  */
@@ -65,6 +66,7 @@ const PRINCIPAL_LABELS: Record<DeniedPrincipal['type'], string> = {
   generation: 'generation',
   project: 'project',
   organization: 'organization',
+  actor: 'actor',
   agent: 'agent',
   trigger: 'trigger',
   eval: 'eval',

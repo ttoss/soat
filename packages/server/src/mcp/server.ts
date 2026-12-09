@@ -1,4 +1,3 @@
-import { API_KEY_RAW_PREFIX } from '@naturali/engine-postgresdb';
 import type { App } from '@ttoss/http-server';
 import {
   createMcpRouter,
@@ -15,8 +14,7 @@ import {
 } from '../lib/naturaliEngineTools';
 import { onBehalfOfHeaderName } from '../lib/onBehalfOf';
 import { ISSUER } from '../lib/serverIssuer';
-import { BEARER_TOKEN_TYPES, verifyToken } from '../lib/signedTokens';
-import { verifyApiKeyToken } from '../middleware/auth';
+import { verifyMcpBearer } from '../middleware/mcpBearer';
 import { dispatchMcpApiRequest } from './dispatchApi';
 import { toMcpText } from './toMcpText';
 
@@ -135,12 +133,7 @@ const mcpRouter = createMcpRouter(mcpServer, {
       // Verifying the token here admits the caller to the MCP surface; it does
       // not authorize the action. The tool handler still enforces per-request
       // authorization with this same bearer token.
-      if (token.startsWith(API_KEY_RAW_PREFIX)) {
-        const apiKeyPayload = await verifyApiKeyToken(token);
-        if (!apiKeyPayload) throw new Error('Invalid token');
-        return apiKeyPayload;
-      }
-      const payload = verifyToken({ token, accept: BEARER_TOKEN_TYPES });
+      const payload = await verifyMcpBearer(token);
       if (!payload) throw new Error('Invalid token');
       return payload;
     },

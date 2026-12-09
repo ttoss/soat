@@ -39,6 +39,7 @@ paths:
         they match no `actor`-scoped quota.
       operationId: createSession
       x-raises:
+        - ACTOR_MISMATCH
         - ACTOR_NOT_FOUND
         - AGENT_NOT_FOUND
         - AI_PROVIDER_NOT_FOUND
@@ -112,6 +113,7 @@ paths:
       description: Returns sessions the caller can access, optionally filtered by agent, actor and status.
       operationId: listSessions
       x-raises:
+        - ACTOR_MISMATCH
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INVALID_CURSOR

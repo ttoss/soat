@@ -13,6 +13,7 @@ import {
 } from './memoryStoreAccess';
 import { compileReadPolicy } from './readPolicy';
 import { resourceRefusal } from './resourceAccess';
+import { assertServedActorItem } from './servedActor';
 
 /**
  * A memory store id no row can carry, so a listing matches nothing: a caller
@@ -83,8 +84,8 @@ export const resolveMemoryListing = async (args: {
  * `srn:project/<pid>/memory_store/<sid>/memory/<id>`: a grant or `Deny` on
  * its store reaches it.
  * Every by-id route resolves through here, so the `memory_store_id` and
- * `actor_id` pins confine all of them: another store's or another actor's
- * memory is `404`. Returns the mapped memory.
+ * `actor_id` pins and the served actor confine all of them: another store's
+ * or another actor's memory is `404`. Returns the mapped memory.
  */
 export const resolveEntryForAction = async (args: {
   ctx: Context;
@@ -92,13 +93,15 @@ export const resolveEntryForAction = async (args: {
   action: string;
 }): Promise<NonNullable<Awaited<ReturnType<typeof getMemory>>>> => {
   const { ctx, entryId, action } = args;
+  const missing = () => {
+    return notFound({ noun: 'Memory', id: entryId });
+  };
   const entry = memoryPins.assertItem({
     ctx,
     item: await getMemory({ id: entryId }),
-    notFound: () => {
-      return notFound({ noun: 'Memory', id: entryId });
-    },
+    notFound: missing,
   });
+  assertServedActorItem({ ctx, actorId: entry.actor_id, notFound: missing });
   const memoryStore = await getMemoryStore({ id: entry.memory_store_id! });
   if (!memoryStore) {
     throw notFound({ noun: 'Memory', id: entryId });

@@ -365,8 +365,8 @@ A request that [serves an actor](./actors.md#work-an-actors-turn-starts) is conf
 
 | Operation | Served actor X |
 | --- | --- |
-| Listing | X's cases only; an `actor_id` naming another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH` |
-| Create | `actor_id` must be X; absent or another actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH`. `reuse_existing` returns only X's case |
+| Listing | X's cases only; an `actor_id` naming another actor is `400 ACTOR_MISMATCH` |
+| Create | `actor_id` must be X; absent or another actor is `400 ACTOR_MISMATCH`. `reuse_existing` returns only X's case |
 | Any operation on one case | another actor's case, or one with no actor, is `404` |
 | An [upstream](#upstream-cases) binding | another actor's case is refused as one that does not exist |
 

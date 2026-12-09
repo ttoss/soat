@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { type JwtPayload, signJwt, verifyJwt } from '@ttoss/auth-core';
 
 import { deploymentJwks, deploymentSigningKey } from './deploymentSigningKey';
+import { isPlainObject } from './plainObject';
 
 /**
  * The secret every server-signed JWT shares. Read per call; `loadBootConfig`
@@ -31,7 +32,10 @@ export const TOKEN_TYPES = [
 
 export type TokenType = (typeof TOKEN_TYPES)[number];
 
-/** The kinds a request may present as `Authorization: Bearer`, on REST and `/mcp`. */
+/**
+ * The kinds of this secret a request may present as `Authorization: Bearer`,
+ * on REST and `/mcp`; an actor access token is a deployment token instead.
+ */
 export const BEARER_TOKEN_TYPES = [
   'login',
   'oauth',
@@ -133,6 +137,25 @@ export const verifyDeploymentToken = (args: {
     issuer: args.issuer,
     audience: null,
   });
+};
+
+/**
+ * The `sub` a token's payload names, its signature unchecked: only to find
+ * the issuer it must then verify against. Null for anything else.
+ */
+export const unverifiedSubject = (token: string): string | null => {
+  const payload = token.split('.')[1];
+  if (!payload) return null;
+  try {
+    const claims: unknown = JSON.parse(
+      Buffer.from(payload, 'base64url').toString('utf-8')
+    );
+    return isPlainObject(claims) && typeof claims.sub === 'string'
+      ? claims.sub
+      : null;
+  } catch {
+    return null;
+  }
 };
 
 /** A 32-byte key derived from the server's secret, distinct per `info` label. */

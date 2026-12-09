@@ -59,8 +59,8 @@ export type AuthorityCap =
  * `principals.yaml`; `principalFieldContract.test.ts` holds the two equal.
  */
 export const ACTING_PRINCIPAL_TYPES: readonly (
-  'user' | 'api_key' | ResourceGrantPrincipalType
-)[] = ['user', 'api_key', ...RESOURCE_GRANT_PRINCIPAL_TYPES];
+  'user' | 'api_key' | 'actor' | ResourceGrantPrincipalType
+)[] = ['user', 'api_key', 'actor', ...RESOURCE_GRANT_PRINCIPAL_TYPES];
 
 /** The principal that acts: what records credit and refusals name. */
 export type ActingPrincipal = {
@@ -485,6 +485,16 @@ export const agentGrant = (args: {
     id: args.agent,
     ...(args.actor ? { actor: args.actor } : {}),
     ...(args.version === null ? {} : { version: args.version }),
+  };
+};
+
+/** An actor token's grant: its project's `actor_policy_ids`, bound to it. */
+export const actorGrant = (args: { actor: string }): AuthorityGrant => {
+  return {
+    holder: 'resource',
+    carrier: 'actors',
+    id: args.actor,
+    actor: args.actor,
   };
 };
 

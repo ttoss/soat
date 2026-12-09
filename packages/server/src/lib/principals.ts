@@ -12,6 +12,7 @@ import {
 export const PRINCIPAL_TYPES = [
   'user',
   'api_key',
+  'actor',
   'agent',
   'automation',
   'approval',
