@@ -15,18 +15,21 @@ const mcpToolsList = (token: string) => {
 
 describe('auth middleware', () => {
   describe('JWT_SECRET requirement', () => {
-    test('module throws at load time when JWT_SECRET is unset', () => {
+    test('loading the module without JWT_SECRET succeeds; signing fails, naming it', () => {
       const previousSecret = process.env.JWT_SECRET;
       delete process.env.JWT_SECRET;
 
-      expect(() => {
+      try {
         jest.isolateModules(() => {
           // eslint-disable-next-line @typescript-eslint/no-require-imports
-          require('src/lib/signedTokens');
+          const { signToken } = require('src/lib/signedTokens');
+          expect(() => {
+            return signToken({ typ: 'login', claims: {}, expiresIn: '1m' });
+          }).toThrow('JWT_SECRET environment variable is not set');
         });
-      }).toThrow('JWT_SECRET environment variable is not set');
-
-      process.env.JWT_SECRET = previousSecret;
+      } finally {
+        process.env.JWT_SECRET = previousSecret;
+      }
     });
   });
 

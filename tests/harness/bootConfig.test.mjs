@@ -22,6 +22,37 @@ const code = (file) => {
   return stripComments(fs.readFileSync(path.join(srcDir, file), 'utf-8'));
 };
 
+const srcFiles = (dir = srcDir) => {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return srcFiles(full);
+    return entry.name.endsWith('.ts') ? [path.relative(srcDir, full)] : [];
+  });
+};
+
+/** Each function in `file` that throws naming an environment variable. */
+const settingReadersIn = (file) => {
+  const source = code(file);
+  return [...source.matchAll(ENV_ERROR)].flatMap((match) => {
+    const declared = [
+      ...source.slice(0, match.index).matchAll(/^(?:export )?const (\w+) = /gm),
+    ];
+    const reader = declared.at(-1)?.[1];
+    return reader ? [reader] : [];
+  });
+};
+
+/** Each module-scope declaration in `file` initialised by calling one of `readers`. */
+const moduleScopeCallsIn = (file, readers) => {
+  return [...code(file).matchAll(/^(?:export )?(?:const|let) \w+ = (\w+)\(/gm)]
+    .filter((match) => {
+      return readers.has(match[1]);
+    })
+    .map((match) => {
+      return `${file}: ${match[1]}()`;
+    });
+};
+
 const libFiles = () => {
   return fs.readdirSync(path.join(srcDir, 'lib')).filter((file) => {
     return file.endsWith('.ts');
@@ -73,5 +104,18 @@ describe('boot config chokepoint', () => {
         return !reader || !new RegExp(`\\b${reader}\\(`).test(boot);
       });
     assert.deepEqual(unchecked, []);
+  });
+
+  test('no module calls a setting reader at module scope', () => {
+    const files = srcFiles();
+    const readers = new Set(files.flatMap(settingReadersIn));
+    const calls = files.flatMap((file) => {
+      return moduleScopeCallsIn(file, readers);
+    });
+    assert.deepEqual(
+      calls,
+      [],
+      'a setting read at load fails every process that imports the module, the schema step included; read it per call and in loadBootConfig'
+    );
   });
 });

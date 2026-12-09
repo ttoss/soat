@@ -9,6 +9,7 @@ import {
 import { headerPrefix } from './headerPrefix';
 import { loggableError } from './loggableError';
 import { readSecretsEncryptionKey } from './secretsEncryptionKey';
+import { readJwtSecret } from './signedTokens';
 import { reservedToolContextPrefix } from './toolContext';
 import { readUploadUrlTemplate } from './uploadUrlTemplate';
 
@@ -23,6 +24,7 @@ export const loadBootConfig = (): void => {
   headerPrefix();
   reservedToolContextPrefix();
   readSecretsEncryptionKey();
+  readJwtSecret();
   readUploadUrlTemplate();
   readActorIssuerUrlTemplate();
   readBcryptRounds();
