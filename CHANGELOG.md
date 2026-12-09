@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.159.1](https://github.com/naturali-ai/engine/compare/v0.159.0...v0.159.1) (2026-12-09)
+
+### Bug Fixes
+
+* **server:** the schema step loads without JWT_SECRET ([#2411](https://github.com/naturali-ai/engine/issues/2411)) ([e79a506](https://github.com/naturali-ai/engine/commit/e79a5066deab9e0c0e1a3913a68b3a33f827b04e))
+
 # [0.159.0](https://github.com/naturali-ai/engine/compare/v0.158.0...v0.159.0) (2026-12-08)
 
 ### Bug Fixes
