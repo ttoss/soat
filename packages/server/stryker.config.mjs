@@ -38,16 +38,13 @@ export default {
     // `roots` keeps `src/` out of Jest's module map, so it cannot relate them.
     enableFindRelatedTests: false,
   },
+  // Only modules a lib test reaches: one only `rest/` tests reach scores 0%.
   mutate: [
     'src/lib/eventMatching.ts',
-    'src/lib/filePathConflict.ts',
     'src/lib/filePaths.ts',
-    'src/lib/iamCheck.ts',
     'src/lib/iamEngine.ts',
     'src/lib/ingestionRuleMatching.ts',
-    'src/lib/policiesAllow.ts',
     'src/lib/policyCompiler.ts',
-    'src/lib/policyDenial.ts',
   ],
   // Tests read sibling packages and the repository root by relative path,
   // which no sandbox copy keeps; Stryker restores the sources when it ends.
