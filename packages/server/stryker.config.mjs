@@ -12,7 +12,11 @@ export default {
   jest: {
     projectType: 'custom',
     configFile: 'tests/unit/jest.config.ts',
-    config: { testMatch: ['<rootDir>/tests/lib/**/*.test.ts'] },
+    config: {
+      testMatch: ['<rootDir>/tests/lib/**/*.test.ts'],
+      // The CI shard sequencer refuses a path outside `/packages/server/`.
+      testSequencer: '@jest/test-sequencer',
+    },
     // `roots` keeps `src/` out of Jest's module map, so it cannot relate them.
     enableFindRelatedTests: false,
   },
