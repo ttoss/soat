@@ -117,9 +117,11 @@ paths:
         The authorization endpoint. PKCE is mandatory — `code_challenge` is required and
         `code_challenge_method` must be `S256`; OAuth 2.1 forbids `plain`.
 
-        A user who has not yet consented is redirected to the consent screen at
-        `/app/oauth/consent`; once consent is recorded, a second call to this endpoint redirects to
-        `redirect_uri` with a single-use `code`. Parameter errors that can be attributed to a
+        The request is held server-side and the user is redirected to the consent screen at
+        `/app/oauth/consent` with only its `consent_request` id. Approving it returns this
+        endpoint's URL with `consent_request` and a one-time `consent_resume` secret, handed only
+        to the approver; that call redirects to `redirect_uri` with a single-use `code`. A call
+        without the secret, or for a request already redeemed, starts a new consent round. Parameter errors that can be attributed to a
         registered `redirect_uri` are reported as a redirect carrying `error`, per RFC 6749;
         an unknown `client_id` or an unregistered `redirect_uri` answers `400` directly, because
         there is no trustworthy place to send the user.
@@ -171,6 +173,18 @@ paths:
           in: query
           required: false
           description: Opaque value echoed back on the redirect. Optional.
+          schema:
+            type: string
+        - name: consent_request
+          in: query
+          required: false
+          description: The id of the approved request this call redeems, from the consent approval.
+          schema:
+            type: string
+        - name: consent_resume
+          in: query
+          required: false
+          description: The one-time secret the consent approval handed to the approver.
           schema:
             type: string
       responses:

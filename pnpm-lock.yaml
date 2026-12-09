@@ -474,14 +474,14 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0(@jest/globals@30.5.2(supports-color@8.1.1))
       '@ttoss/auth-core':
-        specifier: ^0.16.1
-        version: 0.16.1
+        specifier: ^0.30.0
+        version: 0.30.0
       '@ttoss/http-server':
         specifier: ^0.15.4
         version: 0.15.4(supports-color@8.1.1)
       '@ttoss/http-server-auth':
-        specifier: ^0.8.1
-        version: 0.8.1(@ttoss/http-server@0.15.4(supports-color@8.1.1))
+        specifier: ^0.13.6
+        version: 0.13.6(@ttoss/http-server@0.15.4(supports-color@8.1.1))
       '@ttoss/http-server-mcp':
         specifier: ^0.46.0
         version: 0.46.0(supports-color@8.1.1)
@@ -4734,11 +4734,11 @@ packages:
       '@jest/globals':
         optional: true
 
-  '@ttoss/auth-core@0.16.1':
-    resolution: {integrity: sha512-uTv/1lc6lRgFs2bg6RTP+DLUtmmoOMy0RrOZS5MJbaxFYyGkK218scjlnY3I9PyQSzOab51T6+pdMDBKZhlwqA==}
-
   '@ttoss/auth-core@0.28.1':
     resolution: {integrity: sha512-y8rEW4bYs/W2sVu6/ZiOMrUJvC/QtBYxCIJOZ5ssRRirLLlw5qr/5F6mbLzXvVr3HVtEZYeQa7Kf4BQP0IuPLA==}
+
+  '@ttoss/auth-core@0.30.0':
+    resolution: {integrity: sha512-CGGrjwUtPs4y25I03lMsmdRX+bn9QiKUVwucapaloq9pVAv4AQMq8wmSWBfgZjcnIXiOPG0B5Agf8xL4QUOkHw==}
 
   '@ttoss/config@4.0.1':
     resolution: {integrity: sha512-Z3eCsqiQavgHemt5q1kpCS/1KFyAD6WMY1fssSop+nO/O3pXnpLVf9TaMrrn+CYo4S/UC3ylPlL4Z4dHS3rXcA==}
@@ -4757,10 +4757,10 @@ packages:
     peerDependencies:
       '@ttoss/http-server': ^0.15.1
 
-  '@ttoss/http-server-auth@0.8.1':
-    resolution: {integrity: sha512-oEAkarWFTKEP4zuaerD0jz6c4rLv/3YV87P1S8x9TTKIJaN7OVJSoXGt5sNJNC/cbqpjEoyvn//oN8JTJnXfSw==}
+  '@ttoss/http-server-auth@0.13.6':
+    resolution: {integrity: sha512-TTwiiiUy6AHSUf7GYaY3ySHRmfMj4+zWseVVUHfa4GH9JJX1TapZD2bnqWFTXT5EGt05ZGJDTaTxSEdejaGwTA==}
     peerDependencies:
-      '@ttoss/http-server': ^0.11.1
+      '@ttoss/http-server': ^0.15.4
 
   '@ttoss/http-server-mcp-openapi@0.13.1':
     resolution: {integrity: sha512-kLWXUBJpESno/97B01E+d38Rgh2xUdSfyyhYUhNE8A0hZKEAwYhI4IS+UbptI+ls/C1bLPOYaSpesGu+VFLmMA==}
@@ -5888,10 +5888,6 @@ packages:
   available-typed-arrays@1.0.7:
     resolution: {integrity: sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==}
     engines: {node: '>= 0.4'}
-
-  aws-jwt-verify@4.0.1:
-    resolution: {integrity: sha512-kzvi71eD3w/mCpYRUY7cz6DX4bfYihGdI2yV3FYQ2JuZZenqAqDPz0gWj0ew6vlAtdEVBNb7p+Dm2TAIxpVYMA==}
-    engines: {node: '>=14.0.0'}
 
   aws-jwt-verify@5.2.1:
     resolution: {integrity: sha512-J+buA4M+qvQDk58WXFBLkDodkEX3DDL1ac5XFQPW3opxAsaLXYu5hYnlSHsaBRDBUXBAn695kE/cw/mdyJKwJg==}
@@ -18888,12 +18884,13 @@ snapshots:
     optionalDependencies:
       '@jest/globals': 30.5.2(supports-color@8.1.1)
 
-  '@ttoss/auth-core@0.16.1':
+  '@ttoss/auth-core@0.28.1':
     dependencies:
-      aws-jwt-verify: 4.0.1
+      '@ttoss/errors': 0.5.1
+      aws-jwt-verify: 5.2.1
       jose: 6.2.12
 
-  '@ttoss/auth-core@0.28.1':
+  '@ttoss/auth-core@0.30.0':
     dependencies:
       '@ttoss/errors': 0.5.1
       aws-jwt-verify: 5.2.1
@@ -18961,9 +18958,9 @@ snapshots:
       '@ttoss/auth-core': 0.28.1
       '@ttoss/http-server': 0.15.4(supports-color@8.1.1)
 
-  '@ttoss/http-server-auth@0.8.1(@ttoss/http-server@0.15.4(supports-color@8.1.1))':
+  '@ttoss/http-server-auth@0.13.6(@ttoss/http-server@0.15.4(supports-color@8.1.1))':
     dependencies:
-      '@ttoss/auth-core': 0.16.1
+      '@ttoss/auth-core': 0.30.0
       '@ttoss/http-server': 0.15.4(supports-color@8.1.1)
 
   '@ttoss/http-server-mcp-openapi@0.13.1(supports-color@8.1.1)':
@@ -20188,8 +20185,6 @@ snapshots:
   available-typed-arrays@1.0.7:
     dependencies:
       possible-typed-array-names: 1.1.0
-
-  aws-jwt-verify@4.0.1: {}
 
   aws-jwt-verify@5.2.1: {}
 

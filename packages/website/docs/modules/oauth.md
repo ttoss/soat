@@ -22,7 +22,7 @@ A client is pointed at the deployment's base URL and discovers everything else; 
 | [`GET /.well-known/oauth-authorization-server`](/docs/api/oauth/get-oauth-authorization-server-metadata) | [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414) | Where `/authorize`, `/token` and `/register` are, which grants and PKCE methods are supported, and which scopes exist |
 | [`GET /.well-known/oauth-protected-resource`](/docs/api/oauth/get-oauth-protected-resource-metadata) | [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) | That `/mcp` is a protected resource, and which authorization server guards it |
 | [`POST /register`](/docs/api/oauth/register-oauth-client) | [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591) | Dynamic Client Registration — the client mints its own `client_id` |
-| [`GET /authorize`](/docs/api/oauth/authorize-oauth-client) | OAuth 2.1 | Authorization request; redirects to the consent screen when no grant exists |
+| [`GET /authorize`](/docs/api/oauth/authorize-oauth-client) | OAuth 2.1 | Authorization request; holds it and redirects to the consent screen, or redeems an approval carrying its resume secret |
 | [`POST /token`](/docs/api/oauth/create-oauth-token) | OAuth 2.1 | Authorization-code (PKCE) and refresh-token grants |
 
 All five are served unauthenticated where the protocol requires it.
@@ -60,17 +60,25 @@ curl -s http://localhost:5047/.well-known/oauth-authorization-server | jq
 ```mermaid
 flowchart TB
     S1["MCP client<br/>GET /authorize"]
-    S2["Authorization Server<br/>no consent cookie<br/>302 → /app/oauth/consent"]
+    S2["Authorization Server<br/>holds the request<br/>302 → /app/oauth/consent?consent_request=…"]
     S3["Consent screen (app/SPA)<br/>user signs in if needed,<br/>picks a project + permissions"]
     S4["Consent screen → Auth Server<br/>POST /api/v1/oauth/consent<br/>bearer token + authorize_query"]
-    S5["Authorization Server<br/>sets single-use consent cookie,<br/>returns authorize_url"]
-    S6["App navigates → GET /authorize<br/>server issues code to the client"]
+    S5["Authorization Server<br/>records the approval once,<br/>returns authorize_url with a resume secret"]
+    S6["App navigates → GET /authorize<br/>secret matches: code issued to the client"]
     S7["MCP client → POST /token<br/>access token (JWT)"]
 
     S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7
 ```
 
 Login is handled by the app (SPA): `/authorize` redirects to the consent screen at `/app/oauth/consent`, where normal sign-in applies; the screen then calls the JSON API below with the user's bearer token. The server renders no login or consent page.
+
+### Consent is bound to its approver
+
+`/authorize` validates the request (known client, registered `redirect_uri`, PKCE) and holds it server-side for 10 minutes; the consent screen's URL carries only its opaque `consent_request` id.
+
+- A request is approved once. Approving one already approved, expired or unknown answers `404 RESOURCE_NOT_FOUND`, so a second session holding the link cannot approve it again.
+- The approval's `authorize_url` carries a one-time `consent_resume` secret, returned only to the approving session. `/authorize` issues a code only when the secret matches and the request is identical to the one approved (client, `redirect_uri`, scopes, PKCE challenge, `state`); anything else starts a new consent round.
+- An approval is redeemed once.
 
 ## Consent screen
 
@@ -128,7 +136,7 @@ OAuth is not a CRUD resource; two bearer-authenticated JSON operations back the 
 |-------------------|--------|----------|-----------------------------------------------------------------------------|
 | `project_id`      | string | Yes      | The single project the grant is scoped to                                   |
 | `selection`       | object | Yes      | Chosen permissions: `{ kind: "all" }`, `{ kind: "modules", modules }`, or `{ kind: "actions", actions }` |
-| `authorize_query` | string | No       | The original OAuth `/authorize` query string; when present, completes the flow |
+| `authorize_query` | string | No       | The consent screen's query string, carrying the `consent_request` id; when present, approves that request. Without `consent_request` it answers `400 VALIDATION_FAILED` |
 
 ### Consent decision (response)
 
@@ -137,9 +145,9 @@ OAuth is not a CRUD resource; two bearer-authenticated JSON operations back the 
 | `project_id`    | string   | The project the grant is scoped to                                             |
 | `scopes`        | string[] | Granted permission scopes                                                      |
 | `policy`        | object   | The project-scoped IAM [policy document](./policies.md) the token would carry  |
-| `authorize_url` | string   | Present only when `authorize_query` was supplied — URL for the app to navigate back to |
+| `authorize_url` | string   | Present only when `authorize_query` was supplied — the `/authorize` URL, with the one-time `consent_resume` secret, that redeems the approval |
 
-Registered clients, authorization codes, and consent grants live in single-use, short-lived server-side stores, not exposed through the API.
+Registered clients, authorization codes, pending authorization requests and refresh tokens live in server-side stores, not exposed through the API.
 
 ## Access token
 
@@ -150,7 +158,9 @@ The access token is an HS256 JWT (`@ttoss/auth-core` `signJwt`) carrying:
   `prj:<project_id>` marker
 - `prj` — the granted project's public id
 
-A token carrying `scope` without `prj` is rejected (`401`). A refresh-token grant may narrow `scope` to a subset of the granted scopes, but the subset must keep the `prj:<project_id>` marker; one without it answers `400 invalid_grant` and leaves the refresh token unconsumed.
+A token carrying `scope` without `prj` is rejected (`401`).
+
+A refresh token is single-use and rotated on every exchange. Spending it is one conditional write, so of concurrent `refresh_token` grants presenting the same token exactly one succeeds; the others answer `400 invalid_grant`. Presenting a spent token revokes every refresh token of that client and user, forcing a new authorization. A refresh-token grant may narrow `scope` to a subset of the granted scopes, but the subset must keep the `prj:<project_id>` marker; one without it answers `400 invalid_grant` and leaves the refresh token unconsumed.
 
 ## Configuration
 
