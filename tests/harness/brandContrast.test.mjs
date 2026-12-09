@@ -27,9 +27,10 @@ const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 const ROOT = path.resolve(__dirname, '../..');
 
-const WEBSITE_CSS = path.join(ROOT, 'packages/website/src/css/custom.css');
+/** The docs theme every naturali docs set shares; `custom.css` imports it. */
+const WEBSITE_CSS = path.join(ROOT, 'packages/website/src/css/theme.css');
 
-/** The brand tokens the website theme reads; `custom.css` imports them. */
+/** The brand tokens the theme reads; `custom.css` imports them first. */
 const WEBSITE_TOKENS = path.join(
   ROOT,
   'packages/website/src/css/naturali-tokens.css'
@@ -178,7 +179,7 @@ const THEMES = {
   website: {
     light: { vars: [':root', "html[data-theme='light']"], prefix: null },
     dark: {
-      vars: [':root', "html[data-theme='dark']"],
+      vars: [':root', "[data-theme='dark']", "html[data-theme='dark']"],
       prefix: "html[data-theme='dark']",
     },
   },

@@ -1,0 +1,593 @@
+/**
+ * The naturali docs theme: the design system (brand/book) mapped onto Infima,
+ * the same in every naturali docs set. Night is the default; the light theme
+ * takes the book's light-page roles. Running text takes Body. Signal marks the
+ * page you are on and the links in running text. Needs the brand tokens and
+ * the Instrument Sans and JetBrains Mono faces, which each site loads.
+ */
+
+/*
+ * The Instrument Sans fallback takes next/font's metrics over Arial, as the
+ * landing does, so the swap reflows less.
+ */
+@font-face {
+  font-family: 'Instrument Sans Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  ascent-override: 94.42%;
+  descent-override: 24.33%;
+  line-gap-override: 0%;
+  size-adjust: 102.74%;
+}
+
+:root {
+  /* Light page roles: Ink is the field, Field the text. */
+  --nat-field: var(--naturali-ink);
+  --nat-surface: #e4e2dc;
+  --nat-line: #d9d6cf;
+  --nat-line-strong: #c4c0b8;
+  --nat-text: var(--naturali-field);
+  --nat-body: var(--naturali-field);
+  --nat-soft: #57534c;
+  --nat-signal: var(--naturali-signal-on-light);
+  --nat-link: var(--naturali-signal-text-on-light);
+
+  /* The filled action: Field on light pages, Ink on night, label the other. */
+  --nat-action: var(--naturali-field);
+  --nat-action-hover: var(--naturali-line-strong);
+  --nat-on-action: var(--naturali-ink);
+
+  --ifm-font-family-base:
+    'Instrument Sans', 'Instrument Sans Fallback', system-ui, sans-serif;
+  --ifm-font-family-monospace: var(--naturali-font-record);
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-heading-font-weight: 500;
+  --ifm-font-weight-bold: 600;
+  --ifm-line-height-base: 1.6;
+  --ifm-h1-font-size: 3rem;
+  --ifm-h2-font-size: 1.75rem;
+  --ifm-h3-font-size: 1.3rem;
+  --ifm-code-font-size: 88%;
+  --ifm-code-border-radius: 4px;
+  --ifm-pre-border-radius: 4px;
+  --ifm-card-border-radius: 4px;
+  --ifm-global-radius: 4px;
+  --ifm-button-border-radius: 999px;
+  --ifm-global-shadow-lw: none;
+  --ifm-global-shadow-md: none;
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-height: 4rem;
+
+  --ifm-color-primary: #000101;
+  --ifm-color-primary-dark: #000101;
+  --ifm-color-primary-darker: #000101;
+  --ifm-color-primary-darkest: #000101;
+  --ifm-color-primary-light: #24262a;
+  --ifm-color-primary-lighter: #3a3c40;
+  --ifm-color-primary-lightest: #57534c;
+
+  --ifm-background-color: var(--nat-field);
+  --ifm-background-surface-color: var(--nat-field);
+  --ifm-navbar-background-color: var(--nat-field);
+  --ifm-font-color-base: var(--nat-body);
+  --ifm-font-color-secondary: var(--nat-soft);
+  --ifm-heading-color: var(--nat-text);
+  --ifm-toc-border-color: var(--nat-line);
+  --ifm-hr-background-color: var(--nat-line);
+  --ifm-table-border-color: var(--nat-line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: transparent;
+  --ifm-code-background: var(--nat-surface);
+  --ifm-card-background-color: var(--nat-surface);
+  --ifm-dropdown-background-color: var(--nat-field);
+  --ifm-menu-color: var(--nat-soft);
+  --ifm-menu-color-active: var(--nat-text);
+  --ifm-menu-color-background-active: transparent;
+  --ifm-menu-color-background-hover: transparent;
+  --ifm-navbar-link-color: var(--nat-soft);
+  --ifm-navbar-link-hover-color: var(--nat-text);
+  --ifm-link-color: var(--nat-link);
+  --ifm-link-hover-color: var(--nat-link);
+  --ifm-tabs-color: var(--nat-soft);
+  --ifm-tabs-color-active: var(--nat-text);
+  --ifm-tabs-color-active-border: var(--nat-text);
+  --ifm-alert-background-color: var(--nat-surface);
+  --ifm-alert-foreground-color: var(--nat-text);
+  --ifm-breadcrumb-item-background-active: var(--nat-surface);
+
+  --openapi-input-border: var(--nat-line-strong);
+}
+
+[data-theme='dark'] {
+  --nat-field: var(--naturali-field);
+  --nat-surface: var(--naturali-surface);
+  --nat-line: var(--naturali-line);
+  --nat-line-strong: var(--naturali-line-strong);
+  --nat-text: var(--naturali-ink);
+  --nat-body: var(--naturali-body);
+  --nat-soft: var(--naturali-soft);
+  --nat-signal: var(--naturali-signal);
+  --nat-link: var(--naturali-signal);
+
+  --nat-action: var(--naturali-ink);
+  --nat-action-hover: var(--naturali-body);
+  --nat-on-action: var(--naturali-field);
+
+  --ifm-color-primary: #ecebe7;
+  --ifm-color-primary-dark: #dcdad4;
+  --ifm-color-primary-darker: #cfccc5;
+  --ifm-color-primary-darkest: #a7a49e;
+  --ifm-color-primary-light: #f2f1ee;
+  --ifm-color-primary-lighter: #f6f5f3;
+  --ifm-color-primary-lightest: #ffffff;
+
+  --ifm-scrollbar-track-background-color: var(--nat-field);
+  --ifm-scrollbar-thumb-background-color: var(--nat-line-strong);
+  --ifm-scrollbar-thumb-hover-background-color: var(--naturali-quiet);
+
+  --openapi-card-background-color: var(--naturali-surface) !important;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--nat-text) 20%, transparent);
+}
+
+/* Headlines: large sans at 400, tight; one large jump per view. */
+.markdown h1,
+article header h1 {
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.markdown h2,
+.markdown h3 {
+  letter-spacing: -0.01em;
+}
+
+/* Running text takes Body; what a reader scans for keeps Ink. */
+.markdown strong,
+.markdown th,
+.markdown code {
+  color: var(--nat-text);
+}
+
+.markdown a code {
+  color: inherit;
+}
+
+.table-of-contents a {
+  text-decoration-color: var(--nat-line-strong);
+}
+
+.markdown a {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--nat-link) 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.markdown a:hover {
+  text-decoration-color: var(--nat-link);
+}
+
+code {
+  border: 1px solid var(--nat-line);
+  font-variant-numeric: tabular-nums;
+}
+
+pre code,
+.theme-code-block code {
+  border: 0;
+}
+
+.theme-code-block {
+  border: 1px solid var(--nat-line);
+  box-shadow: none;
+}
+
+.markdown table {
+  display: table;
+  width: 100%;
+}
+
+.markdown th {
+  font-family: var(--naturali-font-record);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nat-soft);
+}
+
+/* Header: the wordmark, then "docs" in mono behind a hairline. */
+.navbar {
+  border-bottom: 1px solid var(--nat-line);
+}
+
+.navbar__brand {
+  margin-right: 1.5rem;
+}
+
+.navbar__home {
+  display: flex;
+  align-items: center;
+}
+
+.navbar__logo {
+  height: 1.4rem;
+  width: auto;
+  margin-right: 0.9rem;
+}
+
+.navbar__title {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--nat-line-strong);
+  font-family: var(--naturali-font-record);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--nat-soft);
+}
+
+.navbar__title:hover {
+  color: var(--nat-text);
+  text-decoration: none;
+}
+
+/* The docs set, after "docs": `docs / Devanity ▾`, a menu of every set. */
+.navbar__product {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.navbar__product::before {
+  content: '/';
+  padding: 0 0.5rem;
+  color: var(--nat-soft);
+}
+
+.navbar__product-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 500;
+  color: var(--nat-text);
+  cursor: pointer;
+}
+
+.navbar__product-toggle::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.2rem;
+  border-right: 1px solid var(--nat-soft);
+  border-bottom: 1px solid var(--nat-soft);
+  transform: rotate(45deg);
+}
+
+.navbar__product-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 1rem;
+  z-index: var(--ifm-z-index-dropdown);
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.4rem 0;
+  list-style: none;
+  border: 1px solid var(--nat-line);
+  border-radius: var(--ifm-global-radius);
+  background: var(--nat-field);
+}
+
+/* A gap the pointer crosses to reach the menu without closing it. */
+.navbar__product-menu::before {
+  content: '';
+  position: absolute;
+  inset: -0.6rem 0 auto;
+  height: 0.6rem;
+}
+
+.navbar__product:hover .navbar__product-menu,
+.navbar__product:focus-within .navbar__product-menu,
+.navbar__product--open .navbar__product-menu {
+  display: block;
+}
+
+@media (max-width: 996px) {
+  .navbar__product-menu {
+    left: auto;
+    right: 0;
+  }
+}
+
+.navbar__product-item {
+  display: block;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.93rem;
+  color: var(--nat-soft);
+}
+
+.navbar__product-item:hover,
+.navbar__product-item[aria-current='page'] {
+  color: var(--nat-text);
+  text-decoration: none;
+}
+
+.navbar__link {
+  font-size: 0.93rem;
+  font-weight: 400;
+}
+
+.navbar__link--active {
+  color: var(--nat-text);
+}
+
+/* Sidebar: soft links; the page you are on is Ink with the Signal point. */
+.theme-doc-sidebar-container {
+  border-right-color: var(--nat-line) !important;
+}
+
+.menu__link {
+  position: relative;
+  font-size: 0.93rem;
+}
+
+.menu__link:hover {
+  color: var(--nat-text);
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  color: var(--nat-text);
+}
+
+.menu__link--active:not(.menu__link--sublist)::after {
+  content: '';
+  position: absolute;
+  left: 0.05rem;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--nat-signal);
+}
+
+.menu__list-item-collapsible:hover {
+  background: transparent;
+}
+
+.menu__link--sublist-caret::after,
+.menu__caret::before {
+  opacity: 0.6;
+}
+
+/* Category headings read as the book's mono labels. */
+.theme-doc-sidebar-item-category-level-1
+  > .menu__list-item-collapsible
+  > .menu__link {
+  font-family: var(--naturali-font-record);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nat-soft);
+}
+
+.table-of-contents__link {
+  color: var(--nat-soft);
+}
+
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--nat-text);
+}
+
+/* Client tabs: mono labels, Ink underline. */
+.tabs__item {
+  font-family: var(--naturali-font-record);
+  font-size: 0.82rem;
+  font-weight: 400;
+  border-radius: 0;
+  padding: 0.5rem 0.9rem;
+}
+
+.tabs__item:hover {
+  background: transparent;
+  color: var(--nat-text);
+}
+
+.tabs-container .tabs {
+  border-bottom: 1px solid var(--nat-line);
+}
+
+/* Admonitions: panels on the field; their kind stays in the left edge. */
+.alert {
+  border: 1px solid var(--nat-line);
+  border-left: 2px solid var(--ifm-alert-border-color);
+  background: var(--nat-surface);
+  color: var(--nat-text);
+  box-shadow: none;
+}
+
+.alert a {
+  color: var(--nat-link);
+  text-decoration-color: color-mix(in srgb, var(--nat-link) 45%, transparent);
+}
+
+.button {
+  font-weight: 500;
+}
+
+.button--primary {
+  background: var(--nat-action);
+  border: 1px solid var(--nat-action);
+  color: var(--nat-on-action);
+  transition: background 200ms var(--naturali-ease-rise);
+}
+
+.button--primary:hover {
+  background: var(--nat-action-hover);
+  border-color: var(--nat-action-hover);
+  color: var(--nat-on-action);
+}
+
+.button.button--secondary {
+  border-color: color-mix(in srgb, var(--nat-text) 20%, transparent);
+  background: transparent;
+  color: var(--nat-text);
+}
+
+.button.button--secondary:hover {
+  border-color: color-mix(in srgb, var(--nat-text) 40%, transparent);
+  background: color-mix(in srgb, var(--nat-text) 4%, transparent);
+}
+
+/* Primary is Ink on night and Field on light, so its label takes the other. */
+.badge--primary {
+  color: var(--nat-field);
+}
+
+.pagination-nav__link {
+  border-color: var(--nat-line);
+  color: var(--nat-text);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--nat-line-strong);
+}
+
+.pagination-nav__sublabel {
+  font-family: var(--naturali-font-record);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nat-soft);
+}
+
+/* The footer is night in both themes, so the wordmark sits on Field. */
+.footer--dark {
+  --ifm-footer-background-color: var(--naturali-field);
+  --ifm-footer-color: var(--naturali-soft);
+  --ifm-footer-link-color: var(--naturali-soft);
+  --ifm-footer-link-hover-color: var(--naturali-ink);
+  --ifm-footer-title-color: var(--naturali-ink);
+  border-top: 1px solid var(--naturali-line);
+}
+
+.footer__title {
+  font-family: var(--naturali-font-record);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.footer__logo {
+  max-width: 7rem;
+}
+
+.footer__copyright {
+  font-family: var(--naturali-font-record);
+  font-size: 0.75rem;
+}
+
+/* API method badges: functional colours, each label at 4.5:1. The API theme
+   declares these on :root in a stylesheet that loads later, so the light fills
+   need the more specific selector. */
+html[data-theme='light'] {
+  --openapi-code-green: #047857;
+  --openapi-code-red: #b91c1c;
+  --openapi-code-blue: #1d4ed8;
+  --openapi-code-orange: #9a3412;
+  --openapi-code-neutral: #57534c;
+  --nat-method-fg: #ecebe7;
+}
+
+html[data-theme='dark'] {
+  --openapi-code-green: #4ade80;
+  --openapi-code-red: #f87171;
+  --openapi-code-blue: #93c5fd;
+  --openapi-code-orange: #fdba74;
+  --openapi-code-neutral: #24262a;
+  --nat-method-fg: #000101;
+}
+
+.api-method > .menu__link::before,
+.schema > .menu__link::before {
+  width: 55px;
+  height: 20px;
+  font-family: var(--naturali-font-record);
+  font-size: 11px;
+  line-height: 20px;
+  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  margin-right: var(--ifm-spacing-horizontal);
+  text-align: center;
+  flex-shrink: 0;
+  color: var(--nat-method-fg);
+  display: inline-block;
+}
+
+.get > .menu__link::before {
+  content: 'get';
+  background-color: var(--ifm-color-primary);
+}
+
+.post > .menu__link::before {
+  content: 'post';
+  background-color: var(--openapi-code-green);
+}
+
+.delete > .menu__link::before {
+  content: 'del';
+  background-color: var(--openapi-code-red);
+}
+
+.put > .menu__link::before {
+  content: 'put';
+  background-color: var(--openapi-code-blue);
+}
+
+.patch > .menu__link::before {
+  content: 'patch';
+  background-color: var(--openapi-code-orange);
+}
+
+.head > .menu__link::before {
+  content: 'head';
+  background-color: var(--openapi-code-neutral);
+}
+
+.event > .menu__link::before {
+  content: 'event';
+  background-color: var(--openapi-code-neutral);
+}
+
+.schema > .menu__link::before {
+  content: 'schema';
+  background-color: var(--openapi-code-neutral);
+}
+
+/* The neutral fill is dark in both themes, so its label stays Ink. */
+.head > .menu__link::before,
+.event > .menu__link::before,
+.schema > .menu__link::before {
+  color: #ecebe7;
+}
+
+/* The badge marks the row of the page you are on, in place of the point. */
+.api-method > .menu__link--active::after,
+.schema > .menu__link--active::after {
+  display: none;
+}
