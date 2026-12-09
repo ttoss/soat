@@ -32,6 +32,8 @@ describe('matchesEventFilter', () => {
     ['an exact type', { events: ['files.created'] }, true],
     ['a prefix', { events: ['files.*'] }, true],
     ['another type', { events: ['files.deleted'] }, false],
+    ['a name without the prefix dot', { events: ['filesab'] }, false],
+    ['a prefix ending mid-segment', { events: ['file.*'] }, false],
     ['no patterns', { events: null }, false],
     [
       'a resource pattern',
@@ -117,44 +119,111 @@ describe('matchesEventFilter on names and paths', () => {
 });
 
 describe('validateEventFilter', () => {
-  test('accepts a full filter and fields not sent', () => {
-    expect(() => {
-      validateEventFilter({
+  test.each<[string, Parameters<typeof validateEventFilter>[0]]>([
+    [
+      'a full filter',
+      {
         events: ['files.*', 'orders.shipped'],
         eventResources: ['*', 'srn:project/prj_a/file/*'],
         eventData: { size: { gte: 1 } },
-      });
-    }).not.toThrow();
+      },
+    ],
+    ['fields not sent', {}],
+    ['fields cleared', { events: null, eventResources: null, eventData: null }],
+    ['every event', { events: ['*'] }],
+    ['an exact platform event', { events: ['files.created'] }],
+  ])('accepts %s', (_label, args) => {
     expect(() => {
-      validateEventFilter({});
+      validateEventFilter(args);
     }).not.toThrow();
   });
 
-  test.each<[string, Parameters<typeof validateEventFilter>[0], string]>([
-    ['an empty events list', { events: [] }, 'VALIDATION_FAILED'],
+  test.each<
+    [string, Parameters<typeof validateEventFilter>[0], string, RegExp]
+  >([
+    [
+      'an empty events list',
+      { events: [] },
+      'VALIDATION_FAILED',
+      /^events must be a non-empty list of event type patterns\.$/,
+    ],
+    [
+      'events that is not a list',
+      { events: 'files.*' },
+      'VALIDATION_FAILED',
+      /^events must be a non-empty list/,
+    ],
+    [
+      'an empty events item',
+      { events: ['files.*', ''] },
+      'VALIDATION_FAILED',
+      /^events must be a non-empty list/,
+    ],
+    [
+      'an events item that is not a string',
+      { events: [['files.*']] },
+      'VALIDATION_FAILED',
+      /^events must be a non-empty list/,
+    ],
     [
       'a misspelt platform event',
       { events: ['files.creatd'] },
       'INVALID_EVENT_PATTERN',
+      /^Invalid events item 'files\.creatd': 'files' is a platform event namespace and no registered event matches\.$/,
+    ],
+    [
+      'a platform prefix no event extends',
+      { events: ['files.creat.*'] },
+      'INVALID_EVENT_PATTERN',
+      /'files' is a platform event namespace/,
     ],
     [
       'a malformed pattern',
       { events: ['files.*.x*'] },
       'INVALID_EVENT_PATTERN',
+      /^Invalid events item 'files\.\*\.x\*': expected '\*', 'prefix\.\*', or an event name like 'documents\.ingested'\.$/,
+    ],
+    [
+      'a leading character outside a name',
+      { events: ['-orders.shipped'] },
+      'INVALID_EVENT_PATTERN',
+      /expected '\*'/,
+    ],
+    [
+      'a trailing character outside a name',
+      { events: ['orders.shipped-'] },
+      'INVALID_EVENT_PATTERN',
+      /expected '\*'/,
+    ],
+    [
+      'resources that are not a list',
+      { eventResources: 'srn:project/prj_a/file/*' },
+      'VALIDATION_FAILED',
+      /^event_resources must be a list of SRN patterns\.$/,
     ],
     [
       'a resource that is not an SRN',
       { eventResources: ['file:*'] },
       'VALIDATION_FAILED',
+      /^Invalid event_resources item 'file:\*': .+\.$/,
     ],
     [
       'an unordered range operand',
       { eventData: { size: { gt: true } } },
       'VALIDATION_FAILED',
+      /^event_data filter 'size'/,
     ],
-  ])('refuses %s', (_label, args, code) => {
+  ])('refuses %s', (_label, args, code, message) => {
     expect(() => {
       validateEventFilter(args);
-    }).toThrow(expect.objectContaining({ code }));
+    }).toThrow(
+      expect.objectContaining({ code, message: expect.stringMatching(message) })
+    );
+  });
+
+  test('a refused pattern names the item', () => {
+    expect(() => {
+      validateEventFilter({ events: ['orders.shipped-'] });
+    }).toThrow(expect.objectContaining({ meta: { event: 'orders.shipped-' } }));
   });
 });
