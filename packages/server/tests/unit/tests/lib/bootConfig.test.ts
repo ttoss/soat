@@ -72,6 +72,18 @@ describe('loadBootConfig', () => {
     }).toThrow('SECRETS_ENCRYPTION_KEY');
   });
 
+  test('an unset JWT_SECRET fails boot, naming it', () => {
+    const previousSecret = process.env.JWT_SECRET;
+    delete process.env.JWT_SECRET;
+    try {
+      expect(() => {
+        return loadBootConfig();
+      }).toThrow('JWT_SECRET');
+    } finally {
+      process.env.JWT_SECRET = previousSecret;
+    }
+  });
+
   test.each(['3', '32', '10.5'])(
     'a NATURALI_ENGINE_BCRYPT_ROUNDS of %s fails boot, naming it',
     (value) => {

@@ -4,15 +4,17 @@ import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 
 import { deploymentSigningKey } from './deploymentSigningKey';
 
-const requireJwtSecret = () => {
+/**
+ * The secret every server-signed JWT shares. Read per call; `loadBootConfig`
+ * reads it at boot, so a serving process without it never starts.
+ */
+export const readJwtSecret = (): string => {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
     throw new Error('JWT_SECRET environment variable is not set');
   }
   return secret;
 };
-
-const JWT_SECRET = requireJwtSecret();
 
 /**
  * Every kind of JWT the server signs. All share one secret, so a token is told
@@ -48,7 +50,7 @@ export const signToken = (args: {
   claims: Record<string, unknown>;
   expiresIn: TokenTtl;
 }): string => {
-  return jwt.sign({ ...args.claims, typ: args.typ }, JWT_SECRET, {
+  return jwt.sign({ ...args.claims, typ: args.typ }, readJwtSecret(), {
     expiresIn: args.expiresIn,
   });
 };
@@ -68,7 +70,7 @@ export const verifyToken = <T extends TokenType>(args: {
   accept: readonly T[];
 }): VerifiedToken<T> | null => {
   try {
-    const payload = jwt.verify(args.token, JWT_SECRET);
+    const payload = jwt.verify(args.token, readJwtSecret());
     if (typeof payload === 'string' || typeof payload.exp !== 'number') {
       return null;
     }
@@ -124,6 +126,6 @@ export const signDeploymentToken = (args: {
 /** A 32-byte key derived from the server's secret, distinct per `info` label. */
 export const deriveSecretKey = (args: { info: string }): Buffer => {
   return Buffer.from(
-    crypto.hkdfSync('sha256', JWT_SECRET, Buffer.alloc(0), args.info, 32)
+    crypto.hkdfSync('sha256', readJwtSecret(), Buffer.alloc(0), args.info, 32)
   );
 };
