@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.159.2](https://github.com/naturali-ai/engine/compare/v0.159.1...v0.159.2) (2026-12-09)
+
+### Bug Fixes
+
+* **server:** spend a refresh token once and bind consent to its approver ([#2414](https://github.com/naturali-ai/engine/issues/2414)) ([199bf28](https://github.com/naturali-ai/engine/commit/199bf28e7458ff32e03bb8c00942d8a0b66fa882))
+
 ## [0.159.1](https://github.com/naturali-ai/engine/compare/v0.159.0...v0.159.1) (2026-12-09)
 
 **Note:** Version bump only for package @naturali/engine-postgresdb
