@@ -16,10 +16,6 @@ const log = createDebug('naturali-engine:playbookKnowledge');
 /** A capability grant an agent holds; a generation's per-call config never names it. */
 const AGENT_ONLY_FIELD = 'write_memory_store_id';
 
-const invalid = (message: string): DomainError => {
-  return new DomainError('VALIDATION_FAILED', message);
-};
-
 /**
  * A `knowledge` bag is a generation's per-call `knowledge_config`: one the
  * knowledge reader reads back whole, so no field is dropped or mistyped.
@@ -35,7 +31,8 @@ export const readPlaybookKnowledge = (args: {
       ? readKnowledgeConfig(value)
       : undefined;
   if (!read || !isDeepStrictEqual(writeKnowledgeConfig(read), value)) {
-    throw invalid(
+    throw new DomainError(
+      'VALIDATION_FAILED',
       `${path} must be a knowledge_config a generation takes: document_paths, document_ids, memory_store_ids, tags, limit, min_score, rrf_k, recency_half_life_days.`
     );
   }
