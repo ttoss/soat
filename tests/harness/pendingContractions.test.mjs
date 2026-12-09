@@ -245,8 +245,19 @@ describe('pending contractions', () => {
   });
 });
 
+/**
+ * The newest version whose tag is pushed. `main.yml` tags a release only after
+ * its checks pass, so a merged release can lack its tag; its migrations then
+ * count as unreleased, which checks more of them, never fewer.
+ */
+const newestTaggedVersion = () => {
+  const [latest, previous] = publishedVersions();
+  const remote = git(['ls-remote', '--tags', 'origin', `refs/tags/v${latest}`]);
+  return remote.trim() ? latest : previous;
+};
+
 test('an unreleased migration writing stored rows has a contract to come', () => {
-  const [latest] = publishedVersions();
+  const latest = newestTaggedVersion();
   assert.deepEqual(
     unregisteredRewrites({
       migrations: migrationSources(),
