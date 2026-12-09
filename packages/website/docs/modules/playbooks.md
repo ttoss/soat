@@ -30,7 +30,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `name`         | string         | Human-readable name, unique per project                                                                                             |
 | `description`  | string \| null | Optional                                                                                                                            |
 | `version`      | integer        | The definition's version; see [Versions](#versions)                                                                                 |
-| `definition`   | object         | `{ knowledge?, upstreams?, nodes }`: the [knowledge](#knowledge) every agent node retrieves, up to 20 [upstreams](#upstream) and 1 to 200 [nodes](#node)                                                |
+| `definition`   | object         | `{ instructions?, knowledge?, upstreams?, nodes }`: the [instructions](#instructions) of the agent working a case, the [knowledge](#knowledge) every agent node retrieves, up to 20 [upstreams](#upstream) and 1 to 200 [nodes](#node)                                                |
 | `policy_ids`   | string[]       | Required on create. The policies every node of a case acts under; see [Who a node runs as](#who-a-node-runs-as)                     |
 | `auto_upgrade` | boolean        | Default `false`. Whether each new version moves the playbook's cases to it; see [Upgrading automatically](#upgrading-automatically) |
 | `created_at`   | string         | ISO 8601 creation timestamp                                                                                                         |
@@ -43,6 +43,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `id`              | string  | Stable across versions. Letters, digits and underscores, starting with a letter or underscore                                                                                                                                                                                                                                                                                |
 | `title`           | string  | Human-readable label                                                                                                                                                                                                                                                                                                                                                         |
 | `description`     | string  | Optional                                                                                                                                                                                                                                                                                                                                                                     |
+| `instructions`    | string  | Up to 20,000 characters: how the agent working a case handles this node ([Instructions](#instructions))                                                                                                                                                                                                                                                                      |
 | `kind`            | string  | `collect` (its output is its inputs), `execute` (its executor produces the output), `confirm` (a person confirms its inputs), `upstream` (its output is a node of a bound [upstream case](#upstream-cases))                                                                                                                                                                  |
 | `final`           | boolean | A goal of the playbook. Default `false`                                                                                                                                                                                                                                                                                                                                      |
 | `inputs`          | array   | Up to 50 [inputs](#input)                                                                                                                                                                                                                                                                                                                                                    |
@@ -288,6 +289,14 @@ curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/inputs \
 [`GET /api/v1/playbook-cases/{case_id}/missing`](/docs/api/playbooks/get-playbook-case-missing) takes a `node_id` and returns the manual inputs still unset or refused upstream of it, grouped in waves: nothing in a later wave can be reached before an earlier one's required inputs are filled. Each carries its `schema` and `description`, which is what an agent asks for, and `required`, a boolean resolved for the case when the input is [conditional](#conditional-inputs): an optional input is listed so the agent asks for it too, but it never blocks a node. Every item names the `case_id` to write it to: an `upstream` node before `node_id` adds the missing inputs of its bound case, so one read lists everything to ask.
 
 Without `node_id`, the answer is `nodes`: one entry per final node of the case's version, each with its `node_id` and `waves`, since final nodes can need different inputs. One read then says what is left to finish the case.
+
+Beside `waves`, `instructions` lists the [instructions](#instructions) the agent asking for them follows.
+
+### Instructions
+
+A definition's `instructions`, and a node's, tell the agent working a case how to handle it: what to ask, in what order, what never to assume. Each is a string of up to 20,000 characters; a non-string or a longer one is `400 VALIDATION_FAILED`. Being part of `definition`, a change archives a new [version](#versions), and a case reads those of the version it is on.
+
+[What a node still needs](#what-a-node-still-needs) returns them as `instructions`, a list of `{ case_id, node_id, text }`: per case, in the order its waves first name it, the playbook's own (`node_id: null`) then those of each node it lists inputs of. The read's own case is always covered, so its playbook instructions are returned once nothing is missing; a bound [upstream case](#upstream-cases) is covered while it has missing inputs. Nothing declared, the list is empty.
 
 ### The cascade
 
@@ -724,6 +733,13 @@ curl "https://api.example.com/api/v1/playbook-cases/pbk_case_…/missing?node_id
         "schema": { "type": "number" }
       }
     ]
+  ],
+  "instructions": [
+    {
+      "case_id": "pbk_case_…",
+      "node_id": null,
+      "text": "A pricing is for one product; quote values in BRL."
+    }
   ]
 }
 ```

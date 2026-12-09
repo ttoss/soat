@@ -3182,6 +3182,14 @@ components:
           example: Tax regime
         description:
           type: string
+        instructions:
+          type: string
+          maxLength: 20000
+          description: >-
+            How the agent working a case handles this node: what to ask, how,
+            and what never to assume. Returned by the missing read while the
+            node has inputs to fill.
+          example: Ask for the CNPJ first; never guess the regime.
         kind:
           type: string
           enum:
@@ -3258,6 +3266,13 @@ components:
       required:
         - nodes
       properties:
+        instructions:
+          type: string
+          maxLength: 20000
+          description: >-
+            How the agent working a case handles this playbook. Part of the
+            definition, so a case reads the instructions of its version.
+          example: A pricing is for one product; quote values in BRL.
         knowledge:
           description: >-
             What every `agent` node's generation retrieves, sent as its per-call
@@ -3825,6 +3840,10 @@ components:
           description: Present only with `node_id`
           allOf:
             - $ref: '#/components/schemas/PlaybookMissingWaves'
+        instructions:
+          description: Present only with `node_id`
+          allOf:
+            - $ref: '#/components/schemas/PlaybookMissingInstructions'
         nodes:
           type: array
           description: >-
@@ -3838,6 +3857,32 @@ components:
                 example: pricing
               waves:
                 $ref: '#/components/schemas/PlaybookMissingWaves'
+              instructions:
+                $ref: '#/components/schemas/PlaybookMissingInstructions'
+    PlaybookMissingInstructions:
+      type: array
+      description: >-
+        The instructions of every case the waves list inputs of and of every
+        node they list, in wave order, each case's playbook first: what the
+        agent asking for those inputs follows.
+      items:
+        type: object
+        required:
+          - case_id
+          - node_id
+          - text
+        properties:
+          case_id:
+            type: string
+            example: pbk_case_V1StGXR8Z5jdHi6B
+          node_id:
+            type: string
+            nullable: true
+            description: The node the instructions are on; null for the playbook's own
+            example: product
+          text:
+            type: string
+            example: Ask for the unit cost, not the batch cost.
     PlaybookMissingWaves:
       type: array
       description: Missing inputs grouped by the wave of the node that holds them

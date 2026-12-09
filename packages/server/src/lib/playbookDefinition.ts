@@ -78,6 +78,8 @@ export type PlaybookNode = {
   id: string;
   title: string;
   description?: string;
+  /** How the agent working a case handles this node. */
+  instructions?: string;
   kind: PlaybookNodeKind;
   final: boolean;
   inputs: PlaybookInput[];
@@ -90,6 +92,8 @@ export type PlaybookNode = {
 /** `upstreams` is absent, never empty, so a definition without one is unchanged. */
 export type PlaybookDefinition = {
   /** What every `agent` node's generation retrieves. */
+  /** How the agent working a case handles this playbook. */
+  instructions?: string;
   knowledge?: PlaybookKnowledge;
   upstreams?: PlaybookUpstream[];
   nodes: PlaybookNode[];

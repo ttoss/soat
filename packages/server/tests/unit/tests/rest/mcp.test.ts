@@ -4232,6 +4232,7 @@ describe('MCP tools - happy path', () => {
             [expect.objectContaining({ node_id: 'revenue', input: 'amount' })],
             [expect.objectContaining({ node_id: 'pricing', input: 'margin' })],
           ],
+          instructions: [],
         },
       ]);
     });
