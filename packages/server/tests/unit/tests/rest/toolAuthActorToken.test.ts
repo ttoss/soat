@@ -12,7 +12,7 @@ import { authenticatedTestClient, testClient } from '../../testClient';
  * tenant's API would: against the issuer's JWKS, by `iss` and `aud`.
  */
 
-type Jwk = JsonWebKey & { kid?: string };
+type Jwk = crypto.webcrypto.JsonWebKey & { kid?: string };
 
 const decodeSegment = (segment: string): Record<string, unknown> => {
   return JSON.parse(Buffer.from(segment, 'base64url').toString('utf-8'));

@@ -1,6 +1,7 @@
 {
   "extends": "@ttoss/config/tsconfig.test.json",
   "compilerOptions": {
+    "lib": ["ES2024"],
     "paths": {
       "dist": ["../dist/"],
       "src/*": ["../src/*"],

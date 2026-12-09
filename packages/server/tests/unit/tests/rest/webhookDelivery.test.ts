@@ -31,7 +31,11 @@ type Delivery = {
   payload: { resource_id?: string } & Record<string, unknown>;
 };
 
-type FetchInit = { method?: string; headers?: HeadersInit; body?: string };
+type FetchInit = {
+  method?: string;
+  headers?: ConstructorParameters<typeof Headers>[0];
+  body?: string;
+};
 
 describe('Webhook delivery', () => {
   let adminToken: string;

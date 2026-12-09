@@ -21,7 +21,11 @@ import { authenticatedTestClient, testClient } from '../../testClient';
 const JWKS_PATH = '/.well-known/tool-assertion-jwks.json';
 const DEFAULT_HEADER = 'x-naturali-engine-tool-assertion';
 
-type Jwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
+type Jwk = crypto.webcrypto.JsonWebKey & {
+  kid?: string;
+  alg?: string;
+  use?: string;
+};
 
 const decodeSegment = (segment: string): Record<string, unknown> => {
   return JSON.parse(Buffer.from(segment, 'base64url').toString('utf-8'));
@@ -59,7 +63,7 @@ const assertionOf = (request: RecordedRequest, name = DEFAULT_HEADER) => {
 describe('Tool assertions', () => {
   let turn: AgentToolTurn;
   let privateKeyPem: string;
-  let publicJwk: JsonWebKey;
+  let publicJwk: crypto.webcrypto.JsonWebKey;
   const savedEnv = {
     key: process.env.TOOL_ASSERTION_PRIVATE_KEY,
     prefix: process.env.NATURALI_ENGINE_HEADER_PREFIX,

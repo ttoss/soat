@@ -2910,7 +2910,7 @@ describe('MCP tools - happy path', () => {
     beforeEach(() => {
       fetchSpy = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(async (url: RequestInfo | URL) => {
+        .mockImplementation(async (url: Parameters<typeof fetch>[0]) => {
           const urlStr = url.toString();
           if (urlStr.endsWith('/llms.txt')) {
             return new Response(MOCK_LLMS_TXT, { status: 200 });

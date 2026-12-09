@@ -4,6 +4,7 @@
     "paths": {
       "src/*": ["./src/*"]
     },
+    "lib": ["ES2024"],
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "declaration": false
