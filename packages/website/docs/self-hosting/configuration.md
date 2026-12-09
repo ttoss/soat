@@ -244,9 +244,12 @@ An unset or malformed `SECRETS_ENCRYPTION_KEY` stops the server and the worker a
 
 An [`http` or `mcp` tool](../modules/tools.md) target must be publicly routable
 by default. Loopback, RFC1918 (`10/8`, `172.16/12`, `192.168/16`), link-local
-(`169.254/16`, cloud metadata services), CGNAT and IPv6 ULA are refused with
-`403 TOOL_EGRESS_BLOCKED` unless listed here. The same rule covers every
-tenant-chosen destination:
+(`169.254/16`, cloud metadata services), CGNAT, the documentation ranges, IPv6
+ULA and site-local, Teredo and 6to4 are refused with `403 TOOL_EGRESS_BLOCKED`
+unless listed here ([full list](../modules/tools.md#where-a-tool-may-reach-egress)).
+So are the local names `localhost`, `*.localhost`, `*.local` and `*.internal`,
+by name and before any lookup: only a hostname or `*.suffix` entry allows one.
+The same rule covers every tenant-chosen destination:
 
 | Destination                                                     | Refused how                                                    |
 | --------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -254,6 +257,7 @@ tenant-chosen destination:
 | A [webhook](../modules/webhooks.md)'s `url`                     | the delivery is closed as `failed`, with the reason on the row |
 | An [AI provider](../modules/ai-providers.md)'s `base_url`       | the generation or model listing fails                          |
 | A GCP service-account key file's `token_uri`, on an `http` tool | `403 TOOL_EGRESS_BLOCKED` on the call                          |
+| An [OAuth client](../modules/oauth-clients.md)'s token and revocation URLs | the token exchange or revocation fails |
 
 Operator-chosen destinations (`OLLAMA_BASE_URL`, `EMBEDDING_BASE_URL`, the
 embedding stack) are not covered and keep working on localhost. Unset, the
@@ -270,7 +274,7 @@ environment:
 | `billing.svc.cluster.local` | that hostname, on any port, whatever it resolves to                      |
 | `server:5047`               | that hostname, only on port 5047 (the URL's implicit scheme port counts) |
 | `*.internal.acme.com`       | any subdomain of that suffix                                             |
-| `10.42.0.0/16`              | any hostname whose **resolved** address falls in the range               |
+| `10.42.0.0/16`              | any hostname whose **resolved** address falls in the range, except a local name |
 | `[::1]:8080`                | an IPv6 literal with a port                                              |
 
 A malformed entry fails loudly rather than being dropped. The **resolved**

@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { verifyTimestampedWebhookSignature } from '@ttoss/auth-core';
 
 /**
  * Verification of the `X-Naturali-Engine-Signature` on a payload the local `naturali-engine listen`
@@ -12,43 +12,6 @@ export type SignatureInspection = {
   signature: string;
   /** `null` when no secret was supplied, so nothing was verified. */
   valid: boolean | null;
-};
-
-const digestMatches = (args: { expected: string; actual: string }) => {
-  const expectedBuffer = Buffer.from(args.expected, 'utf8');
-  const actualBuffer = Buffer.from(args.actual, 'utf8');
-
-  if (expectedBuffer.length !== actualBuffer.length) return false;
-
-  return timingSafeEqual(expectedBuffer, actualBuffer);
-};
-
-/**
- * The timestamp must be present, but its age is deliberately not enforced here:
- * this is a local debugging listener, and rejecting a delivery over clock skew
- * would read as a signing bug. A real subscriber should enforce a tolerance
- * window — the webhooks module docs show one.
- */
-const verifyTimestampedSignature = (args: {
-  secret: string;
-  payload: string;
-  header: string;
-}) => {
-  const elements = new Map(
-    args.header.split(',').map((part) => {
-      const separator = part.indexOf('=');
-      return [part.slice(0, separator).trim(), part.slice(separator + 1)];
-    })
-  );
-
-  const timestamp = elements.get('t');
-  const digest = elements.get('v1');
-  if (!timestamp || !digest) return false;
-
-  const expected = createHmac('sha256', args.secret)
-    .update(`${timestamp}.${args.payload}`)
-    .digest('hex');
-  return digestMatches({ expected, actual: digest });
 };
 
 const headerValue = (value: string | string[] | undefined): string => {
@@ -68,11 +31,14 @@ export const inspectDeliverySignature = (args: {
     return { signature, valid: null };
   }
 
-  const valid = verifyTimestampedSignature({
+  // Age is not enforced: this is a local debugging listener, and refusing a
+  // delivery over clock skew would read as a signing bug.
+  const verified = verifyTimestampedWebhookSignature({
     secret: args.secret,
     payload: args.payload,
-    header: signature,
+    signature,
+    toleranceSeconds: Infinity,
   });
 
-  return { signature, valid };
+  return { signature, valid: verified !== null };
 };

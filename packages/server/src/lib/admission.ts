@@ -8,15 +8,16 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+import { signTimestampedWebhookPayload } from '@ttoss/auth-core';
+import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
-import { readCappedText } from './cappedBody';
 import {
   type FormationHandlerConfig,
   parseHandler,
 } from './formationResourceTypeConfig';
-import { signatureHeader, timestampedSignature } from './hmacSignature';
+import { signatureHeader } from './hmacSignature';
 import { readIamRegistrationFile } from './iamRegistrations';
 import { isObjectRecord } from './openapiSchemaFields';
 import { listWriteActions } from './openapiSpec';
@@ -254,7 +255,7 @@ const askService = async (args: {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        [signatureHeader()]: timestampedSignature({
+        [signatureHeader()]: signTimestampedWebhookPayload({
           payload,
           secret: handler.secret,
         }),

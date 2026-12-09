@@ -3,6 +3,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { resolveSenderAuthority } from './assertionSender';
 import { withOutboundToolHeaders } from './causationHeader';
+import { fetchWithEgressGuard } from './egressFetch';
 import { NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS } from './externalToolCall';
 import { resolveSecretRefsWithValues } from './secrets';
 import {
@@ -12,7 +13,6 @@ import {
   type ToolAssertionIdentity,
 } from './toolAssertion';
 import { buildContextHeaders } from './toolContext';
-import { fetchWithEgressGuard } from './toolEgress';
 import type { ToolTrust } from './toolErrorRelay';
 import {
   resolveToolHeaderTemplates,

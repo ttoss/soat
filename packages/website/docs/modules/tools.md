@@ -581,7 +581,9 @@ A literal stored before the rule reads back as `{"no_echo": true}` wherever the 
 
 ### Where a Tool May Reach (Egress)
 
-An `http` or `mcp` tool's target is bounded by the deployment, not the tool definition. Default: any publicly routable address. Loopback, `10/8`, `172.16/12`, `192.168/16`, link-local `169.254/16` (cloud metadata), CGNAT and IPv6 ULA fail with `403 TOOL_EGRESS_BLOCKED`, the refused address in `meta.tool_address` and the URL in `meta.tool_url`, a `{{secret:}}` value in it shown as its reference.
+An `http` or `mcp` tool's target is bounded by the deployment, not the tool definition. Default: any publicly routable address. Loopback, `10/8`, `172.16/12`, `192.168/16`, link-local `169.254/16` (cloud metadata), CGNAT, the documentation ranges (`192.0.2/24`, `198.51.100/24`, `203.0.113/24`, `2001:db8::/32`), IPv6 ULA and site-local (`fec0::/10`), the discard prefix `100::/64`, and Teredo (`2001::/32`) and 6to4 (`2002::/16`), which embed another address, fail with `403 TOOL_EGRESS_BLOCKED`, the refused address in `meta.tool_address` and the URL in `meta.tool_url`, a `{{secret:}}` value in it shown as its reference.
+
+A local name — `localhost`, `*.localhost`, `*.local` or `*.internal` (`metadata.google.internal`) — is refused by name, before any lookup and whatever it resolves to, unless `TOOL_EGRESS_ALLOWED_HOSTS` lists the name itself; a CIDR entry covering its address does not allow it.
 
 The resolved address is checked on the first request and every redirect hop, and again on the address the connection dials, so a hostname that resolves differently at connect is refused too; credential headers (`Authorization`, `Cookie`, `Proxy-Authorization`, the `aws_sigv4` session token `X-Amz-Security-Token`, and every `execute.headers` or `mcp.headers` entry whose value names a `{{secret:...}}`) are dropped when a redirect changes origin. A public hostname resolving to `169.254.169.254` and a `302 Location: http://169.254.169.254/…` are both refused.
 

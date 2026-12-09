@@ -294,7 +294,8 @@ X-Naturali-Engine-Signature: t=<unix seconds>,v1=<hex(HMAC-SHA256(secret, "<t>.<
 - Each signed delivery fires once: the same `t=,v1=` again is
   `409 HOOK_DELIVERY_REPLAYED`. A retry is signed at a new `t`. The firing's
   `idempotency_key` is `<v1>:<trigger_id>`.
-- Any other scheme, `sha256=<hex>` included, is `401`.
+- Any other form is `401`: `sha256=<hex>`, the elements reordered, or a
+  space after the comma.
 
 Responses:
 

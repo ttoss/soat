@@ -11,19 +11,18 @@
  * re-running a failed deploy.
  */
 
+import crypto from 'node:crypto';
+
+import { signTimestampedWebhookPayload } from '@ttoss/auth-core';
+import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 import type { AssertionAuthority } from './assertionAuthority';
-import { readCappedText } from './cappedBody';
 import { withOutboundToolHeaders } from './causationHeader';
 import type { FormationResourceTypeRegistration } from './formationResourceTypeConfig';
 import { naturaliEngineHeader } from './headerPrefix';
-import {
-  hmacHex,
-  signatureHeader,
-  timestampedSignature,
-} from './hmacSignature';
+import { signatureHeader } from './hmacSignature';
 import { isObjectRecord } from './openapiSchemaFields';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 import { isTimeoutError } from './timeoutError';
@@ -85,10 +84,10 @@ const idempotencyKey = (args: {
   resourceType: string;
   request: HandlerRequest;
 }): string => {
-  return hmacHex({
-    secret: args.resourceType,
-    value: `${args.request.resourceKey}.${args.request.requestType}`,
-  });
+  return crypto
+    .createHmac('sha256', args.resourceType)
+    .update(`${args.request.resourceKey}.${args.request.requestType}`)
+    .digest('hex');
 };
 
 const failureMessage = (args: {
@@ -244,7 +243,7 @@ export const callFormationHandler = async (args: {
       method: 'POST',
       headers: withOutboundToolHeaders({
         'content-type': 'application/json',
-        [signatureHeader()]: timestampedSignature({
+        [signatureHeader()]: signTimestampedWebhookPayload({
           payload,
           secret: registration.handler.secret,
         }),
