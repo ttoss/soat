@@ -79,8 +79,8 @@ is safe on **every** release rather than something to remember.
 
 The step needs only the database settings and `EMBEDDING_DIMENSIONS`, the
 width the vector columns are built with; it reads no serving secret, so a
-one-off task can run it without `JWT_SECRET` or provider keys. Every release
-runs its image this way before it is published.
+one-off task can run it without `JWT_SECRET` or provider keys. The smoke stack
+runs it this way on every change.
 
 A **new database needs no special handling**. Every migration can recognise its
 own change in the schema, so one the sync has just built records them without

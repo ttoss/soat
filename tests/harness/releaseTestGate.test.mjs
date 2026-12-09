@@ -253,20 +253,10 @@ describe('main.yml wiring', () => {
   test('the release tag waits on the gate and blocks on any test failure', () => {
     const block = jobBlock('push-release-tag');
 
-    const list = block.match(/\n {4}needs:\n((?: {6}- [a-z-]+\n)+)/);
-    assert.ok(list, 'push-release-tag has no needs list');
-    const needs = [...list[1].matchAll(/- ([a-z-]+)/g)].map((m) => {
-      return m[1];
-    });
-    assert.deepEqual(needs, [
-      'release-test-gate',
-      'build-and-test',
-      'server-tests',
-      'server-coverage',
-      'smoke-test',
-      'tutorials-test',
-      'schema-step',
-    ]);
+    assert.match(
+      block,
+      /needs: \[release-test-gate, build-and-test, server-tests, server-coverage, smoke-test, tutorials-test\]/
+    );
     assert.match(block, /needs\.release-test-gate\.result == 'success'/);
     assert.match(block, /!contains\(needs\.\*\.result, 'failure'\)/);
     assert.match(block, /!contains\(needs\.\*\.result, 'cancelled'\)/);
