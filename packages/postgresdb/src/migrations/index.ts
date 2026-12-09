@@ -103,6 +103,7 @@ import { platformPriceRows } from './2026-12-06-platformPriceRows';
 import { platformPriceRowsContracted } from './2026-12-06-platformPriceRowsContracted';
 import { auditEntryIntents } from './2026-12-07-auditEntryIntents';
 import { auditEntryIntentsContracted } from './2026-12-07-auditEntryIntentsContracted';
+import { oauthConsentGrantsDropped } from './2026-12-09-oauthConsentGrantsDropped';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -227,4 +228,5 @@ export const MIGRATIONS: Migration[] = [
   platformPriceRowsContracted,
   auditEntryIntents,
   auditEntryIntentsContracted,
+  oauthConsentGrantsDropped,
 ];
