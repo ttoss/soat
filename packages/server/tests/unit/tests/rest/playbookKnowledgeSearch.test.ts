@@ -251,6 +251,34 @@ describe('Playbook knowledge search', () => {
       expect(res.body.results).toHaveLength(1);
     });
 
+    test('ranks a query within the declared sources', async () => {
+      const caseId = await newCase(await createPlaybook({}));
+
+      const res = await searchCase({
+        caseId,
+        token: adminToken,
+        body: { node_id: 'regime', query: 'simplified regime' },
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.results.length).toBeGreaterThan(0);
+      for (const id of documentIds(res.body)) {
+        expect([handbookId, regimeId]).toContain(id);
+      }
+    });
+
+    test('returns 403 for a query from a caller who may not spend on embeddings', async () => {
+      const caseId = await newCase(await createPlaybook({}));
+
+      const res = await searchCase({
+        caseId,
+        body: { node_id: 'regime', query: 'simplified regime' },
+      });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    });
+
     test('refuses a source the body names', async () => {
       const caseId = await newCase(await createPlaybook({}));
 
