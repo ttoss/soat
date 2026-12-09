@@ -57,7 +57,6 @@ export default {
   ignorePatterns: ['dist', 'coverage', 'reports', '.turbo'],
   coverageAnalysis: 'perTest',
   concurrency: 4,
-  timeoutMS: 60_000,
   reporters: ['clear-text', 'progress', 'html', 'json'],
   incremental: true,
   incrementalFile: 'reports/stryker-incremental.json',
