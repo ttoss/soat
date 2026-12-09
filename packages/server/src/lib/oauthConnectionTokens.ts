@@ -1,3 +1,4 @@
+import { OAuthTokenError } from '@ttoss/oauth-client';
 import createDebug from 'debug';
 
 import { db } from '../db';
@@ -7,7 +8,11 @@ import type { AgentAuthority } from './agentAuthority';
 import { type OauthClientRow, resolveOauthClient } from './oauthClients';
 import { type OauthConnectionRow, tokenColumns } from './oauthConnections';
 import { markOauthConnectionDisconnected } from './oauthConnectionStatus';
-import { requestTokens } from './oauthTokenEndpoint';
+import {
+  describeTokenFailure,
+  oauthEndpointClient,
+  toTokenSet,
+} from './oauthTokenEndpoint';
 import { decryptValue } from './secrets';
 import { projectSrn } from './srnNames';
 import { toolAuthFailed } from './toolAuthConfig';
@@ -89,33 +94,33 @@ const refreshLocked = async (args: {
       };
     }
     log('refreshLocked: refreshing connection=%s', row.publicId);
-    const result = await requestTokens({
-      client: await resolveOauthClient(args.client),
-      params: {
-        grant_type: 'refresh_token',
-        refresh_token: decryptValue(row.encryptedRefreshToken),
-      },
-      now: args.now,
-    });
-    if (result.ok) {
+    const endpoint = oauthEndpointClient(await resolveOauthClient(args.client));
+    try {
+      const tokens = toTokenSet({
+        tokens: await endpoint.refreshAccessToken(
+          decryptValue(row.encryptedRefreshToken)
+        ),
+        now: args.now,
+      });
       await row.update(
-        { ...tokenColumns(result.tokens), error: null },
+        { ...tokenColumns(tokens), error: null },
         { transaction }
       );
-      return { kind: 'token', accessToken: result.tokens.accessToken };
+      return { kind: 'token', accessToken: tokens.accessToken };
+    } catch (error) {
+      const message = `The provider refused the refresh: ${describeTokenFailure(error)}.`;
+      // A 4xx answer is the grant itself refused (`invalid_grant`); a 5xx or
+      // no readable answer may pass, so the connection is kept.
+      if (!(error instanceof OAuthTokenError) || error.status >= 500) {
+        return { kind: 'unavailable', message };
+      }
+      await markOauthConnectionDisconnected({
+        row,
+        error: { code: 'OAUTH_CONNECTION_REFRESH_FAILED', message },
+        transaction,
+      });
+      return { kind: 'revoked', message };
     }
-    const message = `The provider refused the refresh: ${result.error}.`;
-    // A 4xx answer is the grant itself refused (`invalid_grant`); anything
-    // else may pass, so the connection is kept.
-    if (result.status === null || result.status >= 500) {
-      return { kind: 'unavailable', message };
-    }
-    await markOauthConnectionDisconnected({
-      row,
-      error: { code: 'OAUTH_CONNECTION_REFRESH_FAILED', message },
-      transaction,
-    });
-    return { kind: 'revoked', message };
   });
 };
 

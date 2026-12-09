@@ -1,11 +1,13 @@
 import crypto from 'node:crypto';
 
+import { generatePkce, generateState } from '@ttoss/oauth-client';
 import createDebug from 'debug';
 import { db } from 'src/db';
 import { paginatedList } from 'src/lib/pagination';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 
 import { DomainError } from '../errors';
+import { loggableError } from './loggableError';
 import type { ResourceIncludes } from './modelIncludes';
 import {
   isHttpUrl,
@@ -13,7 +15,7 @@ import {
   oauthClients,
   resolveOauthClient,
 } from './oauthClients';
-import { revokeToken, type TokenSet } from './oauthTokenEndpoint';
+import { oauthEndpointClient, type TokenSet } from './oauthTokenEndpoint';
 import { projectScopeWhere } from './projectScope';
 import { decryptValue, encryptValue } from './secrets';
 import { rowSrn } from './srnNames';
@@ -89,11 +91,15 @@ const defaultRedirectUri = (): string | null => {
     : null;
 };
 
+/**
+ * Built here rather than by `@ttoss/oauth-client`'s `buildAuthUrl`, which
+ * always sends `scope`: a client without scopes sends none.
+ */
 const buildAuthorizeUrl = (args: {
   client: OauthClientRow;
   redirectUri: string;
   state: string;
-  codeVerifier: string | null;
+  codeChallenge: string | null;
 }): string => {
   const url = new URL(args.client.authorizeUrl);
   for (const [name, value] of Object.entries(
@@ -108,11 +114,8 @@ const buildAuthorizeUrl = (args: {
     url.searchParams.set('scope', args.client.scopes.join(' '));
   }
   url.searchParams.set('state', args.state);
-  if (args.codeVerifier) {
-    url.searchParams.set(
-      'code_challenge',
-      crypto.createHash('sha256').update(args.codeVerifier).digest('base64url')
-    );
+  if (args.codeChallenge) {
+    url.searchParams.set('code_challenge', args.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
   }
   return url.toString();
@@ -171,13 +174,12 @@ const newPendingAuthorization = (args: {
   returnUrl?: string;
   now: Date;
 }) => {
-  const state = crypto.randomBytes(32).toString('base64url');
-  const codeVerifier = args.pkce
-    ? crypto.randomBytes(48).toString('base64url')
-    : null;
+  const state = generateState();
+  const pkce = args.pkce ? generatePkce() : null;
+  const codeVerifier = pkce?.codeVerifier ?? null;
   return {
     state,
-    codeVerifier,
+    codeChallenge: pkce?.codeChallenge ?? null,
     columns: {
       stateHash: hashState(state),
       stateExpiresAt: new Date(args.now.getTime() + STATE_TTL_MS),
@@ -234,7 +236,7 @@ export const startOauthConnection = async (args: {
         client,
         redirectUri,
         state: pending.state,
-        codeVerifier: pending.codeVerifier,
+        codeChallenge: pending.codeChallenge,
       }),
       authorize_url_expires_at: pending.columns.stateExpiresAt,
     },
@@ -315,14 +317,22 @@ export const getOauthConnection = async (args: { id: string }) => {
 export const deleteOauthConnection = async (args: { id: string }) => {
   const row = await oauthConnections.getByPublicId({ id: args.id });
   const stored = row.encryptedRefreshToken ?? row.encryptedAccessToken;
-  if (stored && row.oauthClient) {
-    await revokeToken({
-      client: await resolveOauthClient(row.oauthClient),
-      token: decryptValue(stored),
-      tokenTypeHint: row.encryptedRefreshToken
-        ? 'refresh_token'
-        : 'access_token',
-    });
+  const client =
+    stored && row.oauthClient
+      ? await resolveOauthClient(row.oauthClient)
+      : null;
+  // Best effort: the grant is deleted whether or not the provider answers.
+  if (stored && client?.revocationUrl) {
+    try {
+      await oauthEndpointClient(client).revokeToken({
+        token: decryptValue(stored),
+        tokenTypeHint: row.encryptedRefreshToken
+          ? 'refresh_token'
+          : 'access_token',
+      });
+    } catch (error) {
+      log('deleteOauthConnection: revoke failed %o', loggableError(error));
+    }
   }
   log('deleteOauthConnection: connection=%s', row.publicId);
   await row.destroy();

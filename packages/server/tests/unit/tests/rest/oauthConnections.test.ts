@@ -107,6 +107,7 @@ describe('OAuth connections', () => {
     provider.state.formEncoded = false;
     provider.state.oversized = false;
     provider.state.cutBody = false;
+    provider.state.answer = null;
     provider.state.expiresIn = 7200;
   });
 
@@ -217,6 +218,127 @@ describe('OAuth connections', () => {
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('OAUTH_CALLBACK_FAILED');
+    });
+
+    test('a form-encoded answer not labelled as one is 400', async () => {
+      const id = await createClient({});
+      provider.state.answer = {
+        contentType: 'text/plain',
+        body: 'access_token=plain-access&token_type=bearer',
+      };
+
+      const res = await connectThrough(id);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('OAUTH_CALLBACK_FAILED');
+    });
+
+    test('a 200 answer carrying an error is 400 even beside an access_token', async () => {
+      const id = await createClient({});
+      provider.state.answer = {
+        contentType: 'application/json',
+        body: JSON.stringify({
+          access_token: 'stray-access',
+          error: 'bad_verification_code',
+        }),
+      };
+
+      const res = await connectThrough(id);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('OAUTH_CALLBACK_FAILED');
+      expect(res.body.error.message).toContain('bad_verification_code');
+    });
+
+    test('an expires_in of null leaves the token without expires_at', async () => {
+      const id = await createClient({});
+      provider.state.answer = {
+        contentType: 'application/json',
+        body: JSON.stringify({ access_token: 'null-expiry', expires_in: null }),
+      };
+
+      const res = await connectThrough(id);
+
+      expect(res.status).toBe(200);
+      expect(res.body.expires_at).toBeNull();
+    });
+
+    test('an empty granted scope keeps the scopes the client asked for', async () => {
+      const id = await createClient({});
+      provider.state.answer = {
+        contentType: 'application/json',
+        body: JSON.stringify({ access_token: 'empty-scope', scope: '' }),
+      };
+
+      const res = await connectThrough(id);
+
+      expect(res.status).toBe(200);
+      expect(res.body.scopes).toEqual(['tweet.read']);
+    });
+
+    test('a token endpoint the egress guard refuses is 400 naming the refusal', async () => {
+      const id = await createClient({});
+      const allowed = process.env.TOOL_EGRESS_ALLOWED_HOSTS;
+      const actorId = await createActor();
+      const started = await api()
+        .post('/api/v1/oauth-connections')
+        .send({ oauth_client_id: id, actor_id: actorId });
+      process.env.TOOL_EGRESS_ALLOWED_HOSTS = '';
+      try {
+        const res = await callback({
+          code: 'good-code',
+          state: stateOf(started.body.authorize_url),
+        });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('OAUTH_CALLBACK_FAILED');
+        expect(res.body.error.message).toContain('OAuth token endpoint');
+      } finally {
+        process.env.TOOL_EGRESS_ALLOWED_HOSTS = allowed;
+      }
+    });
+
+    test('a client without scopes sends no scope parameter', async () => {
+      const id = await createClient({ scopes: [] });
+      const actorId = await createActor();
+
+      const res = await api()
+        .post('/api/v1/oauth-connections')
+        .send({ oauth_client_id: id, actor_id: actorId });
+
+      expect(res.status).toBe(201);
+      expect(new URL(res.body.authorize_url).searchParams.has('scope')).toBe(
+        false
+      );
+    });
+
+    test('authorize_params never override a standard parameter', async () => {
+      const id = await createClient({
+        authorize_params: {
+          client_id: 'forged',
+          response_type: 'token',
+          redirect_uri: 'https://evil.example.com/cb',
+          state: 'forged',
+          code_challenge_method: 'plain',
+          prompt: 'consent',
+        },
+      });
+      const actorId = await createActor();
+
+      const res = await api()
+        .post('/api/v1/oauth-connections')
+        .send({ oauth_client_id: id, actor_id: actorId });
+
+      expect(res.status).toBe(201);
+      const params = new URL(res.body.authorize_url).searchParams;
+      expect(Object.fromEntries(params)).toMatchObject({
+        client_id: 'variant-client',
+        response_type: 'code',
+        redirect_uri: 'https://app.example.com/oauth/callback',
+        code_challenge_method: 'S256',
+        prompt: 'consent',
+      });
+      expect(params.get('state')).not.toBe('forged');
     });
 
     test('an unreachable revocation endpoint does not stop the delete', async () => {
