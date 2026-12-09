@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.159.3](https://github.com/naturali-ai/engine/compare/v0.159.2...v0.159.3) (2026-12-09)
+
+### Bug Fixes
+
+* **server:** a formation guardrail carries every REST document field ([#2419](https://github.com/naturali-ai/engine/issues/2419)) ([76bf3f0](https://github.com/naturali-ai/engine/commit/76bf3f0875b29a99ddf4feefcf1fb652656cc0fd))
+
 ## [0.159.2](https://github.com/naturali-ai/engine/compare/v0.159.1...v0.159.2) (2026-12-09)
 
 ### Bug Fixes
