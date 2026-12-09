@@ -94,7 +94,7 @@ A `class` expression returning anything other than `"A"` / `"B"` / `"C"` / `"D"`
 
 Class C uses the [approvals queue](./approvals.md)'s return-pending mechanics: the tool result is `{ "status": "pending_approval", "approval_id": …, "expires_at": … }` and the turn completes. Approval starts a continuation generation with the frozen (or edited) arguments; rejection executes nothing; expiry ends the chain unless the agent opts in ([Agents → Approval Expiry](./agents.md#approval-expiry)).
 
-The document may carry `expires_in` (seconds): the sign-off window for a class-C approval it files (default 24h). When several guardrails apply, the strictest guardrail's `expires_in` wins, in agent tool dispatch and the [orchestration tool node](#orchestration-tool-nodes) alike.
+The document may carry `expires_in` (seconds): the sign-off window for a class-C approval it files (default 24h). When several guardrails route one call to approval, the item takes the shortest window among them (one without `expires_in` counts as 24h), in agent tool dispatch and the [orchestration tool node](#orchestration-tool-nodes) alike.
 
 The document may carry `resolver_kinds` (`user`, `api_key`): the principal kinds that may resolve a class-C approval it files ([Who may resolve](./approvals.md#who-may-resolve)). Omitted, both may. When several guardrails route one call to approval, the item admits only the kinds every one of them admits; when they share none, no item is filed and the call is blocked as a class-D call is. An empty list or an unknown kind is refused at write (`400 VALIDATION_FAILED`).
 
