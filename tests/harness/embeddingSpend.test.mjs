@@ -26,7 +26,11 @@ describe('embedding spend', () => {
     const spending = routes.filter((entry) => {
       return SPENDS.test(fs.readFileSync(path.join(routesDir, entry), 'utf-8'));
     });
-    assert.deepEqual(spending.sort(), ['embeddings.ts', 'knowledge.ts']);
+    assert.deepEqual(spending.sort(), [
+      'embeddings.ts',
+      'knowledge.ts',
+      'knowledgeSearchAccess.ts',
+    ]);
   });
 
   test('every route that embeds checks the spend permission', () => {

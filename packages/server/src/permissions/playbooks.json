@@ -32,6 +32,11 @@
       "description": "Delete a playbook with no cases"
     },
     {
+      "operationId": "searchPlaybookKnowledge",
+      "action": "playbooks:SearchPlaybookKnowledge",
+      "description": "Search a playbook version's playbook and node knowledge"
+    },
+    {
       "operationId": "listPlaybookVersions",
       "action": "playbooks:ListPlaybookVersions",
       "description": "List a playbook's archived definitions"
@@ -75,6 +80,11 @@
       "operationId": "getPlaybookCaseMissing",
       "action": "playbooks:GetPlaybookCaseMissing",
       "description": "List the inputs still to fill before a node"
+    },
+    {
+      "operationId": "searchPlaybookCaseKnowledge",
+      "action": "playbooks:SearchPlaybookCaseKnowledge",
+      "description": "Search a case's playbook and node knowledge"
     },
     {
       "operationId": "listPlaybookCaseEntries",

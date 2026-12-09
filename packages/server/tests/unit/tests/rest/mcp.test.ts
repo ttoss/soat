@@ -4237,6 +4237,36 @@ describe('MCP tools - happy path', () => {
       ]);
     });
 
+    test('search-playbook-case-knowledge answers from the case version', async () => {
+      const res = await mcpCall('search-playbook-case-knowledge', {
+        case_id: caseId,
+        node_id: 'pricing',
+      });
+
+      expect(res.status).toBe(200);
+      expect(parseResult(res)).toEqual({
+        case_id: caseId,
+        node_id: 'pricing',
+        playbook_version: 1,
+        results: [],
+      });
+    });
+
+    test('search-playbook-knowledge answers from the version named', async () => {
+      const res = await mcpCall('search-playbook-knowledge', {
+        playbook_id: playbookId,
+        version: 1,
+      });
+
+      expect(res.status).toBe(200);
+      expect(parseResult(res)).toEqual({
+        playbook_id: playbookId,
+        node_id: null,
+        playbook_version: 1,
+        results: [],
+      });
+    });
+
     test('write-playbook-case-inputs writes a batch and the history reads it back', async () => {
       const res = await mcpCall('write-playbook-case-inputs', {
         case_id: caseId,

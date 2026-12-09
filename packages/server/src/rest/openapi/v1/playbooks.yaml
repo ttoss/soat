@@ -551,6 +551,86 @@ paths:
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
+  /api/v1/playbooks/{playbook_id}/knowledge/search:
+    post:
+      tags:
+        - Playbooks
+      summary: Search a playbook's knowledge
+      description: >-
+        Retrieves from the knowledge of a version of the playbook, `version` or
+        the current one: the definition's, and with `node_id` that node's merged
+        over it. Sources are read on the caller's credential; one its
+        `knowledge:SearchKnowledge` policy denies is left out. Only memories
+        owned by no actor are searched.
+      operationId: searchPlaybookKnowledge
+      x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_MISCONFIGURED
+        - AI_PROVIDER_NOT_FOUND
+        - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
+        - EMBEDDING_NOT_CONFIGURED
+        - FORBIDDEN
+        - INTERNAL_ERROR
+        - QUERY_TIMEOUT
+        - QUOTA_EXCEEDED
+        - QUOTA_STORAGE_EXCEEDED
+        - QUOTA_UNENFORCEABLE
+        - RESOURCE_NOT_FOUND
+        - TOOL_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+        - VERSION_CONFLICT
+      x-iam-action: playbooks:SearchPlaybookKnowledge
+      x-iam-resource-type: playbook
+      parameters:
+        - $ref: '#/components/parameters/PlaybookId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaybookVersionKnowledgeSearchRequest'
+      responses:
+        '200':
+          description: What the playbook's knowledge holds for the query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookKnowledgeSearchResult'
+        '400':
+          description: Bad request — node_id names no node of the version, or the body is invalid
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          description: Playbook or version not found
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+
   /api/v1/playbooks/{playbook_id}/versions:
     get:
       tags:
@@ -1666,6 +1746,87 @@ paths:
           $ref: './errors.yaml#/components/responses/InternalError'
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
+
+  /api/v1/playbook-cases/{case_id}/knowledge/search:
+    post:
+      tags:
+        - Playbooks
+      summary: Search a case's knowledge
+      description: >-
+        Retrieves from the knowledge of the case's version: the definition's,
+        and with `node_id` that node's merged over it. Sources are read on the
+        caller's credential; one its `knowledge:SearchKnowledge` policy denies
+        is left out. The declared sources are the scope: the body narrows the
+        ranking, never the sources. With nothing declared, `results` is empty.
+      operationId: searchPlaybookCaseKnowledge
+      x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_MISCONFIGURED
+        - AI_PROVIDER_NOT_FOUND
+        - API_KEY_PROJECT_SCOPE
+        - AUDIT_UNAVAILABLE
+        - EMBEDDING_NOT_CONFIGURED
+        - FORBIDDEN
+        - INTERNAL_ERROR
+        - QUERY_TIMEOUT
+        - QUOTA_EXCEEDED
+        - QUOTA_STORAGE_EXCEEDED
+        - QUOTA_UNENFORCEABLE
+        - RESOURCE_NOT_FOUND
+        - TOOL_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+        - VERSION_CONFLICT
+      x-iam-action: playbooks:SearchPlaybookCaseKnowledge
+      x-iam-resource-type: playbook_case
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaybookKnowledgeSearchRequest'
+      responses:
+        '200':
+          description: What the case's knowledge holds for the query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookCaseKnowledgeSearchResult'
+        '400':
+          description: Bad request — node_id names no node of the version, or the body is invalid
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          description: Case not found
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
 
   /api/v1/playbook-cases/{case_id}/entries:
     get:
@@ -3859,6 +4020,107 @@ components:
                 $ref: '#/components/schemas/PlaybookMissingWaves'
               instructions:
                 $ref: '#/components/schemas/PlaybookMissingInstructions'
+    PlaybookKnowledgeSearchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        node_id:
+          type: string
+          description: >-
+            The node whose `knowledge` merges over the definition's. Omitted,
+            only the definition's is searched.
+          example: regime
+        query:
+          type: string
+          description: Ranks the results; omitted, the declared sources are listed.
+          example: Simples Nacional with 4M revenue
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Overrides the declared `limit`.
+          example: 8
+        min_score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Overrides the declared `min_score`.
+          example: 0.5
+    PlaybookVersionKnowledgeSearchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version to search. Omitted, the current one.
+          example: 2
+        node_id:
+          type: string
+          description: >-
+            The node whose `knowledge` merges over the definition's. Omitted,
+            only the definition's is searched.
+          example: regime
+        query:
+          type: string
+          description: Ranks the results; omitted, the declared sources are listed.
+          example: Simples Nacional with 4M revenue
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Overrides the declared `limit`.
+          example: 8
+        min_score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Overrides the declared `min_score`.
+          example: 0.5
+    PlaybookKnowledgeSearchResults:
+      type: array
+      items:
+        $ref: './knowledge.yaml#/components/schemas/KnowledgeResult'
+    PlaybookCaseKnowledgeSearchResult:
+      type: object
+      required:
+        - case_id
+        - node_id
+        - playbook_version
+        - results
+      properties:
+        case_id:
+          type: string
+          example: pbk_case_V1StGXR8Z5jdHi6B
+        node_id:
+          type: string
+          nullable: true
+          example: regime
+        playbook_version:
+          type: integer
+          example: 1
+        results:
+          $ref: '#/components/schemas/PlaybookKnowledgeSearchResults'
+    PlaybookKnowledgeSearchResult:
+      type: object
+      required:
+        - playbook_id
+        - node_id
+        - playbook_version
+        - results
+      properties:
+        playbook_id:
+          type: string
+          example: pbk_V1StGXR8Z5jdHi6B
+        node_id:
+          type: string
+          nullable: true
+          example: regime
+        playbook_version:
+          type: integer
+          example: 2
+        results:
+          $ref: '#/components/schemas/PlaybookKnowledgeSearchResults'
     PlaybookMissingInstructions:
       type: array
       description: >-
