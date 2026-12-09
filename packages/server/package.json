@@ -32,6 +32,7 @@
     "lint": "pnpm run lint-openapi && eslint src tests",
     "lint-openapi": "spectral lint src/rest/openapi/**/*.yaml",
     "queue-soak": "tsx scripts/orchestrationQueueSoak.ts",
+    "mutation": "stryker run",
     "test": "jest --projects tests/unit",
     "test:heap": "node scripts/checkTestHeap.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json"
@@ -77,6 +78,8 @@
   "devDependencies": {
     "@jest/test-sequencer": "^30.5.2",
     "@stoplight/spectral-cli": "^6.16.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
     "@testcontainers/postgresql": "^12.2.0",
     "@ttoss/config": "^4.0.1",
     "@ttoss/test-utils": "^4.4.0",

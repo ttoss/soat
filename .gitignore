@@ -132,3 +132,7 @@ packages/server/tests/eval/knowledge/report.json
 
 # Copies `pnpm --filter @naturali/engine-server test:heap` writes and removes.
 packages/server/tests/unit/tests/rest/*.heap-check.test.ts
+
+# Stryker reports and sandboxes (pnpm mutation).
+packages/server/reports/
+.stryker-tmp/
