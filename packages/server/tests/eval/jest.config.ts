@@ -25,7 +25,6 @@ export default jestE2EConfig({
     esmModules: [
       '@ttoss/postgresdb',
       '@ttoss/http-server-mcp',
-      'nanoid',
       'ai',
       '@ai-sdk/.+',
       '@workflow/.+',

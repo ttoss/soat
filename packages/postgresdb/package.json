@@ -24,8 +24,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ttoss/postgresdb": "^0.14.1",
-    "nanoid": "^6.0.1"
+    "@ttoss/ids": "^0.9.0",
+    "@ttoss/postgresdb": "^0.14.1"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.0",
