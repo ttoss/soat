@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
 import { db } from 'src/db';
 import { signToken } from 'src/lib/signedTokens';
 import { parseWorkAuthority } from 'src/lib/workAuthority';
@@ -9,6 +8,7 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { authenticatedTestClient, workRequest } from '../../testClient';
 
 /**
@@ -136,7 +136,7 @@ describe('On-Behalf-Of on an IAM token', () => {
     test("an action outside the token's bound is 403 naming the token", async () => {
       const assertion = await assertionOf(projectKey);
       const token = await tokenFor(['documents:ListDocuments']);
-      const { jti } = jwt.decode(token) as { jti: string };
+      const { jti } = decodeJwtClaims(token) as { jti: string };
 
       const res = await readDocument(token, assertion);
 
@@ -223,7 +223,7 @@ describe('On-Behalf-Of on an IAM token', () => {
 
     test('a project-scoped token no key issued is 400 project', async () => {
       const assertion = await assertionOf(projectKey);
-      const admin = jwt.decode(turn.adminToken) as { publicId: string };
+      const admin = decodeJwtClaims(turn.adminToken) as { publicId: string };
       const oauthToken = signToken({
         typ: 'oauth',
         claims: {
@@ -232,7 +232,7 @@ describe('On-Behalf-Of on an IAM token', () => {
           scope: `documents:* prj:${turn.projectId}`,
           prj: turn.projectId,
         },
-        expiresIn: '1h',
+        expiresInSeconds: 3600,
       });
 
       const res = await readDocument(oauthToken, assertion);

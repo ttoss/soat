@@ -7,6 +7,7 @@ import {
 import { deploymentJwks, deploymentSigningKey } from './deploymentSigningKey';
 import { naturaliEngineHeader } from './headerPrefix';
 import { ISSUER } from './serverIssuer';
+import { signDeploymentToken, verifyDeploymentToken } from './signedTokens';
 import { RESERVED_TOOL_CONTEXT_KEYS } from './toolContext';
 
 /**
@@ -56,10 +57,6 @@ export type ToolAssertionIdentity = {
   forwardPrincipal: boolean;
 };
 
-const encode = (value: object): string => {
-  return Buffer.from(JSON.stringify(value)).toString('base64url');
-};
-
 /** Origin and path only: a query string can carry a credential. */
 const audienceOf = (url: string): string => {
   const parsed = new URL(url);
@@ -87,69 +84,32 @@ export const toolAssertionHeaders = (args: {
   url: string;
   body: string;
 }): Record<string, string> => {
-  const key = deploymentSigningKey();
-  if (!key) return {};
-  const name = toolAssertionHeaderName();
-
-  const iat = Math.floor(Date.now() / 1000);
-  const signingInput = `${encode({
-    alg: 'EdDSA',
-    typ: 'JWT',
-    kid: key.published.kid,
-  })}.${encode({
-    iss: ISSUER,
-    aud: audienceOf(args.url),
-    iat,
-    exp: iat + TOOL_ASSERTION_TTL_SECONDS,
-    jti: crypto.randomUUID(),
-    ...(args.identity.toolId ? { tool_id: args.identity.toolId } : {}),
-    project_id: args.identity.projectId,
-    ...(args.identity.agentId ? { agent_id: args.identity.agentId } : {}),
-    ...(args.identity.generationId
-      ? { generation_id: args.identity.generationId }
-      : {}),
-    ...(args.identity.workId ? { work_id: args.identity.workId } : {}),
-    ...identityClaims(args.identity.context),
-    ...(args.identity.forwardPrincipal && args.identity.authority.principal
-      ? { acts_for: args.identity.authority.principal }
-      : {}),
-    ath: sealAssertionAuthority({ authority: args.identity.authority }),
-    body_sha256: crypto
-      .createHash('sha256')
-      .update(args.body)
-      .digest('base64url'),
-  })}`;
-  const signature = crypto
-    .sign(null, Buffer.from(signingInput), key.privateKey)
-    .toString('base64url');
-  return { [name]: `${signingInput}.${signature}` };
-};
-
-const decodeSegment = (segment: string): unknown => {
-  try {
-    return JSON.parse(Buffer.from(segment, 'base64url').toString('utf-8'));
-  } catch {
-    return null;
-  }
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-};
-
-/** The token's segments when its header names this deployment's key. */
-const ownSegments = (args: { token: string; kid: string }) => {
-  const [header, payload, signature, ...rest] = args.token.split('.');
-  if (!header || !payload || !signature || rest.length > 0) return null;
-  const protectedHeader = decodeSegment(header);
-  if (
-    !isRecord(protectedHeader) ||
-    protectedHeader.alg !== 'EdDSA' ||
-    protectedHeader.kid !== args.kid
-  ) {
-    return null;
-  }
-  return { header, payload, signature };
+  const token = signDeploymentToken({
+    typ: null,
+    claims: {
+      iss: ISSUER,
+      aud: audienceOf(args.url),
+      jti: crypto.randomUUID(),
+      ...(args.identity.toolId ? { tool_id: args.identity.toolId } : {}),
+      project_id: args.identity.projectId,
+      ...(args.identity.agentId ? { agent_id: args.identity.agentId } : {}),
+      ...(args.identity.generationId
+        ? { generation_id: args.identity.generationId }
+        : {}),
+      ...(args.identity.workId ? { work_id: args.identity.workId } : {}),
+      ...identityClaims(args.identity.context),
+      ...(args.identity.forwardPrincipal && args.identity.authority.principal
+        ? { acts_for: args.identity.authority.principal }
+        : {}),
+      ath: sealAssertionAuthority({ authority: args.identity.authority }),
+      body_sha256: crypto
+        .createHash('sha256')
+        .update(args.body)
+        .digest('base64url'),
+    },
+    expiresInSeconds: TOOL_ASSERTION_TTL_SECONDS,
+  });
+  return token ? { [toolAssertionHeaderName()]: token } : {};
 };
 
 /**
@@ -160,19 +120,5 @@ const ownSegments = (args: { token: string; kid: string }) => {
 export const verifyOwnToolAssertion = (
   token: string
 ): Record<string, unknown> | null => {
-  const key = deploymentSigningKey();
-  if (!key) return null;
-  const segments = ownSegments({ token, kid: key.published.kid });
-  if (!segments) return null;
-  const valid = crypto.verify(
-    null,
-    Buffer.from(`${segments.header}.${segments.payload}`),
-    crypto.createPublicKey(key.privateKey),
-    Buffer.from(segments.signature, 'base64url')
-  );
-  const claims = decodeSegment(segments.payload);
-  if (!valid || !isRecord(claims) || claims.iss !== ISSUER) return null;
-  const unexpired =
-    typeof claims.exp === 'number' && claims.exp * 1000 >= Date.now();
-  return unexpired ? claims : null;
+  return verifyDeploymentToken({ token, issuer: ISSUER });
 };

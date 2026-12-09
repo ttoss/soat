@@ -45,7 +45,6 @@ const actorTokenHeaders = async (args: {
   auth: ActorTokenAuthConfig;
   url: string;
   identity?: HttpToolAuthIdentity;
-  now: Date;
 }): Promise<Record<string, string>> => {
   const actorId = args.identity?.actorId;
   if (!args.identity || !actorId) {
@@ -73,7 +72,6 @@ const actorTokenHeaders = async (args: {
   const { accessToken } = mintActorAccessToken({
     actor,
     audience: args.auth.audience,
-    now: args.now,
   });
   return { Authorization: `Bearer ${accessToken}` };
 };
@@ -141,7 +139,6 @@ export const applyHttpToolAuth = async (args: {
       auth: args.auth,
       url: args.url,
       identity: args.identity,
-      now,
     });
   }
 

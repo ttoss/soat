@@ -372,7 +372,7 @@ describe('Registered events', () => {
         causation: signToken({
           typ: 'causation',
           claims: { chain: [triggerId] },
-          expiresIn: 60,
+          expiresInSeconds: 60,
         }),
         body: {
           event: 'repositories.pull_request_opened',

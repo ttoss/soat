@@ -1,6 +1,7 @@
+import crypto from 'node:crypto';
+
 import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
-import jwt from 'jsonwebtoken';
 
 import { fetchWithEgressGuard } from './egressFetch';
 import { isPlainObject } from './plainObject';
@@ -60,14 +61,17 @@ const parseServiceAccount = (credentials: string) => {
   };
 };
 
+const segment = (value: object): string => {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+};
+
 /**
  * The RFC 7523 JWT-bearer assertion the token endpoint exchanges for an access
- * token, built with `jsonwebtoken` — already this package's JWT signer — rather
- * than by hand for a byte-identical result.
+ * token. RS256, which `@ttoss/auth-core` does not sign, so it is built here.
  *
- * `iat`/`exp` are explicit rather than `expiresIn` because the caller injects
- * `now`: the token cache is asserted across a simulated hour, which a
- * wall-clock timestamp could not express.
+ * `iat`/`exp` are explicit because the caller injects `now`: the token cache
+ * is asserted across a simulated hour, which a wall-clock timestamp could not
+ * express.
  *
  * Deliberately not `google-auth-library`'s `JWT` client: its token URL is a
  * module constant used as both the POST target and the assertion's `aud`, so it
@@ -80,18 +84,22 @@ const buildAssertion = (args: {
   scopes: string[];
   nowSeconds: number;
 }): string => {
+  const input = `${segment({ alg: 'RS256', typ: 'JWT' })}.${segment({
+    iss: args.clientEmail,
+    scope: args.scopes.join(' '),
+    aud: args.tokenUri,
+    iat: args.nowSeconds,
+    exp: args.nowSeconds + GCP_TOKEN_LIFETIME_SECONDS,
+  })}`;
   try {
-    return jwt.sign(
-      {
-        iss: args.clientEmail,
-        scope: args.scopes.join(' '),
-        aud: args.tokenUri,
-        iat: args.nowSeconds,
-        exp: args.nowSeconds + GCP_TOKEN_LIFETIME_SECONDS,
-      },
-      args.privateKey,
-      { algorithm: 'RS256' }
-    );
+    const key = crypto.createPrivateKey(args.privateKey);
+    if (key.asymmetricKeyType !== 'rsa') {
+      throw new Error('RS256 needs an RSA private key');
+    }
+    const signature = crypto
+      .sign('sha256', Buffer.from(input), key)
+      .toString('base64url');
+    return `${input}.${signature}`;
   } catch (error) {
     throw authFailed({
       message: `Failed to sign the service account assertion: ${error instanceof Error ? error.message : String(error)}`,

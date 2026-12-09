@@ -1,4 +1,6 @@
-import jwt from 'jsonwebtoken';
+import crypto from 'node:crypto';
+
+import { signJwt } from '@ttoss/auth-core';
 import { signFileDownloadToken } from 'src/lib/fileDownloadToken';
 import { signIngestionCallbackToken } from 'src/lib/ingestionCallbackToken';
 
@@ -24,7 +26,11 @@ describe('auth middleware', () => {
           // eslint-disable-next-line @typescript-eslint/no-require-imports
           const { signToken } = require('src/lib/signedTokens');
           expect(() => {
-            return signToken({ typ: 'login', claims: {}, expiresIn: '1m' });
+            return signToken({
+              typ: 'login',
+              claims: {},
+              expiresInSeconds: 60,
+            });
           }).toThrow('JWT_SECRET environment variable is not set');
         });
       } finally {
@@ -65,6 +71,28 @@ describe('auth middleware', () => {
       expect((await mcpToolsList(loginToken)).status).toBe(200);
     });
 
+    test('a login token in the layout of a standard HS256 signer is accepted', async () => {
+      const segment = (value: object) => {
+        return Buffer.from(JSON.stringify(value)).toString('base64url');
+      };
+      const iat = Math.floor(Date.now() / 1000);
+      const input = `${segment({ alg: 'HS256', typ: 'JWT' })}.${segment({
+        publicId: userPublicId,
+        role: 'admin',
+        typ: 'login',
+        iat,
+        exp: iat + 300,
+      })}`;
+      const signature = crypto
+        .createHmac('sha256', String(process.env.JWT_SECRET))
+        .update(input)
+        .digest('base64url');
+      const response = await authenticatedTestClient(
+        `${input}.${signature}`
+      ).get('/api/v1/projects');
+      expect(response.status).toBe(200);
+    });
+
     test('a file-download token is refused on REST with 401', async () => {
       const response =
         await authenticatedTestClient(downloadToken()).get('/api/v1/projects');
@@ -86,11 +114,11 @@ describe('auth middleware', () => {
     });
 
     test('a token without a `typ` is refused on REST and at the MCP gate', async () => {
-      const untyped = jwt.sign(
-        { publicId: userPublicId, role: 'admin' },
-        String(process.env.JWT_SECRET),
-        { expiresIn: '5m' }
-      );
+      const untyped = signJwt({
+        secret: String(process.env.JWT_SECRET),
+        payload: { publicId: userPublicId, role: 'admin' },
+        expiresInSeconds: 300,
+      });
       const rest =
         await authenticatedTestClient(untyped).get('/api/v1/projects');
       expect(rest.status).toBe(401);

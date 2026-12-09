@@ -300,11 +300,11 @@ export const signIamToken = (args: {
       ...(principal ? { prn: principal } : {}),
       ...(toolContext ? { tcx: toolContext } : {}),
       jti,
-      iat: issuedAt,
       // `iat` is whole seconds; a revocation compares to the millisecond.
       iat_ms: issuedAtMs,
     },
-    expiresIn: args.ttlSeconds,
+    expiresInSeconds: args.ttlSeconds,
+    issuedAtSeconds: issuedAt,
   });
   return { token, jti, expiresAt: issuedAt + args.ttlSeconds };
 };

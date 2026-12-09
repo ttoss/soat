@@ -1,7 +1,5 @@
 import crypto from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
-
 import {
   type AdmissionService,
   startAdmissionService,
@@ -10,6 +8,7 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { proposeCalls } from '../../fixtures/scriptedModel';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
@@ -144,7 +143,7 @@ describe('IAM token tool_context layer', () => {
     test('signs the layer into the token', async () => {
       const token = await layeredToken();
 
-      expect(jwt.decode(token, { json: true })?.tcx).toEqual({
+      expect(decodeJwtClaims(token).tcx).toEqual({
         plat_tenant: 'acct_1',
       });
     });

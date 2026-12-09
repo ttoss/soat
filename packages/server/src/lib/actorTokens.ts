@@ -112,7 +112,6 @@ const issueTokens = async (args: {
       projectPublicId: project.publicId,
     },
     audience: args.actorToken.audience,
-    now: args.now,
   });
   return {
     ...mapActorToken(args.actorToken),

@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken';
 import { db } from 'src/db';
 import type { PolicyDocument } from 'src/lib/iam';
 import type { PrincipalBound } from 'src/lib/principalBound';
@@ -11,6 +10,7 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { triggerWorkAuthority } from '../../fixtures/triggerWorkAuthority';
 import {
   authenticatedTestClient,
@@ -84,7 +84,7 @@ describe('IAM tokens', () => {
   };
 
   const expired = (token: string) => {
-    const claims = Object.entries(jwt.decode(token, { json: true }) ?? {});
+    const claims = Object.entries(decodeJwtClaims(token));
     const now = Math.floor(Date.now() / 1000);
     return signToken({
       typ: 'iam',
@@ -94,9 +94,9 @@ describe('IAM tokens', () => {
             return name !== 'exp';
           })
         ),
-        iat: now - 120,
       },
-      expiresIn: 60,
+      expiresInSeconds: 60,
+      issuedAtSeconds: now - 120,
     });
   };
 
@@ -174,9 +174,7 @@ describe('IAM tokens', () => {
       const resource = `srn:project/${turn.projectId}/document/${documentId}`;
 
       expect(res.status).toBe(201);
-      expect(res.body.jti).toBe(
-        jwt.decode(res.body.token, { json: true })?.jti
-      );
+      expect(res.body.jti).toBe(decodeJwtClaims(res.body.token).jti);
       const read = await readDocument(res.body.token);
       expect(read.body.error.meta).toMatchObject({
         resource,
@@ -335,7 +333,7 @@ describe('IAM tokens', () => {
 
     test('a denial by the bound of a token minted with no principal names its jti', async () => {
       const token = await mintToken({ policy: GENERATE_ONLY });
-      const { jti } = jwt.decode(token, { json: true }) ?? {};
+      const { jti } = decodeJwtClaims(token);
       const resource = `srn:project/${turn.projectId}/document/${documentId}`;
 
       const read = await readDocument(token);
@@ -352,7 +350,7 @@ describe('IAM tokens', () => {
           statement: [{ effect: 'Allow', action: ['formations:*'] }],
         },
       });
-      const { jti } = jwt.decode(token, { json: true }) ?? {};
+      const { jti } = decodeJwtClaims(token);
 
       const res = await authenticatedTestClient(token)
         .post('/api/v1/formations')
@@ -387,7 +385,7 @@ describe('IAM tokens', () => {
           ],
         },
       });
-      const { jti } = jwt.decode(token, { json: true }) ?? {};
+      const { jti } = decodeJwtClaims(token);
       const doc = (name: string) => {
         return {
           type: 'document',
@@ -518,7 +516,7 @@ describe('IAM tokens', () => {
         policy: GENERATE_ONLY,
         principal: { type: 'mcp_server', id: 'srv_audit' },
       });
-      const jti = (jwt.decode(token) as { jti: string }).jti;
+      const jti = (decodeJwtClaims(token) as { jti: string }).jti;
       const res = await generate(token);
       expect(res.status).toBe(200);
 

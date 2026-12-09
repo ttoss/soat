@@ -197,7 +197,7 @@ describe('Documents', () => {
           scope: `* mcp:access prj:${projectId}`,
           prj: projectId,
         },
-        expiresIn: '1h',
+        expiresInSeconds: 3600,
       });
 
       const response = await authenticatedTestClient(oauthToken).get(

@@ -1,9 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
-
 import { db } from '../../../../src/db';
 import { signToken, verifyToken } from '../../../../src/lib/signedTokens';
+import { decodeJwtClaims } from '../../fixtures/jwtClaims';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 const verifyOauthAccessToken = (token: string) => {
@@ -499,7 +498,7 @@ describe('OAuth authorization server (SPA consent)', () => {
           scope: `* mcp:access prj:${projectId}`,
           prj: projectId,
         },
-        expiresIn: '1h',
+        expiresInSeconds: 3600,
       });
     });
 
@@ -519,7 +518,7 @@ describe('OAuth authorization server (SPA consent)', () => {
     });
 
     test('a token carrying a scope claim but no project is refused', async () => {
-      const userPublicId = jwt.decode(readOnlyOauthToken, { json: true })?.sub;
+      const userPublicId = decodeJwtClaims(readOnlyOauthToken).sub;
       const projectlessToken = signToken({
         typ: 'oauth',
         claims: {
@@ -528,7 +527,7 @@ describe('OAuth authorization server (SPA consent)', () => {
           role: 'user',
           scope: '* mcp:access',
         },
-        expiresIn: '1h',
+        expiresInSeconds: 3600,
       });
 
       const res = await authenticatedTestClient(projectlessToken).get(
@@ -538,7 +537,7 @@ describe('OAuth authorization server (SPA consent)', () => {
     });
 
     test('a project-scoped token with no scope claim grants nothing', async () => {
-      const userPublicId = jwt.decode(readOnlyOauthToken, { json: true })?.sub;
+      const userPublicId = decodeJwtClaims(readOnlyOauthToken).sub;
       const unscopedToken = signToken({
         typ: 'oauth',
         claims: {
@@ -547,7 +546,7 @@ describe('OAuth authorization server (SPA consent)', () => {
           role: 'user',
           prj: projectId,
         },
-        expiresIn: '1h',
+        expiresInSeconds: 3600,
       });
 
       const res = await authenticatedTestClient(unscopedToken).get(
@@ -619,6 +618,46 @@ describe('OAuth single use and approver binding', () => {
     expect(issued.status).toBe(200);
     return { clientId, refreshToken: issued.body.refresh_token as string };
   };
+
+  describe('POST /token authorization_code', () => {
+    test('concurrent redemptions of one code: exactly one succeeds', async () => {
+      for (let round = 0; round < 5; round += 1) {
+        const clientId = await registerPublicClient();
+        const { verifier, challenge } = pkce();
+        const decision = await approve(
+          adminToken,
+          await consentScreenQuery(clientId, challenge)
+        );
+        const authorize = await testClient.get(decision.body.authorize_url);
+        const code = new URL(
+          authorize.headers.location as string
+        ).searchParams.get('code');
+        const results = await Promise.all(
+          Array.from({ length: 4 }, () => {
+            return testClient.post('/token').type('form').send({
+              grant_type: 'authorization_code',
+              code,
+              redirect_uri: REDIRECT_URI,
+              client_id: clientId,
+              code_verifier: verifier,
+            });
+          })
+        );
+
+        const outcomes = results
+          .map((r) => {
+            return r.status === 200 ? 'issued' : `${r.status} ${r.body.error}`;
+          })
+          .sort();
+        expect(outcomes).toEqual([
+          '400 invalid_grant',
+          '400 invalid_grant',
+          '400 invalid_grant',
+          'issued',
+        ]);
+      }
+    });
+  });
 
   describe('POST /token refresh_token', () => {
     // The race needs both requests to read the token before either writes,
