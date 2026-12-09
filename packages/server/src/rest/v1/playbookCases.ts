@@ -33,6 +33,7 @@ import {
   listPlaybookCaseExecutions,
   runPlaybookNode,
 } from 'src/lib/playbookExecutions';
+import { searchPlaybookCaseKnowledge } from 'src/lib/playbookKnowledgeSearch';
 
 import {
   parseEnumListQuery,
@@ -40,6 +41,7 @@ import {
   requestPrincipalFromCtx,
   requireAuth,
 } from './helpers';
+import { callerKnowledgeAccess } from './knowledgeSearchAccess';
 import { resolveListScope } from './listScope';
 import {
   caseCreateActor,
@@ -48,6 +50,7 @@ import {
   playbookCaseAccess,
   playbookCaseCollectionAccess,
 } from './playbookAccess';
+import { readKnowledgeSearchBody } from './playbookKnowledgeSearchBody';
 import { compileReadPolicy, namedListParent } from './readPolicy';
 
 const playbookCasesRouter = new Router<Context>();
@@ -200,6 +203,29 @@ playbookCasesRouter.get(
       projectIds,
       id: ctx.params.case_id,
       node: ctx.query.node_id,
+    });
+  }
+);
+
+/**
+ * @openapi
+ * /api/v1/playbook-cases/{case_id}/knowledge/search:
+ *   post:
+ *     $ref: 'openapi/v1/playbooks.yaml#/paths/~1api~1v1~1playbook-cases~1{case_id}~1knowledge~1search/post'
+ */
+playbookCasesRouter.post(
+  '/playbook-cases/:case_id/knowledge/search',
+  async (ctx: Context) => {
+    const { projectIds } = await playbookCaseAccess.authorizeRead({
+      ctx,
+      action: 'playbooks:SearchPlaybookCaseKnowledge',
+    });
+    const ask = readKnowledgeSearchBody(ctx);
+    ctx.body = await searchPlaybookCaseKnowledge({
+      projectIds,
+      id: ctx.params.case_id,
+      ask,
+      access: callerKnowledgeAccess({ ctx, query: ask.query }),
     });
   }
 );

@@ -423,6 +423,23 @@ Knowledge is declared at two levels: a definition's `knowledge`, for every node,
 
 A change to `knowledge` is a change to `definition`, so it archives a new [version](#versions); a case keeps the knowledge of the version it is on until it is [upgraded](#upgrading-a-case). `knowledge` on an executor, `null`, a field outside the list above (`write_memory_store_id` included) or a value of the wrong type is `400 VALIDATION_FAILED`.
 
+### Searching knowledge
+
+[`POST /api/v1/playbook-cases/{case_id}/knowledge/search`](/docs/api/playbooks/search-playbook-case-knowledge) retrieves from the knowledge of the case's version: the definition's, and with `node_id` that node's merged over it. It is how an agent working a case reads what a node's domain holds before asking its inputs; an `upstream` node's knowledge is searched on its bound case. [`POST /api/v1/playbooks/{playbook_id}/knowledge/search`](/docs/api/playbooks/search-playbook-knowledge) runs the same search on a `version` of the playbook, or the current one, before any case exists.
+
+| Field       | Description                                                       |
+| ----------- | ----------------------------------------------------------------- |
+| `node_id`   | The node whose `knowledge` merges over the definition's; omitted, the definition's only |
+| `query`     | Ranks the results; omitted, the declared sources are listed       |
+| `limit`     | Overrides the declared `limit`                                    |
+| `min_score` | Overrides the declared `min_score`                                |
+| `version`   | Playbook route only: the version to search                        |
+
+- The declared sources are the scope: a source field in the body is `400 VALIDATION_FAILED`.
+- Sources are read on the caller's credential: one its `knowledge:SearchKnowledge` policy denies is left out of `results`, which hold [knowledge results](./knowledge.md).
+- The case route searches the memories of the case's actor; the playbook route only memories no actor owns.
+- Nothing declared answers `results: []`. A `node_id` the version lacks is `400 VALIDATION_FAILED`; a `version` the playbook lacks is `404 RESOURCE_NOT_FOUND`.
+
 ### Who a node runs as
 
 A node's executor, and the tool of each of its [transformations](#exports), runs under the `policy_ids` of the case's playbook version and acts as that version (`principal_type: playbook_version`), whoever wrote it: deleting the writer stops nothing. The grant also bounds what each executor may do once started. A playbook with empty `policy_ids` runs nothing until a write gives it some. Attaching a policy needs a writer who holds every grant it carries inside the project, else `403 POLICY_GRANT_NOT_HELD` (`meta.ungranted`); a create without `policy_ids` is `400 VALIDATION_FAILED`, and deleting a policy one still names is `409 POLICY_HAS_DEPENDENTS`. Writing a definition also requires the start action of every executor it names — `agents:CreateAgentGeneration`, `tools:CallTool`, `deciders:CreateDecision`, `tasks:CreateTask` or `orchestrations:StartRun` — and `tools:CallTool` on every transformation's tool, and is refused with `403 ACTION_NOT_HELD` (`meta.action`, `meta.resource`) otherwise: the [writer rule](./iam.md#the-writer-rule) for a playbook version. Each executor and transformation tool the writer may start must also exist: in the project, or, for an agent or tool, shared with it. One that does not is refused at the write with `400 PLAYBOOK_VALIDATION_FAILED`, an `EXECUTOR_NOT_FOUND` problem whose `path` names the field (`definition.nodes[2].executor.id`, `definition.nodes[3].transformations[0].tool`), so a mistyped id surfaces when the playbook is authored, not when a case runs. Likewise, `policy_ids` that do not allow starting one of them refuse the write with an `EXECUTOR_NOT_GRANTED` problem, evaluated as a run evaluates the version's grant. Each run checks the start action under the authority it runs under, where the executor starts: an executor the version's `policy_ids` do not allow (a policy edited after the write, or a condition the run's context does not meet) fails its execution or export with `FORBIDDEN` in its `error`. A queued execution runs under the authority stored on it; one that stores none, or whose authority no longer resolves, fails with `409 WORK_AUTHORITY_MISSING` in its `error` and starts nothing.
@@ -741,6 +758,40 @@ curl "https://api.example.com/api/v1/playbook-cases/pbk_case_…/missing?node_id
   ]
 }
 ```
+
+### Search a node's knowledge
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+naturali-engine search-playbook-case-knowledge --case-id pbk_case_… \
+  --node-id regime --query "Simples Nacional with 4M revenue"
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+const { data, error } = await naturaliEngine.playbooks.searchPlaybookCaseKnowledge({
+  path: { case_id: 'pbk_case_…' },
+  body: { node_id: 'regime', query: 'Simples Nacional with 4M revenue' },
+});
+if (error) throw new Error(JSON.stringify(error));
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST "https://api.example.com/api/v1/playbook-cases/pbk_case_…/knowledge/search" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "node_id": "regime", "query": "Simples Nacional with 4M revenue" }'
+```
+
+</TabItem>
+</Tabs>
 
 ### Write inputs
 

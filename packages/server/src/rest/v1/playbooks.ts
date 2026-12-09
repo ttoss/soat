@@ -1,6 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
+import { searchPlaybookKnowledge } from 'src/lib/playbookKnowledgeSearch';
 import {
   createPlaybook,
   deletePlaybook,
@@ -27,10 +28,12 @@ import {
   resolveWriteProjectId,
   writePreconditionOf,
 } from './helpers';
+import { callerKnowledgeAccess } from './knowledgeSearchAccess';
 import { resolveListScope } from './listScope';
 import { playbookAccess } from './playbookAccess';
 import { playbookCasesRouter } from './playbookCases';
 import { playbookExportsRouter } from './playbookExports';
+import { readKnowledgeSearchBody } from './playbookKnowledgeSearchBody';
 
 const playbooksRouter = new Router<Context>();
 
@@ -229,6 +232,30 @@ playbooksRouter.delete('/playbooks/:playbook_id', async (ctx: Context) => {
   await deletePlaybook({ projectIds, id: ctx.params.playbook_id });
   ctx.status = 204;
 });
+
+/**
+ * @openapi
+ * /api/v1/playbooks/{playbook_id}/knowledge/search:
+ *   post:
+ *     $ref: 'openapi/v1/playbooks.yaml#/paths/~1api~1v1~1playbooks~1{playbook_id}~1knowledge~1search/post'
+ */
+playbooksRouter.post(
+  '/playbooks/:playbook_id/knowledge/search',
+  async (ctx: Context) => {
+    const { projectIds } = await playbookAccess.authorizeRead({
+      ctx,
+      action: 'playbooks:SearchPlaybookKnowledge',
+    });
+    const { version, ...ask } = readKnowledgeSearchBody(ctx);
+    ctx.body = await searchPlaybookKnowledge({
+      projectIds,
+      id: ctx.params.playbook_id,
+      version,
+      ask,
+      access: callerKnowledgeAccess({ ctx, query: ask.query }),
+    });
+  }
+);
 
 /**
  * @openapi
