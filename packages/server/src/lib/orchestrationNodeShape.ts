@@ -3,6 +3,7 @@
  * typed field accepts. Graph-wide checks (edges, reachability, cycles) stay in
  * `orchestrationValidation.ts`.
  */
+import { onInterruptedProblems } from './dispatchInterruption';
 import { loopItemVariable } from './orchestrationLoopItemContext';
 import { REQUIRED_NODE_FIELDS } from './orchestrationNodeFields';
 import {
@@ -115,6 +116,20 @@ const loopNodeShapeIssues = (args: {
   return [...loopOnItemErrorIssues(args), ...loopInputMappingIssues(args)];
 };
 
+const interruptionIssues = (args: {
+  node: OrchestrationNode;
+  basePath: string;
+}): OrchestrationValidationIssue[] => {
+  const { node, basePath } = args;
+  return onInterruptedProblems({
+    value: node.onInterrupted,
+    path: `${basePath}.on_interrupted`,
+    subject: `${node.type} node '${node.id}'`,
+    isToolCall: node.type === 'tool',
+    retryPath: node.retry == null ? null : `${basePath}.retry`,
+  });
+};
+
 const validateNodeShape = (args: {
   node: OrchestrationNode;
   index: number;
@@ -163,6 +178,8 @@ const validateNodeShape = (args: {
   if (node.type === 'loop') {
     issues.push(...loopNodeShapeIssues({ node, basePath }));
   }
+
+  issues.push(...interruptionIssues({ node, basePath }));
 
   return issues;
 };

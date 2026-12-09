@@ -107,7 +107,7 @@ A record holds external I/O only (resolved input, returned artifact) and no gene
 | Type           | Description                                                                                                                         |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `agent`        | Invokes a naturali engine [Agent](./agents.md) with a prompt. Uses `agent_id` and `prompt`.                                                    |
-| `tool`         | Calls a naturali engine [Tool](./tools.md). Uses `tool_id` and `input_mapping`. Its artifact is the tool's own result object — see [Node artifacts](#node-artifacts). Gated by [Guardrails](./guardrails.md) at dispatch — see [Guardrail interception](#guardrail-interception-on-tool-nodes).                     |
+| `tool`         | Calls a naturali engine [Tool](./tools.md). Uses `tool_id`, `input_mapping` and optional `on_interrupted` ([Interrupted tool nodes](#interrupted-tool-nodes)). Its artifact is the tool's own result object — see [Node artifacts](#node-artifacts). Gated by [Guardrails](./guardrails.md) at dispatch — see [Guardrail interception](#guardrail-interception-on-tool-nodes).                     |
 | `transform`    | Evaluates a [JSON Logic](../advanced/expressions-and-templating.md#json-logic) rule against the current state. Uses `expression`.                                  |
 | `knowledge`    | Searches a knowledge source via the [Knowledge](./knowledge.md) module. Uses `input_mapping` with `query` and optional `memoryStoreIds`. |
 | `condition`    | Evaluates a JSON Logic rule and emits a string label. Downstream edges use `condition: "<label>"` to select the active branch.      |
@@ -436,7 +436,32 @@ A run the platform starts — a [trigger](./triggers.md) firing, a [workflow](./
 
 Each **side-effecting** node execution (`agent`, `tool`, `emit_event`, `sub_orchestration`, `loop`) is written under a run-scoped idempotency key `{orchestration_run_id}:{node_id}:{attempt}`, inserted `running` **before** the side effect and updated in place after. A **redelivery** of the same `(run, node, attempt)` finds the key `completed` and reuses the stored output; a **retry** (new attempt) is a new key and runs for real.
 
-A worker that crashes between the side effect and marking the key `completed` leaves a `running` key, and the redelivering worker re-executes under it. An `http` tool node forwards its key verbatim as an **`Idempotency-Key`** request header so downstream services can dedupe that window. Pure nodes (`condition`, `transform`, `delay`, `human`, `approval`, `webhook`) are unkeyed.
+A worker that crashes between the side effect and marking the key `completed` leaves a `running` key. An `http` tool node forwards its key verbatim as an **`Idempotency-Key`** request header so downstream services can dedupe that window. Pure nodes (`condition`, `transform`, `delay`, `human`, `approval`, `webhook`) are unkeyed.
+
+#### Interrupted tool nodes
+
+What the redelivering worker does with a `running` key on a `tool` node is the node's `on_interrupted`:
+
+| `on_interrupted` | The interrupted execution |
+| --- | --- |
+| `redeliver` (default) | Is re-executed under the same key. Safe only where the receiving service dedupes on `Idempotency-Key`. |
+| `unknown` | Is never re-executed: whether the call took effect is not known. Its [node execution](#node-executions) is marked `failed` with `ORCHESTRATION_NODE_OUTCOME_UNKNOWN` (`meta.node_id`, `meta.idempotency_key`), and the node follows a `condition: "unknown"` edge with the artifact `{ status: "unknown", error }`. With no `unknown` edge the run fails with that code; an `error` edge does not follow it, since an unknown outcome is not a failure. |
+
+```json
+{
+  "nodes": [
+    { "id": "charge", "type": "tool", "tool_id": "tool_payments", "on_interrupted": "unknown" },
+    { "id": "receipt", "type": "tool", "tool_id": "tool_mailer" },
+    { "id": "reconcile", "type": "human", "prompt": "Check the charge with the provider." }
+  ],
+  "edges": [
+    { "from": "charge", "to": "receipt" },
+    { "from": "charge", "to": "reconcile", "condition": "unknown" }
+  ]
+}
+```
+
+`on_interrupted` on another node type, and `retry` beside `on_interrupted: unknown` (a retry makes the call again), are refused on write (`FIELD_NOT_ALLOWED`, [Static Validation](#static-validation)).
 
 ### Pausing a run
 
@@ -635,6 +660,7 @@ Graphs are validated **before** persistence: `create-orchestration` / `update-or
 | `TOOL_RUNS_ON_CLIENT` | A `tool` or `poll` node names a `client` tool, which cannot run server-side | |
 | `WRONG_FIELD` | A field named for another node type | a `tool` node with `action` instead of `operation_id` |
 | `INVALID_VALUE` | A field outside its accepted values | a `loop` node's `on_item_error` other than `fail` / `collect` |
+| `FIELD_NOT_ALLOWED` | A field the node cannot take | `on_interrupted` on a node other than `tool`; `retry` beside `on_interrupted: unknown` (at `nodes[i].retry`) |
 | `ITEM_VARIABLE_COLLISION` | A `loop` node's `input_mapping` key equal to its `item_variable` | `item_variable: "doc"` with `input_mapping: { "doc": ... }` |
 | `INVALID_TYPE` | `nodes` is not an array | |
 | `DUPLICATE_NODE_ID` | Duplicate node id | two nodes share `id: "a"` |
@@ -991,6 +1017,7 @@ An `approval` node proposes a guarded tool call, files an [ApprovalItem](./appro
 | `ORCHESTRATION_POLL_EXHAUSTED`     | —      | A `poll` node's `max_iterations` was reached with `failOnTimeout: true`                       | Raise `max_iterations`/`interval`, or handle `conditionMet: false` downstream instead of setting `failOnTimeout` — see [Polling](#polling) |
 | `ORCHESTRATION_RUN_DEPTH_LIMIT`    | `409`  | Starting the next `loop` / `sub_orchestration` child would nest past the effective bound — usually a graph naming itself, directly or through a cycle of two graphs | Walk `parent_orchestration_run_id` up from the failed run to find the node that re-enters a graph already in the chain; raise the project's `max_orchestration_run_depth` only if the composition is legitimately that deep — see [Nesting depth](#nesting-depth) |
 | `ORCHESTRATION_APPROVAL_REJECTED`  | `422`  | An `approval` node, or a `tool` node a class-C guardrail held, was rejected and no `condition: "rejected"` edge leaves it | Add a `rejected` edge from `error.meta.node_id` to handle the refusal — see [Approval nodes](#approval-nodes) |
+| `ORCHESTRATION_NODE_OUTCOME_UNKNOWN` | `422` | A `tool` node with `on_interrupted: unknown` was found interrupted with no recorded result, and no `condition: "unknown"` edge leaves it | Check with the receiving service whether the call under `error.meta.idempotency_key` took effect; add an `unknown` edge from `error.meta.node_id` to route it — see [Interrupted tool nodes](#interrupted-tool-nodes) |
 | `ORCHESTRATION_APPROVAL_EXPIRED`   | `422`  | The same node's approval expired undecided and no `condition: "expired"` edge leaves it | Add an `expired` edge from `error.meta.node_id`, or widen the approval window (`expires_in`) — see [Approval nodes](#approval-nodes) |
 | `ORCHESTRATION_NESTED_RUN_FAILED`  | `422`  | A `loop` / `sub_orchestration` child settled `failed`/`cancelled`/`expired` carrying no code of its own | Read the child run (`parent_orchestration_run_id` points back at this one) — a child that *does* carry a code fails its parent under that code instead — see [A child run's failure fails its parent](#a-child-runs-failure-fails-its-parent) |
 | `IDEMPOTENCY_KEY_REUSED`           | `409`  | An `idempotency_key` was reused with a different `orchestration_id`, `input`, `tool_context` or `metadata`                    | Send the changed request under a new key; repeating the original body under this key replays the run it already names — see [Starting a run at most once](#starting-a-run-at-most-once) |

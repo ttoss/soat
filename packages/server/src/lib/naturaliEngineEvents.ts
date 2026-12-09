@@ -161,6 +161,8 @@ export const NATURALI_ENGINE_EVENTS = {
       "A task's automation rejected the task; the payload carries the task plus `result`, `transition` and `error_code`.",
     'tasks.automation_unrouted':
       'A task matched no automation route; the payload carries the task plus `result`.',
+    'tasks.automation_unknown':
+      "A task's `on_interrupted: unknown` tool call was found started with no recorded result and is not made again; the payload carries the task plus `tool_id`, `attempt` and `idempotency_key`.",
   },
   trace: {
     'traces.content_purged':

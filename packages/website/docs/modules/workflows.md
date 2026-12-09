@@ -89,8 +89,8 @@ Only defined transitions fire; an any-state transition lists every state in `fro
 | `priority`               | string \| null     | `very_high` \| `high` \| `medium` \| `low` \| `very_low`, or `null` when nobody prioritised the task. A person's assertion, never derived; guards read it as `task.priority` (see [Task priority](#task-priority))                                                               |
 | `hold_until`             | string \| null     | ISO 8601 instant the task is held until; it is blocked while the instant is ahead (see [Holding a task until a date](#holding-a-task-until-a-date))                                                                                                                              |
 | `hold_reason`            | string \| null     | Why the task is held; `null` without a hold                                                                                                                                                                                                                                      |
-| `active_dispatch`        | object \| null     | `{ kind, id, status }` of the current state's dispatch, if any — plus `attempt` while a `retry` policy is in effect. `kind` is `generation`, `orchestration_run` or `tool_call`; a `tool_call` always carries a null `id`, since a direct tool call leaves no addressable record |
-| `automation_status`      | string \| null     | `running` \| `completed` \| `failed` \| `unrouted` for the current state's dispatch, or `paused` when an operator pause suppressed it before it ran (see [Pausing a task](#pausing-a-task))                                                                                      |
+| `active_dispatch`        | object \| null     | `{ kind, id, status }` of the current state's dispatch, if any — plus `attempt` while a `retry` policy is in effect, and `started_at` on a running `tool_call`. `kind` is `generation`, `orchestration_run` or `tool_call`; a `tool_call` always carries a null `id`, since a direct tool call leaves no addressable record |
+| `automation_status`      | string \| null     | `running` \| `completed` \| `failed` \| `unrouted` for the current state's dispatch, `paused` when an operator pause suppressed it before it ran (see [Pausing a task](#pausing-a-task)), or `unknown` when an interrupted tool call settled unknown with no `on_unknown` (see [Interrupted tool calls](#interrupted-tool-calls))                                                                                      |
 | `pause_requested_at`     | string \| null     | ISO 8601 instant an operator paused this task's automation, or `null` when no pause is in force (see [Pausing a task](#pausing-a-task))                                                                                                                                          |
 | `pause_reason`           | string \| null     | The reason supplied with the pause, when one was                                                                                                                                                                                                                                 |
 | `automation_chain_depth` | integer            | Server-owned, read-only: how many machine-driven transitions have run back-to-back with no outside intervention. Reset to `0` by any move a person, a plain API key, or an approval resolution makes. See [The automation chain budget](#the-automation-chain-budget)            |
@@ -220,6 +220,7 @@ The check of `tasks:TransitionTask` carries the transition as `tasks:Transition`
 - **`on_complete`** — rules evaluated in order against `{task, result}`; the first match fires its transition **as the `automation` principal** (same guards). `{result}` is the generation output plus the `ai_provider_id` that served its `model` (agent), the final run state (orchestration) or the return value (tool), also written to `task.last_result`. No match → `automation_status: completed` and a `tasks.automation_unrouted` event. A matched transition rejected (guard fails for `automation`, or a concurrent move invalidated it) → `automation_status: unrouted` and a `tasks.automation_rejected` event carrying the matched `transition` and the rejection `error_code`.
 - **`retry`** (optional) — covers **execution** failures, never `on_complete` routing. `max_attempts` counts the first attempt (1–10); the delay before attempt `n` is `backoff_seconds * backoff_multiplier^(n - 2)` (defaults: 0, 1). `on_failure`, or the parked `automation_status: failed`, fires only after the last attempt; leaving the state between attempts abandons the rest. Each attempt is `active_dispatch.attempt`; every retried failure emits `tasks.automation_retrying` (`attempt`, `max_attempts`, the [recorded failure](/docs/api#recorded-failures) in `error`, the failed `generation_id`/`orchestration_run_id`).
 - **`on_failure`** — transition fired on terminal dispatch failure. Omitted → the task stays with `automation_status: failed` for a human.
+- **`on_unknown`** — transition fired when a `dispatch.on_interrupted: unknown` tool call is found interrupted ([Interrupted tool calls](#interrupted-tool-calls)). Omitted → the task stays with `automation_status: unknown`.
 
 A state, a transition and everything under `on_enter` take the fields named here and nothing else: any other key is `400 VALIDATION_FAILED` on create and update, by path (`states.0.on_enter.dispatch.agent`). `input_mapping`, `payload_writes`, a guard and an `on_complete` `when` are JSON Logic bodies, so their contents are carried as written.
 
@@ -254,6 +255,35 @@ Two cases fail the dispatch with `TOOL_DISPATCH_FAILED` and belong behind an **o
 - a guardrail routes the tool to **human approval** (class C): a task dispatch has no run to park and resume;
 - a guardrail **blocks** the call (class D, or a class-B tripwire): it never ran, so it is a dispatch failure routable through `on_failure`.
 
+An `http` tool receives an **`Idempotency-Key`** request header, `{task_id}:{entered_state_at}:{attempt}` (`entered_state_at` in epoch milliseconds, `attempt` 1 without `retry`), so the receiving service can dedupe. A redelivery of the same attempt sends the same key; a retry, or another entry into the state, sends a new one. The call is abandoned after `NATURALI_ENGINE_TOOL_CALL_TIMEOUT_MS` (default `300000`) and fails the dispatch.
+
+#### Interrupted tool calls
+
+The call's start is recorded before it is made: `active_dispatch.started_at` on the running `tool_call`. A server that stops mid-call leaves it there with no result. Once the call's timeout plus `TASKS_DISPATCH_RECONCILE_GRACE_MS` have passed since `started_at`, the [reconciler](#recovery-after-a-restart) settles it by `dispatch.on_interrupted`:
+
+| `on_interrupted` | The interrupted call |
+| --- | --- |
+| `redeliver` (default) | Is made again as the same attempt, under the same `Idempotency-Key`, then routes `on_complete` / `on_failure` like a live one. Safe only where the receiving service dedupes on the key. |
+| `unknown` | Is never made again: whether it took effect is not known. `tasks.automation_unknown` is emitted (`tool_id`, `attempt`, `idempotency_key`) and `on_unknown` fires as the `automation` principal, with the tool as cause; with no `on_unknown` the task parks with `automation_status: unknown`. |
+
+```json
+{
+  "name": "charging",
+  "on_enter": {
+    "dispatch": {
+      "kind": "tool",
+      "tool_id": "tool_...",
+      "on_interrupted": "unknown"
+    },
+    "on_complete": [{ "when": true, "transition": "to_charged" }],
+    "on_failure": "to_declined",
+    "on_unknown": "to_check_with_provider"
+  }
+}
+```
+
+Each is a `400 WORKFLOW_VALIDATION_FAILED` problem: `on_interrupted` on an `agent` or `orchestration` dispatch (`FIELD_NOT_ALLOWED`; a run recovers on its own); `retry` with `on_interrupted: unknown` (`FIELD_NOT_ALLOWED` at `on_enter.retry`, since a retry makes the call again); `on_unknown` without `on_interrupted: unknown` (`FIELD_NOT_ALLOWED`), or naming no declared transition (`UNKNOWN_TRANSITION`).
+
 #### Waiting, polling, and multi-step work
 
 `on_enter` dispatches **one** thing. To wait, poll or run several steps, dispatch an **orchestration** and use its [node types](./orchestrations.md) (`delay`, `poll`, …). A task dispatch starts the run in durable mode, so the background scheduler owns the wait:
@@ -278,7 +308,7 @@ The run behind a dispatch is durable, but the wait for its outcome lives in the 
 
 The reconciler considers only a dispatch that has read `running` longer than `TASKS_DISPATCH_RECONCILE_GRACE_MS` (default `60000`), so a healthy in-process hand-off is never raced. The recovered outcome routes like a live one: same `on_complete` / `on_failure` rules, same `automation` principal, the run as cause.
 
-`kind: agent` dispatches are not reconciled: a generation parked in `requires_action` awaiting client tool outputs is legitimately outstanding.
+A `kind: tool` dispatch interrupted mid-call is redelivered or settled unknown ([Interrupted tool calls](#interrupted-tool-calls)). `kind: agent` dispatches are not reconciled: a generation parked in `requires_action` awaiting client tool outputs is legitimately outstanding.
 
 ### Pausing a task
 
@@ -302,7 +332,7 @@ Pausing is **idempotent**; a closed task answers `409 TASK_NOT_PAUSABLE`, and re
 GET /api/v1/tasks?status=open&automation_status=running&automation_status=paused
 ```
 
-`none` selects a `null` `automation_status` (never entered a state with an automation); omitted means every task. It is `none`, not `null`, because the CLI reads the token `null` as JSON null. A value outside `running` / `completed` / `failed` / `unrouted` / `paused` / `none`, empty string included, is `400 VALIDATION_FAILED`.
+`none` selects a `null` `automation_status` (never entered a state with an automation); omitted means every task. It is `none`, not `null`, because the CLI reads the token `null` as JSON null. A value outside `running` / `completed` / `failed` / `unrouted` / `paused` / `unknown` / `none`, empty string included, is `400 VALIDATION_FAILED`.
 
 ### Task priority
 
@@ -806,6 +836,7 @@ Every event's `data` is the task as [`GET /api/v1/tasks/{task_id}`](/docs/api/ta
 | `tasks.hold_cleared`        | An open task's [hold](#holding-a-task-until-a-date) date passed (once per hold)                                            | `cleared_hold: { until, reason }`                                                                        |
 | `tasks.migrated`            | A task moves onto a newer workflow version                                                                                 | `from_state`, `from_workflow_version`                                                                    |
 | `tasks.automation_unrouted` | A dispatch completed but no `on_complete` rule matched                                                                     | `result`                                                                                                 |
+| `tasks.automation_unknown`  | An `on_interrupted: unknown` tool call was found interrupted and is not made again ([Interrupted tool calls](#interrupted-tool-calls)) | `tool_id`, `attempt`, `idempotency_key` |
 | `tasks.automation_rejected` | A matched `on_complete` transition was rejected (guard, full state or conflict), or a `fire_on` move past the chain budget | `result` (`on_complete`) or `unblocked_by` / `unheld_by` (`fire_on`), `transition`, `error_code`         |
 | `tasks.automation_retrying` | A dispatch attempt failed and a `retry` attempt remains                                                                    | `attempt`, `max_attempts`, `error` (`{ code, message, meta? }`), `generation_id`, `orchestration_run_id` |
 | `tasks.stalled`             | An open task sat in a state past its `stalled_after` (once per episode)                                                    |                                                                                                          |

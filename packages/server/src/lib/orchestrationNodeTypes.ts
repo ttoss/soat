@@ -1,4 +1,6 @@
+import type { db } from '../db';
 import type { GuardrailEvaluationRecord } from './guardrailEvaluationRecord';
+import type { OrchestrationNode } from './orchestrations';
 
 /**
  * The shared vocabulary of node execution: what a node hands back, and what the
@@ -62,7 +64,7 @@ export type NodeExecutionResult =
       // blocked action or a failure routed along an error edge.
       kind: 'routed';
       nodeId: string;
-      label: 'blocked' | 'tripwire' | ErrorLabel;
+      label: 'blocked' | 'tripwire' | 'unknown' | ErrorLabel;
       artifact: Record<string, unknown>;
     }
   | {
@@ -108,4 +110,15 @@ export type ScheduledWait = {
   nodeId: string;
   resumeInMs: number;
   resume: WaitResume;
+};
+
+/** The keyed `running` record a side-effecting node execution reserves. */
+export type ReservedRow = InstanceType<typeof db.OrchestrationNodeExecution>;
+
+/** The `{ nodeId, nodeDefn, execResult }` shape both the executor and the
+ * idempotency replay path return. */
+export type NodeOutcome = {
+  nodeId: string;
+  nodeDefn: OrchestrationNode;
+  execResult: NodeExecutionResult;
 };

@@ -2,6 +2,7 @@ import { db } from '../db';
 import { DomainError, notFound } from '../errors';
 import { createGeneration } from './agentGeneration';
 import type { GenerationResult } from './agentGenerationTypes';
+import { toolCallTimeoutMs } from './externalToolCall';
 import type { GenerationInputMessage } from './generationInputMessages';
 import { startOrchestrationRun } from './orchestrationEngine';
 import { executeToolNode } from './orchestrationNodeExecutors';
@@ -204,6 +205,9 @@ export const runToolDispatch = async (args: {
   // do; without it a tool naming a `{{context:}}` header or preset cannot be
   // dispatched from a workflow at all.
   toolContext?: Record<string, string>;
+  // Forwarded to an `http` tool as the `Idempotency-Key` request header.
+  idempotencyKey?: string;
+  abortSignal?: AbortSignal;
 }): Promise<DispatchResult> => {
   const authority = args.authority
     ? forWork({ authority: args.authority, work: args.taskPublicId })
@@ -223,6 +227,8 @@ export const runToolDispatch = async (args: {
     projectId: args.projectId,
     authority,
     toolContext: args.toolContext,
+    idempotencyKey: args.idempotencyKey,
+    abortSignal: args.abortSignal,
   });
 
   if (outcome.kind !== 'artifact') {
@@ -241,75 +247,19 @@ export const runToolDispatch = async (args: {
   };
 };
 
-// Settles with the dispatch's exposed `{result}` and provenance ids: a
-// generation's output, a run's final state (matching sub-orchestration
-// semantics), or a tool call's return value. An orchestration run parked on
-// outside input is handed off instead.
-export const runDispatch = async (args: {
-  dispatch: WorkflowDispatch;
+const runOrchestrationDispatch = async (args: {
+  orchestrationId: string;
   projectId: number;
-  taskPublicId: string;
   inputs: Record<string, unknown>;
-  /**
-   * The `{task}` JSON Logic context the dispatch's `input_mapping` was resolved
-   * against. `inputs` is that resolution and is what the agent and orchestration
-   * kinds consume; a `tool` dispatch needs the unresolved pair instead, because
-   * its executor owns the mapping step (and applying it twice would resolve the
-   * already-resolved arguments a second time).
-   */
-  taskContext: Record<string, unknown>;
-  // The identity the dispatch runs as, for every kind; see `dispatchOnEnter`.
   authority: WorkAuthority | null;
-  /**
-   * The task's caller context, forwarded as `X-Naturali-Engine-Context-*` headers on the
-   * tool calls this dispatch makes. For an orchestration dispatch it is
-   * handed to the run, which carries it to every agent node — and to every child
-   * run a `loop` or `sub_orchestration` node starts.
-   */
   toolContext?: Record<string, string>;
-  /**
-   * An `agent` dispatch's per-call `knowledge_config`, read under `authority`
-   * as any caller-named config is.
-   */
-  knowledgeConfig?: object;
-  // Called as soon as a dispatch id is known but before the (blocking) wait
-  // completes: at run creation for an orchestration, once its record exists
-  // for an agent's generation, so the id can be persisted while it is in flight.
   onDispatchStarted?: DispatchStarted;
 }): Promise<DispatchOutcome> => {
-  if (args.dispatch.kind === 'agent') {
-    const dispatched = await runAgentDispatch({
-      agentId: args.dispatch.agentId!,
-      projectId: args.projectId,
-      taskPublicId: args.taskPublicId,
-      inputs: args.inputs,
-      authority: args.authority,
-      toolContext: args.toolContext,
-      knowledgeConfig: args.knowledgeConfig,
-      onDispatchStarted: args.onDispatchStarted,
-    });
-    return { kind: 'settled', dispatched };
-  }
-
-  if (args.dispatch.kind === 'tool') {
-    const dispatched = await runToolDispatch({
-      toolId: args.dispatch.toolId!,
-      operationId: args.dispatch.operationId,
-      inputMapping: args.dispatch.inputMapping,
-      taskContext: args.taskContext,
-      projectId: args.projectId,
-      taskPublicId: args.taskPublicId,
-      authority: args.authority,
-      toolContext: args.toolContext,
-    });
-    return { kind: 'settled', dispatched };
-  }
-
   // Durable mode, never `wait: true`: the in-process `inlineWaits` path would
   // sleep a poll/delay node's whole interval here instead of parking
   // `sleeping` for the scheduler.
   const started = await startOrchestrationRun({
-    orchestrationPublicId: args.dispatch.orchestrationId!,
+    orchestrationPublicId: args.orchestrationId,
     projectIds: [args.projectId],
     input: args.inputs,
     authority: args.authority,
@@ -353,6 +303,86 @@ export const runDispatch = async (args: {
       toolId: null,
     },
   };
+};
+
+// Settles with the dispatch's exposed `{result}` and provenance ids: a
+// generation's output, a run's final state (matching sub-orchestration
+// semantics), or a tool call's return value. An orchestration run parked on
+// outside input is handed off instead.
+export const runDispatch = async (args: {
+  dispatch: WorkflowDispatch;
+  projectId: number;
+  taskPublicId: string;
+  inputs: Record<string, unknown>;
+  /**
+   * The `{task}` JSON Logic context the dispatch's `input_mapping` was resolved
+   * against. `inputs` is that resolution and is what the agent and orchestration
+   * kinds consume; a `tool` dispatch needs the unresolved pair instead, because
+   * its executor owns the mapping step (and applying it twice would resolve the
+   * already-resolved arguments a second time).
+   */
+  taskContext: Record<string, unknown>;
+  // The identity the dispatch runs as, for every kind; see `dispatchOnEnter`.
+  authority: WorkAuthority | null;
+  /**
+   * The task's caller context, forwarded as `X-Naturali-Engine-Context-*` headers on the
+   * tool calls this dispatch makes. For an orchestration dispatch it is
+   * handed to the run, which carries it to every agent node — and to every child
+   * run a `loop` or `sub_orchestration` node starts.
+   */
+  toolContext?: Record<string, string>;
+  /**
+   * An `agent` dispatch's per-call `knowledge_config`, read under `authority`
+   * as any caller-named config is.
+   */
+  knowledgeConfig?: object;
+  // Called as soon as a dispatch id is known but before the (blocking) wait
+  // completes: at run creation for an orchestration, once its record exists
+  // for an agent's generation, so the id can be persisted while it is in flight.
+  onDispatchStarted?: DispatchStarted;
+  /** The attempt's key, which a `tool` dispatch sends as `Idempotency-Key`. */
+  idempotencyKey: string;
+}): Promise<DispatchOutcome> => {
+  if (args.dispatch.kind === 'agent') {
+    const dispatched = await runAgentDispatch({
+      agentId: args.dispatch.agentId!,
+      projectId: args.projectId,
+      taskPublicId: args.taskPublicId,
+      inputs: args.inputs,
+      authority: args.authority,
+      toolContext: args.toolContext,
+      knowledgeConfig: args.knowledgeConfig,
+      onDispatchStarted: args.onDispatchStarted,
+    });
+    return { kind: 'settled', dispatched };
+  }
+
+  if (args.dispatch.kind === 'tool') {
+    const dispatched = await runToolDispatch({
+      toolId: args.dispatch.toolId!,
+      operationId: args.dispatch.operationId,
+      inputMapping: args.dispatch.inputMapping,
+      taskContext: args.taskContext,
+      projectId: args.projectId,
+      taskPublicId: args.taskPublicId,
+      authority: args.authority,
+      toolContext: args.toolContext,
+      idempotencyKey: args.idempotencyKey,
+      // Bounded, so a call older than the bound plus the reconcile grace has
+      // no live awaiter and the reconciler may settle it.
+      abortSignal: AbortSignal.timeout(toolCallTimeoutMs()),
+    });
+    return { kind: 'settled', dispatched };
+  }
+
+  return runOrchestrationDispatch({
+    orchestrationId: args.dispatch.orchestrationId!,
+    projectId: args.projectId,
+    inputs: args.inputs,
+    authority: args.authority,
+    toolContext: args.toolContext,
+    onDispatchStarted: args.onDispatchStarted,
+  });
 };
 
 /**

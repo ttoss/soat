@@ -766,6 +766,11 @@
       "hint": "The request was accepted and then could not be carried out. The failure is in the work, not the request shape — read `meta` and the trace for which step failed before retrying.",
       "routes": []
     },
+    "ORCHESTRATION_NODE_OUTCOME_UNKNOWN": {
+      "http_status": 422,
+      "hint": "Check with the service the tool calls whether the request under `error.meta.idempotency_key` took effect; add a `condition: \"unknown\"` edge from the node in `error.meta.node_id` to route this case in the graph.",
+      "routes": []
+    },
     "ORCHESTRATION_NOT_FOUND": {
       "http_status": 404,
       "hint": "Check the id and the project the credential can see, then retry. Listing the collection confirms whether the resource exists.",

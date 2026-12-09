@@ -2,6 +2,7 @@ import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
 import { db } from '../db';
+import type { OnInterrupted } from './dispatchInterruption';
 import {
   type OrchestrationRunRow,
   orchestrationRuns,
@@ -139,6 +140,8 @@ export type OrchestrationNode = {
   outputSchema?: object;
   // Retry-on-failure policy for this node (see NodeRetryPolicy).
   retry?: NodeRetryPolicy;
+  // tool node — what an execution found started with no result does.
+  onInterrupted?: OnInterrupted;
 };
 
 export type OrchestrationEdge = {

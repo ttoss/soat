@@ -1,9 +1,13 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import type { NodeExecutionResult } from './orchestrationNodeTypes';
-import type { OrchestrationNode } from './orchestrations';
+import { settlesUnknown } from './dispatchInterruption';
+import { settleInterruptedNode } from './orchestrationInterruptedNode';
+import type { NodeOutcome, ReservedRow } from './orchestrationNodeTypes';
+import type { OrchestrationEdge, OrchestrationNode } from './orchestrations';
 import { isUniqueViolation } from './uniqueViolation';
+
+export type { NodeOutcome, ReservedRow } from './orchestrationNodeTypes';
 
 const log = createDebug('naturali-engine:orchestrations');
 
@@ -39,16 +43,6 @@ const findNodeExecutionByKey = (key: string) => {
   return db.OrchestrationNodeExecution.findOne({
     where: { idempotencyKey: key },
   });
-};
-
-export type ReservedRow = InstanceType<typeof db.OrchestrationNodeExecution>;
-
-/** The `{ nodeId, nodeDefn, execResult }` shape both the executor and the
- * idempotency replay path return. */
-export type NodeOutcome = {
-  nodeId: string;
-  nodeDefn: OrchestrationNode;
-  execResult: NodeExecutionResult;
 };
 
 /**
@@ -133,8 +127,9 @@ const reserveKeyedRunningRow = async (args: {
 
 /**
  * Resolves the idempotency state for a keyed node before dispatch: returns a
- * `reuse` outcome to short-circuit when the key already completed, or the
- * `keyedRow` (a `running` record) to update after the side effect runs. For
+ * `reuse` outcome to short-circuit when the key already completed or settles
+ * unknown, or the `keyedRow` (a `running` record) to update after the side
+ * effect runs. For
  * non-keyed nodes (no key or missing definition) returns an empty object and
  * the caller records after execution as before.
  */
@@ -147,11 +142,23 @@ export const prepareKeyedExecution = async (args: {
   input: Record<string, unknown> | null;
   runRecord: InstanceType<typeof db.OrchestrationRun>;
   startedAt: Date;
+  edges: OrchestrationEdge[];
 }): Promise<{ reuse?: NodeOutcome; keyedRow?: ReservedRow }> => {
   const { idempotencyKey, nodeDefn, nodeId } = args;
   if (!idempotencyKey || !nodeDefn) return {};
 
   const done = await findNodeExecutionByKey(idempotencyKey);
+  // A `running` key is an execution interrupted with no recorded result.
+  if (done?.status === 'running' && settlesUnknown(nodeDefn.onInterrupted)) {
+    return {
+      reuse: await settleInterruptedNode({
+        row: done,
+        nodeId,
+        nodeDefn,
+        edges: args.edges,
+      }),
+    };
+  }
   if (done?.status === 'completed') {
     log('prepareKeyedExecution: reusing completed key=%s', idempotencyKey);
     return {

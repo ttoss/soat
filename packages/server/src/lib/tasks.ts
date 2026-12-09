@@ -87,6 +87,11 @@ export type ActiveDispatch = {
    * had before retries existed.
    */
   attempt?: number;
+  /**
+   * When a running `tool_call` attempt started: the record the reconciler
+   * reads to find a call interrupted with no recorded result.
+   */
+  started_at?: string;
 };
 
 export type TaskInstance = InstanceType<(typeof db)['Task']> & {

@@ -1813,6 +1813,7 @@ components:
             - failed
             - unrouted
             - paused
+            - unknown
             - none
       style: form
       explode: true
@@ -2012,7 +2013,8 @@ components:
             is `generation`, `orchestration_run` or `tool_call`; a `tool_call`
             always carries a null `id`, since a direct tool call leaves no
             addressable record. Carries an additional `attempt` (1-based) while
-            the state's `on_enter.retry` policy is in effect.
+            the state's `on_enter.retry` policy is in effect. A running
+            `tool_call` carries `started_at`, when its attempt started.
         automation_status:
           type: string
           nullable: true
@@ -2022,11 +2024,15 @@ components:
             - failed
             - unrouted
             - paused
+            - unknown
             - null
           description: >-
             Status of the current state's dispatch. `null` until a state with an
             automation is entered. `paused` means an operator pause suppressed
             this state's `on_enter` before it ran, so resume-task will start it.
+            `unknown` means a `dispatch.on_interrupted: unknown` tool call was
+            found started with no recorded result and the state declares no
+            `on_unknown`: whether the call took effect is not known.
         pause_requested_at:
           type: string
           format: date-time

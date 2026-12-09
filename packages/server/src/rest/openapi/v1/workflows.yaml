@@ -870,6 +870,21 @@ components:
                     JSON Logic expressions over `{task, result}` whose values
                     are written into `task.payload` when the dispatch
                     completes, one named channel per key. Carried verbatim.
+                on_interrupted:
+                  type: string
+                  nullable: true
+                  enum:
+                    - redeliver
+                    - unknown
+                    - null
+                  description: >-
+                    For a `kind: tool` dispatch, what a call found started with
+                    no recorded result does (the server stopped mid-call).
+                    `redeliver` (the default) makes the call again under the
+                    same `Idempotency-Key`, then routes `on_complete` /
+                    `on_failure`. `unknown` never makes it again: the task
+                    fires `on_unknown`, or parks with
+                    `automation_status: unknown`. `unknown` refuses `retry`.
             retry:
               type: object
               nullable: true
@@ -914,6 +929,14 @@ components:
                 Transition fired when the dispatch fails after its last
                 attempt. Omitted parks the task with
                 `automation_status: failed`.
+            on_unknown:
+              type: string
+              nullable: true
+              description: >-
+                Transition fired as the `automation` principal when a
+                `dispatch.on_interrupted: unknown` call is found started with no
+                recorded result. Requires `on_interrupted: unknown`. Omitted
+                parks the task with `automation_status: unknown`.
     WorkflowTransition:
       type: object
       additionalProperties: false

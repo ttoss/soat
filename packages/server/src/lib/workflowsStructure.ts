@@ -6,6 +6,7 @@ import {
   type ValidationProblem,
 } from './validationProblems';
 import { fireOnProblems } from './workflowsFireOn';
+import { interruptionProblems } from './workflowsInterruption';
 import { retryPolicyProblems } from './workflowsRetryPolicy';
 import type {
   WorkflowDispatch,
@@ -232,6 +233,13 @@ const routingProblems = (args: {
         message: `State '${state.name}' on_failure references unknown transition '${onEnter.onFailure}'.`,
       });
     }
+    problems.push(
+      ...interruptionProblems({
+        state,
+        path,
+        transitionNames: args.transitionNames,
+      })
+    );
     return problems;
   });
 };

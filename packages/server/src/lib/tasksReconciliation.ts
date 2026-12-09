@@ -8,16 +8,20 @@ import type { MappedOrchestrationRun } from './orchestrations';
 import { taskExpressionContext } from './taskExpressionContext';
 import { readinessOfTask } from './taskReadiness';
 import { type ActiveDispatch, stateByName } from './tasks';
-import { routeSettledDispatch } from './tasksAutomation';
 import {
   applyLocked,
   loadTask,
   type TaskWithWorkflow,
 } from './tasksAutomationLocking';
+import { routeSettledDispatch } from './tasksAutomationRouting';
 import {
   NON_SUCCESS_TERMINAL_STATUSES,
   RUN_SETTLED_STATUSES,
 } from './tasksDispatch';
+import {
+  claimInterruptedToolCall,
+  routeInterruptedToolCall,
+} from './tasksToolInterruption';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
 import type { OnEnter } from './workflowsValidation';
 
@@ -125,6 +129,17 @@ const onEnterFor = async (
 export const claimOrphanedDispatch = async (args: {
   task: TaskWithWorkflow;
 }): Promise<boolean> => {
+  if (
+    (args.task.activeDispatch as ActiveDispatch | null)?.kind === 'tool_call'
+  ) {
+    const toolOnEnter = await onEnterFor(args.task);
+    if (!toolOnEnter) return false;
+    return claimInterruptedToolCall({
+      task: args.task,
+      onEnter: toolOnEnter,
+      graceMs: graceMs(),
+    });
+  }
   const run = await settledRun(args.task);
   if (!run) return false;
 
@@ -195,6 +210,10 @@ export const routeOrphanedDispatch = async (args: {
   if (!onEnter) return;
 
   const dispatch = task.activeDispatch as ActiveDispatch | null;
+  if (dispatch?.kind === 'tool_call') {
+    await routeInterruptedToolCall({ task, onEnter });
+    return;
+  }
   await routeSettledDispatch({
     task,
     onEnter,
