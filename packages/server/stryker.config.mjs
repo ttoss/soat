@@ -5,6 +5,8 @@
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
+// @ts-nocheck
+
 export default {
   // pnpm's layout hides plugins from Stryker's own discovery.
   plugins: ['@stryker-mutator/jest-runner'],
@@ -31,9 +33,9 @@ export default {
     'src/lib/policyCompiler.ts',
     'src/lib/policyDenial.ts',
   ],
-  // Same depth as this package, so tests' `../../../../../../` paths reach
-  // the repository root from the sandbox too.
-  tempDirName: '../../.stryker-tmp',
+  // Tests read sibling packages and the repository root by relative path,
+  // which no sandbox copy keeps; Stryker restores the sources when it ends.
+  inPlace: true,
   ignorePatterns: ['dist', 'coverage', 'reports', '.turbo'],
   coverageAnalysis: 'perTest',
   concurrency: 4,
