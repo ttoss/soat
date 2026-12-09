@@ -4,6 +4,7 @@
  * `orchestrationValidation.ts`.
  */
 import { resolverKindsProblems } from './approvalResolverKinds';
+import { onInterruptedProblems } from './dispatchInterruption';
 import { loopItemVariable } from './orchestrationLoopItemContext';
 import { REQUIRED_NODE_FIELDS } from './orchestrationNodeFields';
 import {
@@ -116,6 +117,20 @@ const loopNodeShapeIssues = (args: {
   return [...loopOnItemErrorIssues(args), ...loopInputMappingIssues(args)];
 };
 
+const interruptionIssues = (args: {
+  node: OrchestrationNode;
+  basePath: string;
+}): OrchestrationValidationIssue[] => {
+  const { node, basePath } = args;
+  return onInterruptedProblems({
+    value: node.onInterrupted,
+    path: `${basePath}.on_interrupted`,
+    subject: `${node.type} node '${node.id}'`,
+    isToolCall: node.type === 'tool',
+    retryPath: node.retry == null ? null : `${basePath}.retry`,
+  });
+};
+
 const validateNodeShape = (args: {
   node: OrchestrationNode;
   index: number;
@@ -166,6 +181,7 @@ const validateNodeShape = (args: {
   }
 
   issues.push(
+    ...interruptionIssues({ node, basePath }),
     ...resolverKindsProblems({
       value: node.resolverKinds,
       path: `${basePath}.resolver_kinds`,

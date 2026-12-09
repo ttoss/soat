@@ -571,6 +571,11 @@ export const ERROR_CODES = {
     description:
       'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) was rejected, and no `condition: "rejected"` edge leaves the node, so the run failed. The error `meta` names the `approval_id` and `node_id`. A `rejected` edge routes the refusal instead.',
   },
+  ORCHESTRATION_NODE_OUTCOME_UNKNOWN: {
+    httpStatus: 422,
+    description:
+      'A `tool` node declaring `on_interrupted: "unknown"` was found started with no recorded result (its worker stopped mid-call), so whether the call took effect is not known and it is not made again. No `condition: "unknown"` edge leaves the node, so the run failed. The error `meta` names the `node_id` and the `idempotency_key` the call was sent under.',
+  },
   ORCHESTRATION_APPROVAL_EXPIRED: {
     httpStatus: 422,
     description:

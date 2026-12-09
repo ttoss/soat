@@ -65,7 +65,7 @@ export type NodeExecutionResult =
       // blocked action or a failure routed along an error edge.
       kind: 'routed';
       nodeId: string;
-      label: 'blocked' | 'tripwire' | ErrorLabel;
+      label: 'blocked' | 'tripwire' | 'unknown' | ErrorLabel;
       artifact: Record<string, unknown>;
     }
   | {

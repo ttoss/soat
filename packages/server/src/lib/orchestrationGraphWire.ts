@@ -112,6 +112,7 @@ export const parseOrchestrationNode = (raw: unknown): OrchestrationNode => {
     stateMapping: node.state_mapping,
     outputSchema: node.output_schema,
     retry: parseRetry(node.retry),
+    onInterrupted: node.on_interrupted,
   }) as OrchestrationNode;
 };
 
@@ -151,6 +152,7 @@ export const mapOrchestrationNode = (node: OrchestrationNode) => {
     state_mapping: node.stateMapping,
     output_schema: node.outputSchema,
     retry: mapRetry(node.retry),
+    on_interrupted: node.onInterrupted,
   });
 };
 

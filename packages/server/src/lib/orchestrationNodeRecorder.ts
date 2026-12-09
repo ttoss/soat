@@ -337,6 +337,7 @@ export const executeAndRecordNode = async (args: {
     input: ctx.input,
     runRecord,
     startedAt: ctx.startedAt,
+    edges: args.edges,
   });
   if (prepared.reuse) return prepared.reuse;
 

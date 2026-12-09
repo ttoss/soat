@@ -1,4 +1,5 @@
 import type { ApprovalResolverKind } from './approvalResolverKinds';
+import type { OnInterrupted } from './dispatchInterruption';
 import type { RetryPolicy } from './workflowsRetryPolicy';
 
 export type { RetryPolicy };
@@ -31,6 +32,8 @@ export type WorkflowDispatch = {
    * payload until the state runs again.
    */
   payloadWrites?: Record<string, unknown>;
+  /** `tool` dispatch: what a call found started with no result does. */
+  onInterrupted?: OnInterrupted | null;
 };
 
 export type OnCompleteRule = {
@@ -43,6 +46,8 @@ export type OnEnter = {
   retry?: RetryPolicy | null;
   onComplete?: OnCompleteRule[];
   onFailure?: string | null;
+  /** Fired when an interrupted `on_interrupted: unknown` call settles unknown. */
+  onUnknown?: string | null;
 };
 
 export type WorkflowState = {

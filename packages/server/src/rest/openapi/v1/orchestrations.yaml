@@ -831,6 +831,7 @@ paths:
         - ORCHESTRATION_CYCLE_DETECTED
         - ORCHESTRATION_MAX_ITERATIONS_EXCEEDED
         - ORCHESTRATION_NODE_FAILED
+        - ORCHESTRATION_NODE_OUTCOME_UNKNOWN
         - ORCHESTRATION_NOT_FOUND
         - ORCHESTRATION_POLL_EXHAUSTED
         - ORCHESTRATION_RUN_DEPTH_LIMIT
@@ -1278,6 +1279,7 @@ paths:
         - ORCHESTRATION_HUMAN_NODE_MISMATCH
         - ORCHESTRATION_MAX_ITERATIONS_EXCEEDED
         - ORCHESTRATION_NODE_FAILED
+        - ORCHESTRATION_NODE_OUTCOME_UNKNOWN
         - ORCHESTRATION_NOT_FOUND
         - ORCHESTRATION_POLL_EXHAUSTED
         - ORCHESTRATION_RUN_NOT_AWAITING_INPUT
@@ -1433,6 +1435,7 @@ paths:
         - ORCHESTRATION_CYCLE_DETECTED
         - ORCHESTRATION_MAX_ITERATIONS_EXCEEDED
         - ORCHESTRATION_NODE_FAILED
+        - ORCHESTRATION_NODE_OUTCOME_UNKNOWN
         - ORCHESTRATION_NOT_FOUND
         - ORCHESTRATION_POLL_EXHAUSTED
         - ORCHESTRATION_RUN_NOT_AWAITING_INPUT
@@ -1983,6 +1986,17 @@ components:
                   type: integer
                   description: >
                     Cap on the computed backoff delay in ms (default 300000).
+        on_interrupted:
+          type: string
+          enum: [redeliver, unknown]
+          description: >-
+            For tool nodes — what an execution found started with no recorded
+            result does (its worker stopped mid-call). `redeliver` (the
+            default) makes the call again under the same `Idempotency-Key`.
+            `unknown` never makes it again: the node follows a
+            `condition: "unknown"` edge, and with none the run fails with
+            `ORCHESTRATION_NODE_OUTCOME_UNKNOWN`. `unknown` refuses `retry`;
+            another node type refuses the field.
 
     OrchestrationEdge:
       type: object
@@ -2002,7 +2016,8 @@ components:
           type: string
           description: >-
             Label to match: a condition node's output, an approval decision,
-            `blocked`/`tripwire` for a guardrail-blocked tool node, or, for a
+            `blocked`/`tripwire` for a guardrail-blocked tool node, `unknown`
+            for an interrupted `on_interrupted: unknown` tool node, or, for a
             node that failed once its retries are spent, `error:<CODE>` (that
             error code only; an unknown code is refused) or `error` (any code).
         activation_group:

@@ -33,6 +33,7 @@ const DISPATCH_KEYS: KeyRename[] = [
   // Renamed as a whole; the bag behind each is author-owned and stays opaque.
   ['input_mapping', 'inputMapping'],
   ['payload_writes', 'payloadWrites'],
+  ['on_interrupted', 'onInterrupted'],
 ];
 
 const RETRY_KEYS: KeyRename[] = [
@@ -44,6 +45,7 @@ const RETRY_KEYS: KeyRename[] = [
 const ON_ENTER_KEYS: KeyRename[] = [
   ['on_complete', 'onComplete'],
   ['on_failure', 'onFailure'],
+  ['on_unknown', 'onUnknown'],
 ];
 
 // One mapper serves states and transitions, so it carries both key sets; they

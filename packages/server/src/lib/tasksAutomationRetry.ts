@@ -23,6 +23,7 @@ import {
   markDispatchPaused,
   pauseDispatchOnRefusal,
 } from './tasksPause';
+import { taskDispatchIdempotencyKey } from './tasksToolAttempt';
 import type { WorkAuthority } from './workAuthority';
 import type { RetryPolicy, WorkflowDispatch } from './workflowsValidation';
 
@@ -175,6 +176,8 @@ type AttemptContext = {
    * silently change which credential the work runs with.
    */
   toolContext?: Record<string, string>;
+  /** The attempt to start from: a redelivery resumes the interrupted one. */
+  firstAttempt?: number;
 };
 
 // One attempt: marks the (re)dispatch running with its attempt number, then runs
@@ -186,7 +189,13 @@ const runOneAttempt = async (args: {
 }): Promise<DispatchOutcome> => {
   const { context: ctx, attempt } = args;
   const attemptKey = ctx.retry ? { attempt } : {};
-  if (attempt > 1) {
+  // A tool call settles in-process only, so its start is recorded before the
+  // call: what the reconciler reads when the process dies mid-call.
+  const startedAt =
+    ctx.dispatchKind === 'tool_call'
+      ? { started_at: new Date().toISOString() }
+      : {};
+  if (attempt > 1 || ctx.dispatchKind === 'tool_call') {
     await writeAttemptState({
       taskPublicId: ctx.taskPublicId,
       stateName: ctx.stateName,
@@ -195,7 +204,8 @@ const runOneAttempt = async (args: {
         kind: ctx.dispatchKind,
         id: null,
         status: 'running',
-        attempt,
+        ...attemptKey,
+        ...startedAt,
       },
     });
   }
@@ -207,6 +217,11 @@ const runOneAttempt = async (args: {
     taskContext: ctx.taskContext,
     authority: ctx.authority,
     toolContext: ctx.toolContext,
+    idempotencyKey: taskDispatchIdempotencyKey({
+      taskPublicId: ctx.taskPublicId,
+      stateToken: ctx.token,
+      attempt,
+    }),
     onDispatchStarted: async ({ generationId, orchestrationRunId }) => {
       await writeAttemptState({
         taskPublicId: ctx.taskPublicId,
@@ -305,7 +320,7 @@ export const runDispatchWithRetry = async (
     return args.retry ? attempt : undefined;
   };
 
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = args.firstAttempt ?? 1; ; attempt += 1) {
     try {
       const outcome = await runOneAttempt({ context: args, attempt });
       if (outcome.kind === 'handed_off') {

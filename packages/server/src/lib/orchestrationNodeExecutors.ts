@@ -237,6 +237,7 @@ export const executeToolNode = async (args: {
   // header or preset on the tool resolves from the run's own bag — the same
   // reach an `agent` node's generation already has.
   toolContext?: Record<string, string>;
+  abortSignal?: AbortSignal;
 }): Promise<NodeExecutionResult> => {
   const { node, state, authority, idempotencyKey, toolContext } = args;
   const toolId = requireNodeField(node, 'toolId');
@@ -269,6 +270,7 @@ export const executeToolNode = async (args: {
     authority,
     idempotencyKey,
     toolContext,
+    abortSignal: args.abortSignal,
     attribution: {
       orchestrationRunId: args.orchestrationRunId,
       nodeId: node.id,
