@@ -393,6 +393,43 @@ describe('Webhook delivery', () => {
     });
   });
 
+  describe('a secret already stored', () => {
+    // AES-256-GCM under the test SECRETS_ENCRYPTION_KEY, base64 of
+    // iv | tag | ciphertext: the layout every stored secret is in.
+    const STORED_SECRET = 'whsec-fixture-stored-before';
+    const STORED_CIPHERTEXT =
+      'BwcHBwcHBwcHBwcHZQaeQgguOL7JVZw7qObTNQqg264LC2ZLn8MOJBX4moOu9USnB6sGcAbNSw==';
+
+    test('signs the delivery with the value it decrypts to', async () => {
+      const url = 'https://example.com/delivery-stored-secret';
+      const webhook = await createWebhook({ url, events: ['files.created'] });
+      await db.Webhook.update(
+        { secret: STORED_CIPHERTEXT },
+        { where: { publicId: webhook.id } }
+      );
+
+      const fileId = await createFile();
+      await waitForDelivery({
+        webhookId: webhook.id,
+        fileId,
+        done: (d) => {
+          return d.status === 'completed';
+        },
+      });
+
+      const [init] = callsTo(url);
+      const signature = header(init, 'X-Naturali-Engine-Signature') ?? '';
+      const [timestampPart, digestPart] = signature.split(',');
+      const timestamp = timestampPart.slice('t='.length);
+      expect(digestPart.slice('v1='.length)).toBe(
+        crypto
+          .createHmac('sha256', STORED_SECRET)
+          .update(`${timestamp}.${init.body}`)
+          .digest('hex')
+      );
+    });
+  });
+
   describe('a failing endpoint → the outbox sweep', () => {
     test('retries behind a backoff, re-signs each attempt, and fails at the cap', async () => {
       const url = 'https://example.com/delivery-retry';
