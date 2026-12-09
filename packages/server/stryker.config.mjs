@@ -27,6 +27,9 @@ export default {
     'src/lib/policyCompiler.ts',
     'src/lib/policyDenial.ts',
   ],
+  // Same depth as this package, so tests' `../../../../../../` paths reach
+  // the repository root from the sandbox too.
+  tempDirName: '../../.stryker-tmp',
   ignorePatterns: ['dist', 'coverage', 'reports', '.turbo'],
   coverageAnalysis: 'perTest',
   concurrency: 4,
