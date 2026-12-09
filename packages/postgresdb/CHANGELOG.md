@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.162.0](https://github.com/naturali-ai/engine/compare/v0.161.0...v0.162.0) (2026-12-09)
+
+* feat(server)!: resolving an approval is decided by permission alone (#2444) ([d2b36e8](https://github.com/naturali-ai/engine/commit/d2b36e80dde0c6dde06051956b9807772ceebaee)), closes [#2444](https://github.com/naturali-ai/engine/issues/2444)
+
+### Features
+
+* **server:** authenticate an actor access token as its actor ([#2445](https://github.com/naturali-ai/engine/issues/2445)) ([7e38252](https://github.com/naturali-ai/engine/commit/7e38252067a138b50d010607d8632d9403e39fb8))
+
+### BREAKING CHANGES
+
+* `resolver_kinds` is refused as an unknown field on workflow transitions, orchestration `approval` nodes, guardrails and formation guardrails; the ApprovalItem no longer carries it and `APPROVAL_RESOLVER_NOT_ALLOWED` is gone.
+* **server:** PLAYBOOK_CASE_ACTOR_MISMATCH is renamed ACTOR_MISMATCH and
+  also answers sessions, conversations and memories. Under a served actor,
+  another actor's or an actorless session, conversation or memory is 404.
+  Creating a conversation for an unknown actor is 400 ACTOR_NOT_FOUND.
+
 # [0.161.0](https://github.com/naturali-ai/engine/compare/v0.160.2...v0.161.0) (2026-12-09)
 
 ### Bug Fixes
