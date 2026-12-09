@@ -199,6 +199,21 @@ describe('Actor tokens', () => {
       expect(latest.body.error.code).toBe('ACTOR_TOKEN_INVALID');
     });
 
+    test('two concurrent refreshes with one token: exactly one succeeds', async () => {
+      const actorToken = await createActorToken(await createActor());
+
+      const statuses = (
+        await Promise.all([
+          refresh(actorToken.refresh_token),
+          refresh(actorToken.refresh_token),
+        ])
+      ).map((res) => {
+        return res.status;
+      });
+
+      expect(statuses.sort()).toEqual([200, 401]);
+    });
+
     test('an unknown refresh token is 401 ACTOR_TOKEN_INVALID', async () => {
       const res = await refresh('asrt_unknown');
 

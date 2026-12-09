@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
 
+import {
+  createRefreshRotation,
+  type OAuthClient,
+  type RefreshTokenStore,
+} from '@ttoss/auth-core';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
@@ -20,8 +25,9 @@ const log = createDebug('naturali-engine:actorTokens');
 
 /**
  * An actor token: a short-lived access token from the project's actor issuer
- * and a refresh token that works once. Only hashes of refresh tokens are
- * stored; presenting a spent one is reuse and revokes the actor token.
+ * and a refresh token that works once, rotated by `@ttoss/auth-core`. Only
+ * hashes of refresh tokens are stored; presenting a spent one is reuse and
+ * revokes the actor token.
  */
 
 const REFRESH_TOKEN_PREFIX = 'asrt_';
@@ -81,28 +87,84 @@ const reloadActorToken = async (id: unknown): Promise<ActorTokenRow> => {
   return row;
 };
 
+const ACTOR_TOKEN_CLIENT: OAuthClient = {
+  client_id: 'actor-token',
+  redirect_uris: [],
+};
+
+/**
+ * Rotation over `actor_token_refresh_tokens` inside `transaction`. The owner a
+ * reuse revokes is the actor token, which a refresh token's subject names.
+ */
+const actorTokenRotation = (transaction: Transaction) => {
+  const store: RefreshTokenStore = {
+    save: async (token) => {
+      const actorTokenId = Number(token.subject);
+      const expiresAt = new Date(token.expiresAt);
+      await db.ActorTokenRefreshToken.create(
+        { tokenHash: token.tokenHash, actorTokenId, expiresAt },
+        { transaction }
+      );
+      await db.ActorToken.update(
+        { expiresAt },
+        { where: { id: actorTokenId }, transaction }
+      );
+    },
+    get: async (tokenHash) => {
+      const row = await db.ActorTokenRefreshToken.findOne({
+        where: { tokenHash },
+        transaction,
+      });
+      if (!row) return undefined;
+      return {
+        tokenHash,
+        clientId: ACTOR_TOKEN_CLIENT.client_id,
+        subject: String(row.actorTokenId),
+        scopes: [],
+        expiresAt: row.expiresAt.getTime(),
+        consumedAt: row.spentAt?.getTime(),
+      };
+    },
+    consume: async ({ tokenHash, at }) => {
+      const [count] = await db.ActorTokenRefreshToken.update(
+        { spentAt: new Date(at) },
+        { where: { tokenHash, spentAt: null }, transaction }
+      );
+      return count === 1;
+    },
+    delete: async (tokenHash) => {
+      await db.ActorTokenRefreshToken.destroy({
+        where: { tokenHash },
+        transaction,
+      });
+    },
+    deleteByOwner: async ({ subject }) => {
+      log('actorTokenRotation: reuse, revoking actor token=%s', subject);
+      await db.ActorToken.destroy({
+        where: { id: Number(subject) },
+        transaction,
+      });
+    },
+  };
+  return createRefreshRotation({
+    store,
+    refreshTokenTtl: ACTOR_REFRESH_TOKEN_TTL_SECONDS,
+    generateToken: newRefreshToken,
+    hashToken: hashRefreshToken,
+  });
+};
+
 /** The tokens of an actor token, its refresh token freshly issued. */
 const issueTokens = async (args: {
   actorToken: ActorTokenRow;
-  now: Date;
   transaction: Transaction;
 }) => {
-  const refreshToken = newRefreshToken();
-  const expiresAt = new Date(
-    args.now.getTime() + ACTOR_REFRESH_TOKEN_TTL_SECONDS * 1000
-  );
-  await db.ActorTokenRefreshToken.create(
-    {
-      tokenHash: hashRefreshToken(refreshToken),
-      actorTokenId: args.actorToken.id,
-      expiresAt,
-    },
-    { transaction: args.transaction }
-  );
-  await args.actorToken.update(
-    { expiresAt },
-    { transaction: args.transaction }
-  );
+  const refreshToken = await actorTokenRotation(args.transaction).issue({
+    client: ACTOR_TOKEN_CLIENT,
+    subject: String(args.actorToken.id),
+    scopes: [],
+  });
+  await args.actorToken.reload({ transaction: args.transaction });
   const { project, actor } = args.actorToken;
   if (!project || !actor) throw invalid();
   const { accessToken, expiresIn } = mintActorAccessToken({
@@ -115,7 +177,6 @@ const issueTokens = async (args: {
   });
   return {
     ...mapActorToken(args.actorToken),
-    expires_at: expiresAt,
     access_token: accessToken,
     refresh_token: refreshToken,
     expires_in: expiresIn,
@@ -153,10 +214,8 @@ export const findActorTokenActorScope = async (args: { actorId: string }) => {
 export const createActorToken = async (args: {
   actorId: string;
   audience: string;
-  now?: Date;
 }) => {
   log('createActorToken: actor=%s', args.actorId);
-  const now = args.now ?? new Date();
   const actor = await actors.getByPublicId({
     id: args.actorId,
     errorCode: 'ACTOR_NOT_FOUND',
@@ -167,12 +226,12 @@ export const createActorToken = async (args: {
         projectId: actor.projectId,
         actorId: actor.id,
         audience: args.audience,
-        expiresAt: now,
+        expiresAt: new Date(),
       },
       { transaction }
     );
     const actorToken = await actorTokens.reload(created, { transaction });
-    return issueTokens({ actorToken, now, transaction });
+    return issueTokens({ actorToken, transaction });
   });
 };
 
@@ -198,41 +257,23 @@ export const findRefreshTokenOwner = async (args: {
   };
 };
 
-export const refreshActorToken = async (args: {
-  refreshToken: string;
-  now?: Date;
-}) => {
-  const now = args.now ?? new Date();
-  const tokenHash = hashRefreshToken(args.refreshToken);
+export const refreshActorToken = async (args: { refreshToken: string }) => {
   return db.sequelize
     .transaction(async (transaction: Transaction) => {
-      const token = await db.ActorTokenRefreshToken.findOne({
-        where: { tokenHash },
-        transaction,
-        lock: true,
+      const approved = await actorTokenRotation(transaction).onRefreshToken({
+        refreshToken: args.refreshToken,
+        client: ACTOR_TOKEN_CLIENT,
+        scopes: [],
       });
-      if (!token) throw invalid();
-      if (token.spentAt) {
-        log(
-          'refreshActorToken: reuse, revoking actor token=%d',
-          token.actorTokenId
-        );
-        await db.ActorToken.destroy({
-          where: { id: token.actorTokenId },
-          transaction,
-        });
-        return null;
-      }
-      if (token.expiresAt.getTime() <= now.getTime()) throw invalid();
-      await token.update({ spentAt: now }, { transaction });
+      if (!approved) return null;
       const actorToken = (await db.ActorToken.findOne({
-        where: { id: token.actorTokenId },
+        where: { id: Number(approved.subject) },
         include: actorTokenIncludes(),
         transaction,
       })) as ActorTokenRow | null;
-      if (!actorToken) throw invalid();
-      await actorToken.update({ lastRefreshedAt: now }, { transaction });
-      return issueTokens({ actorToken, now, transaction });
+      if (!actorToken) return null;
+      await actorToken.update({ lastRefreshedAt: new Date() }, { transaction });
+      return issueTokens({ actorToken, transaction });
     })
     .then((issued) => {
       // Thrown after the commit, so the revocation a reuse caused stands.
