@@ -1,4 +1,4 @@
-import { customAlphabet } from 'nanoid';
+import { BASE62_ALPHABET, createPublicId } from '@ttoss/ids';
 
 /**
  * Public ID prefixes for each entity type (Stripe-style)
@@ -100,16 +100,16 @@ export type PublicIdPrefix =
 
 /**
  * Generates a Stripe-style public ID with the given prefix.
- * Format: {prefix}{16-character nanoid}
+ * Format: {prefix}{16 base62 characters}
  * Example: file_V1StGXR8Z5jdHi6B
  *
  * @param prefix - The prefix for the entity type (e.g., 'file_')
  * @returns A unique public ID string
  */
 export const generatePublicId = (prefix: PublicIdPrefix): string => {
-  const nanoid = customAlphabet(
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
-    16
-  );
-  return `${prefix}${nanoid()}`;
+  return createPublicId({
+    prefix: prefix.slice(0, -1),
+    alphabet: BASE62_ALPHABET,
+    length: 16,
+  });
 };

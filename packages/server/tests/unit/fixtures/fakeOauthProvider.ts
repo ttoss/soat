@@ -20,6 +20,8 @@ type ProviderState = {
   oversized: boolean;
   /** Cuts the connection partway through the token answer's body. */
   cutBody: boolean;
+  /** Answers a token grant `200` with exactly this content type and body. */
+  answer: { contentType: string; body: string } | null;
 };
 
 const readForm = async (req: http.IncomingMessage) => {
@@ -50,6 +52,11 @@ const issue = (state: ProviderState) => {
 /** Issues tokens the way the state asks: JSON, form-encoded or oversized. */
 const sendTokens = (state: ProviderState, res: http.ServerResponse) => {
   const tokens = issue(state);
+  if (state.answer) {
+    res.setHeader('Content-Type', state.answer.contentType);
+    res.end(state.answer.body);
+    return;
+  }
   if (state.cutBody) {
     res.setHeader('Content-Type', 'application/json');
     res.write('{"access_token":', () => {
@@ -129,6 +136,7 @@ export const startFakeOauthProvider = async () => {
     formEncoded: false,
     oversized: false,
     cutBody: false,
+    answer: null,
   };
 
   const server = http.createServer(async (req, res) => {

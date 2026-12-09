@@ -40,7 +40,6 @@ export default jestUnitConfig({
     esmModules: [
       '@ttoss/postgresdb',
       '@ttoss/http-server-mcp',
-      'nanoid',
       'ai',
       '@ai-sdk/.+',
       '@workflow/.+',

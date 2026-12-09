@@ -366,12 +366,12 @@ importers:
 
   packages/postgresdb:
     dependencies:
+      '@ttoss/ids':
+        specifier: ^0.9.0
+        version: 0.9.0
       '@ttoss/postgresdb':
         specifier: ^0.14.1
         version: 0.14.1(@types/node@26.6.4)(@types/validator@13.15.10)(reflect-metadata@0.2.2)(supports-color@8.1.1)
-      nanoid:
-        specifier: ^6.0.1
-        version: 6.0.1
     devDependencies:
       '@testcontainers/postgresql':
         specifier: ^12.2.0
@@ -500,6 +500,9 @@ importers:
       '@ttoss/iam-postgresdb':
         specifier: ^0.2.2
         version: 0.2.2(@ttoss/iam@0.4.0)(sequelize@6.37.8(pg@8.23.1)(supports-color@8.1.1))
+      '@ttoss/oauth-client':
+        specifier: ^0.10.0
+        version: 0.10.0
       '@ttoss/postgresdb':
         specifier: ^0.14.1
         version: 0.14.1(@types/node@26.6.4)(@types/validator@13.15.10)(reflect-metadata@0.2.2)(supports-color@8.1.1)
@@ -5162,12 +5165,18 @@ packages:
   '@ttoss/iam@0.4.0':
     resolution: {integrity: sha512-zLfNGajWOHHZYyyAz/xOzn48UvMh5AkTGp9Xx6pNb3gVwBaLZjT0CYDGFgNWIWc2p232/mUmH81eXdSGcxnzNQ==}
 
+  '@ttoss/ids@0.9.0':
+    resolution: {integrity: sha512-tx0VT8MaW0WCTRORo8HCTsASo/M9H1nt8T6oIotVa54WOIPLZhfPf+w3qCHOM8l6mCkrF/89AV8ipaJydqzeAA==}
+
   '@ttoss/logger@0.10.0':
     resolution: {integrity: sha512-1a/Zo7VZ1srwFgzVflM56MyFL3SRerk5gBf+LjgYV0mT6524z0DJHPUesRi48NSxVhtBz8cR1lXMlJnZpfFLRQ==}
 
   '@ttoss/monorepo@1.31.0':
     resolution: {integrity: sha512-brpHOKKEjK5plef0X2FyfNUMlNOXDVKdJZIvWvSAXB6opsov2faaH1Wt/dfOxIde06dnl5WA4wKFsdq1CSBOdA==}
     hasBin: true
+
+  '@ttoss/oauth-client@0.10.0':
+    resolution: {integrity: sha512-mIAc2Kcyc7Csvu9EGUEFPijKb7uQypPvZK5GvAZdc9LxawyePxEo9QZlujp9uvgy5J9YAiLi4KvphkV07ouRqA==}
 
   '@ttoss/openapi-codegen@0.10.1':
     resolution: {integrity: sha512-ynO3cEoUXA2b4KQD5Vw2gn8DPbNOFtKFyyGWwIAk1fJTwBAVzLvftjPYJ1cgJvJfB6wdu9MW8h7KKEqortdwcg==}
@@ -10441,11 +10450,6 @@ packages:
   nanoid@3.3.19:
     resolution: {integrity: sha512-Y2tUNy4ouw6tq5oDSKeQYGOyhkUBhNOcGV/02KC+6kd9eDGqdZd++mjMiIDilrBYvjEnCYvVtsuHCuP+okSfug==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
-    hasBin: true
-
-  nanoid@6.0.1:
-    resolution: {integrity: sha512-3wVS3i51pE2pi1k5FFL/95BGfVS0kSsvDVuGXHOtxox/TywUmtgq+3qiTOTbs9J7KfHaXPiN171k/A6dBnaXFw==}
-    engines: {node: ^22 || ^24 || >=26}
     hasBin: true
 
   napi-postinstall@0.3.4:
@@ -19970,11 +19974,15 @@ snapshots:
 
   '@ttoss/iam@0.4.0': {}
 
+  '@ttoss/ids@0.9.0': {}
+
   '@ttoss/logger@0.10.0': {}
 
   '@ttoss/monorepo@1.31.0':
     dependencies:
       commander: 14.0.3
+
+  '@ttoss/oauth-client@0.10.0': {}
 
   '@ttoss/openapi-codegen@0.10.1':
     dependencies:
@@ -26265,8 +26273,6 @@ snapshots:
     optional: true
 
   nanoid@3.3.19: {}
-
-  nanoid@6.0.1: {}
 
   napi-postinstall@0.3.4: {}
 

@@ -22,19 +22,19 @@ Tokens are write-only: no route returns them.
 
 ## Data Model
 
-| Field             | Type           | Description                                                     |
-| ----------------- | -------------- | --------------------------------------------------------------- |
-| `id`              | string         | Public identifier (e.g. `ocon_…`)                               |
-| `project_id`      | string         | ID of the owning project                                        |
-| `oauth_client_id` | string         | The OAuth client it connects through                            |
-| `actor_id`        | string         | The actor the grant is for                                      |
-| `status`          | string         | `pending`, `connected` or `disconnected`                        |
-| `scopes`          | string[]       | Scopes the provider granted                                     |
-| `expires_at`      | string \| null | When the current access token expires                           |
-| `connected_at`    | string \| null | When the last authorization completed                           |
-| `error`           | object \| null | `{ code, message }` of the last failed authorization or refresh |
-| `created_at`      | string         | ISO 8601 creation timestamp                                     |
-| `updated_at`      | string         | ISO 8601 last-updated timestamp                                 |
+| Field             | Type           | Description                                                           |
+| ----------------- | -------------- | --------------------------------------------------------------------- |
+| `id`              | string         | Public identifier (e.g. `ocon_…`)                                     |
+| `project_id`      | string         | ID of the owning project                                              |
+| `oauth_client_id` | string         | The OAuth client it connects through                                  |
+| `actor_id`        | string         | The actor the grant is for                                            |
+| `status`          | string         | `pending`, `connected` or `disconnected`                              |
+| `scopes`          | string[]       | Scopes the provider granted; the client's `scopes` when it names none |
+| `expires_at`      | string \| null | When the current access token expires                                 |
+| `connected_at`    | string \| null | When the last authorization completed                                 |
+| `error`           | object \| null | `{ code, message }` of the last failed authorization or refresh       |
+| `created_at`      | string         | ISO 8601 creation timestamp                                           |
+| `updated_at`      | string         | ISO 8601 last-updated timestamp                                       |
 
 [`POST /api/v1/oauth-connections`](/docs/api/oauth-connections/create-oauth-connection) also returns `authorize_url` and `authorize_url_expires_at`.
 
@@ -49,6 +49,7 @@ Starting again for the same actor and client restarts the same connection (`200`
 - `state` is random, single-use and expires after 10 minutes; a replayed, unknown or expired one is `400 OAUTH_CALLBACK_FAILED`.
 - PKCE `S256` is used unless the client sets `pkce: false`.
 - A refused consent (`error=access_denied`) or a code the token endpoint refuses is `400 OAUTH_CALLBACK_FAILED`, and an unconnected connection becomes `disconnected` with the `error`.
+- The token endpoint answers JSON, or a form-encoded body labelled `application/x-www-form-urlencoded`. An answer carrying `error`, even with `200`, or without `access_token` is a refusal; one without `expires_in` leaves `expires_at` `null`.
 - The token and revocation requests pass the deployment's [egress rule](../self-hosting/configuration.md#outbound-egress), as an `http` tool's target does: a non-public address or a local name (`localhost`, `*.local`, `*.internal`) is refused unless the operator lists it in `TOOL_EGRESS_ALLOWED_HOSTS`.
 - With `return_url`, the callback redirects there instead, adding `oauth_connection_id` and `status` (`connected` or `failed`) to its query.
 
@@ -62,7 +63,7 @@ A call with no actor is `502 TOOL_AUTH_FAILED`. An actor with no `connected` con
 
 ### Refresh
 
-An access token within 60 seconds of `expires_at` is refreshed before it is sent. Refreshes take a per-connection lock, so concurrent calls refresh once: providers such as X rotate the refresh token on every use, and a second refresh with the old one would be refused. A refresh the provider refuses (`4xx`) sets the connection `disconnected` with `OAUTH_CONNECTION_REFRESH_FAILED` and answers the call `409 OAUTH_CONNECTION_REQUIRED`; a provider that cannot answer (`5xx`, network) fails only that call, `502 TOOL_AUTH_FAILED`.
+An access token within 60 seconds of `expires_at` is refreshed before it is sent. Refreshes take a per-connection lock, so concurrent calls refresh once: providers such as X rotate the refresh token on every use, and a second refresh with the old one would be refused. A refresh the provider refuses (`4xx`) sets the connection `disconnected` with `OAUTH_CONNECTION_REFRESH_FAILED` and answers the call `409 OAUTH_CONNECTION_REQUIRED`; a provider that cannot answer (`5xx`, network, an answer cut short) fails only that call, `502 TOOL_AUTH_FAILED`.
 
 ### Deletion
 
@@ -79,10 +80,10 @@ An access token within 60 seconds of `expires_at` is refreshed before it is sent
 
 ## Configuration
 
-| Environment Variable     | Required | Description                                                                                                          |
-| ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `SECRETS_ENCRYPTION_KEY` | Yes      | Encrypts the stored tokens and PKCE verifiers, as it does [secrets](./secrets.md#configuration).                     |
-| `NATURALI_ENGINE_BASE_URL`          | No       | Builds the default callback `{NATURALI_ENGINE_BASE_URL}/api/v1/oauth-connections/callback` for a client with no `redirect_uri`. |
+| Environment Variable       | Required | Description                                                                                                                     |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `SECRETS_ENCRYPTION_KEY`   | Yes      | Encrypts the stored tokens and PKCE verifiers, as it does [secrets](./secrets.md#configuration).                                |
+| `NATURALI_ENGINE_BASE_URL` | No       | Builds the default callback `{NATURALI_ENGINE_BASE_URL}/api/v1/oauth-connections/callback` for a client with no `redirect_uri`. |
 
 ## Examples
 
@@ -100,13 +101,14 @@ naturali-engine create-oauth-connection --oauth-client-id oauc_01 --actor-id act
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await naturaliEngine.oauthConnections.createOauthConnection({
-  body: {
-    oauth_client_id: 'oauc_01',
-    actor_id: 'actor_01',
-    return_url: 'https://app.example.com/settings/connections',
-  },
-});
+const { data, error } =
+  await naturaliEngine.oauthConnections.createOauthConnection({
+    body: {
+      oauth_client_id: 'oauc_01',
+      actor_id: 'actor_01',
+      return_url: 'https://app.example.com/settings/connections',
+    },
+  });
 if (error) throw new Error(JSON.stringify(error));
 // Send the person to data.authorize_url
 ```

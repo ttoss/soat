@@ -15,7 +15,12 @@ import {
   markOauthConnectionConnected,
   markOauthConnectionDisconnected,
 } from './oauthConnectionStatus';
-import { requestTokens, type TokenSet } from './oauthTokenEndpoint';
+import {
+  describeTokenFailure,
+  oauthEndpointClient,
+  type TokenSet,
+  toTokenSet,
+} from './oauthTokenEndpoint';
 import { decryptValue } from './secrets';
 
 const log = createDebug('naturali-engine:oauth-connections');
@@ -93,24 +98,21 @@ const exchangeCode = async (args: {
       ),
     };
   }
-  const result = await requestTokens({
-    client: await resolveOauthClient(args.client),
-    params: {
-      grant_type: 'authorization_code',
+  const endpoint = oauthEndpointClient(await resolveOauthClient(args.client));
+  try {
+    const tokens = await endpoint.exchangeCode({
       code: args.code,
-      redirect_uri: args.pending.redirectUri ?? '',
-      ...(args.pending.codeVerifier
-        ? { code_verifier: args.pending.codeVerifier }
-        : {}),
-    },
-    now: args.now,
-  });
-  if (result.ok) return { tokens: result.tokens };
-  return {
-    failure: callbackFailed(
-      `The token endpoint refused the authorization code: ${result.error}.`
-    ),
-  };
+      redirectUri: args.pending.redirectUri ?? undefined,
+      codeVerifier: args.pending.codeVerifier ?? undefined,
+    });
+    return { tokens: toTokenSet({ tokens, now: args.now }) };
+  } catch (error) {
+    return {
+      failure: callbackFailed(
+        `The token endpoint refused the authorization code: ${describeTokenFailure(error)}.`
+      ),
+    };
+  }
 };
 
 /** The provider's redirect: exchanges the code and stores the tokens. */

@@ -139,6 +139,7 @@ describe('http tool auth oauth_connection', () => {
     provider.state.refreshDelayMs = 0;
     provider.state.failRefresh = false;
     provider.state.refreshStatus = 200;
+    provider.state.cutBody = false;
   });
 
   test('an unknown oauth_client_id is refused at write time', async () => {
@@ -268,6 +269,21 @@ describe('http tool auth oauth_connection', () => {
     const [result] = await callTool({ actorId });
 
     expect(JSON.stringify(result)).toContain('temporarily_unavailable');
+    const read = await turn
+      .api()
+      .get(`/api/v1/oauth-connections/${connectionId}`);
+    expect(read.body.status).toBe('connected');
+  });
+
+  test('a refresh answer cut mid-body fails the call and keeps the connection', async () => {
+    provider.state.expiresIn = 0;
+    const actorId = await createActor();
+    const connectionId = await connect(actorId);
+    provider.state.cutBody = true;
+
+    const [result] = await callTool({ actorId });
+
+    expect(JSON.stringify(result)).not.toContain('reconnect');
     const read = await turn
       .api()
       .get(`/api/v1/oauth-connections/${connectionId}`);
