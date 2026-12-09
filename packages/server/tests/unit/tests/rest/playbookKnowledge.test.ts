@@ -9,13 +9,14 @@ import { createPlaybookCase } from '../../fixtures/playbookCase';
 import { authenticatedTestClient } from '../../testClient';
 
 /**
- * A playbook's `knowledge`, and an `agent` executor's over it, reach the node's
+ * A playbook's `knowledge`, and a node's over it, reach an `agent` executor's
  * generation as its per-call `knowledge_config`, read under the playbook's
  * `policy_ids`.
  */
 const runsOnAmount = (args: {
   executor: Record<string, unknown>;
   knowledge?: Record<string, unknown>;
+  nodeKnowledge?: Record<string, unknown>;
 }) => {
   return {
     ...(args.knowledge ? { knowledge: args.knowledge } : {}),
@@ -24,6 +25,7 @@ const runsOnAmount = (args: {
         id: 'pricing',
         title: 'Pricing',
         kind: 'execute',
+        ...(args.nodeKnowledge ? { knowledge: args.nodeKnowledge } : {}),
         inputs: [
           {
             name: 'amount',
@@ -171,16 +173,13 @@ describe('Playbook knowledge', () => {
   });
 
   describe('POST /api/v1/playbooks', () => {
-    test('stores the playbook knowledge and serves it on GET', async () => {
+    test('stores the playbook and node knowledge and serves them on GET', async () => {
       const knowledge = { document_paths: ['/handbook/'], limit: 5 };
       const created = await createPlaybook({
         definition: runsOnAmount({
           knowledge,
-          executor: {
-            type: 'agent',
-            id: agentId,
-            knowledge: { document_paths: ['/node/'] },
-          },
+          nodeKnowledge: { document_paths: ['/node/'] },
+          executor: { type: 'agent', id: agentId },
         }),
         policyIds: await testGrant({ token: adminToken }),
       });
@@ -189,19 +188,65 @@ describe('Playbook knowledge', () => {
       const read = await asAdmin().get(`/api/v1/playbooks/${created.body.id}`);
 
       expect(read.body.definition.knowledge).toEqual(knowledge);
-      expect(read.body.definition.nodes[0].executor.knowledge).toEqual({
+      expect(read.body.definition.nodes[0].knowledge).toEqual({
         document_paths: ['/node/'],
+      });
+      expect(read.body.definition.nodes[0].executor.knowledge).toBeUndefined();
+    });
+
+    test('stores knowledge on a collect node', async () => {
+      const created = await createPlaybook({
+        definition: {
+          nodes: [
+            {
+              id: 'regime',
+              title: 'Regime',
+              kind: 'collect',
+              final: true,
+              knowledge: { document_paths: ['/regimes/'] },
+              inputs: [
+                {
+                  name: 'regime',
+                  schema: { type: 'string' },
+                  required: true,
+                  source: 'manual',
+                },
+              ],
+            },
+          ],
+        },
+        policyIds: await testGrant({ token: adminToken }),
+      });
+      expect(created.status).toBe(201);
+
+      const read = await asAdmin().get(`/api/v1/playbooks/${created.body.id}`);
+
+      expect(read.body.definition.nodes[0].knowledge).toEqual({
+        document_paths: ['/regimes/'],
       });
     });
 
-    test('refuses knowledge on a tool executor', async () => {
+    test("refuses knowledge on an executor: it is the node's", async () => {
       const res = await createPlaybook({
         definition: runsOnAmount({
           executor: {
-            type: 'tool',
-            id: toolId,
+            type: 'agent',
+            id: agentId,
             knowledge: { document_paths: ['/node/'] },
           },
+        }),
+        policyIds: await testGrant({ token: adminToken }),
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('refuses a node knowledge field a generation does not take', async () => {
+      const res = await createPlaybook({
+        definition: runsOnAmount({
+          nodeKnowledge: { write_memory_store_id: 'mst_V1StGXR8Z5jdHi6B' },
+          executor: { type: 'tool', id: toolId },
         }),
         policyIds: await testGrant({ token: adminToken }),
       });
@@ -236,15 +281,12 @@ describe('Playbook knowledge', () => {
       expect(retrieved).toEqual([handbookId]);
     });
 
-    test("adds the executor's paths to the playbook's", async () => {
+    test("adds the node's paths to the playbook's", async () => {
       const retrieved = await retrievedBy({
         definition: runsOnAmount({
           knowledge: { document_paths: ['/handbook/'] },
-          executor: {
-            type: 'agent',
-            id: agentId,
-            knowledge: { document_paths: ['/node/'] },
-          },
+          nodeKnowledge: { document_paths: ['/node/'] },
+          executor: { type: 'agent', id: agentId },
         }),
       });
 

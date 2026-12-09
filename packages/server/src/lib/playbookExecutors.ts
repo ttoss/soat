@@ -43,8 +43,8 @@ type StartArgs = {
   values: Record<string, JsonValue>;
   /** The executor's input: its mapping over `values`, or `values` itself. */
   input: Record<string, unknown>;
-  /** The definition's `knowledge`, under an `agent` executor's own. */
-  knowledge?: PlaybookKnowledge;
+  /** The definition's and the node's `knowledge`, for an `agent` executor. */
+  knowledge: { playbook?: PlaybookKnowledge; node?: PlaybookKnowledge };
   projectId: number;
   executionPublicId: string;
   title: string;
@@ -75,10 +75,7 @@ const startAgent = async (args: StartArgs): Promise<ExecutorOutcome> => {
     taskPublicId: args.executionPublicId,
     inputs: args.input,
     authority: args.runAs.authority,
-    knowledgeConfig: nodeKnowledgeConfig({
-      playbook: args.knowledge,
-      executor: args.executor.knowledge,
-    }),
+    knowledgeConfig: nodeKnowledgeConfig(args.knowledge),
     // Named while the turn runs, so a write its tools make back through
     // another credential is still traced to this execution.
     onDispatchStarted: async ({ generationId }) => {

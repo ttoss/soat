@@ -43,33 +43,17 @@ export const readPlaybookKnowledge = (args: {
   return value as Record<string, JsonValue>;
 };
 
-/** Only an `agent` executor runs a generation for the knowledge to reach. */
-export const readExecutorKnowledge = (args: {
-  path: string;
-  executor: Record<string, unknown>;
-}): PlaybookKnowledge | undefined => {
-  const { path, executor } = args;
-  if (executor.knowledge === undefined) return undefined;
-  if (executor.type !== 'agent') {
-    throw invalid(`${path}.knowledge is only read on an agent executor.`);
-  }
-  return readPlaybookKnowledge({
-    path: `${path}.knowledge`,
-    value: executor.knowledge,
-  });
-};
-
 /**
- * The per-call `knowledge_config` of a node's generation: the executor's over
- * the playbook's, merged as a per-call config merges over an agent's.
+ * The per-call `knowledge_config` of a node's generation: the node's over the
+ * playbook's, merged as a per-call config merges over an agent's.
  */
 export const nodeKnowledgeConfig = (args: {
   playbook?: PlaybookKnowledge;
-  executor?: PlaybookKnowledge;
+  node?: PlaybookKnowledge;
 }): Record<string, unknown> | undefined => {
   const merged = mergeKnowledgeConfig({
     base: readKnowledgeConfig(args.playbook),
-    override: readKnowledgeConfig(args.executor) ?? undefined,
+    override: readKnowledgeConfig(args.node) ?? undefined,
   });
   log('nodeKnowledgeConfig: declared=%s', merged ? 'yes' : 'no');
   return merged ? writeKnowledgeConfig(merged) : undefined;
