@@ -104,6 +104,7 @@ import { platformPriceRowsContracted } from './2026-12-06-platformPriceRowsContr
 import { auditEntryIntents } from './2026-12-07-auditEntryIntents';
 import { auditEntryIntentsContracted } from './2026-12-07-auditEntryIntentsContracted';
 import { hierarchicalSrnsContracted } from './2026-12-09-hierarchicalSrnsContracted';
+import { hierarchicalSrnSubTemplates } from './2026-12-09-hierarchicalSrnSubTemplates';
 import { oauthConsentGrantsDropped } from './2026-12-09-oauthConsentGrantsDropped';
 
 /**
@@ -231,4 +232,5 @@ export const MIGRATIONS: Migration[] = [
   auditEntryIntentsContracted,
   oauthConsentGrantsDropped,
   hierarchicalSrnsContracted,
+  hierarchicalSrnSubTemplates,
 ];

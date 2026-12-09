@@ -9,6 +9,7 @@ import {
   renameConditionTypes,
   RESOURCE_TYPE_KEY,
 } from './srnRewriteConditions';
+import { nameList } from './srnRewriteNames';
 import {
   isStringArray,
   splitParents,
@@ -108,22 +109,42 @@ const rewriteResourcesOf = (args: {
   const { statement, reports } = args;
   const effect: Effect = statement.effect === 'Deny' ? 'Deny' : 'Allow';
   const actions = isStringArray(statement.action) ? statement.action : [];
-  if (statement.resource === undefined) return [statement];
-  // A template's intrinsic (`{ "Ref": … }`) resolves at deploy, through the current grammar.
-  if (!isStringArray(statement.resource)) return [statement];
+  const names = nameList(statement.resource);
+  if (names === null) return [statement];
+  // A template's other intrinsics (`{ "srn": … }`) resolve at deploy, through the current grammar.
+  const kept: Statement[] =
+    names.opaque.length > 0 ? [{ ...statement, resource: names.opaque }] : [];
+  if (names.patterns.length === 0) return kept;
   const split = rewriteResources({
-    resources: statement.resource,
+    resources: names.patterns,
     effect,
     lookups: args.lookups,
     where: args.where,
     reports,
   });
-  if (split === null) return [];
-  const out = assemble({ statement, split, reports });
-  if (effect === 'Deny') return out;
-  return out.flatMap((one) => {
-    return splitParents(one, actions, reports);
+  if (split === null) return kept;
+  const out = assemble({
+    statement: { ...statement, resource: names.patterns },
+    split,
+    reports,
   });
+  const rewritten =
+    effect === 'Deny'
+      ? out
+      : out.flatMap((one) => {
+          return splitParents(one, actions, reports);
+        });
+  return [
+    ...rewritten.map((one) => {
+      return {
+        ...one,
+        resource: names.restore(
+          isStringArray(one.resource) ? one.resource : []
+        ),
+      };
+    }),
+    ...kept,
+  ];
 };
 
 const rewriteStatement = (args: {
@@ -179,11 +200,12 @@ export const rewriteEventResources = (args: {
   lookups: SrnLookups;
   where: string;
 }): RewriteResult<unknown> => {
-  if (!isStringArray(args.resources))
+  const names = nameList(args.resources);
+  if (names === null)
     return { value: args.resources, reports: [], changed: false };
   const reports: string[] = [];
   const out: string[] = [];
-  for (const pattern of args.resources) {
+  for (const pattern of names.patterns) {
     const result = rewriteSrnPattern({
       pattern,
       effect: 'Deny',
@@ -199,7 +221,7 @@ export const rewriteEventResources = (args: {
       reports.push(`${args.where}: '${pattern}': ${result.lossy}`);
     out.push(...result.patterns);
   }
-  const value = [...new Set(out)];
+  const value = [...names.restore([...new Set(out)]), ...names.opaque];
   return {
     value,
     reports,
