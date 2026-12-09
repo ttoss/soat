@@ -35,14 +35,21 @@ export type GuardrailDocument = {
   resolver_kinds?: ApprovalResolverKind[];
 };
 
-const DOCUMENT_KEYS = [
+/** The whole document; a formation guardrail flattens exactly these. */
+export const GUARDRAIL_DOCUMENT_KEYS = [
   'class',
   'default_class',
   'guard',
   'escalate',
   'expires_in',
   'resolver_kinds',
-];
+] as const satisfies readonly (keyof GuardrailDocument)[];
+
+const isDocumentKey = (
+  key: string
+): key is (typeof GUARDRAIL_DOCUMENT_KEYS)[number] => {
+  return (GUARDRAIL_DOCUMENT_KEYS as readonly string[]).includes(key);
+};
 
 export const isActionClass = (value: unknown): value is ActionClass => {
   return (
@@ -93,10 +100,10 @@ const assertVarNamespaces = (expression: unknown, field: string): void => {
 
 const assertKnownKeys = (document: Record<string, unknown>): void => {
   for (const key of Object.keys(document)) {
-    if (!DOCUMENT_KEYS.includes(key)) {
+    if (!isDocumentKey(key)) {
       throw new DomainError(
         'VALIDATION_FAILED',
-        `Guardrail document has an unknown field '${key}'. Allowed fields: ${DOCUMENT_KEYS.join(', ')}.`,
+        `Guardrail document has an unknown field '${key}'. Allowed fields: ${GUARDRAIL_DOCUMENT_KEYS.join(', ')}.`,
         { field: key }
       );
     }
@@ -158,7 +165,8 @@ const validateOptionalFields = (document: Record<string, unknown>): void => {
   ) {
     throw new DomainError(
       'VALIDATION_FAILED',
-      "Guardrail 'expires_in' must be a positive integer (seconds)."
+      "Guardrail 'expires_in' must be a positive integer (seconds).",
+      { field: 'expires_in' }
     );
   }
   const [problem] = resolverKindsProblems({

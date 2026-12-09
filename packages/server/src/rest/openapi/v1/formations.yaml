@@ -2302,8 +2302,8 @@ components:
         gates tool-call autonomy. Attach it to a tool or agent via that
         resource's `guardrail_ids` (a `{ "ref": … }` to this resource in the
         same template resolves to its physical id at deploy time). Mirrors the
-        guardrails REST contract; `class`/`default_class`/`guard`/`escalate`
-        are flattened here from the REST API's single `document` object.
+        guardrails REST contract; every field of the REST API's single
+        `document` object is flattened here to a top-level property.
       type: object
       additionalProperties: false
       required:
@@ -2342,6 +2342,14 @@ components:
           type: boolean
           nullable: true
           description: When true, a passing guard still files an approval item.
+        expires_in:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: >-
+            Default approval window in seconds for a class-C approval this
+            guardrail files. Omitted, the platform's 24h default applies. When
+            several guardrails apply, the governing one's value is used.
         resolver_kinds:
           nullable: true
           description: >-

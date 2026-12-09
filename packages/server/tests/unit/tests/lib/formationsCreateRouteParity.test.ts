@@ -5,6 +5,7 @@ import {
   getFormationModule,
 } from 'src/lib/formationsRegistry';
 import { validateFormationTemplate } from 'src/lib/formationsValidation';
+import { GUARDRAIL_DOCUMENT_KEYS } from 'src/lib/guardrailDocument';
 import { isObjectRecord } from 'src/lib/openapiSchemaFields';
 import {
   getMergedOpenApiSpec,
@@ -236,4 +237,52 @@ describe('formation properties share the create route definitions', () => {
       expect(copied).toEqual(COPIED_FIELDS[resourceType] ?? []);
     }
   );
+});
+
+// The guardrail template flattens the create route's `document` to top-level
+// properties, so it declares exactly the route's fields with `document`
+// replaced by the document's own, and the module builds the document from
+// the same key list the REST validation accepts.
+describe('the guardrail template flattens the REST guardrail document', () => {
+  const createSchema = getRouteRequestSchema({
+    method: 'post',
+    path: '/api/v1/guardrails',
+  });
+  const createProperties = isObjectRecord(createSchema?.properties)
+    ? createSchema.properties
+    : {};
+  const documentProperties = resolveSchemaRef(
+    createProperties.document
+  )?.properties;
+  const documentFields = isObjectRecord(documentProperties)
+    ? Object.keys(documentProperties)
+    : [];
+  const templateFields = Object.keys(templateSchema('guardrail').properties);
+
+  test('declares every document field', () => {
+    expect(documentFields).not.toEqual([]);
+    expect(
+      documentFields.filter((field) => {
+        return !templateFields.includes(field);
+      })
+    ).toEqual([]);
+  });
+
+  test('declares no field the create route lacks', () => {
+    const routeFields = new Set([
+      ...Object.keys(createProperties),
+      ...documentFields,
+    ]);
+    expect(
+      templateFields.filter((field) => {
+        return !routeFields.has(field);
+      })
+    ).toEqual([]);
+  });
+
+  test('the document keys the module and the validation share are the schema fields', () => {
+    expect([...GUARDRAIL_DOCUMENT_KEYS].sort()).toEqual(
+      [...documentFields].sort()
+    );
+  });
 });
