@@ -1,7 +1,8 @@
+import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
 import jwt from 'jsonwebtoken';
 
-import { readCappedText } from './cappedBody';
+import { fetchWithEgressGuard } from './egressFetch';
 import { isPlainObject } from './plainObject';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 import {
@@ -9,7 +10,6 @@ import {
   type GcpServiceAccountAuthConfig,
   toolAuthFailed as authFailed,
 } from './toolAuthConfig';
-import { fetchWithEgressGuard } from './toolEgress';
 
 const log = createDebug('naturali-engine:toolAuth');
 

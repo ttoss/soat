@@ -14,11 +14,11 @@
 import crypto from 'node:crypto';
 
 import { signTimestampedWebhookPayload } from '@ttoss/auth-core';
+import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 import type { AssertionAuthority } from './assertionAuthority';
-import { readCappedText } from './cappedBody';
 import { withOutboundToolHeaders } from './causationHeader';
 import type { FormationResourceTypeRegistration } from './formationResourceTypeConfig';
 import { naturaliEngineHeader } from './headerPrefix';

@@ -49,6 +49,7 @@ Starting again for the same actor and client restarts the same connection (`200`
 - `state` is random, single-use and expires after 10 minutes; a replayed, unknown or expired one is `400 OAUTH_CALLBACK_FAILED`.
 - PKCE `S256` is used unless the client sets `pkce: false`.
 - A refused consent (`error=access_denied`) or a code the token endpoint refuses is `400 OAUTH_CALLBACK_FAILED`, and an unconnected connection becomes `disconnected` with the `error`.
+- The token and revocation requests pass the deployment's [egress rule](../self-hosting/configuration.md#outbound-egress), as an `http` tool's target does: a non-public address or a local name (`localhost`, `*.local`, `*.internal`) is refused unless the operator lists it in `TOOL_EGRESS_ALLOWED_HOSTS`.
 - With `return_url`, the callback redirects there instead, adding `oauth_connection_id` and `status` (`connected` or `failed`) to its query.
 
 Whoever consents at the `authorize_url` connects their account to the actor it was started for: hand it only to that person.

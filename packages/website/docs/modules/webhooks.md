@@ -112,7 +112,7 @@ Deliveries are retried up to three times; each attempt is recorded in the delive
 
 `url` must be an absolute `http`/`https` URL without a username or password (a credential in a URL is echoed by every log line naming it); otherwise `400 VALIDATION_FAILED` on create and update.
 
-The address the hostname **resolves to** passes the deployment's egress rule, re-checked on every redirect hop. A URL resolving inside the deployment's own network (loopback, RFC1918, link-local/cloud metadata, CGNAT, IPv6 ULA) is refused unless listed in [`TOOL_EGRESS_ALLOWED_HOSTS`](../self-hosting/configuration.md#outbound-egress).
+The address the hostname **resolves to** passes the deployment's egress rule, re-checked on every redirect hop. A URL resolving inside the deployment's own network (loopback, RFC1918, link-local/cloud metadata, CGNAT, documentation ranges, IPv6 ULA and site-local, Teredo, 6to4), or naming a local host (`localhost`, `*.local`, `*.internal`), is refused unless listed in [`TOOL_EGRESS_ALLOWED_HOSTS`](../self-hosting/configuration.md#outbound-egress).
 
 Such a delivery is closed as `failed` without a retry, `attempts` still `0`, its [recorded failure](/docs/api#recorded-failures) in `response_body`. `response_body` holds at most the first kilobyte of a real endpoint's answer; the rest is never read.
 

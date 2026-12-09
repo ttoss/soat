@@ -1,5 +1,6 @@
+import { readCappedBody } from '@ttoss/egress';
+
 import { DomainError } from '../errors';
-import { readCappedBody } from './cappedBody';
 import { isPlainObject } from './plainObject';
 import { getToolResponseMaxBytes } from './requestBounds';
 import { validateExecuteAuth } from './toolAuthConfig';
@@ -70,7 +71,7 @@ const tooLarge = (args: { url: string; maxBytes: number }): DomainError => {
 export const readToolResponseBody = (args: {
   response: Response;
   url: string;
-}): Promise<Buffer> => {
+}): Promise<Uint8Array> => {
   const maxBytes = getToolResponseMaxBytes();
   return readCappedBody({
     response: args.response,
@@ -160,6 +161,6 @@ export const readBase64ToolResponse = async (args: {
   return {
     content_type: contentType,
     ...(filename ? { filename } : {}),
-    data_base64: body.toString('base64'),
+    data_base64: Buffer.from(body).toString('base64'),
   };
 };

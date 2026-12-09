@@ -20,6 +20,7 @@ import { resolveMcpTools } from './agentToolResolverMcp';
 import type { UnavailableToolSink } from './agentToolUnavailable';
 import { resolveAddedBuiltinActions } from './builtinAddedActions';
 import { withOutboundToolHeaders } from './causationHeader';
+import { fetchWithEgressGuard } from './egressFetch';
 import { HttpToolError, toToolUnreachableError } from './httpToolError';
 import {
   parseResponseMode,
@@ -56,7 +57,6 @@ import {
   pinCallingProject,
 } from './toolContext';
 import { stampToolContextLayer } from './toolContextLayer';
-import { fetchWithEgressGuard } from './toolEgress';
 import { assertToolInputValid } from './toolInputValidation';
 import {
   CLIENT_TOOL_PRESETS,
@@ -699,7 +699,7 @@ const sendHttpToolRequest = async (
     });
     // Last, over the final request: SigV4 signs a hash of exactly what goes
     // on the wire, so nothing may be added after this point. Egress is
-    // checked on the resolved address and every redirect hop (toolEgress.ts).
+    // checked on the resolved address and every redirect hop (egressFetch.ts).
     const signed = await withHttpToolAuth({
       resolved,
       method,

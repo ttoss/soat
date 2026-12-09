@@ -26,9 +26,8 @@ const REQUEST_SITES = {
   'lib/formationHandlerClient.ts': CARRIES,
   'lib/inProcessApi.ts':
     'in process: the request runs in the caller’s async context and inherits its chain',
-  'lib/toolEgress.ts':
-    'the guard every carrier sends through; the carrier adds the header',
-  'lib/egressFetch.ts': 'AI provider requests: a model answers, never writes',
+  'lib/egressFetch.ts':
+    'the guard every carrier sends through, which adds the header; and AI provider requests, where a model answers, never writes',
   'lib/admission.ts': 'the admission service answers allow or refuse',
   'lib/oauthTokenEndpoint.ts': 'an OAuth token exchange',
   'lib/toolAuthGcp.ts': 'a credential exchange for a tool’s auth',

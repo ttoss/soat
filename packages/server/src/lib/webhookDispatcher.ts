@@ -1,10 +1,11 @@
 import { signTimestampedWebhookPayload } from '@ttoss/auth-core';
+import { readCappedBody } from '@ttoss/egress';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 
 import { DomainError } from '../errors';
-import { readCappedBody } from './cappedBody';
+import { fetchWithEgressGuard } from './egressFetch';
 import type { NaturaliEngineEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
 import { buildEventEnvelope, envelopeEventId } from './eventEnvelope';
@@ -14,7 +15,6 @@ import { signatureHeader } from './hmacSignature';
 import { loggableError } from './loggableError';
 import { createScheduler, createSweep } from './scheduler';
 import { INTERNAL_FAILURE, toStoredError } from './storedError';
-import { fetchWithEgressGuard } from './toolEgress';
 import { retryTransient } from './transientRetry';
 import { decryptWebhookSecret } from './webhooks';
 
@@ -260,7 +260,7 @@ const attemptDelivery = async (args: { delivery: DeliveryRow }) => {
     // Guarded, like every other request the server makes to a URL a tenant
     // wrote: the address is checked after resolution and on every redirect hop,
     // so a public hostname cannot bounce the delivery into the deployment's own
-    // network (`toolEgress.ts`).
+    // network (`egressFetch.ts`).
     const response = await fetchWithEgressGuard(webhook.url, {
       method: 'POST',
       headers: {

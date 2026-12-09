@@ -36,7 +36,7 @@ const tsFiles = (dir) => {
 
 /**
  * A body read whole is as large as the host answering makes it, so every
- * other read goes through `lib/cappedBody.ts`.
+ * other read goes through `@ttoss/egress`'s `readCappedBody`.
  */
 describe('capped response body chokepoint', () => {
   test('only trusted-host reads buffer a body whole', () => {

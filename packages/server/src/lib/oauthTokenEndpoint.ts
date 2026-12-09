@@ -1,10 +1,10 @@
+import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
 
-import { readCappedText } from './cappedBody';
+import { fetchWithEgressGuard } from './egressFetch';
 import { loggableError } from './loggableError';
 import type { ResolvedOauthClient } from './oauthClients';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
-import { fetchWithEgressGuard } from './toolEgress';
 
 const log = createDebug('naturali-engine:oauth-connections');
 

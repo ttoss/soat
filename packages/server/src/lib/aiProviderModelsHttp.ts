@@ -1,8 +1,8 @@
 import type { AiProviderSlug } from '@naturali/engine-postgresdb';
+import { readCappedText } from '@ttoss/egress';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
-import { readCappedText } from './cappedBody';
 import { egressGuardedFetch } from './egressFetch';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 
