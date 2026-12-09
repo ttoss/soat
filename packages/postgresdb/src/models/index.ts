@@ -48,7 +48,7 @@ export { ModelRoute } from './ModelRoute';
 export { OauthAuthCode } from './OauthAuthCode';
 export { OauthClient } from './OauthClient';
 export { OauthConnection } from './OauthConnection';
-export { OauthConsentGrant } from './OauthConsentGrant';
+export { OauthPendingAuthorization } from './OauthPendingAuthorization';
 export { OauthProviderClient } from './OauthProviderClient';
 export { OauthRefreshToken } from './OauthRefreshToken';
 export { Orchestration } from './Orchestration';

@@ -30,6 +30,28 @@ const authorizeQuery = (clientId: string, challenge: string): string => {
   }).toString();
 };
 
+/** The consent screen's query string `/authorize` redirects to, for a new request. */
+const consentScreenQuery = async (
+  clientId: string,
+  challenge: string
+): Promise<string> => {
+  const res = await testClient.get(
+    `/authorize?${authorizeQuery(clientId, challenge)}`
+  );
+  expect(res.status).toBe(302);
+  const location = new URL(res.headers.location as string, 'http://app');
+  expect(location.pathname).toBe('/app/oauth/consent');
+  return location.search.replace(/^\?/, '');
+};
+
+const registerPublicClient = async (): Promise<string> => {
+  const reg = await testClient.post('/register').send({
+    redirect_uris: [REDIRECT_URI],
+    token_endpoint_auth_method: 'none',
+  });
+  return reg.body.client_id as string;
+};
+
 describe('OAuth authorization server (SPA consent)', () => {
   let adminToken: string;
   let projectId: string;
@@ -52,39 +74,52 @@ describe('OAuth authorization server (SPA consent)', () => {
     });
   });
 
-  // ── consent decision stores grant by code_challenge and returns authorize URL
   describe('POST /api/v1/oauth/consent with authorize_query', () => {
-    test('stores the consent grant by code_challenge and returns authorize_url', async () => {
+    test('approves the pending request and returns the authorize_url that redeems it', async () => {
+      const clientId = await registerPublicClient();
       const { challenge } = pkce();
+      const consentQuery = await consentScreenQuery(clientId, challenge);
       const res = await authenticatedTestClient(adminToken)
         .post('/api/v1/oauth/consent')
         .send({
           project_id: projectId,
           selection: { kind: 'all' },
-          authorize_query: authorizeQuery('client-abc', challenge),
+          authorize_query: consentQuery,
         });
       expect(res.status).toBe(200);
-      expect(res.body.authorize_url).toContain('/authorize?');
-      // No cookie in the new PKCE-based flow
-      const cookies = res.headers['set-cookie'];
-      const consentCookie = Array.isArray(cookies)
-        ? cookies.find((c: string) => {
-            return c.startsWith('naturali_engine_consent=');
-          })
-        : undefined;
-      expect(consentCookie).toBeUndefined();
+      const url = new URL(res.body.authorize_url, 'http://server');
+      expect(url.pathname).toBe('/authorize');
+      expect(url.searchParams.get('client_id')).toBe(clientId);
+      expect(url.searchParams.get('code_challenge')).toBe(challenge);
+      expect(url.searchParams.get('consent_request')).toBe(
+        new URLSearchParams(consentQuery).get('consent_request')
+      );
+      expect(url.searchParams.get('consent_resume')).toBeTruthy();
+      expect(res.headers['set-cookie']).toBeUndefined();
     });
 
-    test('400 when authorize_query is missing code_challenge', async () => {
+    test('400 when authorize_query carries no consent_request', async () => {
       const res = await authenticatedTestClient(adminToken)
         .post('/api/v1/oauth/consent')
         .send({
           project_id: projectId,
           selection: { kind: 'all' },
-          authorize_query: 'client_id=abc&redirect_uri=https://example.com/cb',
+          authorize_query: authorizeQuery('client-abc', pkce().challenge),
         });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('404 when the consent_request names no pending request', async () => {
+      const res = await authenticatedTestClient(adminToken)
+        .post('/api/v1/oauth/consent')
+        .send({
+          project_id: projectId,
+          selection: { kind: 'all' },
+          authorize_query: 'consent_request=never-issued',
+        });
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('RESOURCE_NOT_FOUND');
     });
   });
 
@@ -151,41 +186,6 @@ describe('OAuth authorization server (SPA consent)', () => {
     });
   });
 
-  // ── consent grant is single-use ──────────────────────────────────────────
-  describe('GET /authorize after grant consumed', () => {
-    test('second /authorize call redirects back to consent screen', async () => {
-      const reg = await testClient.post('/register').send({
-        redirect_uris: [REDIRECT_URI],
-        token_endpoint_auth_method: 'none',
-      });
-      const clientId = reg.body.client_id;
-      const { challenge } = pkce();
-      const query = authorizeQuery(clientId, challenge);
-
-      await authenticatedTestClient(adminToken)
-        .post('/api/v1/oauth/consent')
-        .send({
-          project_id: projectId,
-          selection: { kind: 'all' },
-          authorize_query: query,
-        });
-
-      // First /authorize consumes the grant
-      const first = await testClient
-        .get('/authorize')
-        .query(Object.fromEntries(new URLSearchParams(query)));
-      expect(first.status).toBe(302);
-      expect(first.headers.location).toContain(REDIRECT_URI);
-
-      // Second /authorize — grant is gone, redirect to consent screen
-      const second = await testClient
-        .get('/authorize')
-        .query(Object.fromEntries(new URLSearchParams(query)));
-      expect(second.status).toBe(302);
-      expect(second.headers.location).toContain('/app/oauth/consent');
-    });
-  });
-
   // ── full register → consent → authorize → token flow ───────────────────────
   describe('authorization code flow with PKCE', () => {
     test('issues an access token and refresh token carrying the consented scope and project', async () => {
@@ -200,21 +200,19 @@ describe('OAuth authorization server (SPA consent)', () => {
       expect(clientId).toBeTruthy();
 
       const { verifier, challenge } = pkce();
-      const query = authorizeQuery(clientId, challenge);
 
-      // 2. App records the consent decision (bearer auth) → authorize_url (no cookie).
+      // 2. /authorize holds the request and sends the user to the consent
+      //    screen; the app records the decision (bearer auth) → authorize_url.
       const decision = await authenticatedTestClient(adminToken)
         .post('/api/v1/oauth/consent')
         .send({
           project_id: projectId,
           selection: { kind: 'actions', actions: ['agents:CreateAgent'] },
-          authorize_query: query,
+          authorize_query: await consentScreenQuery(clientId, challenge),
         });
       expect(decision.status).toBe(200);
-      expect(decision.body.authorize_url).toBe(`/authorize?${query}`);
 
-      // 3. App navigates back to /authorize — server finds the consent grant by
-      //    code_challenge and approves without a cookie.
+      // 3. App navigates to authorize_url, which redeems the approval.
       const authorize = await testClient.get(decision.body.authorize_url);
       expect(authorize.status).toBe(302);
       const location = authorize.headers.location as string;
@@ -258,17 +256,16 @@ describe('OAuth authorization server (SPA consent)', () => {
       const id = reg.body.client_id as string;
 
       const { verifier, challenge } = pkce();
-      const query = authorizeQuery(id, challenge);
 
-      await authenticatedTestClient(adminToken)
+      const decision = await authenticatedTestClient(adminToken)
         .post('/api/v1/oauth/consent')
         .send({
           project_id: projectId,
           selection: { kind: 'all' },
-          authorize_query: query,
+          authorize_query: await consentScreenQuery(id, challenge),
         });
 
-      const authorize = await testClient.get(`/authorize?${query}`);
+      const authorize = await testClient.get(decision.body.authorize_url);
       const code = new URL(
         authorize.headers.location as string
       ).searchParams.get('code');
@@ -398,13 +395,16 @@ describe('OAuth authorization server (SPA consent)', () => {
       });
       const clientId = reg.body.client_id as string;
       const { verifier, challenge } = pkce();
-      const query = authorizeQuery(clientId, challenge);
 
-      await authenticatedTestClient(adminToken)
+      const decision = await authenticatedTestClient(adminToken)
         .post('/api/v1/oauth/consent')
-        .send({ project_id: projectId, selection, authorize_query: query });
+        .send({
+          project_id: projectId,
+          selection,
+          authorize_query: await consentScreenQuery(clientId, challenge),
+        });
 
-      const authorize = await testClient.get(`/authorize?${query}`);
+      const authorize = await testClient.get(decision.body.authorize_url);
       const code = new URL(
         authorize.headers.location as string
       ).searchParams.get('code');
@@ -554,6 +554,181 @@ describe('OAuth authorization server (SPA consent)', () => {
         `/api/v1/files/${fileId}`
       );
       expect(res.status).toBe(403);
+    });
+  });
+});
+
+describe('OAuth single use and approver binding', () => {
+  let adminToken: string;
+  let otherUserToken: string;
+  let projectId: string;
+
+  beforeAll(async () => {
+    await testClient
+      .post('/api/v1/users/bootstrap')
+      .send({ username: 'oauthadmin', password: 'supersecret' });
+    adminToken = await loginAs('oauthadmin', 'supersecret');
+
+    await authenticatedTestClient(adminToken)
+      .post('/api/v1/users')
+      .send({ username: 'oauth-other', password: 'otherpass', role: 'admin' });
+    otherUserToken = await loginAs('oauth-other', 'otherpass');
+
+    const project = await authenticatedTestClient(adminToken)
+      .post('/api/v1/projects')
+      .send({ name: 'oauth-binding-project' });
+    projectId = project.body.id;
+  });
+
+  const approve = (token: string, consentQuery: string) => {
+    return authenticatedTestClient(token)
+      .post('/api/v1/oauth/consent')
+      .send({
+        project_id: projectId,
+        selection: { kind: 'all' },
+        authorize_query: consentQuery,
+      });
+  };
+
+  /** The approver's `authorize_url` with the resume secret taken out. */
+  const withoutResumeSecret = (authorizeUrl: string): string => {
+    const url = new URL(authorizeUrl, 'http://server');
+    url.searchParams.delete('consent_resume');
+    return `${url.pathname}${url.search}`;
+  };
+
+  /** A fresh client's refresh token, so each one has its own owner chain. */
+  const issueRefreshToken = async () => {
+    const clientId = await registerPublicClient();
+    const { verifier, challenge } = pkce();
+    const decision = await approve(
+      adminToken,
+      await consentScreenQuery(clientId, challenge)
+    );
+    const authorize = await testClient.get(decision.body.authorize_url);
+    const code = new URL(authorize.headers.location as string).searchParams.get(
+      'code'
+    );
+    const issued = await testClient.post('/token').type('form').send({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: REDIRECT_URI,
+      client_id: clientId,
+      code_verifier: verifier,
+    });
+    expect(issued.status).toBe(200);
+    return { clientId, refreshToken: issued.body.refresh_token as string };
+  };
+
+  describe('POST /token refresh_token', () => {
+    // The race needs both requests to read the token before either writes,
+    // which one burst does not always produce; several bursts make it certain.
+    test('concurrent refreshes with one token: exactly one succeeds', async () => {
+      for (let round = 0; round < 10; round += 1) {
+        const { clientId, refreshToken } = await issueRefreshToken();
+        const results = await Promise.all(
+          Array.from({ length: 8 }, () => {
+            return testClient.post('/token').type('form').send({
+              grant_type: 'refresh_token',
+              refresh_token: refreshToken,
+              client_id: clientId,
+            });
+          })
+        );
+
+        const outcomes = results
+          .map((r) => {
+            return r.status === 200 ? 'issued' : `${r.status} ${r.body.error}`;
+          })
+          .sort();
+        expect(outcomes).toEqual([
+          '400 invalid_grant',
+          '400 invalid_grant',
+          '400 invalid_grant',
+          '400 invalid_grant',
+          '400 invalid_grant',
+          '400 invalid_grant',
+          '400 invalid_grant',
+          'issued',
+        ]);
+      }
+    });
+  });
+
+  describe('GET /authorize after a consent', () => {
+    test("a request without the approver's resume secret is sent back to consent and gets no code", async () => {
+      const clientId = await registerPublicClient();
+      const { challenge } = pkce();
+      const decision = await approve(
+        adminToken,
+        await consentScreenQuery(clientId, challenge)
+      );
+      expect(decision.status).toBe(200);
+
+      const replay = await testClient.get(
+        withoutResumeSecret(decision.body.authorize_url)
+      );
+      expect(replay.status).toBe(302);
+      expect(replay.headers.location).toContain('/app/oauth/consent');
+      expect(replay.headers.location).not.toContain('code=');
+
+      const approver = await testClient.get(decision.body.authorize_url);
+      expect(approver.status).toBe(302);
+      const location = new URL(approver.headers.location as string);
+      expect(`${location.origin}${location.pathname}`).toBe(REDIRECT_URI);
+      expect(location.searchParams.get('code')).toBeTruthy();
+      expect(location.searchParams.get('state')).toBe('state-123');
+    });
+
+    test("the approver's resume URL redeems once", async () => {
+      const clientId = await registerPublicClient();
+      const { challenge } = pkce();
+      const decision = await approve(
+        adminToken,
+        await consentScreenQuery(clientId, challenge)
+      );
+
+      const first = await testClient.get(decision.body.authorize_url);
+      expect(first.headers.location).toContain('code=');
+
+      const second = await testClient.get(decision.body.authorize_url);
+      expect(second.status).toBe(302);
+      expect(second.headers.location).toContain('/app/oauth/consent');
+    });
+  });
+
+  describe('POST /api/v1/oauth/consent on an approved request', () => {
+    test('another session cannot approve it again, and the code goes to the first approver', async () => {
+      const clientId = await registerPublicClient();
+      const { verifier, challenge } = pkce();
+      const consentQuery = await consentScreenQuery(clientId, challenge);
+
+      const first = await approve(adminToken, consentQuery);
+      expect(first.status).toBe(200);
+
+      const second = await approve(otherUserToken, consentQuery);
+      expect(second.status).toBe(404);
+      expect(second.body.error.code).toBe('RESOURCE_NOT_FOUND');
+      expect(second.body.authorize_url).toBeUndefined();
+
+      const authorize = await testClient.get(first.body.authorize_url);
+      const code = new URL(
+        authorize.headers.location as string
+      ).searchParams.get('code');
+      const token = await testClient.post('/token').type('form').send({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: REDIRECT_URI,
+        client_id: clientId,
+        code_verifier: verifier,
+      });
+      expect(token.status).toBe(200);
+      const adminPublicId = (
+        await authenticatedTestClient(adminToken).get('/api/v1/users/me')
+      ).body.id;
+      expect(verifyOauthAccessToken(token.body.access_token)?.sub).toBe(
+        adminPublicId
+      );
     });
   });
 });

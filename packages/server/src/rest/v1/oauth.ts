@@ -6,7 +6,10 @@ import type { ConsentSelection } from 'src/lib/oauthConsent';
 import { buildConsentPolicy, buildConsentScopes } from 'src/lib/oauthConsent';
 import { getPermissionCatalog } from 'src/lib/permissionCatalog';
 import { getProject, listProjects } from 'src/lib/projects';
-import { PROJECT_SCOPE_PREFIX, saveConsentGrant } from 'src/oauth/server';
+import {
+  approvePendingAuthorization,
+  PROJECT_SCOPE_PREFIX,
+} from 'src/oauth/server';
 
 import { requireAuth, requireCallerUser } from './helpers';
 
@@ -94,10 +97,12 @@ oauthRouter.get('/oauth/consent-info', async (ctx: Context) => {
  *       access token would carry. The selection may grant all permissions,
  *       whole modules, or individual actions.
  *
- *       When `authorize_query` (the original OAuth `/authorize` query string)
- *       is supplied, a single-use consent grant is stored, a consent cookie is
- *       set, and `authorize_url` is returned for the app to navigate back to so
- *       the authorization server can complete the flow.
+ *       When `authorize_query` (the consent screen's query string, carrying
+ *       the `consent_request` id `/authorize` redirected with) is supplied,
+ *       the pending authorization request is approved once and
+ *       `authorize_url` is returned: the `/authorize` URL carrying the
+ *       one-time resume secret that redeems the approval, for the app to
+ *       navigate to.
  *     tags: [OAuth]
  *     security:
  *       - bearerAuth: []
@@ -105,11 +110,13 @@ oauthRouter.get('/oauth/consent-info', async (ctx: Context) => {
  *       '200':
  *         description: Resolved scopes/policy (and authorize_url when authorizing).
  *       '400':
- *         description: Invalid selection.
+ *         description: Invalid selection, or an `authorize_query` without `consent_request`.
  *       '401':
  *         description: Unauthenticated.
  *       '403':
  *         description: No access to the requested project, or `CREDENTIAL_NARROWED` when the credential is narrowed by anything but a project pin (its own `policy_ids`, a token, `On-Behalf-Of`).
+ *       '404':
+ *         description: The `consent_request` is unknown, expired or already approved.
  */
 oauthRouter.post('/oauth/consent', async (ctx: Context) => {
   requireAuth(ctx);
@@ -145,37 +152,25 @@ oauthRouter.post('/oauth/consent', async (ctx: Context) => {
     authorize_url?: string;
   } = { project_id: body.project_id, scopes: granted, policy };
 
-  // When completing an OAuth flow, store the grant keyed by PKCE code_challenge
-  // and hand the app the URL to navigate back to so /authorize can issue a code.
+  // When completing an OAuth flow, approve the pending `/authorize` request
+  // the consent screen was opened for and hand back the URL that redeems it.
   if (typeof body.authorize_query === 'string' && body.authorize_query.length) {
-    const params = new URLSearchParams(body.authorize_query);
-    const codeChallenge = params.get('code_challenge');
-    const clientId = params.get('client_id');
-    if (!codeChallenge) {
+    const consentQuery = new URLSearchParams(body.authorize_query);
+    if (!consentQuery.get('consent_request')) {
       throw new DomainError(
         'VALIDATION_FAILED',
-        'authorize_query must include code_challenge.'
+        'authorize_query must include consent_request.'
       );
     }
-    if (!clientId) {
-      throw new DomainError(
-        'VALIDATION_FAILED',
-        'authorize_query must include client_id.'
-      );
-    }
-
-    const scopes = [
-      ...granted,
-      MCP_ACCESS_SCOPE,
-      `${PROJECT_SCOPE_PREFIX}${body.project_id}`,
-    ];
-    await saveConsentGrant({
-      codeChallenge,
-      clientId,
+    result.authorize_url = await approvePendingAuthorization({
+      consentQuery,
       subject: requireCallerUser(ctx, 'oauth:Consent').publicId,
-      scopes,
+      scopes: [
+        ...granted,
+        MCP_ACCESS_SCOPE,
+        `${PROJECT_SCOPE_PREFIX}${body.project_id}`,
+      ],
     });
-    result.authorize_url = `/authorize?${body.authorize_query}`;
   }
 
   ctx.status = 200;
