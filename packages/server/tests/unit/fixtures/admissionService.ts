@@ -6,11 +6,9 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { verifyTimestampedWebhookSignature } from '@ttoss/auth-core';
 import { type OnUnavailable, registerAdmission } from 'src/lib/admission';
-import {
-  signatureHeader,
-  verifyTimestampedSignature,
-} from 'src/lib/hmacSignature';
+import { signatureHeader } from 'src/lib/hmacSignature';
 
 import { assertMatchesComponentSchema } from '../openapiContract';
 
@@ -115,10 +113,10 @@ const answer = (args: { state: State }) => {
         body,
         signed:
           typeof header === 'string' &&
-          verifyTimestampedSignature({
+          verifyTimestampedWebhookSignature({
             secret: SECRET,
-            rawBody: raw,
-            header,
+            payload: raw,
+            signature: header,
           }) !== null,
       });
       const reply =

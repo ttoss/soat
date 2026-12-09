@@ -323,6 +323,9 @@ importers:
       '@naturali/engine-sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@ttoss/auth-core':
+        specifier: ^0.30.0
+        version: 0.30.0
       '@ttoss/logger':
         specifier: ^0.10.0
         version: 0.10.0

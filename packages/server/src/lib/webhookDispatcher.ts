@@ -1,3 +1,4 @@
+import { signTimestampedWebhookPayload } from '@ttoss/auth-core';
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
@@ -9,7 +10,7 @@ import { onEvent, recordDroppedEvent } from './eventBus';
 import { buildEventEnvelope, envelopeEventId } from './eventEnvelope';
 import { subscriberReceivesEvent } from './eventMatching';
 import { naturaliEngineHeader } from './headerPrefix';
-import { signatureHeader, timestampedSignature } from './hmacSignature';
+import { signatureHeader } from './hmacSignature';
 import { loggableError } from './loggableError';
 import { createScheduler, createSweep } from './scheduler';
 import { INTERNAL_FAILURE, toStoredError } from './storedError';
@@ -47,14 +48,14 @@ type DeliveryRow = InstanceType<(typeof db)['WebhookDelivery']>;
 /**
  * The signature header for one attempt.
  *
- * One scheme, the shared `timestampedSignature` (`hmacSignature.ts`): it signs
+ * One scheme, `signTimestampedWebhookPayload` (`@ttoss/auth-core`): it signs
  * `<timestamp>.<body>` and ships the timestamp alongside the digest, so a
  * subscriber can reject a replayed body by age. A second header signing the
  * bare body would carry no such bound, and a subscriber verifying that one
  * would have no replay protection while believing the delivery is signed.
  */
 const signatureHeaders = (args: { payload: string; secret: string }) => {
-  return { [signatureHeader()]: timestampedSignature(args) };
+  return { [signatureHeader()]: signTimestampedWebhookPayload(args) };
 };
 
 /** Exponential backoff with jitter, so a fleet of retries does not sync up. */

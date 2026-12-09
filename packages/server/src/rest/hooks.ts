@@ -1,18 +1,16 @@
+import { verifyTimestampedWebhookSignature } from '@ttoss/auth-core';
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
-import {
-  signatureHeader,
-  verifyTimestampedSignature,
-} from 'src/lib/hmacSignature';
+import { signatureHeader } from 'src/lib/hmacSignature';
 import { findWebhookTriggerForDelivery } from 'src/lib/triggers';
 import { isUniqueViolationOf } from 'src/lib/uniqueViolation';
 
 const hooksRouter = new Router<Context>();
 
 /**
- * `t=<unix>,v1=<hex>` over `<t>.<body>` (`timestampedSignature`), the only
- * scheme accepted. Its digest names one signed delivery, so it keys the firing.
+ * `t=<unix>,v1=<hex>` over `<t>.<body>`, the only scheme accepted. Its digest
+ * names one signed delivery, so it keys the firing.
  */
 const verifySignature = (args: {
   secret: string;
@@ -21,13 +19,13 @@ const verifySignature = (args: {
   triggerPublicId: string;
 }): { idempotencyKey: string } | null => {
   if (!args.header) return null;
-  const digest = verifyTimestampedSignature({
+  const verified = verifyTimestampedWebhookSignature({
     secret: args.secret,
-    rawBody: args.rawBody,
-    header: args.header,
+    payload: args.rawBody,
+    signature: args.header,
   });
-  return digest
-    ? { idempotencyKey: `${digest}:${args.triggerPublicId}` }
+  return verified
+    ? { idempotencyKey: `${verified.digest}:${args.triggerPublicId}` }
     : null;
 };
 

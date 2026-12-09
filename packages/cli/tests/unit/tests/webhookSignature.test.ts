@@ -76,6 +76,30 @@ describe('inspectDeliverySignature', () => {
     expect(result.valid).toBe(false);
   });
 
+  test('verifies a signature however old its timestamp', () => {
+    const header = timestampedHeader({ timestamp: '1' });
+
+    const result = inspectDeliverySignature({
+      secret: SECRET,
+      payload: BODY,
+      headers: { 'x-naturali-engine-signature': header },
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
+  test('rejects a valid digest with its elements reversed', () => {
+    const header = timestampedHeader({}).split(',').reverse().join(',');
+
+    const result = inspectDeliverySignature({
+      secret: SECRET,
+      payload: BODY,
+      headers: { 'x-naturali-engine-signature': header },
+    });
+
+    expect(result.valid).toBe(false);
+  });
+
   test.each([
     ['a bare-body hex digest', bareBodyDigest()],
     ['a sha256= bare-body digest', `sha256=${bareBodyDigest()}`],

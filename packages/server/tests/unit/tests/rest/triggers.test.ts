@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 
+import { DEFAULT_SIGNATURE_TOLERANCE_SECONDS } from '@ttoss/auth-core';
 import { db } from 'src/db';
 import { EVENT_READ_ACTIONS } from 'src/lib/eventReadActions';
-import { SIGNATURE_TOLERANCE_SECONDS } from 'src/lib/hmacSignature';
 
 import { expectAdminListSpansProjects } from '../../fixtures/adminUnscopedList';
 import {
@@ -2724,7 +2724,8 @@ describe('Triggers', () => {
               body,
               timestamp:
                 Math.floor(Date.now() / 1000) -
-                (SIGNATURE_TOLERANCE_SECONDS + OUTSIDE_WINDOW_MARGIN_SECONDS),
+                (DEFAULT_SIGNATURE_TOLERANCE_SECONDS +
+                  OUTSIDE_WINDOW_MARGIN_SECONDS),
             })
           )
           .send(body);
@@ -2744,7 +2745,8 @@ describe('Triggers', () => {
               body,
               timestamp:
                 Math.floor(Date.now() / 1000) +
-                (SIGNATURE_TOLERANCE_SECONDS + OUTSIDE_WINDOW_MARGIN_SECONDS),
+                (DEFAULT_SIGNATURE_TOLERANCE_SECONDS +
+                  OUTSIDE_WINDOW_MARGIN_SECONDS),
             })
           )
           .send(body);
@@ -2795,6 +2797,32 @@ describe('Triggers', () => {
           .set(
             'X-Naturali-Engine-Signature',
             header(Math.floor(Date.now() / 1000))
+          )
+          .send(body);
+        expect(res.status).toBe(401);
+      });
+
+      test.each([
+        [
+          'its elements reversed',
+          (signature: string) => {
+            return signature.split(',').reverse().join(',');
+          },
+        ],
+        [
+          'a space after the comma',
+          (signature: string) => {
+            return signature.replace(',', ', ');
+          },
+        ],
+      ])('a valid digest with %s returns 401', async (_label, reshape) => {
+        const body = JSON.stringify({ event: 'reshaped' });
+        const res = await testClient
+          .post(`/hooks/triggers/${hookTriggerId}`)
+          .set('Content-Type', 'application/json')
+          .set(
+            'X-Naturali-Engine-Signature',
+            reshape(sign({ secret: hookSecret, body }))
           )
           .send(body);
         expect(res.status).toBe(401);
