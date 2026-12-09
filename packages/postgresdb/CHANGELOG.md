@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.161.0](https://github.com/naturali-ai/engine/compare/v0.160.2...v0.161.0) (2026-12-09)
+
+### Bug Fixes
+
+* **postgresdb:** rewrite sub-template resources in the hierarchical-srn migration ([#2441](https://github.com/naturali-ai/engine/issues/2441)) ([f39b072](https://github.com/naturali-ai/engine/commit/f39b0728dfdf16076366338ec0d2df66349216a0))
+
 ## [0.160.2](https://github.com/naturali-ai/engine/compare/v0.160.1...v0.160.2) (2026-12-09)
 
 ### Bug Fixes

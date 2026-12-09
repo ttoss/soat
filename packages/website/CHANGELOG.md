@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.161.0](https://github.com/naturali-ai/engine/compare/v0.160.2...v0.161.0) (2026-12-09)
+
+* feat(server)!: knowledge is declared on a playbook and on any node (#2440) ([bdcf8d3](https://github.com/naturali-ai/engine/commit/bdcf8d38749e4b39a2614254259000988f9ef39b)), closes [#2440](https://github.com/naturali-ai/engine/issues/2440)
+
+### Features
+
+* **server:** search a playbook's and a case's knowledge by node ([#2442](https://github.com/naturali-ai/engine/issues/2442)) ([da0656a](https://github.com/naturali-ai/engine/commit/da0656a2dd01234463b8c4d27c9ba0d2f86a0ad6))
+
+### BREAKING CHANGES
+
+* **server:** `executor.knowledge` is refused; declare it as the node's `knowledge`.
+* `executor.knowledge` is refused; declare it as the node's `knowledge`.
+
 ## [0.160.2](https://github.com/naturali-ai/engine/compare/v0.160.1...v0.160.2) (2026-12-09)
 
 **Note:** Version bump only for package @naturali/engine-website
