@@ -464,8 +464,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Build the image
+        run: docker build --target production -t naturali-engine-schema-step .
+
       - name: Apply the schema with only the database settings
-        run: sh tests/schema-step.sh naturali/engine:0.159.0
+        run: sh tests/schema-step.sh naturali-engine-schema-step
 
   all-checks:
     name: All Checks Passed
