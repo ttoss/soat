@@ -21,6 +21,11 @@ tags:
     description: Evaluate the calling credential's policies
 security:
   - bearerAuth: []
+# Actions a policy may name that no operation below carries as `x-iam-action`,
+# each with the resource types it is checked on (`*`: the project or organization itself).
+x-iam-actions-without-operation:
+  'iam:PinReservedToolContext':
+    resource_types: ['iam_principal', 'iam_token']
 paths:
   /api/v1/iam/check:
     post:

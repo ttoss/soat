@@ -21,6 +21,11 @@ tags:
     description: Connect actors to third-party providers
 security:
   - bearerAuth: []
+# Actions a policy may name that no operation below carries as `x-iam-action`,
+# each with the resource types it is checked on (`*`: the project or organization itself).
+x-iam-actions-without-operation:
+  'oauth-connections:UseOauthConnection':
+    resource_types: ['oauth_connection']
 paths:
   /api/v1/oauth-connections:
     get:

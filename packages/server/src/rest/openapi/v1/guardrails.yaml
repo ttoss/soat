@@ -25,6 +25,11 @@ tags:
 security:
   - bearerAuth: []
 
+# Actions a policy may name that no operation below carries as `x-iam-action`,
+# each with the resource types it is checked on (`*`: the project or organization itself).
+x-iam-actions-without-operation:
+  'guardrails:DetachGuardrail':
+    resource_types: ['guardrail']
 paths:
   /api/v1/guardrails:
     post:

@@ -21,6 +21,47 @@ tags:
     description: Manage organizations
 security:
   - bearerAuth: []
+# Actions a policy may name that no operation below carries as `x-iam-action`,
+# each with the resource types it is checked on (`*`: the project or organization itself).
+x-iam-actions-without-operation:
+  'organizations:AddMember':
+    resource_types: ['member']
+  'organizations:CreateApiKey':
+    resource_types: ['api_key']
+  'organizations:CreatePolicy':
+    resource_types: ['policy']
+  'organizations:DeletePolicy':
+    resource_types: ['policy']
+  'organizations:GetApiKey':
+    resource_types: ['api_key']
+  'organizations:GetPolicy':
+    resource_types: ['policy']
+  'organizations:GetStatement':
+    resource_types: ['statement']
+  'organizations:GetUsage':
+    resource_types: ['usage']
+  'organizations:ListApiKeys':
+    resource_types: ['api_key']
+  'organizations:ListMembers':
+    resource_types: ['member']
+  'organizations:ListPolicies':
+    resource_types: ['policy']
+  'organizations:ListProjects':
+    resource_types: ['*']
+  'organizations:ListStatements':
+    resource_types: ['statement']
+  'organizations:RemoveMember':
+    resource_types: ['member']
+  'organizations:RevokeApiKey':
+    resource_types: ['api_key']
+  'organizations:RotateApiKey':
+    resource_types: ['api_key']
+  'organizations:UpdateApiKey':
+    resource_types: ['api_key']
+  'organizations:UpdateMember':
+    resource_types: ['member']
+  'organizations:UpdatePolicy':
+    resource_types: ['policy']
 paths:
   /api/v1/organizations:
     get:

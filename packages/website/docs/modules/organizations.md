@@ -49,6 +49,8 @@ Each is checked on its organization's SRN alone; `iam/check` refuses one on a pr
 
 The runtime serves `GetOrganization`, `UpdateOrganization`, `CreateProject` ([`POST /api/v1/organizations/{organization_id}/projects`](/docs/api/organizations/create-organization-project)), `ListProjects` and `ListApiKeys` (to an organization key), `CreateApiKey`, `GetApiKey`, `UpdateApiKey` and `RevokeApiKey` (a key's `organization_id`), and the policy actions ([organization policies](./policies.md#organization-policies)); a service fronting the runtime asks `iam/check` for the rest.
 
+Every action a policy may name is in the published specs: an operation's `x-iam-action`, or, for one no operation carries, its module spec's `x-iam-actions-without-operation`, which states the types it is checked on (`*` the organization or project itself). The organization actions above are listed in `organizations.yaml`.
+
 ### Registered organization actions
 
 A deployment fronting the runtime registers organization actions of its own in `organization_actions` of a module in its [IAM registrations](./iam.md#deployment-registered-actions), each with the types it is checked on, declared in the same file's `types` with `organization` as parent (`billing:TopUp` on `srn:organization/<organization_id>/top_up`). They are organization actions like the built-in ones: policies name them, `iam/check` answers them on an organization's SRN alone, the owner holds them, and the organization's policies and a key's `policy_ids` narrow them.
