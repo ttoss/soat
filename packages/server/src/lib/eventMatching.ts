@@ -196,6 +196,7 @@ export const matchesEventFilter = (args: {
   event: NaturaliEngineEvent;
 }): boolean => {
   const { filter, event } = args;
+  // Stryker disable next-line ArrayDeclaration: no event type is named 'Stryker was here', so any placeholder matches nothing.
   if (!matchesEvent({ patterns: filter.events ?? [], eventType: event.type })) {
     return false;
   }
@@ -212,6 +213,7 @@ export const matchesEventFilter = (args: {
   }
   return matchesStructuredFilter({
     filter: readStructuredFilter({
+      // Stryker disable next-line StringLiteral: a stored filter was validated on write, so the name never reaches an error.
       name: 'event_data',
       value: filter.eventData,
     }),
