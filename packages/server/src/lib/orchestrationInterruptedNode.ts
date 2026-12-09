@@ -2,7 +2,7 @@ import createDebug from 'debug';
 
 import { DomainError } from '../errors';
 import { hasConditionRoute } from './orchestrationGraph';
-import type { NodeOutcome, ReservedRow } from './orchestrationIdempotency';
+import type { NodeOutcome, ReservedRow } from './orchestrationNodeTypes';
 import type { OrchestrationEdge, OrchestrationNode } from './orchestrations';
 import { toStoredErrorKeepingMessage } from './storedError';
 

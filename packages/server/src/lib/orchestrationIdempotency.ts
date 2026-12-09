@@ -3,9 +3,11 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { settlesUnknown } from './dispatchInterruption';
 import { settleInterruptedNode } from './orchestrationInterruptedNode';
-import type { NodeExecutionResult } from './orchestrationNodeTypes';
+import type { NodeOutcome, ReservedRow } from './orchestrationNodeTypes';
 import type { OrchestrationEdge, OrchestrationNode } from './orchestrations';
 import { isUniqueViolation } from './uniqueViolation';
+
+export type { NodeOutcome, ReservedRow } from './orchestrationNodeTypes';
 
 const log = createDebug('naturali-engine:orchestrations');
 
@@ -41,16 +43,6 @@ const findNodeExecutionByKey = (key: string) => {
   return db.OrchestrationNodeExecution.findOne({
     where: { idempotencyKey: key },
   });
-};
-
-export type ReservedRow = InstanceType<typeof db.OrchestrationNodeExecution>;
-
-/** The `{ nodeId, nodeDefn, execResult }` shape both the executor and the
- * idempotency replay path return. */
-export type NodeOutcome = {
-  nodeId: string;
-  nodeDefn: OrchestrationNode;
-  execResult: NodeExecutionResult;
 };
 
 /**

@@ -33,6 +33,7 @@ const MODULE_WORDS: Record<string, string> = {
   skipped: 'a node a branch did not take',
   expired: 'a run that outlived its deadline',
   unrouted: 'a task no automation route matched',
+  unknown: 'a task tool call interrupted with no recorded result',
   none: 'the `automation_status` filter for a task with no dispatch',
 };
 
