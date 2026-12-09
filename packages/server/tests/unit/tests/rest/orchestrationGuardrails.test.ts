@@ -5,9 +5,8 @@ import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { nodeExecutionsOf } from '../../fixtures/nodeExecutions';
 import { authenticatedTestClient } from '../../testClient';
 
-// The interceptor was once wired only into agent tool-dispatch, so a tool node
-// called `callTool` directly with no classification. Driven through the run
-// entry point: a class-D guardrail must block without reaching the tool.
+// A tool node is classified by the guardrail interceptor before `callTool`,
+// as agent tool dispatch is. Driven through the run entry point.
 
 describe('Orchestration tool-node guardrails', () => {
   let userToken: string;
@@ -375,9 +374,51 @@ describe('Orchestration tool-node guardrails', () => {
       expect(Math.abs(windowSeconds - EXPIRES_IN)).toBeLessThan(120);
     });
 
+    test.each([
+      ['1h then 10m', [3600, 600]],
+      ['10m then 1h', [600, 3600]],
+    ])(
+      'two guardrails routing to approval (%s) file an item expiring in the shortest window',
+      async (_, windows) => {
+        const guardrailIds = await Promise.all(
+          windows.map((expiresIn, index) => {
+            return createGuardrail({
+              name: `Window ${index} ${expiresIn}`,
+              document: { class: 'C', expires_in: expiresIn },
+            });
+          })
+        );
+        const toolId = await createTool({
+          name: `Doubly Windowed Tool ${windows.join('-')}`,
+          guardrailIds,
+        });
+        const createRes = await authenticatedTestClient(userToken)
+          .post('/api/v1/orchestrations')
+          .send({
+            name: `Doubly Windowed Pipeline ${windows.join('-')}`,
+            project_id: projectId,
+            nodes: [
+              { id: 'act', type: 'tool', tool_id: toolId, input_mapping: {} },
+            ],
+            edges: [],
+          });
+        expect(createRes.status).toBe(201);
+
+        const runRes = await startApprovalRun(createRes.body.id);
+        const item = await authenticatedTestClient(userToken).get(
+          `/api/v1/approvals/${runRes.body.required_action.approval_id}`
+        );
+
+        const windowSeconds =
+          (new Date(item.body.expires_at).getTime() -
+            new Date(item.body.created_at).getTime()) /
+          1000;
+        expect(Math.abs(windowSeconds - 600)).toBeLessThan(120);
+      }
+    );
+
     // The re-dispatch runs inside the approvals resume callback, which swallows
-    // handler errors — so a throwing re-dispatch left the run hung in
-    // `awaiting_input` forever with the error lost.
+    // handler errors, so the run's failure must be enacted by the re-dispatch.
     test('a failing tool re-dispatch on approval fails the run instead of hanging', async () => {
       const orchestrationId = await buildApprovalPipeline();
       // Force the approved re-dispatch to throw, exactly as a real HTTP 4xx/5xx
