@@ -2,6 +2,11 @@ import { defineMigration, type MigrationContext } from '@ttoss/postgresdb';
 
 import { OLD_AUDIT_NAME, rewriteAuditRows } from './srnRewriteAudit';
 import {
+  OLD_NAME_IN_JSON,
+  OLD_TYPE_IN_JSON,
+  type RowScope,
+} from './srnRewriteOldForm';
+import {
   AUTHORITY_TABLES,
   storeUpdates,
   updateStatements,
@@ -11,11 +16,10 @@ import {
  * Every stored SRN in the hierarchical grammar: policy documents and
  * `iam:ResourceType` values, the documents work authority snapshots carry,
  * formation templates, records and applied properties, `event_resources`,
- * price rows, share types and audit names. One pass, no dual read: a reader
- * of the colon form finds none left.
+ * price rows, share types and audit names. No dual read: what the previous
+ * release writes while this deploys, `2026-12-09-hierarchical-srns-contracted`
+ * rewrites.
  */
-const OLD_NAME_IN_JSON = `'"(srn|soat):[^:/"]+:'`;
-const OLD_TYPE_IN_JSON = `'"iam:ResourceType":\\s*(\\[[^]]*)?"(aiProvider|apiKey|ingestionRule|triggerFiring)"'`;
 
 /** Each probe finds a row still in the colon form, or holding a renamed type. */
 const PROBES: Array<{ table: string; column: string; where: string }> = [
@@ -75,7 +79,9 @@ const PROBES: Array<{ table: string; column: string; where: string }> = [
 
 const BATCH = 200;
 
-const holdsOldForm = async (context: MigrationContext): Promise<boolean> => {
+export const holdsOldSrnForm = async (
+  context: MigrationContext
+): Promise<boolean> => {
   for (const probe of PROBES) {
     if (!(await context.tableExists({ table: probe.table }))) continue;
     if (
@@ -93,6 +99,32 @@ const holdsOldForm = async (context: MigrationContext): Promise<boolean> => {
   return false;
 };
 
+/** Every store's colon-form names rewritten; a rerun finds only what is left. */
+export const rewriteStoredSrns = async (args: {
+  context: MigrationContext;
+  rows: RowScope;
+}): Promise<void> => {
+  const { context } = args;
+  context.say('rewriting stored SRNs');
+  // Read and rewrite every store first: a pattern nothing maps fails here, before any write.
+  const updates = await storeUpdates({ context, rows: args.rows });
+  for (const update of updates) {
+    for (const line of update.reports) context.say(line);
+  }
+  for (let start = 0; start < updates.length; start += BATCH) {
+    const statements = updates
+      .slice(start, start + BATCH)
+      .flatMap(updateStatements);
+    await context.run({ sql: statements.join('\n') });
+  }
+  if (await context.tableExists({ table: 'shares' })) {
+    await context.run({
+      sql: `UPDATE shares SET resource_type = 'ai_provider' WHERE resource_type = 'aiProvider';`,
+    });
+  }
+  await rewriteAuditRows(context);
+};
+
 export const hierarchicalSrns = defineMigration({
   name: '2026-12-02-hierarchical-srns',
   description:
@@ -107,26 +139,9 @@ export const hierarchicalSrns = defineMigration({
     ) {
       return false;
     }
-    return !(await holdsOldForm(context));
+    return !(await holdsOldSrnForm(context));
   },
   up: async (context) => {
-    context.say('rewriting stored SRNs');
-    // Read and rewrite every store first: a pattern nothing maps fails here, before any write.
-    const updates = await storeUpdates(context);
-    for (const update of updates) {
-      for (const line of update.reports) context.say(line);
-    }
-    for (let start = 0; start < updates.length; start += BATCH) {
-      const statements = updates
-        .slice(start, start + BATCH)
-        .flatMap(updateStatements);
-      await context.run({ sql: statements.join('\n') });
-    }
-    if (await context.tableExists({ table: 'shares' })) {
-      await context.run({
-        sql: `UPDATE shares SET resource_type = 'ai_provider' WHERE resource_type = 'aiProvider';`,
-      });
-    }
-    await rewriteAuditRows(context);
+    await rewriteStoredSrns({ context, rows: 'all' });
   },
 });
