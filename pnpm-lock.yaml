@@ -480,8 +480,8 @@ importers:
         specifier: ^0.30.0
         version: 0.30.0
       '@ttoss/egress':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.3.1
+        version: 0.3.1
       '@ttoss/http-server':
         specifier: ^0.15.4
         version: 0.15.4(supports-color@8.1.1)
@@ -536,9 +536,6 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
-      undici:
-        specifier: ^7.29.1
-        version: 7.29.1
       unpdf:
         specifier: ^1.8.1
         version: 1.8.1(@napi-rs/canvas@0.1.80)
@@ -5123,8 +5120,8 @@ packages:
     resolution: {integrity: sha512-Z3eCsqiQavgHemt5q1kpCS/1KFyAD6WMY1fssSop+nO/O3pXnpLVf9TaMrrn+CYo4S/UC3ylPlL4Z4dHS3rXcA==}
     hasBin: true
 
-  '@ttoss/egress@0.1.0':
-    resolution: {integrity: sha512-lF3k4L7USXAWBV3YkaxcCo1iqLjt3Vbb9ulUz3sx1VtNI+mLjquOqw75l3+GkczzIcYIWHsWRw+ofhdwXiX7eQ==}
+  '@ttoss/egress@0.3.1':
+    resolution: {integrity: sha512-cXOJHf/WLgshTQ9dXWKGUVvLMGOV4qAnGw4eYznZ1uOJTPBgdXdZoTLZ1kLbTDbwjdH3XPSJ0eA/+2LwNLPygA==}
 
   '@ttoss/errors@0.5.1':
     resolution: {integrity: sha512-u9p1libE8offt/6vMHphrOCh7ayEkXIlUY8ioPmxB8PTfpbufnk4i580K9yWHN5S/xl66kk7/TELDHw+x8b5Qg==}
@@ -19878,7 +19875,7 @@ snapshots:
       - supports-color
       - ts-jest
 
-  '@ttoss/egress@0.1.0':
+  '@ttoss/egress@0.3.1':
     dependencies:
       undici: 8.14.1
 

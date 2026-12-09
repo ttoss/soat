@@ -10,7 +10,7 @@ import { authenticatedTestClient, testClient } from '../../testClient';
 
 const AUDIENCE = 'https://api.example.com';
 
-type Jwk = JsonWebKey & { kid?: string };
+type Jwk = crypto.webcrypto.JsonWebKey & { kid?: string };
 
 const decodeSegment = (segment: string): Record<string, unknown> => {
   return JSON.parse(Buffer.from(segment, 'base64url').toString('utf-8'));

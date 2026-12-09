@@ -3839,7 +3839,7 @@ describe('Orchestrations', () => {
           },
         });
         const init = call[1] as {
-          headers: HeadersInit;
+          headers: ConstructorParameters<typeof Headers>[0];
           body: string;
         };
         expect(new Headers(init.headers).get('X-Naturali-Engine-Event')).toBe(
