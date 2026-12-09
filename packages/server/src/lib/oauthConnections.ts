@@ -15,7 +15,11 @@ import {
   oauthClients,
   resolveOauthClient,
 } from './oauthClients';
-import { oauthEndpointClient, type TokenSet } from './oauthTokenEndpoint';
+import {
+  authorizeUrl,
+  oauthEndpointClient,
+  type TokenSet,
+} from './oauthTokenEndpoint';
 import { projectScopeWhere } from './projectScope';
 import { decryptValue, encryptValue } from './secrets';
 import { rowSrn } from './srnNames';
@@ -89,36 +93,6 @@ const defaultRedirectUri = (): string | null => {
   return base
     ? `${base.replace(/\/+$/, '')}/api/v1/oauth-connections/callback`
     : null;
-};
-
-/**
- * Built here rather than by `@ttoss/oauth-client`'s `buildAuthUrl`, which
- * always sends `scope`: a client without scopes sends none.
- */
-const buildAuthorizeUrl = (args: {
-  client: OauthClientRow;
-  redirectUri: string;
-  state: string;
-  codeChallenge: string | null;
-}): string => {
-  const url = new URL(args.client.authorizeUrl);
-  for (const [name, value] of Object.entries(
-    args.client.authorizeParams ?? {}
-  )) {
-    url.searchParams.set(name, value);
-  }
-  url.searchParams.set('response_type', 'code');
-  url.searchParams.set('client_id', args.client.clientId);
-  url.searchParams.set('redirect_uri', args.redirectUri);
-  if (args.client.scopes.length > 0) {
-    url.searchParams.set('scope', args.client.scopes.join(' '));
-  }
-  url.searchParams.set('state', args.state);
-  if (args.codeChallenge) {
-    url.searchParams.set('code_challenge', args.codeChallenge);
-    url.searchParams.set('code_challenge_method', 'S256');
-  }
-  return url.toString();
 };
 
 /** The project a client lives in, for the route to authorize against. */
@@ -232,7 +206,7 @@ export const startOauthConnection = async (args: {
     created: !existing,
     connection: {
       ...mapOauthConnection(await oauthConnections.reload(row)),
-      authorize_url: buildAuthorizeUrl({
+      authorize_url: authorizeUrl({
         client,
         redirectUri,
         state: pending.state,

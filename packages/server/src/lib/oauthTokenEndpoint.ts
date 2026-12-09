@@ -6,7 +6,7 @@ import {
 } from '@ttoss/oauth-client';
 
 import { fetchWithEgressGuard } from './egressFetch';
-import type { ResolvedOauthClient } from './oauthClients';
+import type { OauthClientRow, ResolvedOauthClient } from './oauthClients';
 import { PROTOCOL_ANSWER_MAX_BYTES } from './requestBounds';
 
 export type TokenSet = {
@@ -38,6 +38,28 @@ export const oauthEndpointClient = (
     fetch: (url, init) => {
       return fetchWithEgressGuard(url, init, { noun: 'OAuth token endpoint' });
     },
+  });
+};
+
+/** The provider's authorization URL; it needs no secret, so none is resolved. */
+export const authorizeUrl = (args: {
+  client: OauthClientRow;
+  redirectUri: string;
+  state: string;
+  codeChallenge: string | null;
+}): string => {
+  const { client } = args;
+  return createOAuthClient({
+    authorizationUrl: client.authorizeUrl,
+    tokenUrl: client.tokenUrl,
+    clientId: client.clientId,
+    tokenEndpointAuthMethod: 'none',
+  }).buildAuthUrl({
+    redirectUri: args.redirectUri,
+    scope: client.scopes,
+    state: args.state,
+    ...(args.codeChallenge ? { codeChallenge: args.codeChallenge } : {}),
+    ...(client.authorizeParams ? { extraParams: client.authorizeParams } : {}),
   });
 };
 
