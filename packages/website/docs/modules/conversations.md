@@ -247,6 +247,8 @@ Nothing serializes generate calls on one conversation. Each turn reads the histo
 
 [`GET /conversations?actor_id=...`](/docs/api/conversations/list-conversations) lists the conversations the actor **owns** (their `actor_id`). Message authorship does not match: list a conversation's participants with [`GET /actors?conversation_id=...`](/docs/api/actors/list-actors).
 
+A request that [serves an actor](./actors.md#work-an-actors-turn-starts) reaches that actor's conversations only: another actor's conversation, or one with no actor, is `404` on every `/conversations/{conversation_id}` route, a listing returns the actor's own, and a create or a listing whose `actor_id` names another actor (a create naming none included) is `400 ACTOR_MISMATCH`. A create's `actor_id` must be an actor of the conversation's project (`400 ACTOR_NOT_FOUND`).
+
 ### Status
 
 `open` or `closed`, default `open`; change via [`PATCH /conversations/:id`](/docs/api/conversations/update-conversation).

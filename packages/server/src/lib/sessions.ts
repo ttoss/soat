@@ -262,6 +262,7 @@ export const findSessionAccess = async (args: {
   agentPublicId: string;
   projectId: number;
   projectPublicId: string;
+  actorPublicId: string | null;
   tags: Record<string, string> | null;
 } | null> => {
   const session = await db.Session.findOne({
@@ -269,6 +270,7 @@ export const findSessionAccess = async (args: {
     include: [
       { model: db.Agent, as: 'agent' },
       { model: db.Project, as: 'project' },
+      { model: db.Actor, as: 'actor', attributes: ['publicId'] },
     ],
   });
   if (!session) {
@@ -277,12 +279,14 @@ export const findSessionAccess = async (args: {
   const row = session as InstanceType<(typeof db)['Session']> & {
     agent?: InstanceType<(typeof db)['Agent']> | null;
     project?: InstanceType<(typeof db)['Project']>;
+    actor?: InstanceType<(typeof db)['Actor']> | null;
   };
   return {
     agentId: session.agentId as number,
     agentPublicId: row.agent?.publicId as string,
     projectId: session.projectId as number,
     projectPublicId: row.project?.publicId as string,
+    actorPublicId: row.actor?.publicId ?? null,
     tags: session.tags,
   };
 };

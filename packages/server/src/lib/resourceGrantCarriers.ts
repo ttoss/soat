@@ -28,7 +28,7 @@ export const RESOURCE_GRANT_PRINCIPAL_TYPES: readonly ResourceGrantPrincipalType
  * stored owner's reach, or within the project the work is pinned to.
  */
 type GrantReading = {
-  principal: ResourceGrantPrincipalType | 'agent';
+  principal: ResourceGrantPrincipalType | 'agent' | 'actor';
   actor: 'bound' | 'unbound';
   owner: 'stored' | 'pinned';
 };
@@ -38,9 +38,10 @@ const acting = (principal: ResourceGrantPrincipalType): GrantReading => {
 };
 
 /**
- * Every resource a grant can name: each acting resource, and a
- * `run_as: agent` agent, whose grant holds a turn a caller started and acts
- * for the turn's actor in the project the turn runs in.
+ * Every resource a grant can name: each acting resource; a `run_as: agent`
+ * agent, whose grant holds a turn a caller started and acts for the turn's
+ * actor in the project the turn runs in; and an actor presenting its access
+ * token, which holds its project's `actor_policy_ids` bound to itself.
  */
 export const RESOURCE_GRANT_READINGS = {
   triggers: acting(RESOURCE_GRANT_PRINCIPALS.triggers),
@@ -50,7 +51,11 @@ export const RESOURCE_GRANT_READINGS = {
   memoryRules: acting(RESOURCE_GRANT_PRINCIPALS.memoryRules),
   playbookVersions: acting(RESOURCE_GRANT_PRINCIPALS.playbookVersions),
   agents: { principal: 'agent', actor: 'bound', owner: 'pinned' },
-} as const satisfies Record<ActingResourceCarrier | 'agents', GrantReading>;
+  actors: { principal: 'actor', actor: 'bound', owner: 'pinned' },
+} as const satisfies Record<
+  ActingResourceCarrier | 'agents' | 'actors',
+  GrantReading
+>;
 
 export type ResourceGrantCarrier = keyof typeof RESOURCE_GRANT_READINGS;
 

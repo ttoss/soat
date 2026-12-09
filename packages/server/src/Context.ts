@@ -9,8 +9,8 @@ import type { CredentialTerms } from './lib/workAuthority';
 
 export type AuthUser = {
   /**
-   * The user the credential belongs to: absent only for work a trigger's own
-   * grant runs, which acts as no user.
+   * The user the credential belongs to: absent for work a resource's own
+   * grant runs and for an actor access token, which act as no user.
    */
   id?: number;
   publicId?: string;
@@ -144,8 +144,9 @@ export type AuthUser = {
    */
   toolCall?: ParentToolCall | null;
   /**
-   * The end user the request serves, from the in-process work or the
-   * `On-Behalf-Of` assertion that names one; never caller-written.
+   * The end user the request serves, from the in-process work, the
+   * `On-Behalf-Of` assertion that names one, or the actor access token that
+   * authenticates it; never caller-written.
    */
   actor?: string | null;
   /** Set when stored work makes the request: the session that began its chain. */

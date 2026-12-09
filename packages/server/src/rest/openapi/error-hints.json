@@ -16,6 +16,11 @@
       "hint": "Set `TOOL_ASSERTION_PRIVATE_KEY` on the deployment to an Ed25519 PEM private key; actor tokens are signed with it.",
       "routes": []
     },
+    "ACTOR_MISMATCH": {
+      "http_status": 400,
+      "hint": "Pass `actor_id` as `meta.actor_id`, the actor the request serves, or omit it on a listing.",
+      "routes": []
+    },
     "ACTOR_NOT_FOUND": {
       "http_status": 400,
       "hint": "Fix the request and retry — the payload, parameters, or referenced ids are invalid. Compare the request against the operation in `/api/v1/openapi.json`.",
@@ -864,11 +869,6 @@
     "PIPELINE_STEP_FAILED": {
       "http_status": 422,
       "hint": "The request was accepted and then could not be carried out. The failure is in the work, not the request shape — read `meta` and the trace for which step failed before retrying.",
-      "routes": []
-    },
-    "PLAYBOOK_CASE_ACTOR_MISMATCH": {
-      "http_status": 400,
-      "hint": "Pass `actor_id` as `meta.actor_id`, the actor the request serves, or omit it on a listing.",
       "routes": []
     },
     "PLAYBOOK_CASE_BUSY": {

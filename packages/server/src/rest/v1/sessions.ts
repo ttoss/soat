@@ -33,6 +33,11 @@ import {
 import { resolveListScope } from './listScope';
 import { compileReadPolicy } from './readPolicy';
 import { requireAllowed } from './resourceAccess';
+import {
+  assertServedActorItem,
+  servedCreateActor,
+  servedListActor,
+} from './servedActor';
 import { sessionSubResourcesRouter } from './sessionSubResources';
 import { authorizeSharedUse } from './sharedAccess';
 import { declareBodyTags } from './tagRoutes';
@@ -68,9 +73,15 @@ export const checkSessionAccess = async (
   requireAuth(ctx);
 
   const access = await findSessionAccess({ sessionId: ctx.params.session_id });
-  if (!access) {
-    throw notFound({ noun: 'Session', id: ctx.params.session_id });
-  }
+  const missing = () => {
+    return notFound({ noun: 'Session', id: ctx.params.session_id });
+  };
+  if (!access) throw missing();
+  assertServedActorItem({
+    ctx,
+    actorId: access.actorPublicId,
+    notFound: missing,
+  });
 
   await requireAllowed({
     ctx,
@@ -87,7 +98,7 @@ export const checkSessionAccess = async (
         tags: access.tags,
       }),
     },
-    notFound: notFound({ noun: 'Session', id: ctx.params.session_id }),
+    notFound: missing(),
   });
 
   return access;
@@ -146,7 +157,7 @@ sessionsRouter.post('/sessions', async (ctx: Context) => {
     agentId: target.agentId,
     name: body.name,
     tags: assertNoSystemTagKeys(readTagBag(body.tags)),
-    actorId: body.actor_id,
+    actorId: servedCreateActor({ ctx, actorId: body.actor_id }),
     autoGenerate: body.auto_generate,
     toolContext: parseNullableToolContextBody({
       raw: body.tool_context,
@@ -201,7 +212,7 @@ sessionsRouter.get('/sessions', async (ctx: Context) => {
   ctx.body = await listSessions({
     projectIds,
     agentId,
-    actorId,
+    actorId: servedListActor({ ctx, actorId }),
     statuses: parseEnumListQuery({
       ctx,
       name: 'status',

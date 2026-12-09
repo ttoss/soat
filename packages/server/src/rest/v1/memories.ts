@@ -43,8 +43,9 @@ import {
   resolveMemoryListing,
   resolveMemoryStoreForAction,
 } from './memoryEntryAccess';
-import { memoryPins } from './memoryPins';
+import { memoryListActor } from './memoryPins';
 import { sendNdjson } from './ndjsonResponse';
+import { servedCreateActor } from './servedActor';
 import {
   declareBodyTags,
   registerTagRoutes,
@@ -91,7 +92,7 @@ memoriesRouter.get('/memories', async (ctx: Context) => {
 
   ctx.body = await listMemories({
     memoryStoreId: memoryStoreRowId,
-    actorId: memoryPins.read(ctx, 'actor_id'),
+    actorId: memoryListActor(ctx),
     includeInvalidated: ctx.query.include_invalidated === 'true',
     tags: readTagQuery(ctx.query.tags),
     policyWhere,
@@ -119,7 +120,7 @@ memoriesRouter.get(
       filename: `memories-${memoryStore.id}.ndjson`,
       lines: await streamMemoriesNdjson({
         memoryStoreId: memoryStoreRowId,
-        actorId: memoryPins.read(ctx, 'actor_id'),
+        actorId: memoryListActor(ctx),
         includeInvalidated: ctx.query.include_invalidated === 'true',
         tags: readTagQuery(ctx.query.tags),
         policyWhere,
@@ -197,7 +198,7 @@ memoriesRouter.post('/memories', async (ctx: Context) => {
     memoryStoreId: memoryStoreRowId,
     actorId: await resolveMemoryOwner({
       memoryStoreId: memoryStoreRowId,
-      actorId: body.actor_id,
+      actorId: servedCreateActor({ ctx, actorId: body.actor_id }),
     }),
     content: body.content,
     sourceType,

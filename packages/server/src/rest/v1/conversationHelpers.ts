@@ -5,6 +5,7 @@ import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
 
 import { requireAllowed } from './resourceAccess';
+import { assertServedActorItem } from './servedActor';
 
 export type ConversationRecord = Awaited<ReturnType<typeof getConversation>>;
 
@@ -17,6 +18,10 @@ export const buildConversationContext = (
   });
 };
 
+/**
+ * Authorizes `action` on a conversation; one outside the actor the request
+ * serves is `notFound`.
+ */
 export const requireConversationAccess = async (args: {
   ctx: Context;
   conversation: NonNullable<ConversationRecord>;
@@ -24,6 +29,13 @@ export const requireConversationAccess = async (args: {
   notFound: DomainError;
 }): Promise<void> => {
   const { conversation } = args;
+  assertServedActorItem({
+    ctx: args.ctx,
+    actorId: conversation.actor_id,
+    notFound: () => {
+      return args.notFound;
+    },
+  });
   await requireAllowed({
     ctx: args.ctx,
     check: {

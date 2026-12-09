@@ -33,6 +33,7 @@ const ASSERTION = { type: 'on_behalf_of', id: null } as const;
 const NAMED_THROUGH_ASSERTION: Record<DeniedPrincipal['type'], boolean> = {
   user: false,
   api_key: false,
+  actor: false,
   caller: false,
   iam_token: false,
   on_behalf_of: false,

@@ -21,6 +21,7 @@ import {
   type WorkAuthority,
   workAuthorityMissing,
 } from '../lib/workAuthority';
+import { resolveActorToken } from './authActor';
 import {
   type BoundClaims,
   boundDenier,
@@ -423,25 +424,12 @@ const resolveBearer = async (args: {
 }): Promise<Resolved | undefined> => {
   if (!args.authHeader?.startsWith('Bearer ')) return;
   const token = args.authHeader.slice(7);
-  return token.startsWith(API_KEY_RAW_PREFIX)
-    ? resolveApiKey({ db: args.db, rawKey: token })
-    : resolveJwt({ db: args.db, token });
-};
-
-/**
- * Admits a raw `sk_` key to the MCP endpoint's `verifyToken` gate, or null when
- * it is not a live key. Per-request authorization still runs in
- * `resolveApiKey` when the tool handler forwards the same bearer to REST.
- */
-export const verifyApiKeyToken = async (
-  token: string
-): Promise<{ sub: string; apiKeyPublicId: string } | null> => {
-  const verified = await verifyApiKey({ rawKey: token });
-  if (!verified) return null;
-  return {
-    sub: verified.user.publicId as string,
-    apiKeyPublicId: verified.apiKey.publicId as string,
-  };
+  if (token.startsWith(API_KEY_RAW_PREFIX)) {
+    return resolveApiKey({ db: args.db, rawKey: token });
+  }
+  return (
+    (await resolveJwt({ db: args.db, token })) ?? resolveActorToken({ token })
+  );
 };
 
 export const authMiddleware = async (ctx: Context, next: Next) => {

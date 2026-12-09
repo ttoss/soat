@@ -227,12 +227,12 @@ describe('Playbook cases of a request serving an actor', () => {
       expect(ids).not.toContain(nobodys);
     });
 
-    test('an actor_id of another actor is 400 PLAYBOOK_CASE_ACTOR_MISMATCH', async () => {
+    test('an actor_id of another actor is 400 ACTOR_MISMATCH', async () => {
       const result = await oneCall({
         action: 'list-playbook-cases',
         args: { actor_id: actorB },
       });
-      expect(errorCode(result)).toBe('PLAYBOOK_CASE_ACTOR_MISMATCH');
+      expect(errorCode(result)).toBe('ACTOR_MISMATCH');
     });
 
     test('a request serving no actor lists every case', async () => {
@@ -322,7 +322,7 @@ describe('Playbook cases of a request serving an actor', () => {
           return { actor_id: actorB };
         },
       ],
-    ])('%s is 400 PLAYBOOK_CASE_ACTOR_MISMATCH', async (_label, owner) => {
+    ])('%s is 400 ACTOR_MISMATCH', async (_label, owner) => {
       const result = await oneCall({
         action: CREATE_PLAYBOOK_CASE_ACTION,
         args: {
@@ -331,7 +331,7 @@ describe('Playbook cases of a request serving an actor', () => {
           ...owner(),
         },
       });
-      expect(errorCode(result)).toBe('PLAYBOOK_CASE_ACTOR_MISMATCH');
+      expect(errorCode(result)).toBe('ACTOR_MISMATCH');
     });
 
     test("reuse_existing returns the actor's own case, never another's", async () => {

@@ -20,6 +20,7 @@ components:
       enum:
         - user
         - api_key
+        - actor
         - agent
         - automation
         - approval
@@ -34,6 +35,8 @@ components:
         What kind of principal acted. `user` and `api_key` are authenticated
         callers, and the id is the user's (`user_…`) or the key's own
         (`key_…`), so a record names which key acted rather than its owner.
+        `actor` is an end user presenting its actor access token (`actor_…`),
+        under its project's `actor_policy_ids`.
         `agent` is an agent writing under its own identity (`agent_…`).
         `automation` is the task engine acting on a dispatch outcome and
         `approval` an approval resolution; neither carries an id. `trigger` is
@@ -49,6 +52,7 @@ components:
       enum:
         - user
         - api_key
+        - actor
         - trigger
         - eval
         - decider

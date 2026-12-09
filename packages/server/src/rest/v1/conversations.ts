@@ -1,7 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { db } from 'src/db';
 import { DomainError, notFound } from 'src/errors';
+import { resolveOwnerActorDbId } from 'src/lib/actorOwnership';
 import type { RetrievalMode } from 'src/lib/conversationRetrieval';
 import {
   createConversation,
@@ -23,6 +23,7 @@ import {
 } from './helpers';
 import { resolveListScope } from './listScope';
 import { compileReadPolicy } from './readPolicy';
+import { servedCreateActor, servedListActor } from './servedActor';
 
 const conversationsRouter = new Router<Context>();
 
@@ -54,7 +55,7 @@ conversationsRouter.get('/conversations', async (ctx: Context) => {
 
   ctx.body = await listConversations({
     projectIds,
-    actorId,
+    actorId: servedListActor({ ctx, actorId }),
     tags,
     policyWhere,
     limit,
@@ -104,22 +105,16 @@ conversationsRouter.post('/conversations', async (ctx: Context) => {
     action: 'conversations:CreateConversation',
     resourceType: 'conversation',
   });
-  let resolvedActorId: number | null = null;
-  if (body.actor_id) {
-    const actor = await db.Actor.findOne({
-      where: { publicId: body.actor_id },
-    });
-    if (!actor) {
-      throw new DomainError('VALIDATION_FAILED', 'Invalid actor ID');
-    }
-    resolvedActorId = actor.id;
-  }
-
+  const projectId = Number(targetProjectId);
   const conversation = await createConversation({
-    projectId: Number(targetProjectId),
+    projectId,
     status: body.status,
     name: body.name ?? null,
-    actorId: resolvedActorId,
+    actorId: await resolveOwnerActorDbId({
+      actorId: servedCreateActor({ ctx, actorId: body.actor_id || null }),
+      projectId,
+      projectLabel: "the conversation's project",
+    }),
     retrieval: body.retrieval ?? null,
   });
   ctx.status = 201;

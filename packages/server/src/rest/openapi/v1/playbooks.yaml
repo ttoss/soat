@@ -1114,7 +1114,7 @@ paths:
         life of the case. A request serving an actor (a session turn of the
         actor, an `On-Behalf-Of` assertion naming it) creates only that
         actor's cases: an `actor_id` absent or naming another actor is
-        `400 PLAYBOOK_CASE_ACTOR_MISMATCH`. With `reuse_existing`, the actor's
+        `400 ACTOR_MISMATCH`. With `reuse_existing`, the actor's
         oldest case on the playbook with the same `subject` is returned with
         `200` and left unchanged; only when none exists is one created, with
         `201`. Concurrent requests for the same actor and subject create one
@@ -1123,6 +1123,7 @@ paths:
       x-raises:
         - ACTION_NOT_HELD
         - ACTOR_ISSUER_NOT_CONFIGURED
+        - ACTOR_MISMATCH
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE
@@ -1180,7 +1181,6 @@ paths:
         - PIPELINE_DEPTH_EXCEEDED
         - PIPELINE_INVALID_STEP
         - PIPELINE_STEP_FAILED
-        - PLAYBOOK_CASE_ACTOR_MISMATCH
         - PLAYBOOK_CASE_UPSTREAM_INVALID
         - PLAYBOOK_EXECUTION_FAILED
         - PROJECT_PAUSED
@@ -1283,10 +1283,10 @@ paths:
         case for those.
       operationId: listPlaybookCases
       x-raises:
+        - ACTOR_MISMATCH
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
         - INVALID_CURSOR
-        - PLAYBOOK_CASE_ACTOR_MISMATCH
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
@@ -1314,7 +1314,7 @@ paths:
           description: >-
             Only the cases that belong to this actor. A request serving an
             actor lists that actor's cases only, given or not; naming another
-            actor is `400 PLAYBOOK_CASE_ACTOR_MISMATCH`.
+            actor is `400 ACTOR_MISMATCH`.
           schema:
             type: string
             example: actor_V1StGXR8Z5jdHi6B

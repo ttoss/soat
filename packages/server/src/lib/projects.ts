@@ -36,6 +36,7 @@ export const mapProject = (project: InstanceType<(typeof db)['Project']>) => {
     name: project.name,
     guardrail_ids: project.guardrailIds,
     agent_policy_ids: project.agentPolicyIds,
+    actor_policy_ids: project.actorPolicyIds,
     content_bound_tag_keys: project.contentBoundTagKeys ?? [],
     default_model_route_id: project.defaultModelRouteId,
     max_concurrent_runs: project.maxConcurrentRuns,
@@ -257,19 +258,21 @@ const assertDefaultModelRouteWritable = async (args: {
 };
 
 /**
- * `agent_policy_ids` caps every agent turn in the project, so its writer holds
- * every grant it names, as for an agent's `policy_ids`.
+ * `agent_policy_ids` caps every agent turn in the project and
+ * `actor_policy_ids` grants every actor token it issues, so the writer holds
+ * every grant either names, as for an agent's `policy_ids`.
  */
-const assertAgentPolicyIdsWritable = async (args: {
+const assertProjectPolicyIdsWritable = async (args: {
   projectId: number;
-  agentPolicyIds: string[] | null;
+  policyIds: string[] | null | undefined;
   writer: Writer;
 }): Promise<void> => {
+  if (args.policyIds === undefined) return;
   await assertWriterHolds({
     carrier: 'projects',
     writer: args.writer,
     projectId: args.projectId,
-    carried: { policyIds: args.agentPolicyIds },
+    carried: { policyIds: args.policyIds },
   });
 };
 
@@ -280,6 +283,7 @@ const PROJECT_UPDATABLE_FIELDS = [
   'name',
   'guardrailIds',
   'agentPolicyIds',
+  'actorPolicyIds',
   'contentBoundTagKeys',
   'defaultModelRouteId',
   'maxConcurrentRuns',
@@ -336,6 +340,7 @@ export const updateProject = async (args: {
   name?: string;
   guardrailIds?: string[] | null;
   agentPolicyIds?: string[] | null;
+  actorPolicyIds?: string[] | null;
   writer: Writer;
   contentBoundTagKeys?: string[] | null;
   defaultModelRouteId?: string | null;
@@ -361,10 +366,10 @@ export const updateProject = async (args: {
     });
   }
 
-  if (args.agentPolicyIds !== undefined) {
-    await assertAgentPolicyIdsWritable({
+  for (const policyIds of [args.agentPolicyIds, args.actorPolicyIds]) {
+    await assertProjectPolicyIdsWritable({
       projectId: project.id as number,
-      agentPolicyIds: args.agentPolicyIds,
+      policyIds,
       writer: args.writer,
     });
   }

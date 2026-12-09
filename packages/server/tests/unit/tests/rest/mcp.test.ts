@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import { db } from 'src/db';
 import { emitActivityEntry } from 'src/lib/activity';
 import { fileException } from 'src/lib/exceptions';
@@ -4494,6 +4496,49 @@ describe('MCP OAuth discovery (RFC 9728)', () => {
       .set('Authorization', 'Bearer sk_deadbeefdeadbeefdeadbeef')
       .send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
     expect(bad.status).toBe(401);
+  });
+
+  test('an actor access token calls a tool as its actor', async () => {
+    const savedKey = process.env.TOOL_ASSERTION_PRIVATE_KEY;
+    process.env.TOOL_ASSERTION_PRIVATE_KEY = crypto
+      .generateKeyPairSync('ed25519')
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString();
+    try {
+      const project = await authenticatedTestClient(adminToken)
+        .post('/api/v1/projects')
+        .send({ name: 'MCP actor token' });
+      const actor = await authenticatedTestClient(adminToken)
+        .post('/api/v1/actors')
+        .send({ project_id: project.body.id, name: 'MCP actor' });
+      const token = await authenticatedTestClient(adminToken)
+        .post('/api/v1/actor-tokens')
+        .send({ actor_id: actor.body.id, audience: 'https://app.example.com' });
+      expect(token.status).toBe(201);
+
+      const res = await testClient
+        .post('/mcp')
+        .set('Content-Type', 'application/json')
+        .set('Accept', 'application/json, text/event-stream')
+        .set('Authorization', `Bearer ${token.body.access_token}`)
+        .send({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'call',
+            arguments: { name: 'list-sessions', arguments: {} },
+          },
+        });
+
+      expect(res.status).toBe(200);
+      // The project grants its actors no `actor_policy_ids`.
+      expect(res.body.result.isError).toBe(true);
+      expect(res.body.result.content[0].text).toMatch(/^FORBIDDEN:/);
+    } finally {
+      if (savedKey === undefined) delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
+      else process.env.TOOL_ASSERTION_PRIVATE_KEY = savedKey;
+    }
   });
 
   test('tools/call without a token returns 401 with WWW-Authenticate header', async () => {

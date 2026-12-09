@@ -27,6 +27,7 @@ paths:
       description: Returns all memories in a memory store
       operationId: listMemories
       x-raises:
+        - ACTOR_MISMATCH
         - FORBIDDEN
         - INVALID_CURSOR
         - RESOURCE_NOT_FOUND
@@ -129,6 +130,7 @@ paths:
         one assertion, whatever the outcome.
       operationId: createMemory
       x-raises:
+        - ACTOR_MISMATCH
         - ACTOR_NOT_FOUND
         - ADMISSION_REFUSED
         - ADMISSION_UNAVAILABLE

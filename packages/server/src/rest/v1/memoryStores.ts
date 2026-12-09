@@ -38,7 +38,7 @@ import {
   resolveWriteProjectId,
 } from './helpers';
 import { resolveListScope } from './listScope';
-import { memoryPins } from './memoryPins';
+import { memoryListActor } from './memoryPins';
 import { requireMemoryStore } from './memoryStoreAccess';
 import { compileReadPolicy } from './readPolicy';
 import {
@@ -288,7 +288,7 @@ memoryStoresRouter.get(
 
     ctx.body = await listMemoryStoreAssertions({
       memoryStoreId: store!.id,
-      actorId: memoryPins.read(ctx, 'actor_id'),
+      actorId: memoryListActor(ctx),
       mechanism: readEnum<MemoryAssertionMechanism>({
         value: ctx.query.mechanism,
         allowed: MEMORY_ASSERTION_MECHANISMS,

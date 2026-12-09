@@ -438,6 +438,7 @@ paths:
         because a skipped write produced no memory at all.
       operationId: listMemoryStoreAssertions
       x-raises:
+        - ACTOR_MISMATCH
         - FORBIDDEN
         - INVALID_CURSOR
         - RESOURCE_NOT_FOUND
@@ -561,6 +562,7 @@ paths:
         the listing returns for the same caller.
       operationId: exportMemories
       x-raises:
+        - ACTOR_MISMATCH
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED

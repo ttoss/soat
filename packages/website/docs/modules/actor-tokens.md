@@ -37,6 +37,56 @@ Create and refresh also return:
 
 ## Key Concepts
 
+### Calling the API as the actor
+
+The access token is also a bearer credential of the API and of `/mcp`: a request presenting it acts as the actor (principal `actor`), pinned to the actor's project, under the project's [`actor_policy_ids`](./projects.md#actor-grant) with `${iam:ActorId}` bound to the actor. With no `actor_policy_ids`, every such request is `403`. The token is verified against the actor's own project issuer: a token another project issued, a tampered or expired one, or one whose actor was deleted is `401`.
+
+The request serves the actor, so it reaches that actor's items only:
+
+- A [session](./sessions.md), [conversation](./conversations.md), [memory](./memories.md) or [playbook case](./playbooks.md) of another actor, or of no actor, is `404`.
+- A listing of them returns the actor's own; an `actor_id` naming another actor is `400 ACTOR_MISMATCH`.
+- A create must name the actor in `actor_id`; naming another actor, or none, is `400 ACTOR_MISMATCH`.
+
+An application hands the access token to the person's client, which calls the API directly:
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+NATURALI_ENGINE_TOKEN=<access_token> naturali-engine create-session \
+  --agent-id agent_ABC \
+  --actor-id actor_ABC
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+import { NaturaliEngineClient } from '@naturali/engine-sdk';
+const asActor = new NaturaliEngineClient({
+  baseUrl: 'https://api.example.com',
+  token: '<access_token>',
+});
+
+const { data, error } = await asActor.sessions.createSession({
+  body: { agent_id: 'agent_ABC', actor_id: 'actor_ABC' },
+});
+if (error) throw new Error(JSON.stringify(error));
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST https://api.example.com/api/v1/sessions \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "agent_id": "agent_ABC", "actor_id": "actor_ABC" }'
+```
+
+</TabItem>
+</Tabs>
+
 ### Refresh tokens rotate
 
 [`POST /api/v1/actor-tokens/refresh`](/docs/api/actor-tokens/refresh-actor-token) spends the presented refresh token and issues a new one valid for 30 days. Presenting a spent token again revokes the actor token. An unknown, expired, spent or revoked token is `401 ACTOR_TOKEN_INVALID`. Refresh tokens are stored as SHA-256 hashes.

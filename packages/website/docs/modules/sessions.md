@@ -95,6 +95,8 @@ Key-value string pairs, set on [`POST /api/v1/sessions`](/docs/api/sessions/crea
 
 A session has an end user only when `actor_id` is supplied on create; [Actors](./actors.md) are never auto-created here. End-user attribution on the resulting [usage](./usage.md#end-user-attribution) events is derived from the session's actor, so a session without one produces generations that match no `actor`-scoped [quota](./quotas.md#actor-scope). Attach an actor before relying on a per-user spend cap.
 
+A request that [serves an actor](./actors.md#work-an-actors-turn-starts) reaches that actor's sessions only: another actor's session, or one with no actor, is `404` on every `/sessions/{session_id}` route, a listing returns the actor's own, and a create or a listing whose `actor_id` names another actor (a create naming none included) is `400 ACTOR_MISMATCH`.
+
 ### Session cost
 
 [`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) carries a `usage` object — `cost_usd` plus `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens` and `reasoning_tokens` — summed across every metered generation dispatched through the session. It is the same shape an [orchestration run](./orchestrations.md#run-usage) reports.

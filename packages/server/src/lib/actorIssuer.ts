@@ -4,9 +4,14 @@ import { type JsonWebKeySet } from '@ttoss/auth-core';
 import createDebug from 'debug';
 
 import { DomainError } from '../errors';
+import { actors } from './actors';
 import { deploymentJwks } from './deploymentSigningKey';
 import { ISSUER } from './serverIssuer';
-import { signDeploymentToken } from './signedTokens';
+import {
+  signDeploymentToken,
+  unverifiedSubject,
+  verifyDeploymentToken,
+} from './signedTokens';
 import { fillUrlTemplate, readUrlTemplate } from './urlTemplate';
 
 const log = createDebug('naturali-engine:actorIssuer');
@@ -126,4 +131,26 @@ export const mintActorAccessToken = (args: {
     );
   }
   return { accessToken: token, expiresIn: ACTOR_ACCESS_TOKEN_TTL_SECONDS };
+};
+
+/**
+ * The actor an access token names, and its project, when the token verifies
+ * against that project's issuer; null for any other token, an expired one, or
+ * one whose actor is gone.
+ */
+export const verifyActorAccessToken = async (args: {
+  token: string;
+}): Promise<{ actorId: string; projectPublicId: string } | null> => {
+  const actorId = unverifiedSubject(args.token);
+  if (!actorId) return null;
+  const scope = await actors.findScope({ id: actorId });
+  if (!scope) return null;
+  const { projectPublicId } = scope;
+  const claims = verifyDeploymentToken({
+    token: args.token,
+    issuer: actorIssuerUrl({ projectPublicId }),
+  });
+  if (claims?.typ !== 'actor') return null;
+  log('verifyActorAccessToken: actor=%s', actorId);
+  return { actorId, projectPublicId };
 };

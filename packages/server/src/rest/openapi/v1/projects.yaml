@@ -206,7 +206,8 @@ paths:
         Updates a project's name, its attached guardrails (`guardrail_ids` —
         the project-scope baseline governing every tool call by every agent in
         the project), the policies capping every agent turn in it
-        (`agent_policy_ids`), its orchestration concurrency limit
+        (`agent_policy_ids`), the policies granting its actor tokens
+        (`actor_policy_ids`), its orchestration concurrency limit
         (`max_concurrent_runs`), its continuation-chain ceiling
         (`max_chain_generations`), its orchestration nesting bound
         (`max_orchestration_run_depth`), its schedule-trigger interval floor
@@ -219,7 +220,8 @@ paths:
         projects:UpdateProject on the project, which a project-scoped policy
         can grant. Detaching a guardrail (removing an id) additionally requires
         guardrails:DetachGuardrail. The caller must hold every grant
-        `agent_policy_ids` carries, else `403 POLICY_GRANT_NOT_HELD`.
+        `agent_policy_ids` and `actor_policy_ids` carry, else `403
+        POLICY_GRANT_NOT_HELD`.
       operationId: updateProject
       x-raises:
         - ACTION_NOT_HELD
@@ -274,6 +276,20 @@ paths:
                     `null` or `[]` adds no cap. The caller must hold every
                     grant they carry, else `403 POLICY_GRANT_NOT_HELD`. See
                     [Project agent cap](/docs/modules/projects#project-agent-cap).
+                actor_policy_ids:
+                  x-naturali-engine-ref: policies
+                  type: array
+                  nullable: true
+                  items:
+                    type: string
+                  example: ['pol_V1StGXR8Z5jdHi6B']
+                  description: >-
+                    Policies granting every request an actor access token of
+                    the project makes, `${iam:ActorId}` bound to the token's
+                    actor. `null` or `[]` grants nothing, so every such request
+                    is `403`. The caller must hold every grant they carry, else
+                    `403 POLICY_GRANT_NOT_HELD`. See
+                    [Actor grant](/docs/modules/projects#actor-grant).
                 content_bound_tag_keys:
                   type: array
                   nullable: true
@@ -1056,6 +1072,17 @@ components:
             Policies capping every turn of every agent the project owns, on
             every path the agent's own `policy_ids` cap and on its stored
             `knowledge_config` retrieval. `null` adds no cap.
+          example: null
+        actor_policy_ids:
+          x-naturali-engine-ref: policies
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: >-
+            Policies granting every request an actor access token of the
+            project makes, `${iam:ActorId}` bound to the token's actor. `null`
+            grants nothing.
           example: null
         content_bound_tag_keys:
           type: array

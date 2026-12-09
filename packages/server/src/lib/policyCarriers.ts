@@ -196,7 +196,8 @@ export const POLICY_CARRIERS = {
       });
     },
   },
-  // A cap, not a grant: every agent turn in the project is held to it.
+  // `agent_policy_ids` caps every agent turn in the project;
+  // `actor_policy_ids` is the grant of every actor token it issues.
   projects: {
     models: ['Project'],
     attach: 'writer_holds_grants',
@@ -204,13 +205,15 @@ export const POLICY_CARRIERS = {
       table: 'projects',
       column: 'jsonb',
       name: 'agent_policy_ids',
+      also: ['actor_policy_ids'],
       noun: 'project',
       meta: { count: 'projects', sample: 'project_sample' },
     },
     actsIn: (policy) => {
       return publicIdsOf({
         sql: `SELECT public_id FROM projects
-               WHERE agent_policy_ids @> :ids::jsonb`,
+               WHERE agent_policy_ids @> :ids::jsonb
+                  OR actor_policy_ids @> :ids::jsonb`,
         replacements: { ids: JSON.stringify([policy.publicId]) },
       });
     },

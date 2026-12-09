@@ -27,9 +27,9 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ## Authentication
 
-Three methods, all via `Authorization: Bearer <token>`.
+Every method sends `Authorization: Bearer <token>`.
 
-Every token the server signs states its kind, and each endpoint accepts only its own kinds: a bearer on the REST API and on `/mcp` is a login, OAuth or [IAM token](#iam-tokens); a file download token and an ingestion-callback token are accepted only by the one route they were issued for. Any other token is `401`.
+Every token the server signs states its kind, and each endpoint accepts only its own kinds: a bearer on the REST API and on `/mcp` is a login, OAuth or [IAM token](#iam-tokens), or an [actor access token](#actor-access-tokens); a file download token and an ingestion-callback token are accepted only by the one route they were issued for. Any other token is `401`.
 
 ### JWT (Users)
 
@@ -38,6 +38,10 @@ Every token the server signs states its kind, and each endpoint accepts only its
 ### API Keys
 
 Keys are prefixed `sk_` with a `key_` public ID, always scoped to a single project via `project_id`, optionally with their own policies. With key policies, **intersection semantics** apply: the owning user's policies _and_ the key's must both allow the action, so a key never exceeds its owner. See [API Keys](./api-keys.md) and [Permissions in Practice - Step 7 (Verify permissions)](/docs/tutorials/permissions#step-7--verify-permissions).
+
+### Actor Access Tokens
+
+An [actor token](./actor-tokens.md)'s access token authenticates a request as its [actor](./actors.md), principal `{ "type": "actor", "id": "actor_…" }`, hard-locked to the actor's project. Its grant is the project's [`actor_policy_ids`](./projects.md#actor-grant) with `${iam:ActorId}` bound to the actor; with none, it allows nothing. It is verified against the actor's project issuer: a token another project issued, an expired one, or one whose actor is gone is `401`. The request serves the actor, so it reaches only that actor's sessions, conversations, memories and playbook cases (see [Actor tokens](./actor-tokens.md#calling-the-api-as-the-actor)).
 
 ### IAM Tokens
 
@@ -387,7 +391,7 @@ A deployment that gates runtime writes for its own reasons (a plan limit, a cap)
 
 `project_id` is the project the write lands in: the one the request names, else a project-scoped credential's own. `resource_chain` is the SRN the write was authorized on, step by step from the top (`null` when it named none, or a path), and `resource_id` its last id: the resource an edit targets (`null` on a create); `body` is the write as it will be applied: the request body, or a formation resource's properties once resolved.
 
-`principal.type` is one of `user`, `api_key`, `trigger`, `eval`, `decider`, `ingestion_rule`, `memory_rule`, `playbook_version` (`ActingPrincipalType`). The question is the `AdmissionRequest` schema and a refusal's body the `AdmissionRefusal` schema, both in the spec `GET /api/v1/openapi.json` serves (source: `admission.yaml`).
+`principal.type` is one of `user`, `api_key`, `actor`, `trigger`, `eval`, `decider`, `ingestion_rule`, `memory_rule`, `playbook_version` (`ActingPrincipalType`). The question is the `AdmissionRequest` schema and a refusal's body the `AdmissionRefusal` schema, both in the spec `GET /api/v1/openapi.json` serves (source: `admission.yaml`).
 
 - A `2xx` admits the write.
 - A `4xx` with `{ "error": { "code", "message", "hint"?, "meta"? } }` refuses it: the caller receives that status, `code`, `message`, `hint` and `meta` as sent (without a `hint`, the `ADMISSION_REFUSED` one), and a `docs_url` anchoring that `code`, on every write the service can be asked about (each documents it as its `4XX` response). `code` is any identifier matching `^[A-Za-z_][A-Za-z0-9_]{0,63}$`, so a service's own lowercase codes pass unchanged.
@@ -525,7 +529,7 @@ A condition value may name `${iam:ActorId}`, replaced at evaluation time:
 
 | Variable         | Bound to                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| `${iam:ActorId}` | The [actor](./actors.md) a generation runs for, in its [agent's `policy_ids`](./agents.md#execution-identity) |
+| `${iam:ActorId}` | The [actor](./actors.md) a generation runs for, in its [agent's `policy_ids`](./agents.md#execution-identity); the token's actor, in a project's [`actor_policy_ids`](./projects.md#actor-grant) |
 
 Under `run_as: agent`, it stays bound to that actor in every check of the turn and of the work the turn starts. Anywhere else, or in a generation with no actor, the variable is **unbound**: under every operator, `StringNotEquals` included, a key naming it fails in an `Allow`, which then grants nothing, and holds in a `Deny`, which then applies wherever its other keys hold. Any other `${...}` is rejected with `400 VALIDATION_FAILED` when the policy is written.
 
@@ -539,7 +543,7 @@ A request's authority is its **grant** ∩ every **cap**, inside the project its
 
 | Term                                                                                         | Absent                                                              | Held                                |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------- |
-| Grant: the user's policies (a trigger's `policy_ids` for its firing)                         | Allows nothing: a user with no policy reads and lists nothing       | `admin` holds an unrestricted grant |
+| Grant: the user's policies (a trigger's `policy_ids` for its firing, a project's `actor_policy_ids` for an actor token) | Allows nothing: a user with no policy reads and lists nothing       | `admin` holds an unrestricted grant |
 | Cap: a key's `policy_ids`, an OAuth scope, an IAM token's bound, an `On-Behalf-Of` assertion | Narrows nothing: a key with no `policy_ids` holds its owner's grant | Each must also allow the request    |
 
 An **unrestricted** credential holds the unrestricted grant with no cap and no pin: a login token, or an `admin`'s key with no `project_id` and no `policy_ids`. Only it lists every project unfiltered, passes the instance-wide admin gates and manages other users' keys.
@@ -556,6 +560,7 @@ A request narrowed beyond its key's own `policy_ids` (any token, a token with no
 | **API key (with policies)** | Intersection of user policies and key policies — both must allow the action               |
 | **OAuth token**             | Intersection of user policies and the consented scope, hard-locked to the token's project |
 | **IAM token**               | Its issuing key's policies ∩ the token's bound, if any, hard-locked to the key's project  |
+| **Actor access token**      | Its project's `actor_policy_ids`, `${iam:ActorId}` bound to its actor, hard-locked to the project |
 
 Every API key is hard-locked to its `project_id`, every OAuth token to its `prj`; any other project is denied regardless of policy or role. An `admin` owner cannot cross a scoped credential's project boundary: admin is the grant, which a credential's pin and caps narrow, and passes the instance-wide admin gates (users, policies, project creation, the price book) only through a credential with no project and no policies, so a resource write naming another project returns `403 API_KEY_PROJECT_SCOPE`, and a resource there addressed by id is `404`. See [Project scope is a hard boundary, even for admins](./api-keys.md#project-scope-is-a-hard-boundary-even-for-admins).
 
@@ -610,7 +615,7 @@ Every `403 FORBIDDEN` has one shape, whoever was refused: the caller's credentia
 }
 ```
 
-- `denied_by.type` is `user`, `api_key`, `agent`, `trigger`, `project` (`id` the project, for its [`agent_policy_ids`](./projects.md#project-agent-cap) capping an agent), `group` (`id` the organization, for its [attached policies](./organizations.md#who-holds-what) capping every check in it), or `caller` where the check holds the caller's policies but not its id. A request narrowed beyond its credential names the set that refused: the `principal` an [IAM token](#iam-tokens) was minted for, for its bound, else `iam_token` (`id` its `jti`, `null` for work a token started), `on_behalf_of` for the credential that made the call an `On-Behalf-Of` assertion was sent for (the calling agent's `policy_ids` and its project's `agent_policy_ids` keep their own `agent` and `project` names through it), `generation` (`id` the generation) for that assertion's execution identity. The credential is named first when it refuses too. `denied_by.id` is `null` when it is unknown.
+- `denied_by.type` is `user`, `api_key`, `actor` (an [actor access token](#actor-access-tokens), under its project's `actor_policy_ids`), `agent`, `trigger`, `project` (`id` the project, for its [`agent_policy_ids`](./projects.md#project-agent-cap) capping an agent), `group` (`id` the organization, for its [attached policies](./organizations.md#who-holds-what) capping every check in it), or `caller` where the check holds the caller's policies but not its id. A request narrowed beyond its credential names the set that refused: the `principal` an [IAM token](#iam-tokens) was minted for, for its bound, else `iam_token` (`id` its `jti`, `null` for work a token started), `on_behalf_of` for the credential that made the call an `On-Behalf-Of` assertion was sent for (the calling agent's `policy_ids` and its project's `agent_policy_ids` keep their own `agent` and `project` names through it), `generation` (`id` the generation) for that assertion's execution identity. The credential is named first when it refuses too. `denied_by.id` is `null` when it is unknown.
 - `resource` is `null` for a check that names none (an admin-only route, a resource-less boundary check). A refusal of several actions (a formation template, several secrets) names the first in `action`/`resource` and every one in the message.
 - The same body reaches an agent as a refused tool's result, the [MCP endpoint](../mcp/introduction.md) as an `isError` result whose text is `FORBIDDEN: <message>` and whose `structuredContent` is `{ status: 403, error }` with this body's `error`, and an `mcp` or `http` tool's caller when the server it calls answers this body: that denial is relayed with the same code, action and message.
 

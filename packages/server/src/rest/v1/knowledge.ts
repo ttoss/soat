@@ -1,6 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
+import type { MemoryOwner } from 'src/lib/actorOwnership';
 import { projectEmbeddingBilling } from 'src/lib/embedding';
 import { searchKnowledge } from 'src/lib/knowledge';
 import { compileKnowledgeSearchPolicy } from 'src/lib/knowledgeSearchPolicy';
@@ -23,6 +24,22 @@ import {
   resolveEmbeddingSpendProjectId,
   resolveReadProjectIds,
 } from './helpers';
+import { servedListActor } from './servedActor';
+
+/**
+ * Whose memories a search reads: the served actor's, else the actor it
+ * names; naming none, every memory the caller may read.
+ */
+const knowledgeOwner = (args: {
+  ctx: Context;
+  actorId: string | undefined;
+}): MemoryOwner => {
+  const actorId = servedListActor({
+    ctx: args.ctx,
+    actorId: args.actorId || undefined,
+  });
+  return actorId ? { actorId } : 'any';
+};
 
 const knowledgeRouter = new Router<Context>();
 
@@ -195,8 +212,7 @@ knowledgeRouter.post('/knowledge/search', async (ctx: Context) => {
     paths: body.document_paths,
     documentIds: body.document_ids,
     memoryStoreIds: body.memory_store_ids,
-    // A search names its owner; absent, it reads every memory the caller may.
-    owner: body.actor_id ? { actorId: body.actor_id } : 'any',
+    owner: knowledgeOwner({ ctx, actorId: body.actor_id }),
     tags,
     metadata,
     includeDocuments: body.include_documents,
