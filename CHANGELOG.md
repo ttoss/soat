@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.159.4](https://github.com/naturali-ai/engine/compare/v0.159.3...v0.159.4) (2026-12-09)
+
+**Note:** Version bump only for package naturali-engine
+
 ## [0.159.3](https://github.com/naturali-ai/engine/compare/v0.159.2...v0.159.3) (2026-12-09)
 
 ### Bug Fixes
