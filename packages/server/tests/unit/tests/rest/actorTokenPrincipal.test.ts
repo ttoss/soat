@@ -1,8 +1,15 @@
 import crypto from 'node:crypto';
 
+import { db } from 'src/db';
 import { actorIssuerUrl } from 'src/lib/actorIssuer';
 import { ISSUER } from 'src/lib/serverIssuer';
 import { signDeploymentToken } from 'src/lib/signedTokens';
+import {
+  parseWorkAuthority,
+  serializeWorkAuthority,
+} from 'src/lib/workAuthority';
+import { authUserOfWork } from 'src/middleware/auth';
+import { resolveActorToken } from 'src/middleware/authActor';
 
 import { setupProjectWithUsers, testGrant } from '../../fixtures/bootstrap';
 import { createPlaybookCase } from '../../fixtures/playbookCase';
@@ -450,6 +457,42 @@ describe('Actor token principal', () => {
 
       expect(listed.status).toBe(200);
       expect(refused.status).toBe(403);
+    });
+
+    test('work an actor token starts stores the token grant under the cap', async () => {
+      const credential = await resolveActorToken({ token: otherProjectToken });
+      const { terms } = credential!.authUser;
+      const stored = parseWorkAuthority(
+        serializeWorkAuthority({
+          project: terms.pinned,
+          grant: terms.grant,
+          caps: terms.caps,
+          principal: terms.principal,
+          trigger: null,
+          work: null,
+          actsFor: null,
+          toolContext: null,
+          actor: null,
+          originSession: null,
+        })
+      );
+      expect(stored?.caps).toEqual(terms.caps);
+      const listsSessions = async () => {
+        const authUser = await authUserOfWork({ db, authority: stored! });
+        return authUser!.isAllowed({
+          projectPublicId: setup.otherProjectId!,
+          action: 'agents:ListSessions',
+        });
+      };
+      expect(await listsSessions()).toBe(true);
+
+      await capOther([
+        await createPolicy([
+          { effect: 'Allow', action: ['agents:GetSession'] },
+        ]),
+      ]);
+
+      expect(await listsSessions()).toBe(false);
     });
 
     test('${iam:ActorId} in the cap binds to the token actor', async () => {
