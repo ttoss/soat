@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.164.0](https://github.com/naturali-ai/engine/compare/v0.163.0...v0.164.0) (2026-12-10)
+
+**Note:** Version bump only for package @naturali/engine-postgresdb
+
 # [0.163.0](https://github.com/naturali-ai/engine/compare/v0.162.0...v0.163.0) (2026-12-10)
 
 * feat(server)!: a session's conversation carries the session's actor (#2450) ([9f658e5](https://github.com/naturali-ai/engine/commit/9f658e59747a02a0d24e3a723f0da900d744c5e7)), closes [#2450](https://github.com/naturali-ai/engine/issues/2450)
