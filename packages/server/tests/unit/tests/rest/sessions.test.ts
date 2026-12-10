@@ -1,8 +1,11 @@
 import { db } from '../../../../src/db';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollGet } from '../../fixtures/poll';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { mockCreateGeneration } from '../../setupTestsAfterEnv';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
+
+const TOOL_CONTEXT_TOKEN = secretSentinel({ label: 'session-tool-context' });
 
 // Session messages are read through the session's underlying conversation:
 // resolve the conversation_id from the session, then list the conversation's
@@ -215,22 +218,22 @@ describe('Sessions', () => {
         .post('/api/v1/sessions')
         .send({
           agent_id: agentId,
-          tool_context: { ocaToken: 'tok_never_read' },
+          tool_context: { ocaToken: TOOL_CONTEXT_TOKEN },
         });
       expect(created.status).toBe(201);
-      expect(JSON.stringify(created.body)).not.toContain('tok_never_read');
+      expect(JSON.stringify(created.body)).not.toContain(TOOL_CONTEXT_TOKEN);
 
       const read = await authenticatedTestClient(userToken).get(
         `/api/v1/sessions/${created.body.id}`
       );
       expect(read.status).toBe(200);
-      expect(JSON.stringify(read.body)).not.toContain('tok_never_read');
+      expect(JSON.stringify(read.body)).not.toContain(TOOL_CONTEXT_TOKEN);
 
       const listed = await authenticatedTestClient(userToken).get(
         `/api/v1/sessions?agent_id=${agentId}`
       );
       expect(listed.status).toBe(200);
-      expect(JSON.stringify(listed.body)).not.toContain('tok_never_read');
+      expect(JSON.stringify(listed.body)).not.toContain(TOOL_CONTEXT_TOKEN);
     });
 
     // Where a generation runs, the chokepoint stamps the trusted identity over

@@ -113,6 +113,9 @@ const setup = await setupProjectWithUsers({
 - Cover happy path (status + body shape), `401`, `403`, edge cases.
 - Assert the body: `id` defined, sensitive fields `toBeUndefined()`, `id` is the
   `publicId`. Fields are snake_case exactly as the spec.
+- A value asserted absent from a serialized body is a `secretSentinel` from
+  `tests/unit/fixtures/secretSentinel.ts`, never a bare `[A-Za-z0-9]` run a
+  generated id can contain (`tests/harness/secretLeakAssertions.test.mjs`).
 - Pin exact status codes. A range is allowed only for scheduling or live-LLM
   nondeterminism, with a one-line comment.
 - Each test runs alone (`--testNamePattern`): no `let sharedId` chains; shared

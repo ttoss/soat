@@ -12,7 +12,10 @@ import {
   createScopedPrincipal,
   setupProjectWithUsers,
 } from '../../fixtures/bootstrap';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { authenticatedTestClient } from '../../testClient';
+
+const SECRET_VALUE = secretSentinel({ label: 'hygiene-key' });
 
 describe('Secret hygiene', () => {
   let adminToken: string;
@@ -231,7 +234,7 @@ describe('Secret hygiene', () => {
         .send({
           project_id: projectId,
           name: 'hygiene-key',
-          value: 'the-real-value',
+          value: SECRET_VALUE,
         });
 
       expect(secret.status).toBe(201);
@@ -261,7 +264,7 @@ describe('Secret hygiene', () => {
       expect(read.body.execute.headers.Authorization).toBe(
         `Bearer {{secret:${secret.body.id}}}`
       );
-      expect(JSON.stringify(read.body)).not.toContain('the-real-value');
+      expect(JSON.stringify(read.body)).not.toContain(SECRET_VALUE);
     });
   });
 

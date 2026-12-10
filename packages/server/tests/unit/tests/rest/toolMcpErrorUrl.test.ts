@@ -2,6 +2,9 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { secretSentinel } from '../../fixtures/secretSentinel';
+
+const SECRET_VALUE = secretSentinel({ label: 'mcp-error-url' });
 
 // An error names the URL as the tool was written, so a secret resolved into
 // it for the request never reaches the caller.
@@ -18,7 +21,7 @@ describe('POST /api/v1/tools/{tool_id}/call — mcp error URL', () => {
       .send({
         project_id: turn.projectId,
         name: turn.unique('api-key'),
-        value: 'SUPER-SECRET-VALUE',
+        value: SECRET_VALUE,
       });
     expect(secret.status).toBe(201);
     secretId = secret.body.id;
@@ -67,7 +70,7 @@ describe('POST /api/v1/tools/{tool_id}/call — mcp error URL', () => {
 
     expect(response.body.error.code).toBe('MCP_TOOL_ERROR');
     expect(response.body.error.meta.mcp_url).toBe(tool.url);
-    expect(JSON.stringify(response.body)).not.toContain('SUPER-SECRET-VALUE');
+    expect(JSON.stringify(response.body)).not.toContain(SECRET_VALUE);
   });
 
   test('TOOL_UNREACHABLE names the secret reference, not its value', async () => {
@@ -78,6 +81,6 @@ describe('POST /api/v1/tools/{tool_id}/call — mcp error URL', () => {
 
     expect(response.body.error.code).toBe('TOOL_UNREACHABLE');
     expect(response.body.error.meta.tool_url).toBe(tool.url);
-    expect(JSON.stringify(response.body)).not.toContain('SUPER-SECRET-VALUE');
+    expect(JSON.stringify(response.body)).not.toContain(SECRET_VALUE);
   });
 });

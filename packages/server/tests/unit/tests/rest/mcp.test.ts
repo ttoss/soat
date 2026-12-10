@@ -12,9 +12,12 @@ import { createAllowAllPolicy, testGrant } from '../../fixtures/bootstrap';
 import { ONE_PAGE_PDF_BUFFER } from '../../fixtures/pdf';
 import { createPlaybookCaseOverMcp } from '../../fixtures/playbookCase';
 import { pollUntil } from '../../fixtures/poll';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { settleTestGeneration } from '../../fixtures/settledGeneration';
 import { mockCreateGeneration } from '../../setupTestsAfterEnv';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
+
+const TOOL_CONTEXT_TOKEN = secretSentinel({ label: 'mcp-tool-context' });
 
 /** Tools a client calls by name; every operation goes through `call`. */
 const STANDALONE_TOOLS = new Set([
@@ -2506,11 +2509,11 @@ describe('MCP tools - happy path', () => {
     test('no session read returns the bag', async () => {
       const created = await mcpCall('create-session', {
         agent_id: sessionAgentId,
-        tool_context: { ocaToken: 'tok_never_read' },
+        tool_context: { ocaToken: TOOL_CONTEXT_TOKEN },
       });
       expect(created.status).toBe(200);
       expect(JSON.stringify(parseResult(created))).not.toContain(
-        'tok_never_read'
+        TOOL_CONTEXT_TOKEN
       );
 
       const fetched = await mcpCall('get-session', {
@@ -2518,7 +2521,7 @@ describe('MCP tools - happy path', () => {
       });
       expect(fetched.status).toBe(200);
       expect(JSON.stringify(parseResult(fetched))).not.toContain(
-        'tok_never_read'
+        TOOL_CONTEXT_TOKEN
       );
     });
 

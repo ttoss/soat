@@ -148,7 +148,7 @@ describe('a message part naming another project record', () => {
       const sent = stub.requests.slice(before).map((request: ChatRequest) => {
         return request.messages;
       });
-      expect(JSON.stringify(sent)).not.toContain('4242');
+      expect(JSON.stringify(sent)).not.toMatch(/\b4242\b/);
     });
   });
 });

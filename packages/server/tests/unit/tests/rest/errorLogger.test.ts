@@ -6,6 +6,10 @@ import { errorLoggerMiddleware } from 'src/middleware/errorLogger';
 import { requestIdMiddleware } from 'src/middleware/requestId';
 import request from 'supertest';
 
+import { secretSentinel } from '../../fixtures/secretSentinel';
+
+const DB_PASSWORD = secretSentinel({ label: 'db-password' });
+
 describe('errorLogger middleware', () => {
   const previousErrorLogsEnabled =
     process.env.NATURALI_ENGINE_ERROR_LOGS_ENABLED;
@@ -198,13 +202,15 @@ describe('every error response carries the object shape', () => {
 
   test('a plain Error is INTERNAL_ERROR and forwards no detail', async () => {
     const response = await appAnswering(
-      new Error('connection string: postgres://user:hunter2@db/naturali-engine')
+      new Error(
+        `connection string: postgres://user:${DB_PASSWORD}@db/naturali-engine`
+      )
     );
 
     expect(response.status).toBe(500);
     expect(response.body.error.code).toBe('INTERNAL_ERROR');
     expect(response.body.error.message).toBe('Internal Server Error');
-    expect(JSON.stringify(response.body)).not.toMatch(/hunter2/);
+    expect(JSON.stringify(response.body)).not.toContain(DB_PASSWORD);
   });
 
   test('a thrown non-Error value is INTERNAL_ERROR', async () => {

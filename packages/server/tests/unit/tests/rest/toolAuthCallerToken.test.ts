@@ -10,6 +10,9 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { secretSentinel } from '../../fixtures/secretSentinel';
+
+const CALLER_TOKEN = secretSentinel({ label: 'caller-token' });
 
 /**
  * An `http` tool with `execute.auth.type: caller_token` sends the token the
@@ -121,14 +124,14 @@ describe('execute.auth caller_token', () => {
 
     const res = await call({
       toolId: tool.id,
-      token: 'user-jwt',
+      token: CALLER_TOKEN,
       origins: origin,
     });
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true });
     expect(seen).toEqual([
-      { path: expect.any(String), authorization: 'Bearer user-jwt' },
+      { path: expect.any(String), authorization: `Bearer ${CALLER_TOKEN}` },
     ]);
   });
 
@@ -137,14 +140,14 @@ describe('execute.auth caller_token', () => {
 
     const res = await call({
       toolId: tool.id,
-      token: 'user-jwt',
+      token: CALLER_TOKEN,
       origins: 'https://api.example.com',
     });
 
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('TOOL_AUTH_FAILED');
     expect(res.body.error.meta.reason).toBe('caller_token_origin_not_listed');
-    expect(JSON.stringify(res.body)).not.toContain('user-jwt');
+    expect(JSON.stringify(res.body)).not.toContain(CALLER_TOKEN);
     expect(seen).toEqual([]);
   });
 
@@ -164,13 +167,13 @@ describe('execute.auth caller_token', () => {
 
     const res = await call({
       toolId: tool.id,
-      token: 'user-jwt',
+      token: CALLER_TOKEN,
       origins: origin,
     });
 
     expect(res.status).toBe(200);
     expect(seen).toEqual([
-      { path: '/redirect', authorization: 'Bearer user-jwt' },
+      { path: '/redirect', authorization: `Bearer ${CALLER_TOKEN}` },
       { path: '/landed', authorization: undefined },
     ]);
   });
@@ -180,7 +183,7 @@ describe('execute.auth caller_token', () => {
 
     const res = await call({
       toolId: tool.id,
-      token: 'user-jwt',
+      token: CALLER_TOKEN,
       origins: 'http://127.0.0.1:1',
     });
 
@@ -192,7 +195,7 @@ describe('execute.auth caller_token', () => {
   test('400 when the token comes without its origins', async () => {
     const tool = await callerTokenTool();
 
-    const res = await call({ toolId: tool.id, token: 'user-jwt' });
+    const res = await call({ toolId: tool.id, token: CALLER_TOKEN });
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
@@ -211,7 +214,7 @@ describe('execute.auth caller_token', () => {
 
     const res = await call({
       toolId: pipeline.id,
-      token: 'user-jwt',
+      token: CALLER_TOKEN,
       origins: origin,
     });
 
