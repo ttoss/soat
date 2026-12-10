@@ -191,6 +191,7 @@
   "tests/unit/tests/lib/vertexAwsCredentials.test.ts": 1.6,
   "tests/unit/tests/lib/workflowsValidation.test.ts": 2.3,
   "tests/unit/tests/rest/activity.test.ts": 4.1,
+  "tests/unit/tests/rest/actorIdentities.test.ts": 10,
   "tests/unit/tests/rest/actorObservabilityFilters.test.ts": 7.6,
   "tests/unit/tests/rest/actorOwnership.test.ts": 7.3,
   "tests/unit/tests/rest/actorTags.test.ts": 8.2,

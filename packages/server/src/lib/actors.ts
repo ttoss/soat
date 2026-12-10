@@ -11,7 +11,6 @@ import {
   type ActorIdentityRow,
   type IdentitySource,
   linkIdentityInTransaction,
-  rethrowIdentityConflict,
 } from './actorIdentityStore';
 import type { Transaction } from './dbTransaction';
 import type { ResourceIncludes } from './modelIncludes';
@@ -308,22 +307,18 @@ export const updateActor = async (args: {
     );
   }
 
-  try {
-    await db.sequelize.transaction(async (transaction: Transaction) => {
-      if (args.externalId !== undefined) {
-        await linkIdentityInTransaction({
-          projectId: actor.projectId,
-          actorRowId: actor.id as number,
-          identity: args.externalId,
-          source: args.source,
-          transaction,
-        });
-      }
-      await actor.update(updates, { transaction });
-    });
-  } catch (error) {
-    throw rethrowIdentityConflict(error, args.externalId);
-  }
+  await db.sequelize.transaction(async (transaction: Transaction) => {
+    if (args.externalId !== undefined) {
+      await linkIdentityInTransaction({
+        projectId: actor.projectId,
+        actorRowId: actor.id as number,
+        identity: args.externalId,
+        source: args.source,
+        transaction,
+      });
+    }
+    await actor.update(updates, { transaction });
+  });
   return mapActor(await actors.reload(actor));
 };
 

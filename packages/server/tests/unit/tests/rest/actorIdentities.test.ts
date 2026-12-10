@@ -95,13 +95,16 @@ describe('Actor identities', () => {
   };
 
   /** Follows a started connection through the provider to its redirect. */
-  const complete = async (started: { body: { authorize_url: string } }) => {
+  const complete = async (
+    started: { body: { authorize_url: string } },
+    query: Record<string, string> = { code: 'good-code' }
+  ) => {
     const state = new URL(started.body.authorize_url).searchParams.get(
       'state'
     ) as string;
     const done = await testClient
       .get('/api/v1/oauth-connections/callback')
-      .query({ code: 'good-code', state });
+      .query({ ...query, state });
     expect(done.status).toBe(302);
     return Object.fromEntries(new URL(done.headers.location).searchParams);
   };
@@ -260,6 +263,17 @@ describe('Actor identities', () => {
           },
           created_at: expect.any(String),
         },
+      ]);
+    });
+
+    test('an external_id without a provider lists with provider null', async () => {
+      const phone = `+1${Date.now()}`;
+      const actor = await createActor({ external_id: phone });
+
+      const res = await api().get(identitiesPath(actor.id));
+
+      expect(res.body.data).toEqual([
+        expect.objectContaining({ identity: phone, provider: null }),
       ]);
     });
 
@@ -580,6 +594,35 @@ describe('Actor identities', () => {
       const again = await linkThroughX({ actorId: actor.id, restarted: true });
 
       expect(again.status).toBe('connected');
+    });
+
+    test('a refused consent fails the link with OAUTH_CALLBACK_FAILED', async () => {
+      const actor = await createActor();
+      const started = await startLink({
+        oauth_client_id: xClientId,
+        actor_id: actor.id,
+      });
+
+      const query = await complete(started, { error: 'access_denied' });
+
+      expect(query).toMatchObject({
+        status: 'failed',
+        error: 'OAUTH_CALLBACK_FAILED',
+      });
+    });
+
+    test('an unreadable identity fails the link with OAUTH_IDENTITY_FAILED', async () => {
+      const actor = await createActor();
+      provider.state.identityStatus = 500;
+
+      const query = await linkThroughX({ actorId: actor.id });
+
+      expect(query).toMatchObject({
+        status: 'failed',
+        error: 'OAUTH_IDENTITY_FAILED',
+      });
+      const listed = await api().get(identitiesPath(actor.id));
+      expect(listed.body.data).toEqual([]);
     });
 
     test('an account linked to another actor fails with IDENTITY_ALREADY_LINKED', async () => {

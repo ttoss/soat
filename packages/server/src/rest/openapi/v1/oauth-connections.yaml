@@ -233,7 +233,6 @@ paths:
         connection keeps no new tokens.
       operationId: completeOauthConnection
       x-raises:
-        - AGENT_AND_CHAT_EXCLUSIVE
         - IDENTITY_ALREADY_LINKED
         - OAUTH_CALLBACK_FAILED
         - OAUTH_IDENTITY_FAILED

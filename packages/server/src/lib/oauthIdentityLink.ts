@@ -1,8 +1,11 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
-import { linkIdentityInTransaction } from './actorIdentityStore';
+import {
+  findActorIdentity,
+  identityAlreadyLinked,
+  linkIdentityInTransaction,
+} from './actorIdentityStore';
 import type { Transaction } from './dbTransaction';
 import { readOauthIdentity } from './oauthClientIdentity';
 import type { OauthClientRow } from './oauthClients';
@@ -29,22 +32,29 @@ export const linkProvedIdentity = async (args: {
     accessToken: exchanged.tokens.accessToken,
   });
   if ('failure' in read) return read;
-  try {
-    await db.sequelize.transaction((transaction: Transaction) => {
-      return linkIdentityInTransaction({
+  const refused = await db.sequelize.transaction(
+    async (transaction: Transaction) => {
+      const held = await findActorIdentity({
+        projectId: row.projectId,
+        identity: read.externalId,
+        transaction,
+      });
+      if (held && held.actorId !== actorRowId) {
+        return identityAlreadyLinked(read.externalId);
+      }
+      await linkIdentityInTransaction({
         projectId: row.projectId,
         actorRowId,
         identity: read.externalId,
         source: { type: 'oauth_client', oauthClientId: client.publicId },
         transaction,
       });
-    });
-  } catch (error) {
-    if (error instanceof DomainError) {
-      log('linkProvedIdentity: connection=%s %s', row.publicId, error.code);
-      return { failure: error };
+      return null;
     }
-    throw error;
+  );
+  if (refused) {
+    log('linkProvedIdentity: connection=%s %s', row.publicId, refused.code);
+    return { failure: refused };
   }
   log('linkProvedIdentity: connection=%s linked', row.publicId);
   return exchanged;

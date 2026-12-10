@@ -122,7 +122,6 @@ paths:
       description: Creates a new actor. project keys automatically infer the project from the key's scope; JWT callers must supply projectId.
       operationId: createActor
       x-raises:
-        - AGENT_AND_CHAT_EXCLUSIVE
         - AGENT_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - CHAT_NOT_FOUND

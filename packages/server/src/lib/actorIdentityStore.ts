@@ -8,7 +8,6 @@ import {
   type RecordedPrincipal,
   servedPrincipal,
 } from './principals';
-import { isUniqueViolation } from './uniqueViolation';
 
 const log = createDebug('naturali-engine:actor-identities');
 
@@ -89,52 +88,21 @@ export const linkIdentityInTransaction = async (args: {
   source: IdentitySource;
   transaction: Transaction;
 }): Promise<{ row: ActorIdentityRow; created: boolean }> => {
-  const held = async () => {
-    const existing = await findActorIdentity(args);
-    if (existing && existing.actorId !== args.actorRowId) {
-      log('linkIdentity: %s held by another actor', args.identity);
-      throw identityAlreadyLinked(args.identity);
-    }
-    return existing;
-  };
-  const existing = await held();
-  if (existing) return { row: existing, created: false };
-  try {
-    const row = await db.sequelize.transaction(
-      { transaction: args.transaction },
-      (savepoint: Transaction) => {
-        return db.ActorIdentity.create(
-          {
-            projectId: args.projectId,
-            actorId: args.actorRowId,
-            identity: args.identity,
-            ...sourceColumns(args.source),
-          },
-          { transaction: savepoint }
-        );
-      }
-    );
-    log(
-      'linkIdentity: %s linked to actor row %d',
-      args.identity,
-      args.actorRowId
-    );
-    return { row, created: true };
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    const raced = await held();
-    if (!raced) throw error;
-    return { row: raced, created: false };
+  // `findOrCreate` re-reads the row a racing insert wrote.
+  const [row, created] = await db.ActorIdentity.findOrCreate({
+    where: { projectId: args.projectId, identity: args.identity },
+    defaults: { actorId: args.actorRowId, ...sourceColumns(args.source) },
+    transaction: args.transaction,
+  });
+  if (row.actorId !== args.actorRowId) {
+    log('linkIdentity: %s held by another actor', args.identity);
+    throw identityAlreadyLinked(args.identity);
   }
-};
-
-/** A unique violation on an actor's identity or `external_id` is a `409`. */
-export const rethrowIdentityConflict = (
-  error: unknown,
-  identity?: string
-): never => {
-  if (identity !== undefined && isUniqueViolation(error)) {
-    throw identityAlreadyLinked(identity);
-  }
-  throw error;
+  log(
+    'linkIdentity: %s actor row %d created=%s',
+    args.identity,
+    args.actorRowId,
+    created
+  );
+  return { row, created };
 };
