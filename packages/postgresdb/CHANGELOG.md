@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.163.0](https://github.com/naturali-ai/engine/compare/v0.162.0...v0.163.0) (2026-12-10)
+
+* feat(server)!: a session's conversation carries the session's actor (#2450) ([9f658e5](https://github.com/naturali-ai/engine/commit/9f658e59747a02a0d24e3a723f0da900d744c5e7)), closes [#2450](https://github.com/naturali-ai/engine/issues/2450)
+
+### BREAKING CHANGES
+
+* a session's conversation is owned by the session's
+  actor, so memories extracted from a session's turns are owned by the
+  session's actor, and a request serving another actor gets 404 on it.
+
 # [0.162.0](https://github.com/naturali-ai/engine/compare/v0.161.0...v0.162.0) (2026-12-09)
 
 * feat(server)!: resolving an approval is decided by permission alone (#2444) ([d2b36e8](https://github.com/naturali-ai/engine/commit/d2b36e80dde0c6dde06051956b9807772ceebaee)), closes [#2444](https://github.com/naturali-ai/engine/issues/2444)
