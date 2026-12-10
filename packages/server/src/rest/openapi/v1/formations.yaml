@@ -1862,6 +1862,8 @@ components:
           $ref: './oauth-clients.yaml#/components/schemas/RedirectUri'
         authorize_params:
           $ref: './oauth-clients.yaml#/components/schemas/AuthorizeParams'
+        identity:
+          $ref: './oauth-clients.yaml#/components/schemas/OauthClientIdentity'
 
     PriceResourceProperties:
       description: >-

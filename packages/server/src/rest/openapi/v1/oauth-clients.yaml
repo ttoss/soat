@@ -126,6 +126,8 @@ paths:
                   $ref: '#/components/schemas/RedirectUri'
                 authorize_params:
                   $ref: '#/components/schemas/AuthorizeParams'
+                identity:
+                  $ref: '#/components/schemas/OauthClientIdentity'
       responses:
         '201':
           description: The OAuth client
@@ -245,6 +247,8 @@ paths:
                   $ref: '#/components/schemas/RedirectUri'
                 authorize_params:
                   $ref: '#/components/schemas/AuthorizeParams'
+                identity:
+                  $ref: '#/components/schemas/OauthClientIdentity'
       responses:
         '200':
           description: The updated OAuth client
@@ -380,6 +384,50 @@ components:
         `access_type: offline` and `prompt: consent` for a refresh token.
       example:
         prompt: consent
+    OauthClientIdentity:
+      type: object
+      nullable: true
+      additionalProperties: false
+      required: [provider, userinfo_url, id_path]
+      description: >-
+        Where a sign-in reads the person's account with the new access token.
+        A client with one can sign a person in (`sign_in` on
+        `POST /api/v1/oauth-connections`): the actor is the one whose
+        `external_id` is `<provider>:<account id>`, created on the first
+        sign-in. Each path is dot-separated JSON keys into the answer.
+        `null` refuses sign-in.
+      properties:
+        provider:
+          type: string
+          description: >-
+            The prefix of the actor's `external_id`: 1 to 32 lowercase
+            letters, digits, `-` or `_`. Clients sharing it sign the same
+            person in as the same actor.
+          example: x
+        userinfo_url:
+          type: string
+          description: The provider's endpoint describing the signed-in account.
+          example: https://api.x.com/2/users/me?user.fields=profile_image_url
+        id_path:
+          type: string
+          description: Where the stable account id is (a string or an integer).
+          example: data.id
+        name_path:
+          type: string
+          description: Where the display name is; it names a created actor.
+          example: data.name
+        username_path:
+          type: string
+          description: Where the username or handle is.
+          example: data.username
+        email_path:
+          type: string
+          description: Where the email address is.
+          example: email
+        avatar_url_path:
+          type: string
+          description: Where the picture URL is.
+          example: data.profile_image_url
     OauthClient:
       type: object
       required:
@@ -417,6 +465,8 @@ components:
           $ref: '#/components/schemas/RedirectUri'
         authorize_params:
           $ref: '#/components/schemas/AuthorizeParams'
+        identity:
+          $ref: '#/components/schemas/OauthClientIdentity'
         created_at:
           type: string
           format: date-time

@@ -1,6 +1,9 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { completeOauthConnection } from 'src/lib/oauthConnectionCallback';
+import {
+  completeOauthConnection,
+  type OauthCallbackOutcome,
+} from 'src/lib/oauthConnectionCallback';
 import {
   deleteOauthConnection,
   findOauthClientScope,
@@ -9,9 +12,16 @@ import {
   oauthConnections,
   startOauthConnection,
 } from 'src/lib/oauthConnections';
+import { findOauthSignInCode, spendOauthSignInCode } from 'src/lib/oauthSignIn';
 import { readsShowing } from 'src/lib/permissionCatalog';
 
-import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
+import { mintActorToken } from './actorTokenMint';
+import {
+  parsePagination,
+  requireAuth,
+  resolveWriteProjectId,
+  resolveWriteProjectPublicId,
+} from './helpers';
 import { resolveListScope } from './listScope';
 import { makeItemRouteAuthorizer } from './resourceAccess';
 
@@ -30,6 +40,34 @@ const oauthConnectionAccess = makeItemRouteAuthorizer({
 
 const queryString = (value: unknown): string | undefined => {
   return typeof value === 'string' && value ? value : undefined;
+};
+
+/**
+ * `return_url` with the outcome added to its query; a sign-in adds its code,
+ * or the error code of its failure.
+ */
+const callbackRedirect = (args: {
+  outcome: OauthCallbackOutcome;
+  returnUrl: string;
+}): string => {
+  const { outcome } = args;
+  const target = new URL(args.returnUrl);
+  if (outcome.connection) {
+    target.searchParams.set('oauth_connection_id', outcome.connection.id);
+  }
+  target.searchParams.set(
+    'status',
+    outcome.failure || !outcome.connection
+      ? 'failed'
+      : outcome.connection.status
+  );
+  if (outcome.signIn?.code) {
+    target.searchParams.set('sign_in_code', outcome.signIn.code);
+  }
+  if (outcome.signIn && outcome.failure) {
+    target.searchParams.set('error', outcome.failure.code);
+  }
+  return target.toString();
 };
 
 oauthConnectionsRouter.get('/oauth-connections', async (ctx: Context) => {
@@ -52,7 +90,8 @@ oauthConnectionsRouter.post('/oauth-connections', async (ctx: Context) => {
   requireAuth(ctx);
   const body = ctx.request.body as {
     oauth_client_id: string;
-    actor_id: string;
+    actor_id?: string;
+    sign_in?: boolean;
     return_url?: string;
   };
   const scope = await findOauthClientScope({ id: body.oauth_client_id });
@@ -62,9 +101,20 @@ oauthConnectionsRouter.post('/oauth-connections', async (ctx: Context) => {
     action: 'oauth-connections:CreateOauthConnection',
     resourceType: 'oauth_connection',
   });
+  const signIn = body.sign_in === true;
+  if (signIn) {
+    // Whoever completes the sign-in gets an actor, created if new.
+    await resolveWriteProjectId({
+      ctx,
+      projectPublicId: scope.projectPublicId,
+      action: 'actors:CreateActor',
+      resourceType: 'actor',
+    });
+  }
   const started = await startOauthConnection({
     oauthClientId: body.oauth_client_id,
     actorId: body.actor_id,
+    signIn,
     returnUrl: body.return_url,
   });
   ctx.status = started.created ? 201 : 200;
@@ -83,17 +133,42 @@ oauthConnectionsRouter.get(
       errorDescription: queryString(ctx.query.error_description),
     });
     if (outcome.returnUrl) {
-      const target = new URL(outcome.returnUrl);
-      target.searchParams.set('oauth_connection_id', outcome.connection.id);
-      target.searchParams.set(
-        'status',
-        outcome.failure ? 'failed' : outcome.connection.status
-      );
-      ctx.redirect(target.toString());
+      ctx.redirect(callbackRedirect({ outcome, returnUrl: outcome.returnUrl }));
       return;
     }
     if (outcome.failure) throw outcome.failure;
     ctx.body = outcome.connection;
+  }
+);
+
+oauthConnectionsRouter.post(
+  '/oauth-connections/sign-in/verify',
+  async (ctx: Context) => {
+    requireAuth(ctx);
+    const body = ctx.request.body as {
+      sign_in_code?: unknown;
+      audience?: unknown;
+      policy_ids?: string[];
+      project_id?: string;
+    };
+    const code = await findOauthSignInCode({
+      code: body.sign_in_code,
+      projectPublicId: resolveWriteProjectPublicId({
+        ctx,
+        projectPublicId: body.project_id,
+      }),
+    });
+    const token = await mintActorToken({
+      ctx,
+      actorId: code.actorId,
+      audience: body.audience,
+      policyIds: body.policy_ids,
+      beforeIssue: (transaction) => {
+        return spendOauthSignInCode({ code: body.sign_in_code, transaction });
+      },
+    });
+    ctx.status = 201;
+    ctx.body = { ...token, created: code.created, profile: code.profile };
   }
 );
 
