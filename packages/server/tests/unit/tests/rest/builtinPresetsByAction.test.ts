@@ -270,6 +270,107 @@ describe('builtin preset_parameters_by_action', () => {
       ]);
     });
 
+    describe('a preset value holding an expression', () => {
+      const refTemplate = (properties: Record<string, unknown>) => {
+        return {
+          resources: {
+            Target: {
+              type: 'tool',
+              properties: {
+                name: turn.unique('fmtarget'),
+                type: 'builtin',
+                actions: ['list-tools'],
+              },
+            },
+            Pinned: {
+              type: 'tool',
+              properties: {
+                name: turn.unique('fmbuiltin'),
+                type: 'builtin',
+                actions: ['get-tool', 'update-tool'],
+                ...properties,
+              },
+            },
+          },
+        };
+      };
+
+      const undeclared = () => {
+        return refTemplate({
+          preset_parameters: { tool_ids: [{ ref: 'Target' }] },
+        });
+      };
+
+      test('validate reports a tool preset key an action does not declare', async () => {
+        const res = await turn
+          .api()
+          .post('/api/v1/formations/validate')
+          .send({ template: undeclared() });
+
+        expect(res.status).toBe(200);
+        expect(res.body.valid).toBe(false);
+        expect(res.body.errors).toEqual([
+          {
+            path: 'resources.Pinned.properties.preset_parameters.tool_ids',
+            message: 'Action "get-tool" declares no parameter "tool_ids".',
+          },
+          {
+            path: 'resources.Pinned.properties.preset_parameters.tool_ids',
+            message: 'Action "update-tool" declares no parameter "tool_ids".',
+          },
+        ]);
+      });
+
+      test('validate reports an action preset key its action does not declare', async () => {
+        const res = await turn
+          .api()
+          .post('/api/v1/formations/validate')
+          .send({
+            template: refTemplate({
+              preset_parameters_by_action: {
+                'get-tool': { limit: { ref: 'Target' } },
+              },
+            }),
+          });
+
+        expect(res.status).toBe(200);
+        expect(res.body.errors).toEqual([
+          expect.objectContaining({
+            path: 'resources.Pinned.properties.preset_parameters_by_action.get-tool.limit',
+          }),
+        ]);
+      });
+
+      test('a plan is refused naming the action and key', async () => {
+        const res = await turn
+          .api()
+          .post('/api/v1/formations/plan')
+          .send({ project_id: turn.projectId, template: undeclared() });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_FAILED');
+        expect(res.body.error.meta.details).toContainEqual({
+          path: 'resources.Pinned.properties.preset_parameters.tool_ids',
+          message: 'Action "get-tool" declares no parameter "tool_ids".',
+        });
+      });
+
+      test('validate accepts declared keys whose values are expressions', async () => {
+        const res = await turn
+          .api()
+          .post('/api/v1/formations/validate')
+          .send({
+            template: refTemplate({
+              preset_parameters: { tool_id: { ref: 'Target' } },
+            }),
+          });
+
+        expect(res.status).toBe(200);
+        expect(res.body.errors).toEqual([]);
+        expect(res.body.valid).toBe(true);
+      });
+    });
+
     test('validate reports an entry that is not an object', async () => {
       const res = await turn
         .api()
