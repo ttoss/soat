@@ -364,6 +364,7 @@ export const assertTriggerConfigValid = async (args: {
   }
   if (args.type === 'event' && isEventPatternList(args.events)) {
     await assertSubscriberReadsEvents({
+      carrier: 'triggers',
       projectId: args.projectId,
       policyIds: args.policyIds,
       events: args.events,

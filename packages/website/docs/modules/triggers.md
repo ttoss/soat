@@ -212,7 +212,7 @@ error, including a `failed` orchestration run.
 
 ### Execution Identity
 
-A trigger acts under its own `policy_ids`, never its creator's grant:
+A trigger acts under its own `policy_ids`, a grant ([Grant and caps](./iam.md#grant-and-caps)), never its creator's grant:
 
 | Started by                                                                   | Acts as                   | `acted_as` on the firing                               |
 | ---------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------ |

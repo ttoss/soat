@@ -11,7 +11,7 @@ Authentication, identity, and fine-grained authorization: an AWS IAM-inspired po
 Every request is authenticated via JWT (users) or an API key, and authorized entirely through attached **policy documents**; there is no separate project membership gate.
 
 - **Users** — identity, roles, JWT ([Users](#users))
-- **Policy Documents** — permission rules attached to users and API keys ([Policies](./policies.md))
+- **Policy Documents** — permission rules every [carrier](#grant-and-caps) names ([Policies](./policies.md))
 - **Policy Engine** — allow/deny resolution at request time
 - **Authorization Model** — policy resolution per caller type ([Authorization Model](#authorization-model))
 
@@ -539,12 +539,33 @@ Authorization is **policy-only**: every decision is evaluated against the reques
 
 ### Grant and caps
 
-A request's authority is its **grant** ∩ every **cap**, inside the project its credential is pinned to:
+A request's authority is its **grant** ∩ every **cap**, inside the project its credential is pinned to. Every carrier of policies is one or the other, and its role alone says what holding no policy means: a grant naming none allows nothing, a cap naming none narrows nothing. Whether a write must name policies is each carrier's own rule (**Required**); a required list written empty is `400`.
 
-| Term                                                                                         | Absent                                                              | Held                                |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------- |
-| Grant: the user's policies (a trigger's `policy_ids` for its firing, a project's `actor_policy_ids` for an actor token) | Allows nothing: a user with no policy reads and lists nothing       | `admin` holds an unrestricted grant |
-| Cap: a key's `policy_ids`, an OAuth scope, an IAM token's bound, an `On-Behalf-Of` assertion | Narrows nothing: a key with no `policy_ids` holds its owner's grant | Each must also allow the request    |
+| Carrier                                                           | Role  | Field                                 | Required   | Empty           |
+| ----------------------------------------------------------------- | ----- | ------------------------------------- | ---------- | --------------- |
+| [User](#jwt-users)                                                | grant | `policy_ids`                          | optional   | allows nothing  |
+| [API key](./api-keys.md)                                          | cap   | `policy_ids`                          | optional   | narrows nothing |
+| [OAuth scope](./oauth.md#permission-enforcement)                  | cap   | `scope`                               | required   | allows nothing  |
+| [IAM token bound](#iam-tokens)                                    | cap   | `policy` or `policy_ids`              | optional   | narrows nothing |
+| [On-Behalf-Of bound](./tools.md#writing-on-behalf-of-a-tool-call) | cap   | the assertion's authority             | required   | allows nothing  |
+| [Trigger](./triggers.md#execution-identity)                       | grant | `policy_ids`                          | required   | allows nothing  |
+| [Webhook](./webhooks.md#policy-ids-and-the-read-guard)            | grant | `policy_ids`                          | required   | allows nothing  |
+| [Eval](./evaluations.md#run-authority)                            | grant | `policy_ids`                          | required   | allows nothing  |
+| [Decider](./deciders.md#decision-authority)                       | grant | `policy_ids`                          | required   | allows nothing  |
+| [Ingestion rule](./ingestion-rules.md#who-may-write-a-converter)  | grant | `policy_ids`                          | required   | allows nothing  |
+| [Memory rule](./memories.md#memory-rules)                         | grant | `policy_ids`                          | required   | allows nothing  |
+| [Playbook version](./playbooks.md#who-a-node-runs-as)             | grant | `policy_ids`                          | required   | allows nothing  |
+| [Agent, `run_as: agent`](./agents.md#execution-identity)          | grant | `policy_ids`                          | required   | allows nothing  |
+| [Agent, `run_as: caller`](./agents.md#execution-identity)         | cap   | `policy_ids`                          | optional   | narrows nothing |
+| [Project agent cap](./projects.md#project-agent-cap)              | cap   | `agent_policy_ids`                    | optional   | narrows nothing |
+| [Actor token](#actor-access-tokens)                               | grant | its project's `actor_policy_ids`      | optional   | allows nothing  |
+| [Project actor grant](./projects.md#actor-grant)                  | grant | `actor_policy_ids`                    | optional   | allows nothing  |
+| [Organization](./organizations.md#who-holds-what)                 | cap   | `policy_ids` and `control_policy_ids` | optional   | narrows nothing |
+| Another holder's grant                                            | cap   | the holder's grant                    | per holder | allows nothing  |
+
+- A user's grant also holds the owner's actions on every organization it owns; an `admin` holds the unrestricted grant.
+- A policy that no longer resolves allows nothing, on every carrier.
+- Another holder's grant caps work started under a different grant, such as a request starting work under a resource's `policy_ids`: the request's grant caps it, read as its own row reads it.
 
 An **unrestricted** credential holds the unrestricted grant with no cap and no pin: a login token, or an `admin`'s key with no `project_id` and no `policy_ids`. Only it lists every project unfiltered, passes the instance-wide admin gates and manages other users' keys.
 

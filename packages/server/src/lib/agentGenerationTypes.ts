@@ -52,7 +52,7 @@ export type TypedAgent = {
   stopConditions: unknown;
   activeToolIds: unknown;
   stepRules: unknown;
-  /** Resolved per turn by `resolveAttachedDocument`, never read raw. */
+  /** Resolved per turn by `resolveCarriedPolicies`, never read raw. */
   policyIds: unknown;
   /** Read through `readAgentRunAs`, never raw. */
   runAs: unknown;

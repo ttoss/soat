@@ -68,6 +68,7 @@ const ungrantedProblem = async (args: {
   });
   if (
     await policiesAllow({
+      carrier: 'playbookVersions',
       policyIds,
       projectPublicId: args.projectPublicId,
       ...check,

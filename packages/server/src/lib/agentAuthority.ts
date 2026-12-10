@@ -1,8 +1,8 @@
 import { db } from '../db';
 import { type AgentRunAs, readAgentRunAs } from './agentRunAs';
-import { resolveAttachedDocument } from './attachedPolicies';
+import { resolveCarriedPolicies } from './attachedPolicies';
 import type { DeniedPrincipal } from './authorizationDenial';
-import type { PolicyDocument } from './iam';
+import type { OwnedPolicy, PolicyDocument } from './iam';
 
 /** One document capping every call of an agent's turn. */
 export type AgentCap = { by: DeniedPrincipal; policy: PolicyDocument };
@@ -34,6 +34,16 @@ export type AgentAuthority =
       capProject: string;
     };
 
+/** Policies as one document, for a cap whose documents act together. */
+const documentOf = (policies: OwnedPolicy[] | null): PolicyDocument | null => {
+  if (policies === null) return null;
+  return {
+    statement: policies.flatMap(({ document }) => {
+      return document.statement;
+    }),
+  };
+};
+
 /** The owner project's `agent_policy_ids`, bound to `actorId`. */
 const resolveProjectCap = async (args: {
   ownerProjectId: number;
@@ -45,10 +55,13 @@ const resolveProjectCap = async (args: {
   if (!project) return null;
   return {
     project: project.publicId,
-    policy: await resolveAttachedDocument({
-      policyIds: project.agentPolicyIds,
-      actorId: args.actorId,
-    }),
+    policy: documentOf(
+      await resolveCarriedPolicies({
+        carrier: 'projectAgentPolicyIds',
+        policyIds: project.agentPolicyIds,
+        actorId: args.actorId,
+      })
+    ),
   };
 };
 
@@ -67,13 +80,16 @@ export const resolveAgentAuthority = async (args: {
   /** The archived version the turn serves; absent for the live row. */
   servedVersion?: number | null;
 }): Promise<AgentAuthority> => {
-  const [policy, cap] = await Promise.all([
-    resolveAttachedDocument({
+  const runAs: AgentRunAs = readAgentRunAs(args.runAs);
+  const [policies, cap] = await Promise.all([
+    resolveCarriedPolicies({
+      carrier: runAs === 'agent' ? 'agentRunAsAgent' : 'agentRunAsCaller',
       policyIds: args.policyIds,
       actorId: args.actorId,
     }),
     resolveProjectCap(args),
   ]);
+  const policy = documentOf(policies);
   const caps: AgentCap[] = [];
   if (policy) {
     caps.push({ by: { type: 'agent', id: args.agentId }, policy });
@@ -84,7 +100,6 @@ export const resolveAgentAuthority = async (args: {
       policy: cap.policy,
     });
   }
-  const runAs: AgentRunAs = readAgentRunAs(args.runAs);
   if (runAs === 'caller') return { runAs, agentId: args.agentId, caps };
   return {
     runAs,

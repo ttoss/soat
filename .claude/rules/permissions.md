@@ -26,6 +26,10 @@ test that fails when a new site skips it.
 - Absent and empty are stated values: an absent or empty grant allows
   `NOTHING`; an absent cap is `EVERYTHING` (no narrowing).
   `tests/unit/tests/rest/authorityGrantCap.test.ts`.
+- Every carrier of policies declares its role, grant or cap, once in
+  `POLICY_CARRIER_ROLES` (`lib/policyCarrierRoles.ts`), with its row in
+  `iam.md` §Grant and caps; its `policy_ids` are read only through
+  `lib/attachedPolicies.ts`. `tests/harness/policyCarrierRoles.test.mjs`.
 
 ## A resource that acts later is a carrier
 

@@ -131,6 +131,7 @@ export const createWebhook = async (
     carried: { policyIds: args.policyIds ?? [] },
   });
   await assertSubscriberReadsEvents({
+    carrier: 'webhooks',
     projectId: args.projectId,
     policyIds: args.policyIds ?? null,
     events: args.events,
@@ -192,6 +193,7 @@ export const updateWebhook = async (
   });
   const filter = effectiveEventFilter({ stored: webhook, args });
   await assertSubscriberReadsEvents({
+    carrier: 'webhooks',
     projectId: webhook.projectId,
     policyIds: args.policyIds ?? webhook.policyIds,
     events: filter.events ?? [],

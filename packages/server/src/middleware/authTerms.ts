@@ -16,6 +16,7 @@ import {
   NOTHING,
 } from './authority';
 import {
+  capBound,
   keyBound,
   oauthScopeCap,
   ownPoliciesGrant,
@@ -108,6 +109,7 @@ const holderOf = (grant: AuthorityGrant): DeniedPrincipal => {
 const resourceGrantOf = (grant: ResourceGrant): Grant => {
   const reading = RESOURCE_GRANT_READINGS[grant.carrier];
   return ownPoliciesGrant({
+    carrier: reading.carrier,
     principal: holderOf(grant),
     policyIds: () => {
       return resourcePolicyIds(grant);
@@ -164,16 +166,18 @@ const keyCap = async (args: CapArgs<'key'>): Promise<Cap> => {
   return {
     principal: { type: 'api_key', id: cap.key },
     kind: own ? 'key_policies' : 'other',
-    bound: keyBound({
-      policyIds: key ? key.policyIds : null,
-      organizationId: key?.organizationId,
-    }),
+    bound: key
+      ? keyBound({
+          policyIds: key.policyIds,
+          organizationId: key.organizationId,
+        })
+      : NOTHING,
   };
 };
 
 /**
- * A project's `agent_policy_ids`, read live: none is no cap, and a project no
- * longer stored allows nothing.
+ * A project's `agent_policy_ids`, read live as a cap; a project no longer
+ * stored allows nothing.
  */
 const projectAgentsCap = async (
   args: CapArgs<'project_agents'>
@@ -186,7 +190,12 @@ const projectAgentsCap = async (
   return {
     principal: { type: 'project', id: project },
     kind: 'other',
-    bound: row ? keyBound({ policyIds: row.agentPolicyIds ?? [] }) : NOTHING,
+    bound: row
+      ? capBound({
+          carrier: 'projectAgentPolicyIds',
+          policyIds: row.agentPolicyIds,
+        })
+      : NOTHING,
   };
 };
 
