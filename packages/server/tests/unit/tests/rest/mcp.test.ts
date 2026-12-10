@@ -4519,11 +4519,23 @@ describe('MCP OAuth discovery (RFC 9728)', () => {
       const actor = await authenticatedTestClient(adminToken)
         .post('/api/v1/actors')
         .send({ project_id: project.body.id, name: 'MCP actor' });
+      const policy = await authenticatedTestClient(adminToken)
+        .post('/api/v1/policies')
+        .send({
+          document: {
+            statement: [{ effect: 'Allow', action: ['agents:GetSession'] }],
+          },
+        });
+      expect(policy.status).toBe(201);
       await run({
         mint: async (audience) => {
           const token = await authenticatedTestClient(adminToken)
             .post('/api/v1/actor-tokens')
-            .send({ actor_id: actor.body.id, audience });
+            .send({
+              actor_id: actor.body.id,
+              audience,
+              policy_ids: [policy.body.id],
+            });
           expect(token.status).toBe(201);
           return token.body.access_token;
         },
@@ -4556,7 +4568,7 @@ describe('MCP OAuth discovery (RFC 9728)', () => {
       const res = await listSessionsAs(await mint(actorTokenAudience()));
 
       expect(res.status).toBe(200);
-      // The project grants its actors no `actor_policy_ids`.
+      // The token's policy does not allow listing sessions.
       expect(res.body.result.isError).toBe(true);
       expect(res.body.result.content[0].text).toMatch(/^FORBIDDEN:/);
     });

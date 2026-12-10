@@ -21,12 +21,14 @@ import {
 } from './authority';
 
 /**
- * A cap's own `policy_ids`, read by its role: naming none narrows nothing. A
- * policy that no longer resolves allows nothing, as on every carrier.
+ * A cap's own `policy_ids`, read by its role, `${iam:ActorId}` bound to
+ * `actorId`: naming none narrows nothing. A policy that no longer resolves
+ * allows nothing, as on every carrier.
  */
 export const capBound = (args: {
   carrier: CapCarrier;
   policyIds: unknown;
+  actorId: string | null;
 }): Bound => {
   const policyIds = carriedPolicyIds(args);
   if (policyIds === null) return EVERYTHING;
@@ -36,7 +38,7 @@ export const capBound = (args: {
       const policies = await resolveCarriedPolicies({
         carrier: args.carrier,
         policyIds,
-        actorId: null,
+        actorId: args.actorId,
       });
       return policies ? [policies] : [];
     },
@@ -92,7 +94,11 @@ export const keyBound = (args: {
   organizationId: number | null;
 }): Bound => {
   const { organizationId } = args;
-  const own = capBound({ carrier: 'apiKey', policyIds: args.policyIds });
+  const own = capBound({
+    carrier: 'apiKey',
+    policyIds: args.policyIds,
+    actorId: null,
+  });
   if (organizationId === null) return own;
   return {
     allows: 'policies',

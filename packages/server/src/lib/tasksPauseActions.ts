@@ -1,6 +1,7 @@
 import createDebug from 'debug';
 
 import { DomainError, notFound } from '../errors';
+import { resumedAuthority } from './authorityNarrowing';
 import { assertProjectAcceptsWork } from './projectPause';
 import { emitTaskEvent } from './taskEvents';
 import {
@@ -16,11 +17,7 @@ import {
   type TaskPauseOrigin,
 } from './tasksPause';
 import { resolveTaskDefinition } from './taskWorkflowDefinition';
-import {
-  parseWorkAuthority,
-  resumedAuthority,
-  type WorkAuthority,
-} from './workAuthority';
+import { parseWorkAuthority, type WorkAuthority } from './workAuthority';
 
 const log = createDebug('naturali-engine:tasks');
 

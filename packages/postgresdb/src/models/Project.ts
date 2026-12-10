@@ -64,7 +64,7 @@ export class Project extends Model {
   @Column({ type: DataType.JSONB, allowNull: true })
   declare agentPolicyIds: string[] | null;
 
-  // Public ids of the policies granting every request an actor token makes in
+  // Public ids of the policies capping every request an actor token makes in
   // the project; queried by policy.
   @Column({ type: DataType.JSONB, allowNull: true })
   declare actorPolicyIds: string[] | null;

@@ -259,7 +259,7 @@ const assertDefaultModelRouteWritable = async (args: {
 
 /**
  * `agent_policy_ids` caps every agent turn in the project and
- * `actor_policy_ids` grants every actor token it issues, so the writer holds
+ * `actor_policy_ids` every actor token it issues, so the writer holds
  * every grant either names, as for an agent's `policy_ids`.
  */
 const assertProjectPolicyIdsWritable = async (args: {

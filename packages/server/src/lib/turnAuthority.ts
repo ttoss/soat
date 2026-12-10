@@ -8,6 +8,7 @@ import {
   projectCapOf,
 } from './agentAuthority';
 import { agentCap } from './agentGrants';
+import { narrowAuthority } from './authorityNarrowing';
 import { callerDenied } from './authorizationDenial';
 import { principalFromAuthUser } from './principals';
 import type { SrnStep } from './srn';
@@ -16,7 +17,6 @@ import {
   agentGrant,
   type AuthorityCap,
   captureAuthority,
-  narrowAuthority,
   sameWorkAuthority,
   type WorkAuthority,
 } from './workAuthority';

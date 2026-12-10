@@ -12,4 +12,11 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [
+  {
+    expand: '2026-12-10-actor-token-policy-ids',
+    oldShape:
+      "an actor token naming no policy_ids, which the previous release creates; its project's actor_policy_ids fills it",
+    shims: [],
+  },
+];

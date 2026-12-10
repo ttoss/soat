@@ -44,13 +44,15 @@ export type ResourceGrant = Extract<AuthorityGrant, { holder: 'resource' }>;
 /**
  * What narrows the grant, each read live at every check: another holder's
  * grant (`narrowAuthority`), an API key's own `policy_ids`, an OAuth consent,
- * a bound (an IAM token's, an `On-Behalf-Of` assertion's), or a project's
- * `agent_policy_ids` over an agent's work.
+ * a bound (an IAM token's, an `On-Behalf-Of` assertion's), a project's
+ * `agent_policy_ids` over an agent's work, or a project's `actor_policy_ids`
+ * over an actor token's, bound to its actor.
  */
 export type AuthorityCap =
   | { kind: 'grant'; grant: AuthorityGrant }
   | { kind: 'key'; key: string }
   | { kind: 'project_agents'; project: string }
+  | { kind: 'project_actors'; project: string; actor: string }
   | { kind: 'scope'; scope: string | null }
   | { kind: 'bound'; bound: PrincipalBound; by: DeniedPrincipal };
 
@@ -110,7 +112,7 @@ export type WorkAuthority = Omit<CredentialTerms, 'pinned'> & {
   originSession: string | null;
 };
 
-const serializeCap = (cap: AuthorityCap): object => {
+export const serializeCap = (cap: AuthorityCap): object => {
   return cap.kind === 'bound'
     ? { kind: 'bound', bound: serializeBound(cap.bound), by: cap.by }
     : cap;
@@ -203,6 +205,11 @@ const CAP_READERS: Record<
   project_agents: (value) => {
     return str(value.project)
       ? { kind: 'project_agents', project: value.project }
+      : null;
+  },
+  project_actors: (value) => {
+    return str(value.project) && str(value.actor)
+      ? { kind: 'project_actors', project: value.project, actor: value.actor }
       : null;
   },
   scope: (value) => {
@@ -421,55 +428,6 @@ export const sameWorkAuthority = (args: {
   );
 };
 
-const sameJson = (a: unknown, b: unknown): boolean => {
-  return JSON.stringify(a) === JSON.stringify(b);
-};
-
-/**
- * `authority` held to `by` as well: `by`'s grant and every cap of its joins
- * `authority`'s caps, so the result allows only what both allow. Who acts, the
- * chain and the project stay `authority`'s. A term `authority` already states
- * is not repeated, so an authority narrowed by itself is itself.
- */
-export const narrowAuthority = (args: {
-  authority: WorkAuthority;
-  by: Pick<WorkAuthority, 'grant' | 'caps'>;
-}): WorkAuthority => {
-  const { authority, by } = args;
-  const caps = [...authority.caps];
-  const candidates: AuthorityCap[] = [
-    ...(sameJson(by.grant, authority.grant)
-      ? []
-      : [{ kind: 'grant' as const, grant: by.grant }]),
-    ...by.caps,
-  ];
-  for (const cap of candidates) {
-    const serialized = serializeCap(cap);
-    if (
-      !caps.some((held) => {
-        return sameJson(serializeCap(held), serialized);
-      })
-    ) {
-      caps.push(cap);
-    }
-  }
-  return { ...authority, caps };
-};
-
-/**
- * The authority stored work resumes under: what it stores, held to whoever
- * resumes it, so a resume never widens it. Work storing none resumes under
- * none; a resume nobody requested (a project's own) narrows nothing.
- */
-export const resumedAuthority = (args: {
-  stored: WorkAuthority | null;
-  resumer: WorkAuthority | null;
-}): WorkAuthority | null => {
-  const { stored, resumer } = args;
-  if (!stored || !resumer) return stored;
-  return narrowAuthority({ authority: stored, by: resumer });
-};
-
 /**
  * A `run_as: agent` turn's grant: the `policy_ids` of the agent version it
  * serves, read live, for the actor it acts for.
@@ -488,12 +446,15 @@ export const agentGrant = (args: {
   };
 };
 
-/** An actor token's grant: its project's `actor_policy_ids`, bound to it. */
-export const actorGrant = (args: { actor: string }): AuthorityGrant => {
+/** An actor token's grant: its own `policy_ids`, bound to its actor. */
+export const actorGrant = (args: {
+  actorToken: string;
+  actor: string;
+}): AuthorityGrant => {
   return {
     holder: 'resource',
     carrier: 'actors',
-    id: args.actor,
+    id: args.actorToken,
     actor: args.actor,
   };
 };

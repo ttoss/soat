@@ -106,6 +106,7 @@ import { auditEntryIntentsContracted } from './2026-12-07-auditEntryIntentsContr
 import { hierarchicalSrnsContracted } from './2026-12-09-hierarchicalSrnsContracted';
 import { hierarchicalSrnSubTemplates } from './2026-12-09-hierarchicalSrnSubTemplates';
 import { oauthConsentGrantsDropped } from './2026-12-09-oauthConsentGrantsDropped';
+import { actorTokenPolicyIds } from './2026-12-10-actorTokenPolicyIds';
 import { sessionConversationActor } from './2026-12-10-sessionConversationActor';
 import { sessionConversationActorContracted } from './2026-12-10-sessionConversationActorContracted';
 
@@ -237,4 +238,5 @@ export const MIGRATIONS: Migration[] = [
   hierarchicalSrnSubTemplates,
   sessionConversationActor,
   sessionConversationActorContracted,
+  actorTokenPolicyIds,
 ];

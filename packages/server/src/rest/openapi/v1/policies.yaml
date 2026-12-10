@@ -420,7 +420,8 @@ paths:
         one, the unrestricted admin, and an unpublished one is `404` to anyone
         else. Refused with `409
         POLICY_HAS_DEPENDENTS` while a trigger, agent, webhook, user,
-        organization or API key names it in its `policy_ids`.
+        organization or API key names it in its `policy_ids`. Every actor
+        token naming it is revoked with it.
       operationId: deletePolicy
       x-raises:
         - AGENT_NOT_FOUND

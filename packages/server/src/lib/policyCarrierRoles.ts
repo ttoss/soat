@@ -128,12 +128,12 @@ export const POLICY_CARRIER_ROLES = {
   actorToken: {
     label: 'Actor token',
     role: 'grant',
-    field: "its project's actor_policy_ids",
-    required: 'optional',
+    field: 'policy_ids',
+    required: 'required',
   },
   projectActorPolicyIds: {
-    label: 'Project actor grant',
-    role: 'grant',
+    label: 'Project actor cap',
+    role: 'cap',
     field: 'actor_policy_ids',
     required: 'optional',
   },

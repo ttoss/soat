@@ -349,13 +349,13 @@ describe('Playbook case knowledge search under the playbook authority', () => {
       const actorPolicy = await policy(project.publicId, [
         { effect: 'Allow', action: [CASE_ACTION] },
       ]);
-      const patched = await admin()
-        .patch(`/api/v1/projects/${project.publicId}`)
-        .send({ actor_policy_ids: [actorPolicy] });
-      expect(patched.status).toBe(200);
       const minted = await admin()
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorX, audience: actorTokenAudience() });
+        .send({
+          actor_id: actorX,
+          audience: actorTokenAudience(),
+          policy_ids: [actorPolicy],
+        });
       expect(minted.status).toBe(201);
       const caseX = await caseOf({ storeId, actorId: actorX });
       const caseY = await caseOf({ storeId, actorId: actorY });

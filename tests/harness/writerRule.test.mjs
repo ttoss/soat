@@ -191,3 +191,25 @@ describe('writer rule', () => {
     assert.deepEqual(reading, [...Object.keys(OTHER_READINGS), RULE].sort());
   });
 });
+
+/** A sign-in's grant: the minter, not the actor, names what it may do. */
+describe('actor token writes', () => {
+  test("an actor token's policy_ids are written only where the minter is checked", () => {
+    assert.ok(
+      carriers().some((carrier) => {
+        return carrier.models.includes('ActorToken');
+      }),
+      'ActorToken is a WRITER_RULE_CARRIERS carrier'
+    );
+    const writing = serverFiles.filter((entry) => {
+      return /\bActorToken\.(create|update|upsert|bulkCreate)\(\s*\{[^}]*\bpolicyIds\b/.test(
+        sourceOf(entry)
+      );
+    });
+    assert.deepEqual(writing, ['lib/actorTokens.ts']);
+    assert.match(
+      sourceOf('lib/actorTokens.ts'),
+      /assertWriterHolds\(\{\s*carrier: 'actorTokens'/
+    );
+  });
+});

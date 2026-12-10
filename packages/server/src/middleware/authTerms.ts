@@ -97,11 +97,13 @@ const holderOf = (grant: AuthorityGrant): DeniedPrincipal => {
   switch (grant.holder) {
     case 'user':
       return { type: 'user', id: grant.user };
-    case 'resource':
+    case 'resource': {
+      const reading = RESOURCE_GRANT_READINGS[grant.carrier];
       return {
-        type: RESOURCE_GRANT_READINGS[grant.carrier].principal,
-        id: grant.id,
+        type: reading.principal,
+        id: reading.named === 'actor' ? (grant.actor ?? null) : grant.id,
       };
+    }
   }
 };
 
@@ -194,6 +196,33 @@ const projectAgentsCap = async (
       ? capBound({
           carrier: 'projectAgentPolicyIds',
           policyIds: row.agentPolicyIds,
+          actorId: null,
+        })
+      : NOTHING,
+  };
+};
+
+/**
+ * A project's `actor_policy_ids` over an actor token, read live, with
+ * `${iam:ActorId}` bound to the token's actor; a project no longer stored
+ * allows nothing.
+ */
+const projectActorsCap = async (
+  args: CapArgs<'project_actors'>
+): Promise<Cap> => {
+  const { project, actor } = args.cap;
+  const row = await args.db.Project.findOne({
+    where: { publicId: project },
+    attributes: ['actorPolicyIds'],
+  });
+  return {
+    principal: { type: 'project', id: project },
+    kind: 'other',
+    bound: row
+      ? capBound({
+          carrier: 'projectActorPolicyIds',
+          policyIds: row.actorPolicyIds,
+          actorId: actor,
         })
       : NOTHING,
   };
@@ -224,6 +253,8 @@ const capOf = (args: CapArgs<AuthorityCap['kind']>): Promise<Cap> | Cap => {
       return scopeCap({ ...args, cap });
     case 'project_agents':
       return projectAgentsCap({ ...args, cap });
+    case 'project_actors':
+      return projectActorsCap({ ...args, cap });
     case 'bound':
       return principalBoundCap({ principal: cap.by, bound: cap.bound });
   }

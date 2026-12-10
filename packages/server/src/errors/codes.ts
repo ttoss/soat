@@ -337,7 +337,7 @@ export const ERROR_CODES = {
   POLICY_HAS_DEPENDENTS: {
     httpStatus: 409,
     description:
-      'The policy is in the `policy_ids` of one or more triggers, agents, webhooks, users, organizations, API keys, evals, deciders, ingestion rules, memory rules or playbooks, and cannot be deleted. `meta.triggers` counts the triggers and `meta.sample` lists up to five trigger IDs; `meta.<carrier>s` and `meta.<carrier>_sample` do the same for each other carrier (`agents`, `webhooks`, `users`, `organizations`, `api_keys`, `evals`, `deciders`, `ingestion_rules`, `memory_rules`, `playbooks`).',
+      'The policy is in the `policy_ids` of one or more triggers, agents, webhooks, users, organizations, API keys, evals, deciders, ingestion rules, memory rules or playbooks, and cannot be deleted; an actor token naming it is revoked with it instead. `meta.triggers` counts the triggers and `meta.sample` lists up to five trigger IDs; `meta.<carrier>s` and `meta.<carrier>_sample` do the same for each other carrier (`agents`, `webhooks`, `users`, `organizations`, `api_keys`, `evals`, `deciders`, `ingestion_rules`, `memory_rules`, `playbooks`).',
   },
   ORGANIZATION_HAS_PROJECTS: {
     httpStatus: 409,

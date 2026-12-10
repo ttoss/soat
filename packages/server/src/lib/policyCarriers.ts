@@ -1,4 +1,5 @@
 import { db } from '../db';
+import type { Transaction } from './dbTransaction';
 
 /**
  * Where a carrier acting in every project its owner reaches acts. A project
@@ -15,12 +16,14 @@ export const EVERY_PROJECT = '*';
 export type PolicyAttachCheck = 'writer_holds_grants' | 'bounded_by_owner';
 
 /**
- * A carrier naming policies by public id acts under them, so a policy it names
- * cannot be deleted. `table` holds its `policy_ids`, a jsonb list or a
+ * A carrier naming policies by public id acts under them, so deleting a policy
+ * it names is refused, or, for a carrier whose `onDelete` is `revoke`, deletes
+ * the rows naming it. `table` holds its `policy_ids`, a jsonb list or a
  * `varchar[]` (`column`); `noun` and `meta` name it in the refusal.
  */
 type PolicyDependents = {
   table: string;
+  onDelete: 'refuse' | 'revoke';
   column: 'jsonb' | 'array';
   /** The column's name, when it is not `policy_ids`. */
   name?: string;
@@ -77,6 +80,7 @@ const projectJsonbCarrier = (args: {
     attach: 'writer_holds_grants',
     dependents: {
       table: args.table,
+      onDelete: 'refuse',
       column: 'jsonb',
       noun: args.noun,
       meta: args.meta,
@@ -104,6 +108,7 @@ export const POLICY_CARRIERS = {
     attach: 'writer_holds_grants',
     dependents: {
       table: 'agents',
+      onDelete: 'refuse',
       column: 'jsonb',
       noun: 'agent',
       meta: { count: 'agents', sample: 'agent_sample' },
@@ -157,6 +162,7 @@ export const POLICY_CARRIERS = {
     attach: 'writer_holds_grants',
     dependents: {
       table: 'memory_rules',
+      onDelete: 'refuse',
       column: 'jsonb',
       noun: 'memory rule',
       meta: { count: 'memory_rules', sample: 'memory_rule_sample' },
@@ -178,6 +184,7 @@ export const POLICY_CARRIERS = {
     attach: 'writer_holds_grants',
     dependents: {
       table: 'playbooks',
+      onDelete: 'refuse',
       column: 'jsonb',
       noun: 'playbook',
       meta: { count: 'playbooks', sample: 'playbook_sample' },
@@ -197,12 +204,13 @@ export const POLICY_CARRIERS = {
     },
   },
   // `agent_policy_ids` caps every agent turn in the project;
-  // `actor_policy_ids` is the grant of every actor token it issues.
+  // `actor_policy_ids` caps every actor token it issues.
   projects: {
     models: ['Project'],
     attach: 'writer_holds_grants',
     dependents: {
       table: 'projects',
+      onDelete: 'refuse',
       column: 'jsonb',
       name: 'agent_policy_ids',
       also: ['actor_policy_ids'],
@@ -218,11 +226,33 @@ export const POLICY_CARRIERS = {
       });
     },
   },
+  // A grant the minter names for one sign-in: deleting a policy revokes it.
+  actorTokens: {
+    models: ['ActorToken'],
+    attach: 'writer_holds_grants',
+    dependents: {
+      table: 'actor_tokens',
+      onDelete: 'revoke',
+      column: 'jsonb',
+      noun: 'actor token',
+      meta: { count: 'actor_tokens', sample: 'actor_token_sample' },
+    },
+    actsIn: (policy) => {
+      return publicIdsOf({
+        sql: `SELECT DISTINCT p.public_id
+                FROM actor_tokens t
+                JOIN projects p ON p.id = t.project_id
+               WHERE t.policy_ids @> :ids::jsonb`,
+        replacements: { ids: JSON.stringify([policy.publicId]) },
+      });
+    },
+  },
   apiKeys: {
     models: ['ApiKey'],
     attach: 'bounded_by_owner',
     dependents: {
       table: 'api_keys',
+      onDelete: 'refuse',
       column: 'array',
       noun: 'API key',
       meta: { count: 'api_keys', sample: 'api_key_sample' },
@@ -243,6 +273,7 @@ export const POLICY_CARRIERS = {
     attach: 'writer_holds_grants',
     dependents: {
       table: 'organizations',
+      onDelete: 'refuse',
       column: 'array',
       also: ['control_policy_ids'],
       noun: 'organization',
@@ -263,6 +294,7 @@ export const POLICY_CARRIERS = {
     attach: 'writer_holds_grants',
     dependents: {
       table: 'users',
+      onDelete: 'refuse',
       column: 'array',
       noun: 'user',
       meta: { count: 'users', sample: 'user_sample' },
@@ -285,35 +317,55 @@ export type PolicyDependentCount = PolicyDependents & {
   sample: string[];
 };
 
+const dependentsOn = (
+  onDelete: PolicyDependents['onDelete']
+): PolicyDependents[] => {
+  const carriers: PolicyCarrier[] = Object.values(POLICY_CARRIERS);
+  return carriers.flatMap(({ dependents }) => {
+    return dependents?.onDelete === onDelete ? [dependents] : [];
+  });
+};
+
+const namingReplacements = (policyPublicId: string) => {
+  return { id: policyPublicId, ids: JSON.stringify([policyPublicId]) };
+};
+
 /** Each carrier refusing the delete of the policy, with its live rows naming it. */
 export const findPolicyDependents = async (args: {
   policyPublicId: string;
   limit: number;
 }): Promise<PolicyDependentCount[]> => {
-  const carriers: PolicyCarrier[] = Object.values(POLICY_CARRIERS);
-  const replacements = {
-    id: args.policyPublicId,
-    ids: JSON.stringify([args.policyPublicId]),
-  };
+  const replacements = namingReplacements(args.policyPublicId);
   return Promise.all(
-    carriers.flatMap(({ dependents }) => {
-      if (!dependents) return [];
+    dependentsOn('refuse').map(async (dependents) => {
       const where = `FROM ${dependents.table} WHERE (${namingPolicy(dependents)})`;
-      return [
-        (async () => {
-          const [sample, [rows]] = await Promise.all([
-            publicIdsOf({
-              sql: `SELECT public_id ${where} ORDER BY id LIMIT ${Number(args.limit)}`,
-              replacements,
-            }),
-            db.sequelize.query(`SELECT count(*)::int AS count ${where}`, {
-              replacements,
-            }),
-          ]);
-          const [counted] = rows as { count: number }[];
-          return { ...dependents, count: counted.count, sample };
-        })(),
-      ];
+      const [sample, [rows]] = await Promise.all([
+        publicIdsOf({
+          sql: `SELECT public_id ${where} ORDER BY id LIMIT ${Number(args.limit)}`,
+          replacements,
+        }),
+        db.sequelize.query(`SELECT count(*)::int AS count ${where}`, {
+          replacements,
+        }),
+      ]);
+      const [counted] = rows as { count: number }[];
+      return { ...dependents, count: counted.count, sample };
     })
   );
+};
+
+/** Deletes every row of a carrier the policy's delete revokes. */
+export const revokePolicyDependents = async (args: {
+  policyPublicId: string;
+  transaction: Transaction;
+}): Promise<void> => {
+  for (const dependents of dependentsOn('revoke')) {
+    await db.sequelize.query(
+      `DELETE FROM ${dependents.table} WHERE (${namingPolicy(dependents)})`,
+      {
+        replacements: namingReplacements(args.policyPublicId),
+        transaction: args.transaction,
+      }
+    );
+  }
 };

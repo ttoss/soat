@@ -72,6 +72,7 @@ const actorTokenHeaders = async (args: {
   const { accessToken } = mintActorAccessToken({
     actor,
     audience: args.auth.audience,
+    actorToken: null,
   });
   return { Authorization: `Bearer ${accessToken}` };
 };

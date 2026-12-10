@@ -10,9 +10,9 @@ import { authenticatedTestClient, loginAs } from '../../testClient';
 
 /**
  * An actor access token authenticates a request as its actor: granted the
- * project's `actor_policy_ids` with `${iam:ActorId}` bound to it, pinned to
- * its project, and reaching only the actor's own sessions, conversations,
- * memories and playbook cases.
+ * `policy_ids` its minter named, `${iam:ActorId}` bound to the actor, capped
+ * by the project's `actor_policy_ids`, pinned to its project, and reaching
+ * only the actor's own sessions, conversations, memories and playbook cases.
  */
 
 const DEFINITION = {
@@ -70,6 +70,7 @@ describe('Actor token principal', () => {
   let tokenX: string;
   let tokenY: string;
   let otherProjectToken: string;
+  let actorPolicy: string;
   let seq = 0;
 
   const admin = () => {
@@ -93,15 +94,27 @@ describe('Actor token principal', () => {
     return res.body.id;
   };
 
+  const mintActorToken = async (args: {
+    actorId: string;
+    policyIds?: string[];
+    audience?: string;
+  }): Promise<{ access_token: string; refresh_token: string }> => {
+    const res = await admin()
+      .post('/api/v1/actor-tokens')
+      .send({
+        actor_id: args.actorId,
+        audience: args.audience ?? AUDIENCE,
+        policy_ids: args.policyIds ?? [actorPolicy],
+      });
+    expect(res.status).toBe(201);
+    return res.body;
+  };
+
   const mintToken = async (
     actorId: string,
     audience = AUDIENCE
   ): Promise<string> => {
-    const res = await admin()
-      .post('/api/v1/actor-tokens')
-      .send({ actor_id: actorId, audience });
-    expect(res.status).toBe(201);
-    return res.body.access_token;
+    return (await mintActorToken({ actorId, audience })).access_token;
   };
 
   const createPolicy = async (
@@ -222,7 +235,7 @@ describe('Actor token principal', () => {
     storeX = await createStore(actorX);
     storeY = await createStore(actorY);
 
-    const actorPolicy = await createPolicy([
+    actorPolicy = await createPolicy([
       { effect: 'Allow', action: ACTOR_ACTIONS },
       {
         effect: 'Allow',
@@ -232,10 +245,6 @@ describe('Actor token principal', () => {
         },
       },
     ]);
-    const patched = await admin()
-      .patch(`/api/v1/projects/${setup.projectId}`)
-      .send({ actor_policy_ids: [actorPolicy] });
-    expect(patched.status).toBe(200);
 
     tokenX = await mintToken(actorX);
     tokenY = await mintToken(actorY);
@@ -258,7 +267,7 @@ describe('Actor token principal', () => {
         .send({ actor_policy_ids: policyIds });
     };
 
-    test('sets, reads back and clears the grant', async () => {
+    test('sets, reads back and clears the cap', async () => {
       const policyId = await createPolicy([
         { effect: 'Allow', action: ['agents:GetSession'] },
       ]);
@@ -283,7 +292,7 @@ describe('Actor token principal', () => {
       expect(res.body.error.code).toBe('POLICY_NOT_FOUND');
     });
 
-    test('a granted policy cannot be deleted', async () => {
+    test('a capping policy cannot be deleted', async () => {
       const policyId = await createPolicy([
         { effect: 'Allow', action: ['agents:GetSession'] },
       ]);
@@ -328,13 +337,212 @@ describe('Actor token principal', () => {
     });
   });
 
-  describe('authentication', () => {
-    test('a project with no actor_policy_ids grants its actors nothing', async () => {
-      const res = await as(otherProjectToken)
-        .post('/api/v1/conversations')
-        .send({});
+  describe("the token's policy_ids", () => {
+    test('a token reaches what its policies allow and nothing else', async () => {
+      const token = await mintToken(actorX);
+
+      const listed = await as(token).get('/api/v1/sessions');
+      const refused = await as(token).get('/api/v1/agents');
+
+      expect(listed.status).toBe(200);
+      expect(refused.status).toBe(403);
+    });
+
+    test('a token of the same actor minted with other policies does not reach what only the first allows', async () => {
+      const other = await createPolicy([
+        { effect: 'Allow', action: ['agents:GetSession'] },
+      ]);
+      const { access_token: token } = await mintActorToken({
+        actorId: actorX,
+        policyIds: [other],
+      });
+
+      const res = await as(token).get('/api/v1/sessions');
 
       expect(res.status).toBe(403);
+    });
+
+    test('a refresh keeps the policies', async () => {
+      const other = await createPolicy([
+        { effect: 'Allow', action: ['agents:GetSession'] },
+      ]);
+      const minted = await mintActorToken({
+        actorId: actorX,
+        policyIds: [other],
+      });
+
+      const refreshed = await admin()
+        .post('/api/v1/actor-tokens/refresh')
+        .send({ refresh_token: minted.refresh_token });
+
+      expect(refreshed.status).toBe(200);
+      expect(refreshed.body.policy_ids).toEqual([other]);
+      const res = await as(refreshed.body.access_token).get('/api/v1/sessions');
+      expect(res.status).toBe(403);
+    });
+
+    test("an edit to a token's policy takes effect at the next request", async () => {
+      const policyId = await createPolicy([
+        { effect: 'Allow', action: ['agents:ListSessions'] },
+      ]);
+      const { access_token: token } = await mintActorToken({
+        actorId: actorX,
+        policyIds: [policyId],
+      });
+      expect((await as(token).get('/api/v1/sessions')).status).toBe(200);
+
+      const edited = await admin()
+        .put(`/api/v1/policies/${policyId}`)
+        .send({
+          document: {
+            statement: [{ effect: 'Allow', action: ['agents:GetSession'] }],
+          },
+        });
+      expect(edited.status).toBe(200);
+
+      expect((await as(token).get('/api/v1/sessions')).status).toBe(403);
+    });
+  });
+
+  describe("the project's actor_policy_ids cap", () => {
+    const capOther = async (policyIds: string[] | null) => {
+      const res = await admin()
+        .patch(`/api/v1/projects/${setup.otherProjectId}`)
+        .send({ actor_policy_ids: policyIds });
+      expect(res.status).toBe(200);
+    };
+
+    afterEach(async () => {
+      await capOther(null);
+    });
+
+    test('absent, it narrows nothing', async () => {
+      const res = await as(otherProjectToken).get('/api/v1/sessions');
+
+      expect(res.status).toBe(200);
+    });
+
+    test('empty, it narrows nothing', async () => {
+      await capOther([]);
+
+      const res = await as(otherProjectToken).get('/api/v1/sessions');
+
+      expect(res.status).toBe(200);
+    });
+
+    test('set, it narrows every token of the project', async () => {
+      const cap = await createPolicy([
+        { effect: 'Allow', action: ['agents:GetSession'] },
+      ]);
+      await capOther([cap]);
+
+      const res = await as(otherProjectToken).get('/api/v1/sessions');
+
+      expect(res.status).toBe(403);
+    });
+
+    test('set, it grants nothing the token does not hold', async () => {
+      const cap = await createPolicy([{ effect: 'Allow', action: ['*'] }]);
+      await capOther([cap]);
+
+      const listed = await as(otherProjectToken).get('/api/v1/sessions');
+      const refused = await as(otherProjectToken).get('/api/v1/agents');
+
+      expect(listed.status).toBe(200);
+      expect(refused.status).toBe(403);
+    });
+
+    test('${iam:ActorId} in the cap binds to the token actor', async () => {
+      const otherActor = await createActor(setup.otherProjectId!);
+      const store = await admin()
+        .post('/api/v1/memory-stores')
+        .send({
+          project_id: setup.otherProjectId,
+          name: unique('store'),
+          tags: { owner: otherActor },
+        });
+      expect(store.status).toBe(201);
+      const cap = await createPolicy([
+        {
+          effect: 'Allow',
+          action: ['memories:CreateMemory'],
+          condition: {
+            StringEquals: { 'iam:ResourceTag/owner': '${iam:ActorId}' },
+          },
+        },
+      ]);
+      await capOther([cap]);
+
+      const res = await as(await mintToken(otherActor))
+        .post('/api/v1/memories')
+        .send({
+          memory_store_id: store.body.id,
+          content: unique('capped'),
+          actor_id: otherActor,
+        });
+
+      expect(res.status).toBe(201);
+    });
+  });
+
+  describe('deleting a policy a token carries', () => {
+    test('revokes the token: its refresh and its access tokens are 401', async () => {
+      const policyId = await createPolicy([
+        { effect: 'Allow', action: ['agents:ListSessions'] },
+      ]);
+      const minted = await mintActorToken({
+        actorId: actorX,
+        policyIds: [policyId],
+      });
+      expect(
+        (await as(minted.access_token).get('/api/v1/sessions')).status
+      ).toBe(200);
+
+      const deleted = await admin().delete(`/api/v1/policies/${policyId}`);
+
+      expect(deleted.status).toBe(204);
+      const refreshed = await admin()
+        .post('/api/v1/actor-tokens/refresh')
+        .send({ refresh_token: minted.refresh_token });
+      expect(refreshed.status).toBe(401);
+      expect(refreshed.body.error.code).toBe('ACTOR_TOKEN_INVALID');
+      expect(
+        (await as(minted.access_token).get('/api/v1/sessions')).status
+      ).toBe(401);
+    });
+
+    test('leaves a token carrying other policies', async () => {
+      const policyId = await createPolicy([
+        { effect: 'Allow', action: ['agents:ListSessions'] },
+      ]);
+      await mintActorToken({ actorId: actorX, policyIds: [policyId] });
+
+      expect(
+        (await admin().delete(`/api/v1/policies/${policyId}`)).status
+      ).toBe(204);
+
+      expect((await as(tokenX).get('/api/v1/sessions')).status).toBe(200);
+    });
+  });
+
+  describe('authentication', () => {
+    test('an access token of a revoked actor token is 401', async () => {
+      const minted = await admin()
+        .post('/api/v1/actor-tokens')
+        .send({
+          actor_id: actorX,
+          audience: AUDIENCE,
+          policy_ids: [actorPolicy],
+        });
+      expect(minted.status).toBe(201);
+      const revoked = await admin().delete(
+        `/api/v1/actor-tokens/${minted.body.id}`
+      );
+      expect(revoked.status).toBe(204);
+
+      const res = await as(minted.body.access_token).get('/api/v1/sessions');
+
+      expect(res.status).toBe(401);
     });
 
     test('a tampered token is 401', async () => {

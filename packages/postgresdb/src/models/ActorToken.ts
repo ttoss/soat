@@ -71,6 +71,10 @@ export class ActorToken extends Model {
   @Column({ type: DataType.TEXT, allowNull: false })
   declare audience: string;
 
+  // Public ids of the policies every access token acts under; queried by policy.
+  @Column({ type: DataType.JSONB, allowNull: false, defaultValue: [] })
+  declare policyIds: string[];
+
   /** When the newest refresh token expires; the actor token ends with it. */
   @Column({ type: DataType.DATE, allowNull: false })
   declare expiresAt: Date;
