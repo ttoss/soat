@@ -15,6 +15,7 @@ import { buildDepthGuardIfExhausted } from './agentGenerationRecovery';
 import type { GenerationResult } from './agentGenerationTypes';
 import { runNonStreamGeneration } from './agentNonStreamGeneration';
 import { runStreamGeneration } from './agentStreamGeneration';
+import type { TextDeltaSink } from './answerTextDeltas';
 import { outliveCaller } from './callerSignal';
 import { DECIDER_USAGE_SOURCE } from './deciderQuestions';
 import { EVAL_USAGE_SOURCE } from './evaluationRunExecution';
@@ -60,6 +61,7 @@ const dispatchGeneration = (args: {
   parentTraceId?: string | null;
   rootTraceId?: string | null;
   abortSignal?: AbortSignal;
+  onTextDelta?: TextDeltaSink;
 }): Promise<GenerationResult | ReadableStream> => {
   const turn = {
     model: args.ctx.model,
@@ -80,7 +82,9 @@ const dispatchGeneration = (args: {
     abortSignal: args.abortSignal,
     citesSources: args.ctx.citesSources,
   };
-  if (!args.stream) return runNonStreamGeneration(turn);
+  if (!args.stream) {
+    return runNonStreamGeneration({ ...turn, onTextDelta: args.onTextDelta });
+  }
   assertStreamingSupportsOutputSchema(args.ctx.typedAgent.outputSchema);
   return runStreamGeneration(turn);
 };
@@ -380,6 +384,7 @@ const runPreparedGeneration = async (args: {
       parentTraceId,
       rootTraceId,
       abortSignal: request.abortSignal,
+      onTextDelta: request.onTextDelta,
     });
   } catch (error) {
     throw await recordGenerationFailure({

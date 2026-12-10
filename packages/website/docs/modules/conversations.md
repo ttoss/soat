@@ -239,7 +239,7 @@ Nothing serializes generate calls on one conversation. Each turn reads the histo
 
 #### Streaming
 
-`"stream": true` answers Server-Sent Events at step granularity, the [session stream](./sessions.md#streaming-a-turn)'s shape with `conversation_id` in the `accepted` frame. It implies waiting: with `?wait=false` it is `400 VALIDATION_FAILED`.
+`"stream": true` answers Server-Sent Events, the [session stream](./sessions.md#streaming-a-turn)'s shape with `conversation_id` in the `accepted` frame: the turn's progress rows and the answer's text deltas. It implies waiting: with `?wait=false` it is `400 VALIDATION_FAILED`.
 
 ### Tool Context
 

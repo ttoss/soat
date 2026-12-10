@@ -295,10 +295,10 @@ conversationSubResourcesRouter.post(
         stream,
         handle: { conversation_id: ctx.params.conversation_id },
         label: 'conversation generate stream',
-        start: async (onRecorded) => {
+        start: async (hooks) => {
           const result = await generateConversationMessage({
             ...turn,
-            onRecorded,
+            ...hooks,
           });
           return {
             generationId: result.generationId,

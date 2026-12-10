@@ -36,6 +36,7 @@ import {
   resolveStopWhen,
   toTurnFailure,
 } from './agentStopConditions';
+import { generateTextWithDeltas, type TextDeltaSink } from './answerTextDeltas';
 import { resolveTurnCitations } from './citations';
 import {
   fireCompletionSideEffects,
@@ -151,10 +152,12 @@ const callGenerateText = async (args: {
   abortSignal?: AbortSignal;
   onStepEnd: (step: unknown) => void;
   stepTarget: TraceStepTarget;
+  onTextDelta?: TextDeltaSink;
+  citesSources: boolean;
 }) => {
   let stepCount = 0;
   try {
-    return await generateText({
+    const options = {
       model: args.model,
       instructions: args.system,
       messages: args.nonSystemMessages as ModelMessage[],
@@ -176,6 +179,12 @@ const callGenerateText = async (args: {
       // non-routed model keeps the SDK default.
       maxRetries: routedMaxRetries(args.model),
       output: buildStructuredOutput(args.typedAgent.outputSchema),
+    };
+    if (!args.onTextDelta) return await generateText(options);
+    return await generateTextWithDeltas({
+      options,
+      onTextDelta: args.onTextDelta,
+      citesSources: args.citesSources,
     });
   } catch (error) {
     log(
@@ -552,6 +561,9 @@ export const runNonStreamGeneration = async (args: {
   remainingDepth?: number | null;
   provenance: GenerationProvenance;
   replayed: ReplayedWindow | null;
+  citesSources: boolean;
+  /** The answer's text as the model writes it, for a caller streaming it. */
+  onTextDelta?: TextDeltaSink;
 }): Promise<GenerationResult> => {
   const system = collectSystemInstructions(args.allMessages);
   const nonSystemMessages = withoutSystemMessages(args.allMessages);
@@ -580,6 +592,8 @@ export const runNonStreamGeneration = async (args: {
       ranSteps.push(step);
     },
     stepTarget: turnStepTarget(args),
+    onTextDelta: args.onTextDelta,
+    citesSources: args.citesSources,
   };
 
   const spend: AbandonedSpend = {};

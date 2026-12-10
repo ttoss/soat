@@ -2,6 +2,8 @@ import createDebug from 'debug';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
 import { acceptTurn } from 'src/lib/acceptedTurn';
+import type { GenerationIds } from 'src/lib/agentGenerationTypes';
+import type { TextDeltaSink } from 'src/lib/answerTextDeltas';
 import {
   followGenerationEvents,
   type GenerationEvent,
@@ -78,6 +80,64 @@ export const progressFrame = (event: GenerationEvent): SseFrame => {
 };
 
 /**
+ * A delta of the answer's text: an unnamed, transient frame, the one shape
+ * every streamed generation carries its text in.
+ */
+export const textDeltaFrame = (text: string): SseFrame => {
+  return { data: { choices: [{ delta: { content: text } }] } };
+};
+
+/** Text deltas a running turn pushes, held until its stream reads them. */
+const textDeltaQueue = () => {
+  const frames: SseFrame[] = [];
+  let wake: (() => void) | null = null;
+  return {
+    push: (text: string) => {
+      frames.push(textDeltaFrame(text));
+      wake?.();
+      wake = null;
+    },
+    drain: (): SseFrame[] => {
+      return frames.splice(0);
+    },
+    pushed: (): Promise<void> => {
+      if (frames.length > 0) return Promise.resolve();
+      return new Promise((resolve) => {
+        wake = resolve;
+      });
+    },
+  };
+};
+
+type TextDeltaQueue = ReturnType<typeof textDeltaQueue>;
+
+/**
+ * The generation's events with `deltas` interleaved as they are pushed. Every
+ * delta is pushed before the turn settles, and the queue is drained before
+ * each event, so no delta follows the settled row.
+ */
+async function* withTextDeltas(args: {
+  events: AsyncIterable<GenerationEvent>;
+  deltas: TextDeltaQueue;
+}): AsyncGenerator<SseFrame | GenerationEvent> {
+  const iterator = args.events[Symbol.asyncIterator]();
+  let next = iterator.next();
+  for (;;) {
+    const read = await Promise.race([
+      next,
+      args.deltas.pushed().then(() => {
+        return null;
+      }),
+    ]);
+    yield* args.deltas.drain();
+    if (read === null) continue;
+    if (read.done) return;
+    yield read.value;
+    next = iterator.next();
+  }
+}
+
+/**
  * Serves the generation's events after `afterSeq` as SSE until it settles,
  * after `prelude`. A stream closed by its lifetime ends with the cursor to
  * reconnect from.
@@ -89,6 +149,7 @@ export const serveGenerationEvents = async (args: {
   includeContent: boolean;
   label: string;
   prelude?: SseFrame[];
+  deltas?: TextDeltaQueue;
 }): Promise<void> => {
   const resume = { generation_id: args.generationId, after_seq: args.afterSeq };
   await serveSse({
@@ -97,14 +158,21 @@ export const serveGenerationEvents = async (args: {
     resume,
     async *frames(stopped) {
       yield* args.prelude ?? [];
-      for await (const event of followGenerationEvents({
+      const events = followGenerationEvents({
         generationId: args.generationId,
         afterSeq: args.afterSeq,
         includeContent: args.includeContent,
         signal: stopped,
-      })) {
-        resume.after_seq = event.seq;
-        yield progressFrame(event);
+      });
+      for await (const item of args.deltas
+        ? withTextDeltas({ events, deltas: args.deltas })
+        : events) {
+        if (!('seq' in item)) {
+          yield item;
+          continue;
+        }
+        resume.after_seq = item.seq;
+        yield progressFrame(item);
       }
     },
   });
@@ -194,14 +262,16 @@ export async function* withProgressFrames(args: {
 
 /**
  * A turn started with `stream: true`: an `accepted` frame naming the handle,
- * then the generation's events. Step content needs `traces:GetTrace`, as on
- * the events route; without it the stream carries progress rows only.
+ * then the generation's events with the answer's text deltas among them,
+ * under the grant that started the turn. Step content is trace detail: it
+ * needs `traces:GetTrace`, as on the events route.
  */
 const serveTurnStream = async (args: {
   ctx: Context;
   generationId: string;
   accepted: Record<string, unknown>;
   label: string;
+  deltas: TextDeltaQueue;
 }): Promise<void> => {
   const includeContent = await authorizeGenerationContent({
     ctx: args.ctx,
@@ -215,6 +285,7 @@ const serveTurnStream = async (args: {
     includeContent,
     label: args.label,
     prelude: [{ event: 'accepted', data: args.accepted }],
+    deltas: args.deltas,
   });
 };
 
@@ -228,22 +299,32 @@ export const respondAcceptedTurn = async (args: {
   stream: boolean;
   handle: Record<string, string>;
   label: string;
-  start: Parameters<typeof acceptTurn>[0]['start'];
+  start: (hooks: {
+    onRecorded: (ids: GenerationIds) => void;
+    // Set only for a streamed turn.
+    onTextDelta: TextDeltaSink | undefined;
+  }) => Promise<GenerationIds>;
 }): Promise<void> => {
   const { ctx } = args;
-  const ids = await acceptTurn({ start: args.start });
+  const deltas = args.stream ? textDeltaQueue() : undefined;
+  const ids = await acceptTurn({
+    start: (onRecorded) => {
+      return args.start({ onRecorded, onTextDelta: deltas?.push });
+    },
+  });
   const accepted = {
     status: 'accepted',
     ...args.handle,
     generation_id: ids.generationId,
     trace_id: ids.traceId,
   };
-  if (args.stream) {
+  if (deltas) {
     await serveTurnStream({
       ctx,
       generationId: ids.generationId,
       accepted,
       label: args.label,
+      deltas,
     });
     return;
   }
