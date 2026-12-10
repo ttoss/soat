@@ -206,7 +206,11 @@ const literalPresetFields = (properties: Record<string, unknown>) => {
   };
 };
 
-/** The REST write path's preset rule (`builtinPresetProblems`), per field. */
+/**
+ * The REST write path's preset rule (`builtinPresetProblems`), per field. It
+ * judges keys, which a template names literally even when a value is an
+ * expression, so it runs as a template check and is never deferred.
+ */
 const pushBuiltinPresetErrors = (args: {
   properties: Record<string, unknown>;
   basePath: string;
@@ -241,7 +245,10 @@ export const toolsFormationModule = defineFormationModule({
     },
   },
 
-  templateChecks: pushLiteralCredentialErrors,
+  templateChecks: (args) => {
+    pushLiteralCredentialErrors(args);
+    pushBuiltinPresetErrors(args);
+  },
 
   extraChecks: ({ properties, basePath, errors }) => {
     if (properties.type === 'pipeline' && properties.pipeline !== undefined) {
@@ -256,7 +263,6 @@ export const toolsFormationModule = defineFormationModule({
 
     pushExecuteErrors({ properties, basePath, errors });
     pushBuiltinActionErrors({ properties, basePath, errors });
-    pushBuiltinPresetErrors({ properties, basePath, errors });
 
     // The same rule the REST write path enforces, from the same function, so a
     // template cannot author a tool the API would reject — and so the error
