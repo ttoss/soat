@@ -561,19 +561,24 @@ describe('POST /api/v1/formations — `ref_attr` outputs of an operator-register
   describe('without the `read` capability', () => {
     withRegisteredType();
 
-    test('a type that publishes no attributes resolves nothing', async () => {
-      handler.replies.create = {
-        status: 200,
-        body: { physical_resource_id: 'chn_43' },
-      };
+    test('a type that publishes no attributes is refused before the handler is called', async () => {
+      formationCounter += 1;
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/formations')
+        .send({
+          project_id: projectId,
+          name: `registered-type-checks-${String(formationCounter)}`,
+          template: templateWithOutputs({
+            hook: { ref_attr: 'Chan.webhook_url' },
+          }),
+        });
 
-      const res = await createFormation(
-        templateWithOutputs({ hook: { ref_attr: 'Chan.webhook_url' } })
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(JSON.stringify(res.body)).toContain(
+        "Resource 'Chan' (test_channel) publishes no attribute 'webhook_url'"
       );
-
-      expect(res.body.status).toBe('active');
-      expect(res.body.outputs).toEqual({});
-      expect(requestsOfType('read')).toEqual([]);
+      expect(handler.recorded).toEqual([]);
     });
   });
 });

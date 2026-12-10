@@ -429,6 +429,21 @@ describe('formationsHelpers', () => {
       expect(graph.get('MyTool')).toEqual(new Set(['MySecret']));
     });
 
+    test('buildDependencyGraph orders a ref_attr after the resource it names', () => {
+      const template = {
+        resources: {
+          Chan: {
+            type: 'test_channel',
+            properties: { agent_id: { ref_attr: 'Coach.agent_id' } },
+          },
+          Coach: { type: 'test_channel', properties: { name: 'c' } },
+        },
+      } as unknown as FormationTemplate;
+      const graph = buildDependencyGraph(template);
+      expect(graph.get('Chan')).toEqual(new Set(['Coach']));
+      expect(topologicalSort(graph)).toEqual(['Coach', 'Chan']);
+    });
+
     test('getMissingParams does not report resource logical ids as missing', () => {
       const template = {
         resources: {

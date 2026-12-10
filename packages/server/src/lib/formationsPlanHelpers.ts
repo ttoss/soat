@@ -15,24 +15,36 @@ import {
   clearablePropertiesOf,
   getFormationModule,
 } from './formationsRegistry';
-import type { PlanChange, ResourceDeclaration } from './formationsTypes';
+import { previewPropertyRefAttrs } from './formationsResolve';
+import type {
+  FormationTemplate,
+  PlanChange,
+  ResourceDeclaration,
+} from './formationsTypes';
 
-// A ref to a not-yet-created resource is left unresolved rather than thrown, so
-// the raw expression surfaces in the plan's `desired` payload instead of
-// failing the whole call.
-const resolveParamExpressionsForDiff = (args: {
+// A ref or ref_attr to a not-yet-created resource is left unresolved rather
+// than thrown, so the raw expression surfaces in the plan's `desired` payload
+// instead of failing the whole call.
+const resolveForDiff = async (args: {
   decl: ResourceDeclaration;
+  template: FormationTemplate;
+  projectId: number;
   resolvedParams: Map<string, unknown>;
   templateResourceKeys: Set<string>;
   existingMap: Map<string, string>;
-}): Record<string, unknown> => {
+}): Promise<Record<string, unknown>> => {
   const { decl, resolvedParams, templateResourceKeys, existingMap } = args;
   const resolvedProperties = normalizeDeclaredProperties(
-    resolveParamExpressions(
-      decl.properties ?? {},
-      resolvedParams,
-      templateResourceKeys
-    ) as Record<string, unknown>
+    await previewPropertyRefAttrs({
+      properties: resolveParamExpressions(
+        decl.properties ?? {},
+        resolvedParams,
+        templateResourceKeys
+      ) as Record<string, unknown>,
+      template: args.template,
+      resolvedIds: existingMap,
+      projectId: args.projectId,
+    })
   );
   try {
     return resolveRefs(resolvedProperties, existingMap) as Record<
@@ -40,8 +52,6 @@ const resolveParamExpressionsForDiff = (args: {
       unknown
     >;
   } catch {
-    // A ref to a not-yet-created resource stays unresolved — surfacing the
-    // raw expression in the diff is more informative than failing the plan.
     return resolvedProperties;
   }
 };
@@ -85,6 +95,7 @@ const driftOf = (args: {
 export const planResourceChange = async (args: {
   logicalId: string;
   decl: ResourceDeclaration;
+  template: FormationTemplate;
   physicalResourceId: string | undefined;
   projectId: number;
   resolvedParams: Map<string, unknown>;
@@ -95,7 +106,7 @@ export const planResourceChange = async (args: {
   deployed: DeployedResource | undefined;
 }): Promise<PlanChange> => {
   const { logicalId, decl, physicalResourceId, lastAppliedProperties } = args;
-  const resolvedProperties = resolveParamExpressionsForDiff(args);
+  const resolvedProperties = await resolveForDiff(args);
 
   if (!physicalResourceId) {
     return {

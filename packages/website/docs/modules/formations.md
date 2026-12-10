@@ -310,7 +310,7 @@ Rules:
 
 - **`type`** — a built-in type (`ai_provider`, `tool`, `agent`, `actor`, `api_key`, `chat`, `conversation`, `dataset`, `dataset_item`, `decider`, `document`, `file`, `guardrail`, `ingestion_rule`, `memory_store`, `memory`, `model_route`, `eval`, `oauth_client`, `orchestration`, `playbook`, `policy`, `price`, `quota`, `secret`, `session`, `webhook`, `trigger`, `workflow`) or a [custom resource type](#custom-resource-types) the deployment registered. Properties reference for the built-in ones: [Formations Types](/docs/formations-types).
 - **`properties`** — resource-specific properties (snake_case, matching the REST API body fields)
-- **`depends_on`** — explicit dependencies in addition to implicit `ref` dependencies
+- **`depends_on`** — explicit dependencies in addition to implicit `ref`, `srn`, `sub` and `ref_attr` dependencies
 - **`deletion_policy`** — what happens to the physical resource when it is removed from the stack: `delete` (default) deletes it; `retain` keeps it alive and only removes the formation record
 - **`metadata`** — arbitrary key/value stored on the resource record
 
@@ -345,6 +345,16 @@ Like a ref, it is an implicit dependency, and it is valid wherever a `ref` is.
 - itself (left literal), when `Name` starts with `body.`: those are [tool-argument interpolations](./tools.md#http) resolved at tool-call time.
 
 Resource logical IDs inside subs are implicit dependencies, like `ref`.
+
+### Ref Attribute Expressions
+
+`{ "ref_attr": "LogicalId.attribute" }` anywhere in `properties` or `outputs` substitutes an attribute another resource publishes, read once that resource is created or updated. Only a [custom resource type](#custom-resource-types) with the `read` capability publishes attributes: the string entries of its handler's `read` `outputs`. A channel serving an agent a custom type generated:
+
+```json
+"default": { "agent_id": { "ref_attr": "Coach.agent_id" } }
+```
+
+Like a ref, it is an implicit dependency. Validation, `plan-formation`, `create-formation` and `update-formation` answer `400 VALIDATION_FAILED` for a `ref_attr` that is not `<LogicalId>.<attribute>`, names a resource the template does not declare, names a resource whose type publishes no attributes, or names a credential. In `properties`, an attribute the read does not return fails the resource's deploy; in `outputs`, it leaves the output out. A plan shows the attribute of a resource that exists, and the expression for one not yet created.
 
 Main use: a [secret reference](./secrets.md#secret-references-secret) to a secret in the same template. The logical ID resolves to the `sec_...` physical ID, storing a `{{secret:sec_...}}` token the tool resolves at call time:
 
@@ -412,7 +422,7 @@ resources:
 
 `no_echo` masks the value in `resolved_parameters`; `use_previous_value` lets a later deploy omit it and reuse the stored encrypted secret.
 
-**A generated signing secret is not an output.** A `trigger` or `webhook` resource's `secret` cannot be named by a `ref_attr` output:
+**A generated signing secret is never read by `ref_attr`.** A `trigger` or `webhook` resource's `secret` cannot be named by a `ref_attr`, in an output or a property:
 
 ```json
 "outputs": { "hookSecret": { "ref_attr": "MyWebhook.secret" } }
@@ -444,7 +454,7 @@ The formation-level `metadata` field supplied alongside `template` on `create-fo
 
 ### Topological Ordering
 
-The dependency graph is built from explicit `depends_on` entries, implicit `ref` and `srn` expressions, and resource logical IDs inside `sub` strings, then sorted so each resource is created after what it depends on, in declaration order among independent ones. A cycle fails validation with an error naming the resources in it.
+The dependency graph is built from explicit `depends_on` entries, implicit `ref`, `srn` and `ref_attr` expressions, and resource logical IDs inside `sub` strings, then sorted so each resource is created after what it depends on, in declaration order among independent ones. A cycle fails validation with an error naming the resources in it.
 
 ### Resource Lifecycle
 
@@ -703,7 +713,7 @@ To refuse, answer 4xx/5xx with `{ "message": "…" }`; the message is relayed ve
 #### What each optional capability buys
 
 - **`validate`** — a plan-time round trip for checks a JSON Schema cannot express (does this `kind` exist). Without it, plan-time validation is the schema alone and everything else is an apply-time deploy failure. Runs only on a template that already validates locally.
-- **`read`** — the live-state read [drift detection](#plan-diff) uses. Without it the type is **exempt from drift detection**: a plan reports no changes for it. `read`'s `outputs` are also what a `ref_attr` in the template's `outputs` resolves against; only string-valued entries are addressable.
+- **`read`** — the live-state read [drift detection](#plan-diff) uses. Without it the type is **exempt from drift detection**: a plan reports no changes for it. `read`'s `outputs` are also the attributes a [`ref_attr`](#ref-attribute-expressions) resolves against; only string-valued entries are addressable. A type without `read` publishes none.
 
 #### Credentials and write-only properties
 

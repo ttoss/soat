@@ -234,7 +234,7 @@ A delivery happens when nobody is present, so a webhook carries its own identity
 
 ### Formation Support
 
-A [Formation](./formations.md) can create webhooks, with the same fields; the deploying caller must hold the grants of `policy_ids` (`{ "ref": "LogicalId" }` names a policy in the template). Capture the secret as an output with `ref_attr`:
+A [Formation](./formations.md) can create webhooks, with the same fields; the deploying caller must hold the grants of `policy_ids` (`{ "ref": "LogicalId" }` names a policy in the template). Capture the webhook's id as an output; read its secret from [`GET /api/v1/webhooks/{webhook_id}/secret`](/docs/api/webhooks/get-webhook-secret):
 
 ```json
 {
@@ -264,8 +264,7 @@ A [Formation](./formations.md) can create webhooks, with the same fields; the de
     }
   },
   "outputs": {
-    "webhookId": { "ref": "MyWebhook" },
-    "webhookSecret": { "ref_attr": "MyWebhook.secret" }
+    "webhookId": { "ref": "MyWebhook" }
   }
 }
 ```

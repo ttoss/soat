@@ -1,7 +1,7 @@
 /**
  * Reference validation for a formation template: the `ref` / `param` / `sub`
  * tokens that may appear at any substitution site, and the `ref_attr`
- * expressions only the `outputs` block may carry.
+ * expressions resource properties and `outputs` resolve.
  */
 
 import {
@@ -11,6 +11,7 @@ import {
   intrinsicKind,
   parseRefAttr,
 } from './formationsHelpers';
+import { getFormationModule } from './formationsRegistry';
 import { isSensitiveAttribute } from './formationsSensitive';
 import type { ValidationError } from './formationsTypes';
 import { isPlainObject } from './plainObject';
@@ -49,7 +50,7 @@ export const validateRefAndParamTokens = (
   return errors;
 };
 
-// ── Output Ref Validation ─────────────────────────────────────────────────
+// ── ref_attr Validation ───────────────────────────────────────────────────
 
 // A declaration that is not an object has already been reported by
 // `validateResourceDeclaration`; this asks only whether its type is readable.
@@ -57,6 +58,49 @@ const readResourceType = (decl: unknown): string | undefined => {
   if (!isPlainObject(decl)) return undefined;
   return typeof decl.type === 'string' ? decl.type : undefined;
 };
+
+const refAttrError = (args: {
+  refAttr: string;
+  resources: Record<string, unknown>;
+  logicalIds: Set<string>;
+}): string | null => {
+  const parsed = parseRefAttr(args.refAttr);
+  if (!parsed) {
+    return `ref_attr '${args.refAttr}' must be in the form '<ResourceName>.<attribute>'`;
+  }
+  const { logicalId, attrName } = parsed;
+  if (!args.logicalIds.has(logicalId)) {
+    return `Referenced resource '${logicalId}' does not exist in template`;
+  }
+  const resourceType = readResourceType(args.resources[logicalId]);
+  if (!resourceType) return null;
+  if (isSensitiveAttribute({ resourceType, attrName })) {
+    return `Attribute '${attrName}' of resource '${logicalId}' is a credential and cannot be read by ref_attr — a formation is readable by anyone holding formations:GetFormation. Read it from the resource's own secret route instead.`;
+  }
+  const module = getFormationModule({ resourceType });
+  if (module && !module.getAttributes) {
+    return `Resource '${logicalId}' (${resourceType}) publishes no attribute '${attrName}': only a registered type with the \`read\` capability publishes attributes`;
+  }
+  return null;
+};
+
+/**
+ * Every `ref_attr` in `value`, wherever the template resolves one: it names a
+ * declared resource whose type publishes attributes, and never a credential.
+ */
+export const validateRefAttrs = (args: {
+  value: unknown;
+  path: string;
+  resources: Record<string, unknown>;
+  logicalIds: Set<string>;
+}): ValidationError[] => {
+  return collectRefAttrs(args.value).flatMap((refAttr) => {
+    const message = refAttrError({ ...args, refAttr });
+    return message ? [{ path: args.path, message }] : [];
+  });
+};
+
+// ── Output Ref Validation ─────────────────────────────────────────────────
 
 // The deploy keeps an output only when it resolves to a string, so any other
 // value would be dropped without a word.
@@ -85,33 +129,9 @@ export const validateOutputRefs = (args: {
     errors.push(
       ...validateRefAndParamTokens(outputValue, path, logicalIds, paramNames)
     );
-    for (const refAttr of collectRefAttrs(outputValue)) {
-      const parsed = parseRefAttr(refAttr);
-      if (!parsed) {
-        errors.push({
-          path,
-          message: `ref_attr '${refAttr}' must be in the form '<ResourceName>.<attribute>'`,
-        });
-        continue;
-      }
-      if (!logicalIds.has(parsed.logicalId)) {
-        errors.push({
-          path,
-          message: `Referenced resource '${parsed.logicalId}' does not exist in template`,
-        });
-        continue;
-      }
-      const resourceType = readResourceType(resources[parsed.logicalId]);
-      if (
-        resourceType &&
-        isSensitiveAttribute({ resourceType, attrName: parsed.attrName })
-      ) {
-        errors.push({
-          path,
-          message: `Attribute '${parsed.attrName}' of resource '${parsed.logicalId}' is a credential and cannot be a formation output — a formation is readable by anyone holding formations:GetFormation. Read it from the resource's own secret route instead.`,
-        });
-      }
-    }
+    errors.push(
+      ...validateRefAttrs({ value: outputValue, path, resources, logicalIds })
+    );
   }
   return errors;
 };

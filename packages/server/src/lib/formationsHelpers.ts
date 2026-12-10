@@ -415,6 +415,18 @@ export const missingParameterErrors = (args: {
 
 // ── Dependency Graph ──────────────────────────────────────────────────────
 
+// The resources `properties` name besides `ref`/`srn` targets: `sub` tokens
+// (which may name a parameter instead) and `ref_attr` resources.
+const implicitlyNamed = (properties: unknown): string[] => {
+  return [
+    ...collectSubTokens(properties),
+    ...collectRefAttrs(properties).flatMap((refAttr) => {
+      const parsed = parseRefAttr(refAttr);
+      return parsed ? [parsed.logicalId] : [];
+    }),
+  ];
+};
+
 export const buildDependencyGraph = (
   template: FormationTemplate
 ): Map<string, Set<string>> => {
@@ -425,9 +437,8 @@ export const buildDependencyGraph = (
     for (const ref of collectRefs(decl.properties)) {
       if (ref !== logicalId) deps.add(ref);
     }
-    for (const token of collectSubTokens(decl.properties)) {
-      // Sub tokens naming other resources are implicit dependencies.
-      if (token !== logicalId && logicalIds.has(token)) deps.add(token);
+    for (const named of implicitlyNamed(decl.properties)) {
+      if (named !== logicalId && logicalIds.has(named)) deps.add(named);
     }
     for (const dep of decl.depends_on ?? []) {
       if (dep !== logicalId) deps.add(dep);

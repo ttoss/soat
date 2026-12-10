@@ -45,12 +45,32 @@ describe('POST /api/v1/formations/validate — output value shapes', () => {
           storeSrn: { srn: 'Store' },
           suffix: { param: 'Suffix' },
           label: { sub: 'store-${Suffix}' },
-          storeName: { ref_attr: 'Store.name' },
         }),
       });
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ valid: true, errors: [], warnings: [] });
+  });
+
+  test('refuses a ref_attr naming a resource that publishes no attributes', async () => {
+    const res = await client()
+      .post('/api/v1/formations/validate')
+      .send({
+        template: templateWithOutputs({
+          storeName: { ref_attr: 'Store.name' },
+        }),
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.valid).toBe(false);
+    expect(res.body.errors).toEqual([
+      {
+        path: 'outputs.storeName',
+        message: expect.stringContaining(
+          "Resource 'Store' (memory_store) publishes no attribute 'name'"
+        ),
+      },
+    ]);
   });
 
   test.each([

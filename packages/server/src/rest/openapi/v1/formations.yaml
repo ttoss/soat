@@ -763,12 +763,13 @@ components:
             to embed parameter values. Any other value (a number, a boolean, an
             array, or an object that is not a single expression) is refused with
             400 VALIDATION_FAILED, since an output resolves to a string.
-            `{ "ref_attr": "LogicalId.attribute" }` resolves a named attribute of
-            a created resource, except one carrying credential material — a
-            trigger's or webhook's `secret` is refused with 400
-            VALIDATION_FAILED, since a formation is readable by anyone holding
-            `formations:GetFormation`. Read those from the resource's own secret
-            route instead.
+            `{ "ref_attr": "LogicalId.attribute" }` resolves an attribute a
+            created resource publishes (a custom type's `read` outputs). One
+            naming a resource whose type publishes no attributes, or carrying
+            credential material — a trigger's or webhook's `secret` — is refused
+            with 400 VALIDATION_FAILED, since a formation is readable by anyone
+            holding `formations:GetFormation`. Read those from the resource's
+            own secret route instead.
           nullable: true
         metadata:
           description: >

@@ -717,7 +717,7 @@ describe('validateFormationTemplate', () => {
     ).toBe(true);
   });
 
-  test('another attribute of the same resource is still allowed', () => {
+  test('returns invalid for a ref_attr naming a resource that publishes no attributes', () => {
     const result = validateFormationTemplate({
       resources: {
         MyWebhook: {
@@ -732,8 +732,91 @@ describe('validateFormationTemplate', () => {
       },
       outputs: { webhookUrl: { ref_attr: 'MyWebhook.url' } },
     });
-    expect(result.valid).toBe(true);
-    expect(result.errors).toHaveLength(0);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual([
+      {
+        path: 'outputs.webhookUrl',
+        message: expect.stringContaining(
+          "Resource 'MyWebhook' (webhook) publishes no attribute 'url'"
+        ),
+      },
+    ]);
+  });
+
+  describe('a ref_attr in resource properties', () => {
+    const withStore = (properties: Record<string, unknown>) => {
+      return {
+        resources: {
+          Store: { type: 'memory_store', properties: { name: 'store' } },
+          Tool: {
+            type: 'tool',
+            properties: {
+              name: 'preset',
+              type: 'builtin',
+              actions: ['get-agent'],
+              preset_parameters: properties,
+            },
+          },
+        },
+      };
+    };
+
+    test.each([
+      [
+        'a resource that publishes no attributes',
+        'Store.name',
+        "Resource 'Store' (memory_store) publishes no attribute 'name'",
+      ],
+      [
+        'a resource the template does not declare',
+        'Ghost.agent_id',
+        "Referenced resource 'Ghost' does not exist in template",
+      ],
+      [
+        'no dot separator',
+        'Store',
+        "ref_attr 'Store' must be in the form '<ResourceName>.<attribute>'",
+      ],
+    ])('returns invalid for %s', (_label, refAttr, message) => {
+      const result = validateFormationTemplate(
+        withStore({ agent_id: { ref_attr: refAttr } })
+      );
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual([
+        { path: 'resources.Tool.properties', message },
+      ]);
+    });
+
+    test('returns invalid for a ref_attr that closes a dependency cycle', () => {
+      const result = validateFormationTemplate({
+        resources: {
+          A: {
+            type: 'tool',
+            properties: {
+              name: 'a',
+              type: 'builtin',
+              actions: ['get-agent'],
+              preset_parameters: { agent_id: { ref_attr: 'B.id' } },
+            },
+          },
+          B: {
+            type: 'tool',
+            properties: {
+              name: 'b',
+              type: 'builtin',
+              actions: ['get-agent'],
+              preset_parameters: { agent_id: { ref: 'A' } },
+            },
+          },
+        },
+      });
+      expect(result.valid).toBe(false);
+      expect(
+        result.errors.some((e) => {
+          return e.message.startsWith('Circular dependency detected');
+        })
+      ).toBe(true);
+    });
   });
 
   test('returns invalid when ref_attr references an unknown resource', () => {

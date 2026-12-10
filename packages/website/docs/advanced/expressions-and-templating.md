@@ -11,12 +11,12 @@ Every place naturali engine maps, transforms, or interpolates values uses one of
 | Pattern | Syntax | Where it is valid | Resolves at |
 | ------- | ------ | ----------------- | ----------- |
 | [JSON Logic](#json-logic) | `{"var": "input.x"}`, `{"cat": [...]}`, `{"if": [...]}`, … | Orchestration `input_mapping`, `state_mapping`, `expression`, `exit_condition`; pipeline step `input` and pipeline `output`; tool `output_mapping` | Run / call time |
-| [Dotted paths](#dotted-paths) | `state.a.b`, `text`, `MySecret.value` | Orchestration `state_mapping` keys, loop `collection`, and the `nodes.<id>` namespace; `output_path` on `tool_output` message content; formation `ref_attr` | Run / call / apply time |
+| [Dotted paths](#dotted-paths) | `state.a.b`, `text`, `Coach.agent_id` | Orchestration `state_mapping` keys, loop `collection`, and the `nodes.<id>` namespace; `output_path` on `tool_output` message content; formation `ref_attr` | Run / call / apply time |
 | [`{param}`](#single-curly-param) | `/users/{user_id}` | `execute.url` of `http` tools | Call time |
 | [`{{secret:...}}`](#secret-references-secret) | `{{secret:sec_01HXYZ}}` | `execute.url`, `execute.headers`, `mcp.url`, `mcp.headers` | Call time |
 | [`{{context:...}}`](#context-references-context) | `{{context:ocaToken}}` | `execute.headers`, `mcp.headers`, `preset_parameters` | Call time |
 | [`${...}`](#dollar-curly-formations-and-body-params) | `${ParamName}`, `${LogicalId}`, `${body.field}` | Formation `sub` expressions; `execute.url` | Apply time (`${Name}`) / call time (`${body.x}`) |
-| [Formation objects](#formation-object-expressions) | `{"ref": ...}`, `{"param": ...}`, `{"sub": ...}` | Formation template resource properties | Apply time |
+| [Formation objects](#formation-object-expressions) | `{"ref": ...}`, `{"param": ...}`, `{"sub": ...}`, `{"ref_attr": ...}` | Formation template resource properties | Apply time |
 
 ## JSON Logic
 
@@ -105,7 +105,7 @@ Plain dotted strings appear where a value is an **address**, not an expression:
 - **The `nodes.<id>` namespace** — every completed orchestration node's full artifact is recorded at `state.nodes.<nodeId>`, whether or not that node declares a `state_mapping`. A downstream node reads it with `{"var": "nodes.<nodeId>.<field>"}`, like a pipeline's `steps.<id>`. `nodes` is a reserved state key: a `state_mapping` write targeting it is rejected. An `input_schema` property named `nodes` is fine, since run input lives under `state.input`.
 - **Loop node `collection`** — `state.items.pending` names the state array to iterate.
 - **`output_path` on `tool_output` message content** — extracts a field from a tool result before it enters a conversation (`"text"`, `"data.0.url"`; numeric segments index arrays).
-- **Formation `ref_attr`** — `"MySecret.value"` reads an attribute of another resource: everything before the first dot is the logical ID, the rest is the attribute name.
+- **Formation `ref_attr`** — `"Coach.agent_id"` reads an attribute of another resource: everything before the first dot is the logical ID, the rest is the attribute name.
 
 :::note[Mapping keys are stored verbatim]
 
@@ -182,13 +182,14 @@ Prefer `{param}` when defining tools directly via the API or CLI; use `${body.x}
 
 ## Formation object expressions
 
-Formation resource properties support three single-key object forms, mirroring CloudFormation:
+Formation resource properties support these single-key object forms, mirroring CloudFormation:
 
 | Form | Meaning |
 | ---- | ------- |
 | `{"ref": "LogicalId"}` | The physical ID of another resource in the template |
 | `{"param": "Name"}` | A template parameter value |
 | `{"sub": "...${Name}..."}` | String interpolation of parameters and logical IDs |
+| `{"ref_attr": "LogicalId.attribute"}` | An attribute another resource in the template publishes |
 
 See [Formations](../modules/formations.md).
 

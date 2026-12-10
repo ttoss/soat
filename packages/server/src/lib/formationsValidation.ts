@@ -6,6 +6,7 @@ import { normalizeDeclaredProperties } from './formationsProperties';
 import {
   validateOutputRefs,
   validateRefAndParamTokens,
+  validateRefAttrs,
 } from './formationsRefValidation';
 import {
   getFormationModule,
@@ -127,6 +128,7 @@ const validateDeletionPolicy = (args: {
 
 const validateResourceProperties = (args: {
   properties: unknown;
+  resources: Record<string, unknown>;
   logicalIds: Set<string>;
   paramNames: Set<string>;
   basePath: string;
@@ -144,12 +146,16 @@ const validateResourceProperties = (args: {
     );
   }
 
-  return validateRefAndParamTokens(
-    properties,
-    `${basePath}.properties`,
-    logicalIds,
-    paramNames
-  );
+  const path = `${basePath}.properties`;
+  return [
+    ...validateRefAndParamTokens(properties, path, logicalIds, paramNames),
+    ...validateRefAttrs({
+      value: properties,
+      path,
+      resources: args.resources,
+      logicalIds,
+    }),
+  ];
 };
 
 /**
@@ -192,6 +198,7 @@ const runFormationModuleHooks = (args: {
 const validateResourceDeclaration = (args: {
   logicalId: string;
   declRaw: unknown;
+  resources: Record<string, unknown>;
   logicalIds: Set<string>;
   paramNames: Set<string>;
   projectPublicId: string | null;
@@ -220,6 +227,7 @@ const validateResourceDeclaration = (args: {
   errors.push(
     ...validateResourceProperties({
       properties: decl.properties,
+      resources: args.resources,
       logicalIds,
       paramNames,
       basePath,
@@ -400,6 +408,7 @@ export const validateFormationTemplate = (
     const declResult = validateResourceDeclaration({
       logicalId,
       declRaw,
+      resources,
       logicalIds,
       paramNames,
       projectPublicId: scope.projectPublicId,

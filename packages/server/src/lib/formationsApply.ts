@@ -25,14 +25,13 @@ import {
   buildAuditableParameters,
   buildDependencyGraph,
   type FormationSrnOf,
-  resolveRefs,
   resolveWorkingTemplate,
   topologicalSort,
 } from './formationsHelpers';
-import { normalizeDeclaredProperties } from './formationsProperties';
 import {
   resolveFormationMetadata,
   resolveFormationOutputs,
+  resolveResourceProperties,
 } from './formationsResolve';
 import { applyDeleteResource } from './formationsResourceHandlers';
 import {
@@ -49,7 +48,6 @@ import {
 } from './formationsTypes';
 import { loggableError } from './loggableError';
 
-type Properties = Record<string, unknown>;
 const log = createDebug('naturali-engine:formations');
 
 export const handleOrphanedDeletes = async (args: {
@@ -129,6 +127,7 @@ const ensureResourceRow = async (args: {
 export const processResourceChange = async (args: {
   logicalId: string;
   decl: ResourceDeclaration;
+  template: FormationTemplate;
   existing: ResourceRow | undefined;
   resolvedIds: Map<string, string>;
   srnOf: FormationSrnOf;
@@ -150,22 +149,18 @@ export const processResourceChange = async (args: {
     actor,
     formationId,
   } = args;
-  // At the top of the pipeline, so the diff and the `lastAppliedProperties`
-  // snapshot are keyed the way the module's `read()` reports them, so a
-  // camelCase template never compares its own keys against a snake_case read.
-  const resolvedProperties = normalizeDeclaredProperties(
-    resolveRefs(decl.properties, resolvedIds, args.srnOf) as Properties
-  );
+  const resolvedProperties = await resolveResourceProperties({
+    ...args,
+    properties: decl.properties,
+  });
   log('processResourceChange: logicalId=%s type=%s', logicalId, decl.type);
-
-  const deletionPolicy = decl.deletion_policy ?? 'delete';
 
   const resourceRow = await ensureResourceRow({
     existing,
     formationId,
     logicalId,
     resourceType: decl.type,
-    deletionPolicy,
+    deletionPolicy: decl.deletion_policy ?? 'delete',
   });
 
   try {
@@ -241,6 +236,7 @@ const runResourceChanges = async (args: {
       const change = await processResourceChange({
         logicalId,
         decl,
+        template: workingTemplate,
         existing,
         resolvedIds: args.resolvedIds,
         srnOf: args.srnOf,
