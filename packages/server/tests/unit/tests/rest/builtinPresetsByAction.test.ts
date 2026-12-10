@@ -295,15 +295,17 @@ describe('builtin preset_parameters_by_action', () => {
         };
       };
 
-      const undeclared = refTemplate({
-        preset_parameters: { tool_ids: [{ ref: 'Target' }] },
-      });
+      const undeclared = () => {
+        return refTemplate({
+          preset_parameters: { tool_ids: [{ ref: 'Target' }] },
+        });
+      };
 
       test('validate reports a tool preset key an action does not declare', async () => {
         const res = await turn
           .api()
           .post('/api/v1/formations/validate')
-          .send({ template: undeclared });
+          .send({ template: undeclared() });
 
         expect(res.status).toBe(200);
         expect(res.body.valid).toBe(false);
@@ -343,7 +345,7 @@ describe('builtin preset_parameters_by_action', () => {
         const res = await turn
           .api()
           .post('/api/v1/formations/plan')
-          .send({ project_id: turn.projectId, template: undeclared });
+          .send({ project_id: turn.projectId, template: undeclared() });
 
         expect(res.status).toBe(400);
         expect(res.body.error.code).toBe('VALIDATION_FAILED');
