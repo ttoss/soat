@@ -155,10 +155,9 @@ export const pickSpecFields = (args: {
 
 // ── Guard helpers ────────────────────────────────────────────────────────
 
-/** An intrinsic a property may hold; `ref_attr` resolves only in outputs. */
+/** An intrinsic a property may hold, resolved before the write. */
 export const isFormationExpression = (value: unknown): boolean => {
-  const kind = intrinsicKind(value);
-  return kind !== null && kind !== 'ref_attr';
+  return intrinsicKind(value) !== null;
 };
 
 /** Whether an expression sits anywhere in the value, itself included. */
