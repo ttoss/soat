@@ -112,19 +112,37 @@ const invalidField = (field: string, message: string) => {
   return new DomainError('VALIDATION_FAILED', message, { field });
 };
 
+const assertLinkShape = (args: { actorId?: string; signIn: boolean }) => {
+  if (args.signIn) {
+    throw invalidField(
+      'link',
+      'A sign-in finds its actor by the identity; send link or sign_in, not both.'
+    );
+  }
+  if (args.actorId === undefined) {
+    throw invalidField(
+      'actor_id',
+      'A link needs actor_id: the actor the provider identity is linked to.'
+    );
+  }
+};
+
 /**
- * What a start names: an actor to connect, or a sign-in that finds or
- * creates the actor at the callback, which needs a `return_url` to hand the
- * app its code and a client declaring `identity`.
+ * What a start names: an actor to connect, and with `link` the provider
+ * identity to link to it, or a sign-in that finds or creates the actor at the
+ * callback, which needs a `return_url` to hand the app its code. A sign-in
+ * and a link need a client declaring `identity`.
  */
 const assertStartShape = (args: {
   actorId?: string;
   signIn: boolean;
+  link: boolean;
   returnUrl?: string;
 }) => {
   if (args.returnUrl !== undefined && !isHttpUrl(args.returnUrl)) {
     throw invalidField('return_url', 'return_url must be an http(s) URL.');
   }
+  if (args.link) assertLinkShape(args);
   if (args.signIn && args.actorId !== undefined) {
     throw invalidField(
       'actor_id',
@@ -148,6 +166,7 @@ const assertStartShape = (args: {
 const loadStartClient = async (args: {
   oauthClientId: string;
   signIn: boolean;
+  link: boolean;
 }) => {
   const client = await oauthClients.getByPublicId({
     id: args.oauthClientId,
@@ -157,6 +176,12 @@ const loadStartClient = async (args: {
     throw invalidField(
       'sign_in',
       `OAuth client '${args.oauthClientId}' declares no identity, so it cannot sign a person in; set its identity first.`
+    );
+  }
+  if (args.link && !client.identity) {
+    throw invalidField(
+      'link',
+      `OAuth client '${args.oauthClientId}' declares no identity, so it cannot prove one to link; set its identity first.`
     );
   }
   const redirectUri = client.redirectUri ?? defaultRedirectUri();
@@ -190,6 +215,7 @@ const newPendingAuthorization = (args: {
   pkce: boolean;
   redirectUri: string;
   returnUrl?: string;
+  link: boolean;
   now: Date;
 }) => {
   const state = generateState();
@@ -204,6 +230,7 @@ const newPendingAuthorization = (args: {
       encryptedCodeVerifier: codeVerifier ? encryptValue(codeVerifier) : null,
       redirectUri: args.redirectUri,
       returnUrl: args.returnUrl ?? null,
+      linksIdentity: args.link,
     },
   };
 };
@@ -252,14 +279,16 @@ export const startOauthConnection = async (args: {
   oauthClientId: string;
   actorId?: string;
   signIn: boolean;
+  link: boolean;
   returnUrl?: string;
   now?: Date;
 }) => {
   log(
-    'startOauthConnection: client=%s actor=%s signIn=%s',
+    'startOauthConnection: client=%s actor=%s signIn=%s link=%s',
     args.oauthClientId,
     args.actorId,
-    args.signIn
+    args.signIn,
+    args.link
   );
   assertStartShape(args);
   const { client, redirectUri } = await loadStartClient(args);
@@ -275,6 +304,7 @@ export const startOauthConnection = async (args: {
     pkce: client.pkce,
     redirectUri,
     returnUrl: args.returnUrl,
+    link: args.link,
     now,
   });
   const { row, created } = await writeStartedRow({

@@ -382,6 +382,16 @@ export const ERROR_CODES = {
     httpStatus: 409,
     description: 'The actor has linked session messages and cannot be deleted.',
   },
+  IDENTITY_ALREADY_LINKED: {
+    httpStatus: 409,
+    description:
+      'The sign-in identity is linked to another actor of the project.',
+  },
+  IDENTITY_LAST: {
+    httpStatus: 400,
+    description:
+      "The identity is the actor's last; an actor keeps at least one.",
+  },
   FORBIDDEN: {
     httpStatus: 403,
     description:

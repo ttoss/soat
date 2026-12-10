@@ -15,6 +15,7 @@ import {
   markOauthConnectionConnected,
   markOauthConnectionDisconnected,
 } from './oauthConnectionStatus';
+import { linkProvedIdentity } from './oauthIdentityLink';
 import { completeOauthSignIn } from './oauthSignIn';
 import {
   describeTokenFailure,
@@ -142,16 +143,24 @@ export const completeOauthConnection = async (args: {
   const { row, pending } = claimed;
   const client = row.oauthClient as OauthClientRow;
 
-  const exchanged = await exchangeCode({ ...args, client, pending, now });
+  const code = await exchangeCode({ ...args, client, pending, now });
   if (row.actorId === null) {
     return completeOauthSignIn({
       row,
       client,
-      exchanged,
+      exchanged: code,
       returnUrl: pending.returnUrl,
       now,
     });
   }
+  const exchanged = row.linksIdentity
+    ? await linkProvedIdentity({
+        row,
+        actorRowId: row.actorId,
+        client,
+        exchanged: code,
+      })
+    : code;
   if ('failure' in exchanged) {
     await recordFailure({ row, failure: exchanged.failure });
   } else {

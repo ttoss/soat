@@ -42,6 +42,10 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     'Start the connection again with {{POST /oauth-connections}} and send the person to the new authorize_url; each state is single-use and expires in 10 minutes.',
   OAUTH_IDENTITY_FAILED:
     "Check the OAuth client's identity: `userinfo_url` must answer JSON to the access token its scopes grant, with the account id at `id_path`; then start the sign-in again with {{POST /oauth-connections}}.",
+  IDENTITY_ALREADY_LINKED:
+    'Sign in with the identity to reach the actor holding it, or unlink it there with {{DELETE /actors/{actor_id}/identities/{identity}}} first.',
+  IDENTITY_LAST:
+    'Link another identity with {{POST /actors/{actor_id}/identities}} first, or delete the actor.',
   OAUTH_SIGN_IN_CODE_INVALID:
     'Sign the person in again with {{POST /oauth-connections}} and `sign_in: true`; a code works once, for 5 minutes, with a credential of its project.',
   ACTOR_ISSUER_NOT_CONFIGURED:

@@ -22,19 +22,19 @@ Tokens are write-only: no route returns them.
 
 ## Data Model
 
-| Field             | Type           | Description                                                           |
-| ----------------- | -------------- | --------------------------------------------------------------------- |
-| `id`              | string         | Public identifier (e.g. `ocon_…`)                                     |
-| `project_id`      | string         | ID of the owning project                                              |
-| `oauth_client_id` | string         | The OAuth client it connects through                                  |
+| Field             | Type           | Description                                                            |
+| ----------------- | -------------- | ---------------------------------------------------------------------- |
+| `id`              | string         | Public identifier (e.g. `ocon_…`)                                      |
+| `project_id`      | string         | ID of the owning project                                               |
+| `oauth_client_id` | string         | The OAuth client it connects through                                   |
 | `actor_id`        | string         | The actor the grant is for; absent while a sign-in awaits its callback |
-| `status`          | string         | `pending`, `connected` or `disconnected`                              |
-| `scopes`          | string[]       | Scopes the provider granted; the client's `scopes` when it names none |
-| `expires_at`      | string \| null | When the current access token expires                                 |
-| `connected_at`    | string \| null | When the last authorization completed                                 |
-| `error`           | object \| null | `{ code, message }` of the last failed authorization or refresh       |
-| `created_at`      | string         | ISO 8601 creation timestamp                                           |
-| `updated_at`      | string         | ISO 8601 last-updated timestamp                                       |
+| `status`          | string         | `pending`, `connected` or `disconnected`                               |
+| `scopes`          | string[]       | Scopes the provider granted; the client's `scopes` when it names none  |
+| `expires_at`      | string \| null | When the current access token expires                                  |
+| `connected_at`    | string \| null | When the last authorization completed                                  |
+| `error`           | object \| null | `{ code, message }` of the last failed authorization or refresh        |
+| `created_at`      | string         | ISO 8601 creation timestamp                                            |
+| `updated_at`      | string         | ISO 8601 last-updated timestamp                                        |
 
 [`POST /api/v1/oauth-connections`](/docs/api/oauth-connections/create-oauth-connection) also returns `authorize_url` and `authorize_url_expires_at`.
 
@@ -51,7 +51,7 @@ Starting again for the same actor and client restarts the same connection (`200`
 - A refused consent (`error=access_denied`) or a code the token endpoint refuses is `400 OAUTH_CALLBACK_FAILED`, and an unconnected connection becomes `disconnected` with the `error`.
 - The token endpoint answers JSON, or a form-encoded body labelled `application/x-www-form-urlencoded`. An answer carrying `error`, even with `200`, or without `access_token` is a refusal; one without `expires_in` leaves `expires_at` `null`.
 - The token and revocation requests pass the deployment's [egress rule](../self-hosting/configuration.md#outbound-egress), as an `http` tool's target does: a non-public address or a local name (`localhost`, `*.local`, `*.internal`) is refused unless the operator lists it in `TOOL_EGRESS_ALLOWED_HOSTS`.
-- With `return_url`, the callback redirects there instead, adding `oauth_connection_id` and `status` (`connected` or `failed`) to its query.
+- With `return_url`, the callback redirects there instead, adding `oauth_connection_id` and `status` (`connected` or `failed`) to its query, and `error` (the error code) when it failed.
 
 Whoever consents at the `authorize_url` connects their account to the actor it was started for: hand it only to that person.
 
@@ -60,7 +60,7 @@ Whoever consents at the `authorize_url` connects their account to the actor it w
 A connection can sign a person in instead of connecting an actor you name: [`POST /api/v1/oauth-connections`](/docs/api/oauth-connections/create-oauth-connection) with `sign_in: true`, no `actor_id`, and a `return_url`, through a client declaring [`identity`](./oauth-clients.md#identity). Starting one also needs `actors:CreateActor`, since whoever consents gets an actor.
 
 1. The start answers a `pending` connection with no `actor_id`, and its `authorize_url`.
-2. At the callback the server exchanges the code, reads the person's account at the client's `userinfo_url`, and finds the actor whose `external_id` is `<provider>:<account id>`, creating it the first time (named by `name_path`, else `username_path`). An actor created earlier with that `external_id` through [`POST /api/v1/actors`](/docs/api/actors/create-actor) is the one found.
+2. At the callback the server exchanges the code, reads the person's account at the client's `userinfo_url`, and finds the actor holding the [identity](./actors.md#identities) `<provider>:<account id>`, creating it the first time with that `external_id` (named by `name_path`, else `username_path`). An actor created earlier with that `external_id` through [`POST /api/v1/actors`](/docs/api/actors/create-actor), or one the identity was [linked](#linking-an-identity) to, is the one found.
 3. The connection becomes that actor's. When the actor already has a connection through the client, that connection takes the new grant, as a re-authorization would, and the sign-in's is removed: `oauth_connection_id` in the redirect names the one that holds the grant.
 4. The callback redirects to `return_url` adding `oauth_connection_id`, `status=connected` and `sign_in_code`.
 5. Your server trades the code at [`POST /api/v1/oauth-connections/sign-in/verify`](/docs/api/oauth-connections/verify-oauth-sign-in) with `audience` and `policy_ids`, using a credential of the project, for an actor token, exactly as [`POST /api/v1/actor-tokens`](/docs/api/actor-tokens/create-actor-token) mints one: `actors:CreateActorToken` on the actor, and the caller must hold what `policy_ids` grant. The answer adds `created` (whether the sign-in created the actor) and `profile` (`id`, and `name`, `username`, `email`, `avatar_url` where the identity names them).
@@ -70,6 +70,12 @@ The code is random (256 bits), stored only as its SHA-256, works once, expires a
 A refused consent, a code the token endpoint refuses, or an identity that cannot be read (`userinfo_url` refuses the token, answers no JSON, or holds no account id at `id_path`) redirects with `status=failed`, `error` (`OAUTH_CALLBACK_FAILED` or `OAUTH_IDENTITY_FAILED`) and no code, and keeps no connection. A sign-in abandoned before its callback is removed at the client's next sign-in once its `state` expired.
 
 `return_url` keeps the query it carries: add a value of your own, such as a nonce held in the browser's cookie, and check it on arrival, so a code is accepted only in the browser that started the sign-in.
+
+### Linking an identity
+
+A connection with `link: true` and an `actor_id` adds a sign-in method to an actor you name: the person signed in by email connects X, and signing in with X later lands on the same actor. It needs a client declaring [`identity`](./oauth-clients.md#identity) (else `400 VALIDATION_FAILED` naming `link`), `actors:LinkActorIdentity` on the actor, and is refused beside `sign_in` (`400` naming `link`).
+
+At the callback the server reads the person's account as a sign-in does and links `<provider>:<account id>` to the actor as one of its [identities](./actors.md#identities), with `source` `{ type: "oauth_client", id }`; the connection is that actor's. Linking an identity the actor already holds connects again. An identity another actor of the project holds fails the callback with `IDENTITY_ALREADY_LINKED` (a redirect with `status=failed` and `error=IDENTITY_ALREADY_LINKED`, else `409`), names no actor, and the connection keeps no new tokens.
 
 ### Using a connection from a tool
 
@@ -83,7 +89,7 @@ An access token within 60 seconds of `expires_at` is refreshed before it is sent
 
 ### Deletion
 
-[`DELETE /api/v1/oauth-connections/{oauth_connection_id}`](/docs/api/oauth-connections/delete-oauth-connection) revokes the refresh token (else the access token) at the client's `revocation_url`, then deletes; a failed revocation does not stop the deletion. Deleting the actor or the OAuth client deletes its connections.
+[`DELETE /api/v1/oauth-connections/{oauth_connection_id}`](/docs/api/oauth-connections/delete-oauth-connection) revokes the refresh token (else the access token) at the client's `revocation_url`, then deletes; a failed revocation does not stop the deletion. Deleting the actor or the OAuth client deletes its connections; the identities an OAuth client proved stay with their actors.
 
 ### Events
 

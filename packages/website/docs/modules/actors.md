@@ -1,5 +1,5 @@
 ---
-description: "The Actors module represents people, bots, and external participants within a naturali engine project, correlating them with external systems via external_id."
+description: 'The Actors module represents people, bots, and external participants within a naturali engine project, correlating them with external systems via external_id.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -23,18 +23,19 @@ An Actor belongs to a project and has a display name, an optional `external_id`,
 
 ## Data Model
 
-| Field          | Type           | Required | Description                                                                                                       |
-| -------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `id`           | string         | —        | Public identifier prefixed with `actor_`                                                                          |
-| `project_id`   | string         | —        | Public ID of the owning project (`proj_` prefix)                                                                  |
-| `name`         | string         | Yes      | Display name of the actor                                                                                         |
+| Field          | Type           | Required | Description                                                                                                                  |
+| -------------- | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | string         | —        | Public identifier prefixed with `actor_`                                                                                     |
+| `project_id`   | string         | —        | Public ID of the owning project (`proj_` prefix)                                                                             |
+| `name`         | string         | Yes      | Display name of the actor                                                                                                    |
 | `external_id`  | string         | No       | External identifier (e.g. WhatsApp phone number, `x:<account id>` for a sign-in). Unique per project; `null` is never unique |
-| `instructions` | string \| null | No       | Persona-specific instructions composed into the effective system prompt for generate calls                        |
-| `agent_id`     | string \| null | No       | Public ID of the linked [Agent](./agents.md) (`agent_` prefix). Mutually exclusive with `chat_id`                 |
-| `chat_id`      | string \| null | No       | Public ID of the linked [Chat](./chats.md) (`chat_` prefix). Mutually exclusive with `agent_id`                   |
-| `tags`         | object         | No       | Key-value string pairs used for ABAC conditions (see [Tags](#tags))                                               |
-| `created_at`   | string         | —        | ISO 8601 creation timestamp                                                                                       |
-| `updated_at`   | string         | —        | ISO 8601 last-updated timestamp                                                                                   |
+| `instructions` | string \| null | No       | Persona-specific instructions composed into the effective system prompt for generate calls                                   |
+| `agent_id`     | string \| null | No       | Public ID of the linked [Agent](./agents.md) (`agent_` prefix). Mutually exclusive with `chat_id`                            |
+| `chat_id`      | string \| null | No       | Public ID of the linked [Chat](./chats.md) (`chat_` prefix). Mutually exclusive with `agent_id`                              |
+| `identities`   | string[]       | —        | The actor's sign-in [identities](#identities), oldest first; `external_id` is one of them                                    |
+| `tags`         | object         | No       | Key-value string pairs used for ABAC conditions (see [Tags](#tags))                                                          |
+| `created_at`   | string         | —        | ISO 8601 creation timestamp                                                                                                  |
+| `updated_at`   | string         | —        | ISO 8601 last-updated timestamp                                                                                              |
 
 ## Key Concepts
 
@@ -50,16 +51,36 @@ With third-party endpoints in the tool set, prefer an opaque internal identifier
 
 :::
 
-With `external_id`, [`POST /actors`](/docs/api/actors/create-actor) is **find-or-create**:
+With `external_id`, [`POST /actors`](/docs/api/actors/create-actor) is **find-or-create** through [identities](#identities):
 
-- No match: created, `201 Created`.
-- Match: the existing actor is returned as-is with `200 OK`; other request fields (name, instructions, etc.) are not applied.
+- No actor of the project holds `external_id` as an identity: created with it as its first identity, `201 Created`.
+- One does: that actor is returned as-is with `200 OK`; other request fields (name, instructions, etc.) are not applied.
+
+[`PATCH /actors/{actor_id}`](/docs/api/actors/update-actor) with an `external_id` links it as an identity too; one another actor holds is `409 IDENTITY_ALREADY_LINKED`.
 
 This makes creation safe to repeat from event-driven pipelines (e.g. an inbound WhatsApp message). Without `external_id`, [`POST /actors`](/docs/api/actors/create-actor) always creates and returns `201 Created`.
 
 ### Sign-in through an OAuth provider
 
-An [OAuth connection](./oauth-connections.md#sign-in) with `sign_in: true` signs a person in through any provider whose [OAuth client](./oauth-clients.md#identity) declares `identity`: its callback finds or creates the actor whose `external_id` is `<provider>:<account id>` (`x:1234567890`, `google:1089…`), the same find-or-create as [`POST /actors`](/docs/api/actors/create-actor), and hands your app a single-use `sign_in_code`. [`POST /api/v1/oauth-connections/sign-in/verify`](/docs/api/oauth-connections/verify-oauth-sign-in) trades it for an [actor token](./actor-tokens.md); an unknown, spent, expired or other-project code is `400 OAUTH_SIGN_IN_CODE_INVALID`. Create actors for people known before their first sign-in with that `external_id`, and the sign-in finds them.
+An [OAuth connection](./oauth-connections.md#sign-in) with `sign_in: true` signs a person in through any provider whose [OAuth client](./oauth-clients.md#identity) declares `identity`: its callback finds the actor holding the identity `<provider>:<account id>` (`x:1234567890`, `google:1089…`), or creates it, the same find-or-create as [`POST /actors`](/docs/api/actors/create-actor), and hands your app a single-use `sign_in_code`. [`POST /api/v1/oauth-connections/sign-in/verify`](/docs/api/oauth-connections/verify-oauth-sign-in) trades it for an [actor token](./actor-tokens.md); an unknown, spent, expired or other-project code is `400 OAUTH_SIGN_IN_CODE_INVALID`. Create actors for people known before their first sign-in with that `external_id`, and the sign-in finds them.
+
+### Identities
+
+An actor has sign-in identities, `<provider>:<id>` strings (`email:ada@example.com`, `x:1234567890`, `google:1089…`), each unique within its project, so one person signing in several ways is one actor. Its `external_id` is one of them. Every find-or-create of an actor resolves through them: [`POST /actors`](/docs/api/actors/create-actor) with `external_id`, and a [sign-in](./oauth-connections.md#sign-in).
+
+| Field        | Type           | Description                                                                                                                                                                                   |
+| ------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`   | string         | `<provider>:<id>`                                                                                                                                                                             |
+| `provider`   | string \| null | The part before the first `:`; `null` for an `external_id` without one                                                                                                                        |
+| `source`     | object         | `{ type: "oauth_client", id }`: the OAuth client that proved it, kept after the client is deleted; `{ type: "caller", principal_type, principal_id, acts_for }`: the principal that linked it |
+| `created_at` | string         | ISO 8601 timestamp                                                                                                                                                                            |
+
+- [`GET /actors/{actor_id}/identities`](/docs/api/actors/list-actor-identities) lists them (`actors:ListActorIdentities`).
+- [`POST /actors/{actor_id}/identities`](/docs/api/actors/link-actor-identity) with `{ "identity": "<provider>:<id>" }` links one as the caller (`actors:LinkActorIdentity`): `201`, or `200` when the actor already holds it. An identity another actor of the project holds is `409 IDENTITY_ALREADY_LINKED`, whose message and `meta` name no actor.
+- An [OAuth connection with `link: true`](./oauth-connections.md#linking-an-identity) links the identity the provider proves.
+- [`DELETE /actors/{actor_id}/identities/{identity}`](/docs/api/actors/unlink-actor-identity) unlinks one (`actors:UnlinkActorIdentity`); the actor's last is `400 IDENTITY_LAST`. Unlinking the identity that is its `external_id` clears `external_id`.
+
+Deleting the actor deletes its identities.
 
 ### Agent and Chat Linking
 

@@ -1,6 +1,6 @@
 import { DomainError } from '../../errors';
+import { createActor } from '../actorCreation';
 import {
-  createActor,
   deleteActor,
   getActor,
   resolveActorLinkedIds,
@@ -45,7 +45,7 @@ export const actorsFormationModule = defineFormationModule({
     }
   },
 
-  create: async ({ properties, projectId }) => {
+  create: async ({ properties, projectId, actor }) => {
     const name = requireString({ value: properties.name, fieldName: 'name' });
 
     const { agentId, chatId } = await resolveActorLinkedIds({
@@ -61,10 +61,11 @@ export const actorsFormationModule = defineFormationModule({
       instructions: toNullableString(properties.instructions),
       agentId,
       chatId,
+      source: { type: 'caller', principal: actor.author },
     });
   },
 
-  update: async ({ properties, physicalResourceId }) => {
+  update: async ({ properties, physicalResourceId, actor }) => {
     await updateActor({
       id: physicalResourceId,
       name: toOptionalString(properties.name),
@@ -72,6 +73,7 @@ export const actorsFormationModule = defineFormationModule({
       instructions: toNullableString(properties.instructions),
       agentId: toNullableString(properties.agent_id),
       chatId: toNullableString(properties.chat_id),
+      source: { type: 'caller', principal: actor.author },
     });
   },
 

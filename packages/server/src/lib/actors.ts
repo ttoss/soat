@@ -7,6 +7,13 @@ import {
   applyActorRelationshipFilters,
   buildActorListWhere,
 } from './actorFilters';
+import {
+  type ActorIdentityRow,
+  type IdentitySource,
+  linkIdentityInTransaction,
+  rethrowIdentityConflict,
+} from './actorIdentityStore';
+import type { Transaction } from './dbTransaction';
 import type { ResourceIncludes } from './modelIncludes';
 import { emptyPage, paginatedList } from './pagination';
 import {
@@ -34,13 +41,14 @@ const getLinkedPublicId = (
   return linked?.publicId ?? null;
 };
 
-type ActorRow = InstanceType<(typeof db)['Actor']> & {
+export type ActorRow = InstanceType<(typeof db)['Actor']> & {
   project?: InstanceType<(typeof db)['Project']>;
   agent?: InstanceType<(typeof db)['Agent']> | null;
   chat?: InstanceType<(typeof db)['Chat']> | null;
+  identities?: ActorIdentityRow[];
 };
 
-const mapActor = (actor: ActorRow) => {
+export const mapActor = (actor: ActorRow) => {
   return {
     id: actor.publicId,
     srn: rowSrn({ type: 'actor', row: actor }),
@@ -50,17 +58,29 @@ const mapActor = (actor: ActorRow) => {
     instructions: actor.instructions ?? null,
     agent_id: getLinkedPublicId(actor.agent),
     chat_id: getLinkedPublicId(actor.chat),
+    identities: (actor.identities ?? []).map((row) => {
+      return row.identity;
+    }),
     tags: actor.tags ?? undefined,
     created_at: actor.createdAt,
     updated_at: actor.updatedAt,
   };
 };
 
-const actorIncludes = (): ResourceIncludes => {
+export const actorIncludes = (): ResourceIncludes => {
   return [
     { model: db.Project, as: 'project' },
     { model: db.Agent, as: 'agent' },
     { model: db.Chat, as: 'chat' },
+    {
+      model: db.ActorIdentity,
+      as: 'identities',
+      separate: true,
+      order: [
+        ['createdAt', 'ASC'],
+        ['id', 'ASC'],
+      ],
+    },
   ];
 };
 
@@ -228,70 +248,6 @@ export const getActor = async (args: { id: string }) => {
   return mapActor(await actors.getByPublicId({ id: args.id }));
 };
 
-export const createActor = async (args: {
-  projectId: number;
-  name: string;
-  externalId?: string;
-  instructions?: string | null;
-  agentId?: number | null;
-  chatId?: number | null;
-}) => {
-  log('createActor %o', args);
-
-  if (args.agentId && args.chatId) {
-    throw new DomainError(
-      'AGENT_AND_CHAT_EXCLUSIVE',
-      'An actor cannot have both an agent_id and a chat_id.'
-    );
-  }
-
-  const actor = await db.Actor.create({
-    projectId: args.projectId,
-    name: args.name,
-    externalId: args.externalId,
-    instructions: args.instructions ?? null,
-    agentId: args.agentId ?? null,
-    chatId: args.chatId ?? null,
-  });
-
-  const created = await actors.reload(actor);
-
-  log('createActor: created actor id=%s', created.publicId);
-  return mapActor(created);
-};
-
-export const findOrCreateActor = async (args: {
-  projectId: number;
-  externalId: string;
-  name: string;
-  instructions?: string | null;
-  agentId?: number | null;
-  chatId?: number | null;
-}) => {
-  log('findOrCreateActor %o', args);
-
-  if (args.agentId && args.chatId) {
-    throw new DomainError(
-      'AGENT_AND_CHAT_EXCLUSIVE',
-      'An actor cannot have both an agent_id and a chat_id.'
-    );
-  }
-
-  const [actor, created] = await db.Actor.findOrCreate({
-    where: { projectId: args.projectId, externalId: args.externalId },
-    defaults: {
-      name: args.name,
-      instructions: args.instructions ?? null,
-      agentId: args.agentId ?? null,
-      chatId: args.chatId ?? null,
-    },
-  });
-
-  log('findOrCreateActor: actor=%s created=%s', actor.publicId, created);
-
-  return { actor: mapActor(await actors.reload(actor)), created };
-};
-
 export const deleteActor = async (args: { id: string }) => {
   log('deleteActor: id=%s', args.id);
 
@@ -315,6 +271,8 @@ export const updateActor = async (args: {
   id: string;
   name?: string;
   externalId?: string;
+  /** Who links a new `externalId` as an identity of the actor. */
+  source: IdentitySource;
   instructions?: string | null;
   agentId?: string | null;
   chatId?: string | null;
@@ -350,7 +308,22 @@ export const updateActor = async (args: {
     );
   }
 
-  await actor.update(updates);
+  try {
+    await db.sequelize.transaction(async (transaction: Transaction) => {
+      if (args.externalId !== undefined) {
+        await linkIdentityInTransaction({
+          projectId: actor.projectId,
+          actorRowId: actor.id as number,
+          identity: args.externalId,
+          source: args.source,
+          transaction,
+        });
+      }
+      await actor.update(updates, { transaction });
+    });
+  } catch (error) {
+    throw rethrowIdentityConflict(error, args.externalId);
+  }
   return mapActor(await actors.reload(actor));
 };
 

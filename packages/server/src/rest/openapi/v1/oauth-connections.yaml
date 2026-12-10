@@ -104,11 +104,19 @@ paths:
 
         With `sign_in: true` and no `actor_id`, it signs a person in through
         a client declaring `identity`: the connection holds no actor until
-        the callback reads the person's account and finds or creates the
-        actor whose `external_id` is `<provider>:<account id>`. The callback
+        the callback reads the person's account and finds the actor holding
+        the identity `<provider>:<account id>`, or creates one with it as its
+        `external_id`. The callback
         then redirects to `return_url` with a single-use `sign_in_code`,
         traded for an actor token at `POST /api/v1/oauth-connections/sign-in/verify`.
         A sign-in also needs `actors:CreateActor`.
+
+
+        With `link: true` and an `actor_id`, the callback reads the person's
+        account through a client declaring `identity` and links
+        `<provider>:<account id>` to that actor as one of its identities,
+        proved by the client; the connection is that actor's. A link also
+        needs `actors:LinkActorIdentity` on the actor.
       operationId: createOauthConnection
       x-raises:
         - ACTOR_NOT_FOUND
@@ -139,7 +147,7 @@ paths:
                   type: string
                   description: >-
                     The actor the grant is for. Required unless `sign_in` is
-                    `true`, and refused beside it.
+                    `true`, and refused beside it; required with `link`.
                   example: actor_V1StGXR8Z5jdHi6B
                 sign_in:
                   type: boolean
@@ -147,14 +155,21 @@ paths:
                   description: >-
                     Sign a person in: the callback finds or creates their
                     actor from the client's `identity`. Needs `return_url`.
+                link:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Link the person's account, read from the client's
+                    `identity`, to `actor_id` as one of its identities.
+                    Refused beside `sign_in`.
                 return_url:
                   type: string
                   description: >-
                     Where the callback redirects the person's browser when it
                     completes, with `oauth_connection_id` and `status`
                     (`connected` or `failed`) added to its query; a sign-in
-                    adds `sign_in_code`, or `error` (the error code) when it
-                    failed. Query parameters it already carries are kept, so
+                    adds `sign_in_code`, and a failure `error` (the error
+                    code). Query parameters it already carries are kept, so
                     an app can bind the redirect to the browser that started
                     it.
                   example: https://app.example.com/settings/connections
@@ -203,16 +218,23 @@ paths:
 
 
         A sign-in reads the person's account at the client's `userinfo_url`
-        with the new access token, finds or creates the actor
-        `<provider>:<account id>` and connects it; when that actor already
+        with the new access token, finds the actor holding the identity
+        `<provider>:<account id>` (or creates it) and connects it; when that actor already
         has a connection through the client, that connection takes the new
         grant and the sign-in's is removed. The redirect carries a
         `sign_in_code`, valid once for 5 minutes. A refused authorization or
         an unreadable identity redirects with `status=failed`, `error` and no
         code, and keeps no connection.
+
+
+        A link reads the account the same way and links
+        `<provider>:<account id>` to the connection's actor. An identity
+        another actor holds fails it with `IDENTITY_ALREADY_LINKED`, and the
+        connection keeps no new tokens.
       operationId: completeOauthConnection
       x-raises:
         - AGENT_AND_CHAT_EXCLUSIVE
+        - IDENTITY_ALREADY_LINKED
         - OAUTH_CALLBACK_FAILED
         - OAUTH_IDENTITY_FAILED
         - RESOURCE_NOT_FOUND
@@ -268,6 +290,14 @@ paths:
           description: Redirect to the connection's `return_url`
         '400':
           $ref: './errors.yaml#/components/responses/BadRequest'
+        '409':
+          description: >-
+            IDENTITY_ALREADY_LINKED — a link's account is another actor's
+            identity, when the connection has no `return_url`.
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '429':
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':

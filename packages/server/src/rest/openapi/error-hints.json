@@ -485,6 +485,26 @@
       "hint": "Send the changed request under a new `idempotency_key`; repeating the original body under this key replays what it already names.",
       "routes": []
     },
+    "IDENTITY_ALREADY_LINKED": {
+      "http_status": 409,
+      "hint": "Sign in with the identity to reach the actor holding it, or unlink it there with DELETE /api/v1/actors/{actor_id}/identities/{identity} first.",
+      "routes": [
+        {
+          "method": "DELETE",
+          "path": "/actors/{actor_id}/identities/{identity}"
+        }
+      ]
+    },
+    "IDENTITY_LAST": {
+      "http_status": 400,
+      "hint": "Link another identity with POST /api/v1/actors/{actor_id}/identities first, or delete the actor.",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/actors/{actor_id}/identities"
+        }
+      ]
+    },
     "INGESTION_CALLBACK_CONFLICT": {
       "http_status": 409,
       "hint": "The request is well-formed but the resource is not in a state that allows it. Resolve the conflicting state named in the message, then retry.",

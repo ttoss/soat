@@ -106,6 +106,7 @@ import { auditEntryIntentsContracted } from './2026-12-07-auditEntryIntentsContr
 import { hierarchicalSrnsContracted } from './2026-12-09-hierarchicalSrnsContracted';
 import { hierarchicalSrnSubTemplates } from './2026-12-09-hierarchicalSrnSubTemplates';
 import { oauthConsentGrantsDropped } from './2026-12-09-oauthConsentGrantsDropped';
+import { actorIdentities } from './2026-12-10-actorIdentities';
 import { actorTokenPolicyIds } from './2026-12-10-actorTokenPolicyIds';
 import { actorTokenPolicyIdsContracted } from './2026-12-10-actorTokenPolicyIdsContracted';
 import { approvalItemResolverKindsDropped } from './2026-12-10-approvalItemResolverKindsDropped';
@@ -245,4 +246,5 @@ export const MIGRATIONS: Migration[] = [
   actorTokenPolicyIdsContracted,
   oauthConnectionSignInActor,
   approvalItemResolverKindsDropped,
+  actorIdentities,
 ];
