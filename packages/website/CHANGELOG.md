@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.166.2](https://github.com/naturali-ai/engine/compare/v0.166.1...v0.166.2) (2026-12-10)
+
+### Bug Fixes
+
+* **formations:** a ref_attr in a resource property resolves after the resource it names ([#2472](https://github.com/naturali-ai/engine/issues/2472)) ([dbcb306](https://github.com/naturali-ai/engine/commit/dbcb3063f715cd0e76f46e5a753b4021b849345a))
+
 ## [0.166.1](https://github.com/naturali-ai/engine/compare/v0.166.0...v0.166.1) (2026-12-10)
 
 ### Bug Fixes

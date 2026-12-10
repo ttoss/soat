@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.166.2](https://github.com/naturali-ai/engine/compare/v0.166.1...v0.166.2) (2026-12-10)
+
+**Note:** Version bump only for package @naturali/engine-postgresdb
+
 ## [0.166.1](https://github.com/naturali-ai/engine/compare/v0.166.0...v0.166.1) (2026-12-10)
 
 ### Bug Fixes
