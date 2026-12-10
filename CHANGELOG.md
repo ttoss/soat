@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.166.1](https://github.com/naturali-ai/engine/compare/v0.166.0...v0.166.1) (2026-12-10)
+
+### Bug Fixes
+
+* **postgresdb:** contract the actor identities expand ([#2470](https://github.com/naturali-ai/engine/issues/2470)) ([3e0d11d](https://github.com/naturali-ai/engine/commit/3e0d11dbb9b91c1c6c87c8a31c7c4468e860fba4))
+* **server:** a deployment registers events on a child resource type ([#2468](https://github.com/naturali-ai/engine/issues/2468)) ([9a8ea66](https://github.com/naturali-ai/engine/commit/9a8ea6662b5c776b028c058aec8e6abe4c3e21f5))
+
 # [0.166.0](https://github.com/naturali-ai/engine/compare/v0.165.1...v0.166.0) (2026-12-10)
 
 * feat(server)!: a session sits under its agent (#2466) ([ef17981](https://github.com/naturali-ai/engine/commit/ef1798106f37f340083daee677da1a572f32dd5d)), closes [#2466](https://github.com/naturali-ai/engine/issues/2466)
