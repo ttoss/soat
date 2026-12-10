@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.165.1](https://github.com/naturali-ai/engine/compare/v0.165.0...v0.165.1) (2026-12-10)
+
+**Note:** Version bump only for package @naturali/engine-website
+
 # [0.165.0](https://github.com/naturali-ai/engine/compare/v0.164.0...v0.165.0) (2026-12-10)
 
 * feat(server)!: an actor token's grant is the policy_ids its minter names (#2457) ([ebe3619](https://github.com/naturali-ai/engine/commit/ebe36199c267e5243852165d987aaff2bf35630e)), closes [#2457](https://github.com/naturali-ai/engine/issues/2457)
