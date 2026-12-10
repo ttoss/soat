@@ -1122,7 +1122,11 @@ paths:
         oldest case on the playbook with the same `subject` is returned with
         `200` and left unchanged; only when none exists is one created, with
         `201`. Concurrent requests for the same actor and subject create one
-        case.
+        case. With `reuse_existing`, each declared upstream the request does
+        not name in `upstreams` is bound to the actor's oldest case of that
+        upstream's playbook; when the actor has none, the request is
+        `400 PLAYBOOK_CASE_UPSTREAM_INVALID` with `meta.upstream` and
+        `meta.playbook_id` naming the case to create first.
       operationId: createPlaybookCase
       x-raises:
         - ACTION_NOT_HELD
@@ -1242,7 +1246,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlaybookCase'
         '400':
-          description: Bad request — subject is missing, `reuse_existing` names no actor, or an upstream is unbound or bound to a case it may not be
+          description: Bad request — subject is missing, `reuse_existing` names no actor, or an upstream is unbound, bound to a case it may not be, or with `reuse_existing` has no case of the actor to bind
           content:
             application/json:
               schema:
@@ -3741,7 +3745,9 @@ components:
             Return the actor's existing case on this playbook and `subject`
             (`200`) instead of creating another; a case is created (`201`) only
             when none exists. Requires `actor_id`. An existing case is returned
-            as it is: `upstreams` is not applied to it.
+            as it is: `upstreams` is not applied to it. A created case binds
+            each declared upstream `upstreams` does not name to the actor's
+            oldest case of that upstream's playbook.
     PlaybookNodeState:
       type: string
       enum:
@@ -3908,7 +3914,8 @@ components:
         The case bound to each of the playbook's declared `upstreams`, by name:
         every declared name and no other, each a case of the declared playbook.
         Bound at create and fitted to the version at each upgrade; empty when
-        the version declares none.
+        the version declares none. At create with `reuse_existing`, a name
+        left out is bound to the actor's oldest case of its playbook.
       additionalProperties:
         type: string
       example:

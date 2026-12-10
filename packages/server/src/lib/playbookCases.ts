@@ -9,6 +9,8 @@ import { automationWhere, caseAutomation } from './playbookCaseAutomation';
 import {
   findOrInsertReusableCase,
   readReuseExisting,
+  type Reusable,
+  withActorUpstreams,
 } from './playbookCaseReuse';
 import {
   caseDefinition,
@@ -149,6 +151,31 @@ const mapCaseSummary = (args: {
   };
 };
 
+/** The bindings a create writes; a reusing create fills them from the actor. */
+const createBindings = async (args: {
+  playbook: { definition: unknown; projectId: number };
+  raw: unknown;
+  actorDbId: number | null;
+  reusable: Reusable | null;
+  canRead: (casePublicId: string) => Promise<boolean>;
+}) => {
+  const definition = parsePlaybookDefinition({
+    definition: args.playbook.definition,
+  });
+  return readCaseBindings({
+    definition,
+    raw: await withActorUpstreams({
+      definition,
+      raw: args.raw,
+      reusable: args.reusable,
+    }),
+    bound: [],
+    projectId: args.playbook.projectId,
+    actorDbId: args.actorDbId,
+    canRead: args.canRead,
+  });
+};
+
 export const createPlaybookCase = async (args: {
   projectIds?: number[];
   playbookId: string;
@@ -186,12 +213,11 @@ export const createPlaybookCase = async (args: {
     reuse && actorDbId !== null
       ? { playbookId: playbook.id as number, actorDbId, subject: args.subject }
       : null;
-  const bindings = await readCaseBindings({
-    definition: parsePlaybookDefinition({ definition: playbook.definition }),
+  const bindings = await createBindings({
+    playbook,
     raw: args.upstreams,
-    bound: [],
-    projectId: playbook.projectId,
     actorDbId,
+    reusable,
     canRead: args.canReadCase,
   });
   const subject = args.subject;

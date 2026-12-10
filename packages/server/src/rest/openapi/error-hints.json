@@ -898,7 +898,7 @@
     },
     "PLAYBOOK_CASE_UPSTREAM_INVALID": {
       "http_status": 400,
-      "hint": "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor.",
+      "hint": "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor. With `meta.playbook_id`, create the actor's case of that playbook first, then retry.",
       "routes": []
     },
     "PLAYBOOK_EXECUTION_FAILED": {
