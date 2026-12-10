@@ -120,5 +120,5 @@ export const toolAssertionHeaders = (args: {
 export const verifyOwnToolAssertion = (
   token: string
 ): Record<string, unknown> | null => {
-  return verifyDeploymentToken({ token, issuer: ISSUER });
+  return verifyDeploymentToken({ token, issuer: ISSUER, audience: null });
 };

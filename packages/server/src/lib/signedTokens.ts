@@ -124,18 +124,20 @@ export const signDeploymentToken = (args: {
 
 /**
  * The claims of an unexpired token the deployment's current key signed for
- * `issuer`, or `null`, also when the deployment configures no key.
+ * `issuer` and naming `audience` (`null`: any), or `null`, also when the
+ * deployment configures no key.
  */
 export const verifyDeploymentToken = (args: {
   token: string;
   issuer: string;
+  audience: string | null;
 }): JwtPayload | null => {
   if (!deploymentSigningKey()) return null;
   return verifyJwt({
     token: args.token,
     jwks: deploymentJwks(),
     issuer: args.issuer,
-    audience: null,
+    audience: args.audience,
   });
 };
 

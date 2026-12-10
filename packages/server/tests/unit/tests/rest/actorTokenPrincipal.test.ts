@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
 
+import { actorIssuerUrl } from 'src/lib/actorIssuer';
+import { ISSUER } from 'src/lib/serverIssuer';
+import { signDeploymentToken } from 'src/lib/signedTokens';
+
 import { setupProjectWithUsers, testGrant } from '../../fixtures/bootstrap';
 import { createPlaybookCase } from '../../fixtures/playbookCase';
 import { authenticatedTestClient, loginAs } from '../../testClient';
@@ -30,6 +34,9 @@ const DEFINITION = {
   ],
 };
 
+/** The `aud` this server accepts on an actor access token. */
+const AUDIENCE = 'https://api.example.com';
+
 const ACTOR_ACTIONS = [
   'agents:CreateSession',
   'agents:GetSession',
@@ -53,6 +60,7 @@ describe('Actor token principal', () => {
     otherProjectId?: string;
   };
   const savedKey = process.env.TOOL_ASSERTION_PRIVATE_KEY;
+  const savedAudience = process.env.ACTOR_TOKEN_AUDIENCE;
   let agentId: string;
   let playbookId: string;
   let storeX: string;
@@ -85,10 +93,13 @@ describe('Actor token principal', () => {
     return res.body.id;
   };
 
-  const mintToken = async (actorId: string): Promise<string> => {
+  const mintToken = async (
+    actorId: string,
+    audience = AUDIENCE
+  ): Promise<string> => {
     const res = await admin()
       .post('/api/v1/actor-tokens')
-      .send({ actor_id: actorId, audience: 'https://app.example.com' });
+      .send({ actor_id: actorId, audience });
     expect(res.status).toBe(201);
     return res.body.access_token;
   };
@@ -165,6 +176,7 @@ describe('Actor token principal', () => {
   };
 
   beforeAll(async () => {
+    process.env.ACTOR_TOKEN_AUDIENCE = AUDIENCE;
     process.env.TOOL_ASSERTION_PRIVATE_KEY = crypto
       .generateKeyPairSync('ed25519')
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
@@ -235,6 +247,8 @@ describe('Actor token principal', () => {
   afterAll(() => {
     if (savedKey === undefined) delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
     else process.env.TOOL_ASSERTION_PRIVATE_KEY = savedKey;
+    if (savedAudience === undefined) delete process.env.ACTOR_TOKEN_AUDIENCE;
+    else process.env.ACTOR_TOKEN_AUDIENCE = savedAudience;
   });
 
   describe('PATCH /api/v1/projects/:project_id actor_policy_ids', () => {
@@ -349,6 +363,46 @@ describe('Actor token principal', () => {
       );
 
       expect(res.status).toBe(401);
+    });
+
+    test("a token minted for a tool's origin is 401", async () => {
+      const token = await mintToken(actorX, 'https://tool.example.com');
+
+      const res = await as(token).get('/api/v1/sessions');
+
+      expect(res.status).toBe(401);
+    });
+
+    test('a token naming no aud is 401', async () => {
+      const token = signDeploymentToken({
+        typ: 'actor',
+        claims: {
+          iss: actorIssuerUrl({ projectPublicId: setup.projectId }),
+          sub: actorX,
+          jti: crypto.randomUUID(),
+        },
+        expiresInSeconds: 600,
+      });
+      if (!token) throw new Error('the suite configures a signing key');
+
+      const res = await as(token).get('/api/v1/sessions');
+
+      expect(res.status).toBe(401);
+    });
+
+    test('ACTOR_TOKEN_AUDIENCE unset, the accepted aud is the base URL', async () => {
+      delete process.env.ACTOR_TOKEN_AUDIENCE;
+      try {
+        const own = await as(await mintToken(actorX, ISSUER)).get(
+          '/api/v1/sessions'
+        );
+        const other = await as(await mintToken(actorX)).get('/api/v1/sessions');
+
+        expect(own.status).toBe(200);
+        expect(other.status).toBe(401);
+      } finally {
+        process.env.ACTOR_TOKEN_AUDIENCE = AUDIENCE;
+      }
     });
 
     test('a token of a deleted actor is 401', async () => {

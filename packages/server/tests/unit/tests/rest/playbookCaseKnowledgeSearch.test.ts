@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
 import { db } from 'src/db';
+import { actorTokenAudience } from 'src/lib/actorIssuer';
 import { EMBEDDING_USAGE_SOURCE } from 'src/lib/usageEmbeddingRecording';
 
 import { setupProjectWithUsers, testGrant } from '../../fixtures/bootstrap';
@@ -354,7 +355,7 @@ describe('Playbook case knowledge search under the playbook authority', () => {
       expect(patched.status).toBe(200);
       const minted = await admin()
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorX, audience: 'https://app.example.com' });
+        .send({ actor_id: actorX, audience: actorTokenAudience() });
       expect(minted.status).toBe(201);
       const caseX = await caseOf({ storeId, actorId: actorX });
       const caseY = await caseOf({ storeId, actorId: actorY });
