@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.165.0](https://github.com/naturali-ai/engine/compare/v0.164.0...v0.165.0) (2026-12-10)
+
+* feat(server)!: an actor token's grant is the policy_ids its minter names (#2457) ([ebe3619](https://github.com/naturali-ai/engine/commit/ebe36199c267e5243852165d987aaff2bf35630e)), closes [#2457](https://github.com/naturali-ai/engine/issues/2457)
+
+### Features
+
+* **server:** reuse_existing binds unnamed upstreams to the actor's cases ([#2458](https://github.com/naturali-ai/engine/issues/2458)) ([a14d844](https://github.com/naturali-ai/engine/commit/a14d844886eccfd80c5d0c6b1c01d8ed66f76f24))
+* **server:** sign a person in through any oauth provider declaring an identity ([#2459](https://github.com/naturali-ai/engine/issues/2459)) ([e74b4c8](https://github.com/naturali-ai/engine/commit/e74b4c895faacb6c6992160ad4f4c19f67da3a78))
+
+### BREAKING CHANGES
+
+* POST /api/v1/actor-tokens requires policy_ids, and
+  actor_policy_ids on a project caps actor tokens instead of granting
+  them. An access token without `sid`, or of a revoked actor token, is 401.
+
 # [0.164.0](https://github.com/naturali-ai/engine/compare/v0.163.0...v0.164.0) (2026-12-10)
 
 * feat(server)!: an actor access token authenticates only when its aud names this server (#2453) ([0dc2e9b](https://github.com/naturali-ai/engine/commit/0dc2e9b2224fbfb00a7d252401667fca855f65b4)), closes [#2453](https://github.com/naturali-ai/engine/issues/2453)
