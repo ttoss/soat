@@ -424,6 +424,41 @@ describe('Actor token principal', () => {
       expect(res.status).toBe(404);
     });
 
+    test("the actor reads its own session's conversation messages", async () => {
+      const created = await admin()
+        .post('/api/v1/sessions')
+        .send({ agent_id: agentId, actor_id: actorX });
+      expect(created.status).toBe(201);
+      const posted = await admin()
+        .post(`/api/v1/sessions/${created.body.id}/messages`)
+        .send({ message: 'hello' });
+      expect(posted.status).toBe(201);
+
+      const res = await as(tokenX).get(
+        `/api/v1/conversations/${created.body.conversation_id}/messages`
+      );
+
+      expect(res.status).toBe(200);
+      expect(
+        res.body.data.map((message: { content: string }) => {
+          return message.content;
+        })
+      ).toEqual(['hello']);
+    });
+
+    test("another actor's session's conversation is 404", async () => {
+      const theirs = await admin()
+        .post('/api/v1/sessions')
+        .send({ agent_id: agentId, actor_id: actorY });
+      expect(theirs.status).toBe(201);
+
+      const res = await as(tokenX).get(
+        `/api/v1/conversations/${theirs.body.conversation_id}/messages`
+      );
+
+      expect(res.status).toBe(404);
+    });
+
     test("another actor's session takes no message", async () => {
       const theirs = await adminSession(actorY);
 

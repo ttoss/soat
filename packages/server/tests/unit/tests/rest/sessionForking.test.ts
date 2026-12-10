@@ -167,6 +167,29 @@ describe('Session forking', () => {
       ).toEqual([0, 1]);
     });
 
+    test("the fork's conversation has no actor, as the fork has none", async () => {
+      const actor = await authenticatedTestClient(adminToken)
+        .post('/api/v1/actors')
+        .send({ project_id: projectId, name: 'Fork Parent Owner' });
+      expect(actor.status).toBe(201);
+      const parent = await authenticatedTestClient(userToken)
+        .post('/api/v1/sessions')
+        .send({ agent_id: agentId, actor_id: actor.body.id });
+      expect(parent.status).toBe(201);
+
+      const fork = await authenticatedTestClient(userToken)
+        .post(`/api/v1/sessions/${parent.body.id}/fork`)
+        .send({});
+      expect(fork.status).toBe(201);
+      expect(fork.body.actor_id).toBeNull();
+
+      const conversation = await authenticatedTestClient(adminToken).get(
+        `/api/v1/conversations/${fork.body.conversation_id}`
+      );
+      expect(conversation.status).toBe(200);
+      expect(conversation.body.actor_id).toBeNull();
+    });
+
     test('omitting fork_at_position branches at the tip', async () => {
       const parentId = await seedSession({ name: 'Fork Tip', count: 3 });
 

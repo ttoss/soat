@@ -106,6 +106,7 @@ import { auditEntryIntentsContracted } from './2026-12-07-auditEntryIntentsContr
 import { hierarchicalSrnsContracted } from './2026-12-09-hierarchicalSrnsContracted';
 import { hierarchicalSrnSubTemplates } from './2026-12-09-hierarchicalSrnSubTemplates';
 import { oauthConsentGrantsDropped } from './2026-12-09-oauthConsentGrantsDropped';
+import { sessionConversationActor } from './2026-12-10-sessionConversationActor';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -233,4 +234,5 @@ export const MIGRATIONS: Migration[] = [
   oauthConsentGrantsDropped,
   hierarchicalSrnsContracted,
   hierarchicalSrnSubTemplates,
+  sessionConversationActor,
 ];

@@ -755,6 +755,48 @@ describe('Memory rule dispatch', () => {
     });
   });
 
+  describe('POST /api/v1/sessions/:session_id/generate → conversation_messages.generated', () => {
+    test("a session turn's facts belong to the session's actor", async () => {
+      const scope = await createProject();
+      const storeId = await scope.createStore();
+      const sourceAgentId = await scope.createAgent();
+      const handlerAgentId = await scope.createAgent();
+      await createRule({
+        memory_store_id: storeId,
+        on: 'conversation_messages.generated',
+        source_agent_ids: [sourceAgentId],
+        agent_id: handlerAgentId,
+      });
+      const actor = await asAdmin()
+        .post('/api/v1/actors')
+        .send({ project_id: scope.projectId, name: 'Session Owner' });
+      expect(actor.status).toBe(201);
+      const session = await asAdmin()
+        .post('/api/v1/sessions')
+        .send({ agent_id: sourceAgentId, actor_id: actor.body.id });
+      expect(session.status).toBe(201);
+      await asAdmin()
+        .post(`/api/v1/sessions/${session.body.id}/messages`)
+        .send({ message: 'Did my renewal go through?' });
+      stub.replies.turn = 'Your renewal is confirmed.';
+      stub.replies.handler =
+        '{"facts":[{"content":"The renewal is confirmed"}]}';
+
+      const generated = await asAdmin().post(
+        `/api/v1/sessions/${session.body.id}/generate?wait=true`
+      );
+      expect(generated.body.status).toBe('completed');
+
+      const memories = await waitForMemories(storeId);
+      expect(memories).toHaveLength(1);
+      expect(memories[0].actor_id).toBe(actor.body.id);
+      expect(memories[0].tags).toMatchObject({
+        'system.conversation': session.body.conversation_id,
+        'system.actor': actor.body.id,
+      });
+    });
+  });
+
   describe('POST /api/v1/sessions/:session_id/tool-outputs → conversation_messages.generated', () => {
     test('a turn completed after a client-tool pause feeds the handler like any generated turn', async () => {
       const scope = await createProject();

@@ -139,6 +139,7 @@ contract one release apart: `.claude/rules/postgresdb.md`, first section.
 | `2026-12-03-trigger-grant-holder` | every stored work `authority` naming a trigger's grant as `{ holder: 'trigger', trigger }`, in `grant` or a grant cap, rewritten to `{ holder: 'resource', carrier: 'triggers', id }` |
 | `2026-12-03-trigger-acts-for-issued-at-dropped` | drops `triggers.acts_for_issued_at`; nothing reads it |
 | `2026-12-09-oauth-consent-grants-dropped` | drops `oauth_consent_grants` with its index; nothing reads it |
+| `2026-12-10-session-conversation-actor` | `conversations.actor_id` of each conversation a session holds set to the session's `actor_id` where the conversation has none; an expand, its contract fills them again |
 
 Run them from the server package, which owns the entrypoint:
 
