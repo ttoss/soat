@@ -765,7 +765,7 @@ describe('validateFormationTemplate', () => {
       [
         'a resource that publishes no attributes',
         'Store.name',
-        "Resource 'Store' (memory_store) publishes no attribute 'name'",
+        "Resource 'Store' (memory_store) publishes no attribute 'name': only a registered type with the `read` capability publishes attributes",
       ],
       [
         'a resource the template does not declare',
