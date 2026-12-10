@@ -39,7 +39,7 @@ Create and refresh also return:
 
 ### Calling the API as the actor
 
-The access token is also a bearer credential of the API and of `/mcp`: a request presenting it acts as the actor (principal `actor`), pinned to the actor's project, under the project's [`actor_policy_ids`](./projects.md#actor-grant) with `${iam:ActorId}` bound to the actor. With no `actor_policy_ids`, every such request is `403`. The token is verified against the actor's own project issuer: a token another project issued, a tampered or expired one, or one whose actor was deleted is `401`.
+The access token is also a bearer credential of the API and of `/mcp`: a request presenting it acts as the actor (principal `actor`), pinned to the actor's project, under the project's [`actor_policy_ids`](./projects.md#actor-grant) with `${iam:ActorId}` bound to the actor. With no `actor_policy_ids`, every such request is `403`. The token is verified against the actor's own project issuer and must name this server as its `aud`: `ACTOR_TOKEN_AUDIENCE`, unset the server's `NATURALI_ENGINE_BASE_URL` ([Configuration](../self-hosting/configuration.md#server)). Mint it with that `audience`. A token another project issued, one minted for another receiver (such as a tool's origin), a tampered or expired one, or one whose actor was deleted is `401`.
 
 The request serves the actor, so it reaches that actor's items only:
 

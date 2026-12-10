@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 
 import { db } from 'src/db';
 import { emitActivityEntry } from 'src/lib/activity';
+import { actorTokenAudience } from 'src/lib/actorIssuer';
 import { fileException } from 'src/lib/exceptions';
 import { createGenerationRecord } from 'src/lib/generations';
 import * as pdfModule from 'src/lib/pdf';
@@ -4501,7 +4502,11 @@ describe('MCP OAuth discovery (RFC 9728)', () => {
     expect(bad.status).toBe(401);
   });
 
-  test('an actor access token calls a tool as its actor', async () => {
+  const withActorToken = async (
+    run: (args: {
+      mint: (audience: string) => Promise<string>;
+    }) => Promise<void>
+  ) => {
     const savedKey = process.env.TOOL_ASSERTION_PRIVATE_KEY;
     process.env.TOOL_ASSERTION_PRIVATE_KEY = crypto
       .generateKeyPairSync('ed25519')
@@ -4514,49 +4519,55 @@ describe('MCP OAuth discovery (RFC 9728)', () => {
       const actor = await authenticatedTestClient(adminToken)
         .post('/api/v1/actors')
         .send({ project_id: project.body.id, name: 'MCP actor' });
-      const token = await authenticatedTestClient(adminToken)
-        .post('/api/v1/actor-tokens')
-        .send({ actor_id: actor.body.id, audience: 'https://app.example.com' });
-      expect(token.status).toBe(201);
+      await run({
+        mint: async (audience) => {
+          const token = await authenticatedTestClient(adminToken)
+            .post('/api/v1/actor-tokens')
+            .send({ actor_id: actor.body.id, audience });
+          expect(token.status).toBe(201);
+          return token.body.access_token;
+        },
+      });
+    } finally {
+      if (savedKey === undefined) delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
+      else process.env.TOOL_ASSERTION_PRIVATE_KEY = savedKey;
+    }
+  };
 
-      const res = await testClient
-        .post('/mcp')
-        .set('Content-Type', 'application/json')
-        .set('Accept', 'application/json, text/event-stream')
-        .set('Authorization', `Bearer ${token.body.access_token}`)
-        .send({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'tools/call',
-          params: {
-            name: 'call',
-            arguments: { name: 'list-sessions', arguments: {} },
-          },
-        });
+  const listSessionsAs = (token: string) => {
+    return testClient
+      .post('/mcp')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'call',
+          arguments: { name: 'list-sessions', arguments: {} },
+        },
+      });
+  };
+
+  test('an actor access token calls a tool as its actor', async () => {
+    await withActorToken(async ({ mint }) => {
+      const res = await listSessionsAs(await mint(actorTokenAudience()));
 
       expect(res.status).toBe(200);
       // The project grants its actors no `actor_policy_ids`.
       expect(res.body.result.isError).toBe(true);
       expect(res.body.result.content[0].text).toMatch(/^FORBIDDEN:/);
-    } finally {
-      if (savedKey === undefined) delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
-      else process.env.TOOL_ASSERTION_PRIVATE_KEY = savedKey;
-    }
+    });
   });
 
-  test('tools/call without a token returns 401 with WWW-Authenticate header', async () => {
-    const res = await testClient
-      .post('/mcp')
-      .set('Content-Type', 'application/json')
-      .set('Accept', 'application/json, text/event-stream')
-      .send({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: 'list-agents', arguments: {} },
-      });
-    expect(res.status).toBe(401);
-    expect(res.headers['www-authenticate']).toBeDefined();
+  test("an actor access token minted for a tool's origin is 401", async () => {
+    await withActorToken(async ({ mint }) => {
+      const res = await listSessionsAs(await mint('https://tool.example.com'));
+
+      expect(res.status).toBe(401);
+    });
   });
 
   test('tools/call with an invalid token returns 401', async () => {

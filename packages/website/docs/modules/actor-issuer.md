@@ -43,7 +43,7 @@ The JWT header carries `alg: EdDSA` and the `kid` of the key in the JWKS.
 
 ### Verifying a token
 
-Accept a token only when its signature verifies against a key of `jwks_uri` (by `kid`), `iss` equals the project's `issuer`, `aud` names your API, and `exp` is in the future. `iss` differs per project, so a token another project minted for an actor with the same `external_id` fails the `iss` check.
+Accept a token only when its signature verifies against a key of `jwks_uri` (by `kid`), `iss` equals the project's `issuer`, `aud` names your API, and `exp` is in the future. `iss` differs per project, so a token another project minted for an actor with the same `external_id` fails the `iss` check. This server applies the same check to a token presented to it, with `ACTOR_TOKEN_AUDIENCE` as its `aud`, so a token minted for a tool's origin does not authenticate here.
 
 The issuer serves without a credential, for JWT libraries that discover keys:
 
@@ -66,6 +66,7 @@ Every project's tokens are signed with the deployment's Ed25519 key, the one tha
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------- |
 | `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs actor tokens. Unset, no actor token is issued. |
 | `ACTOR_ISSUER_URL_TEMPLATE`  | No       | Template every project's issuer URL is built from; `{project_id}` is required. Unset, `<NATURALI_ENGINE_BASE_URL>/actor-issuers/<project_id>` ([Issuer URL](#issuer-url)). |
+| `ACTOR_TOKEN_AUDIENCE`       | No       | The `aud` an actor token must name to [authenticate at this server](./actor-tokens.md#calling-the-api-as-the-actor). Unset, `NATURALI_ENGINE_BASE_URL`. |
 
 ## Examples
 

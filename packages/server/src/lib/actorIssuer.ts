@@ -68,6 +68,17 @@ const jwksUri = (args: { projectPublicId: string }): string => {
   return `${actorIssuerUrl(args)}/.well-known/jwks.json`;
 };
 
+const ACTOR_TOKEN_AUDIENCE_ENV = 'ACTOR_TOKEN_AUDIENCE';
+
+/**
+ * The `aud` an actor access token must name to authenticate here: this
+ * server's public URL, or the gateway's that relays its tokens. A token minted
+ * for a tool's origin never does, so a tool cannot replay it.
+ */
+export const actorTokenAudience = (): string => {
+  return process.env[ACTOR_TOKEN_AUDIENCE_ENV] || ISSUER;
+};
+
 export const getActorIssuer = (args: { projectPublicId: string }) => {
   log('getActorIssuer: project=%s', args.projectPublicId);
   return {
@@ -135,8 +146,8 @@ export const mintActorAccessToken = (args: {
 
 /**
  * The actor an access token names, and its project, when the token verifies
- * against that project's issuer; null for any other token, an expired one, or
- * one whose actor is gone.
+ * against that project's issuer and names `actorTokenAudience`; null for any
+ * other token, an expired one, or one whose actor is gone.
  */
 export const verifyActorAccessToken = async (args: {
   token: string;
@@ -149,6 +160,7 @@ export const verifyActorAccessToken = async (args: {
   const claims = verifyDeploymentToken({
     token: args.token,
     issuer: actorIssuerUrl({ projectPublicId }),
+    audience: actorTokenAudience(),
   });
   if (claims?.typ !== 'actor') return null;
   log('verifyActorAccessToken: actor=%s', actorId);
