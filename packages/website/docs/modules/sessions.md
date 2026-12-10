@@ -32,7 +32,7 @@ Sessions are a top-level resource at `/sessions`. Each belongs to an [Agent](./a
 | `id`                     | string          | Public identifier prefixed with `sess_`                                                                                                                  |
 | `agent_id`               | string          | Public ID of the agent this session belongs to; kept after a [shared](./shares.md#using-a-shared-agent) agent is deleted by its owner                    |
 | `conversation_id`        | string          | Public ID of the underlying conversation                                                                                                                 |
-| `status`                 | string          | `open` (default), `closed`, or `expired`; any other value is `400 VALIDATION_FAILED`                                                                    |
+| `status`                 | string          | `open` (default), `closed`, or `expired`; any other value is `400 VALIDATION_FAILED`                                                                     |
 | `name`                   | string          | Optional display name                                                                                                                                    |
 | `actor_id`               | string \| null  | Optional public ID of the [Actor](./actors.md) linked on create (`actor_` prefix); `null` when none was supplied                                         |
 | `tags`                   | object          | Free-form key-value metadata                                                                                                                             |
@@ -49,7 +49,7 @@ Sessions are a top-level resource at `/sessions`. Each belongs to an [Agent](./a
 
 ### Message (within a session)
 
-A session's messages are its conversation's [Conversation Messages](./conversations.md#conversation-message), listed by [`GET /api/v1/conversations/{conversation_id}/messages`](/docs/api/conversations/list-conversation-messages).
+A session's messages are its conversation's [Conversation Messages](./conversations.md#conversation-message). [`GET /api/v1/sessions/{session_id}/messages`](/docs/api/sessions/list-session-messages) lists them, ordered by `position` (`?order=desc` reads from the end), checked as `agents:GetSession` on the session: a grant on the session reads its history, with no `conversations:*` action.
 
 When creating a session message (`POST .../messages`), send one of:
 
@@ -79,6 +79,37 @@ A completed turn is stored right after the last message it read, so a message se
 
 ## Key Concepts
 
+### Naming and permissions
+
+A session is named under its agent, `srn:project/<project_id>/agent/<agent_id>/session/<session_id>` (a [child resource](./iam.md#resource-types)): a statement on the agent, or on its sessions, reaches them.
+
+| Call                                                                                                               | Checked on                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`POST /api/v1/sessions`](/docs/api/sessions/create-session)                                                       | `agents:CreateSession` on the agent's sessions, `…/agent/<agent_id>/session`; refused `403` for another agent in a project the caller's policies name                 |
+| [`GET /api/v1/sessions`](/docs/api/sessions/list-sessions)                                                         | `agents:ListSessions` on `…/agent/<agent_id>/session` with `agent_id`, else on every agent's, `…/agent/*/session`; the list shows only the sessions evaluation allows |
+| Every `/sessions/{session_id}` route (read, update, delete, messages, history, generate, tool outputs, tags, fork) | its action on the session's own name                                                                                                                                  |
+
+A policy confining a principal to one agent's sessions:
+
+```json
+{
+  "statement": [
+    {
+      "effect": "Allow",
+      "action": [
+        "agents:CreateSession",
+        "agents:GetSession",
+        "agents:ListSessions",
+        "agents:SendSessionMessage"
+      ],
+      "resource": [
+        "srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B/session"
+      ]
+    }
+  ]
+}
+```
+
 ### How Sessions Relate to Other Concepts
 
 | Concept           | Relationship                                                                        |
@@ -95,7 +126,7 @@ Key-value string pairs, set on [`POST /api/v1/sessions`](/docs/api/sessions/crea
 
 A session has an end user only when `actor_id` is supplied on create; [Actors](./actors.md) are never auto-created here. End-user attribution on the resulting [usage](./usage.md#end-user-attribution) events is derived from the session's actor, so a session without one produces generations that match no `actor`-scoped [quota](./quotas.md#actor-scope). Attach an actor before relying on a per-user spend cap.
 
-The session's [conversation](./conversations.md) is its actor's: it carries the session's `actor_id` (none for a session without one), set when the session creates it and never changed. A request serving that actor reads the session's history through [`GET /conversations/{conversation_id}/messages`](/docs/api/conversations/list-conversation-messages), and a [memory rule](./memories.md#memory-rules) firing on a session turn writes memories of that actor.
+The session's [conversation](./conversations.md) is its actor's: it carries the session's `actor_id` (none for a session without one), set when the session creates it and never changed. A request serving that actor reads the session's history through [`GET /api/v1/sessions/{session_id}/messages`](/docs/api/sessions/list-session-messages), and a [memory rule](./memories.md#memory-rules) firing on a session turn writes memories of that actor.
 
 A request that [serves an actor](./actors.md#work-an-actors-turn-starts) reaches that actor's sessions only: another actor's session, or one with no actor, is `404` on every `/sessions/{session_id}` route, a listing returns the actor's own, and a create or a listing whose `actor_id` names another actor (a create naming none included) is `400 ACTOR_MISMATCH`.
 
@@ -289,8 +320,8 @@ It does not outlive the session either: closing or expiring one — a caller-dri
 
 When a generation is triggered through a session, the server injects these keys into `tool_context`:
 
-| Injected key        | Forwarded header                   | Value                                                  |
-| ------------------- | ---------------------------------- | ------------------------------------------------------ |
+| Injected key        | Forwarded header                              | Value                                                  |
+| ------------------- | --------------------------------------------- | ------------------------------------------------------ |
 | `actor_id`          | `X-Naturali-Engine-Context-actor_id`          | Public ID of the session's actor; omitted if not set   |
 | `actor_external_id` | `X-Naturali-Engine-Context-actor_external_id` | External ID of the session's actor; omitted if not set |
 | `session_id`        | `X-Naturali-Engine-Context-session_id`        | Public ID of the session; always present               |
@@ -340,7 +371,7 @@ data: [DONE]
 
 Each call to `POST .../generate` returns `generation_id` and `trace_id`. Store these alongside `session_id`:
 
-- `GET .../sessions/{session_id}/messages` returns the conversation timeline — see [Debug Session, Generation, and Trace History - Step 4 (Retrieve the full session message timeline)](/docs/tutorials/debug-session-generation-trace-history#step-4---retrieve-the-full-session-message-timeline).
+- [`GET /api/v1/sessions/{session_id}/messages`](/docs/api/sessions/list-session-messages) returns the session's message timeline — see [Debug Session, Generation, and Trace History - Step 4 (Retrieve the full session message timeline)](/docs/tutorials/debug-session-generation-trace-history#step-4---retrieve-the-full-session-message-timeline).
 - [`GET /api/v1/traces/{trace_id}`](/docs/api/traces/get-trace) returns the execution trace.
 - [`GET /api/v1/traces/{trace_id}/tree`](/docs/api/traces/get-trace-tree) returns the full trace tree for nested agent calls.
 
@@ -357,17 +388,19 @@ Dispatched to project webhooks as sessions change state. `sessions.created`, `se
 | `sessions.deleted`            | A session is deleted                                |
 | `sessions.generation_started` | LLM generation has started for a session            |
 
-Every session event names the session in `resource_id`. A session turn settles as a [generation event](./agents.md#webhook-events) (`generations.completed`, `generations.failed`, `generations.requires_action`) whose record's `session_id` names the session. Permissions are namespaced under `agents:` since each session belongs to an agent.
+Every session event names the session in `resource_id`, under its agent in its name. A session turn settles as a [generation event](./agents.md#webhook-events) (`generations.completed`, `generations.failed`, `generations.requires_action`) whose record's `session_id` names the session. Permissions are namespaced under `agents:` since each session belongs to an agent.
 
 ### Who may fork a session
 
 [Forking](#forking) reads a session's full history as well as creating a new
 session, so it checks **both** `agents:GetSession` and `agents:CreateSession` —
 each against the _parent_ session's SRN,
-`srn:project/<project_id>/session/<session_id>`. The fork's own id does not exist yet,
+`srn:project/<project_id>/agent/<agent_id>/session/<session_id>`. The fork's own id does not exist yet,
 and the parent is the resource whose history the call reaches, so
 `agents:CreateSession` alone is never a way to read a history
-[`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) would refuse.
+[`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) would refuse. A fork onto another `agent_id` also
+needs `agents:CreateSession` on that agent's sessions,
+`srn:project/<project_id>/agent/<agent_id>/session`.
 
 ```json
 {
@@ -375,7 +408,9 @@ and the parent is the resource whose history the call reaches, so
     {
       "effect": "Allow",
       "action": ["agents:GetSession", "agents:CreateSession"],
-      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/session/sess_V1StGXR8Z5jdHi6B"]
+      "resource": [
+        "srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B/session/sess_V1StGXR8Z5jdHi6B"
+      ]
     }
   ]
 }

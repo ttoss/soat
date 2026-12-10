@@ -16,7 +16,7 @@ type GenerationStart = {
 const sessionStart = async (sessionId: string): Promise<GateCheck | null> => {
   const session = await db.Session.findOne({
     where: { publicId: sessionId },
-    attributes: ['tags'],
+    attributes: ['tags', 'agentPublicId'],
     include: [{ model: db.Project, as: 'project', attributes: ['publicId'] }],
   });
   const projectPublicId = session?.project?.publicId as string | undefined;
@@ -27,6 +27,7 @@ const sessionStart = async (sessionId: string): Promise<GateCheck | null> => {
     resource: projectSrn({
       projectId: projectPublicId,
       type: 'session',
+      parent: { type: 'agent', id: session.agentPublicId },
       id: sessionId,
     }),
     context: buildResourceTagContext({

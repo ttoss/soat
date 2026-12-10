@@ -71,19 +71,19 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 Immutable archive of one config version, written on create and on every config-changing write.
 
-| Field                       | Type          | Description                                                                                                                                                               |
-| --------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                        | string        | Unique identifier (`agver_` prefix)                                                                                                                                       |
-| `agent_id`                  | string        | Agent this version belongs to                                                                                                                                             |
-| `version`                   | number        | The archived version number                                                                                                                                               |
-| `config`                    | object        | The agent's mutable surface as it stood at this version — see [What a version captures](#what-a-version-captures)                                                         |
-| `label`                     | string/null   | Optional human tag, e.g. `tone-change`                                                                                                                                    |
-| `eval_run_id`               | string/null   | [Eval run](./evaluations.md) that cleared the release's `promotion_gate` when this version was promoted — see [Eval-gated promotion](#eval-gated-promotion)               |
-| `released_claims`           | string[]/null | Evals whose claims the release gave up when it promoted this version; `null` for a version no promotion made live — see [Claims a version holds](#claims-a-version-holds) |
-| `created_by_principal_type` | string/null   | [Principal](./audit-log.md#principals) that produced this version: `user` or `api_key`                                                                                    |
-| `created_by_principal_id`   | string/null   | Public id of that principal — the key's own `key_…` when a key acted, else `user_…`                                                                                       |
-| `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
-| `created_at`                | string        | ISO 8601 creation timestamp                                                                                                                                               |
+| Field                       | Type           | Description                                                                                                                                                               |
+| --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | string         | Unique identifier (`agver_` prefix)                                                                                                                                       |
+| `agent_id`                  | string         | Agent this version belongs to                                                                                                                                             |
+| `version`                   | number         | The archived version number                                                                                                                                               |
+| `config`                    | object         | The agent's mutable surface as it stood at this version — see [What a version captures](#what-a-version-captures)                                                         |
+| `label`                     | string/null    | Optional human tag, e.g. `tone-change`                                                                                                                                    |
+| `eval_run_id`               | string/null    | [Eval run](./evaluations.md) that cleared the release's `promotion_gate` when this version was promoted — see [Eval-gated promotion](#eval-gated-promotion)               |
+| `released_claims`           | string[]/null  | Evals whose claims the release gave up when it promoted this version; `null` for a version no promotion made live — see [Claims a version holds](#claims-a-version-holds) |
+| `created_by_principal_type` | string/null    | [Principal](./audit-log.md#principals) that produced this version: `user` or `api_key`                                                                                    |
+| `created_by_principal_id`   | string/null    | Public id of that principal — the key's own `key_…` when a key acted, else `user_…`                                                                                       |
+| `created_by_acts_for`       | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none                                                                         |
+| `created_at`                | string         | ISO 8601 creation timestamp                                                                                                                                               |
 
 ### Agent Release
 
@@ -101,25 +101,25 @@ The `active_release` object on an agent, not a standalone resource: set with `se
 
 One agent execution; its steps are on its [trace](./traces.md).
 
-| Field                       | Type        | Description                                                                                                                           |
-| --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                        | string      | Public identifier (`gen_` prefix)                                                                                                     |
-| `project_id`                | string      | Project the generation belongs to                                                                                                     |
-| `agent_id`                  | string      | Agent that was executed                                                                                                               |
-| `trace_id`                  | string      | Associated trace ID — see [Traces](./traces.md)                                                                                       |
-| `initiator_generation_id`   | string/null | Generation that started this one — see [Generations](./generations.md#initiated-generations)                                          |
-| `status`                    | string      | Current lifecycle state — see [Generation Status](#generation-status)                                                                 |
-| `started_at`                | string      | ISO 8601 timestamp when execution began; the instant `{{generation:now}}` rendered                                                    |
-| `timezone`                  | string/null | Timezone the turn's [instruction tokens](#instruction-tokens) rendered in                                                             |
-| `completed_at`              | string/null | ISO 8601 timestamp when execution finished                                                                                            |
-| `last_activity_at`          | string/null | ISO 8601 timestamp of last step activity                                                                                              |
-| `stop_reason`               | string/null | Why the generation ended — see [Stop Reason](#stop-reason)                                                                            |
-| `started_by_principal_type` | string/null | Type of the principal that triggered the generation                                                                                   |
-| `started_by_principal_id`   | string/null | Public id of that principal                                                                                                           |
+| Field                       | Type        | Description                                                                                                                                     |
+| --------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | string      | Public identifier (`gen_` prefix)                                                                                                               |
+| `project_id`                | string      | Project the generation belongs to                                                                                                               |
+| `agent_id`                  | string      | Agent that was executed                                                                                                                         |
+| `trace_id`                  | string      | Associated trace ID — see [Traces](./traces.md)                                                                                                 |
+| `initiator_generation_id`   | string/null | Generation that started this one — see [Generations](./generations.md#initiated-generations)                                                    |
+| `status`                    | string      | Current lifecycle state — see [Generation Status](#generation-status)                                                                           |
+| `started_at`                | string      | ISO 8601 timestamp when execution began; the instant `{{generation:now}}` rendered                                                              |
+| `timezone`                  | string/null | Timezone the turn's [instruction tokens](#instruction-tokens) rendered in                                                                       |
+| `completed_at`              | string/null | ISO 8601 timestamp when execution finished                                                                                                      |
+| `last_activity_at`          | string/null | ISO 8601 timestamp of last step activity                                                                                                        |
+| `stop_reason`               | string/null | Why the generation ended — see [Stop Reason](#stop-reason)                                                                                      |
+| `started_by_principal_type` | string/null | Type of the principal that triggered the generation                                                                                             |
+| `started_by_principal_id`   | string/null | Public id of that principal                                                                                                                     |
 | `acted_as`                  | object/null | `{ principal_type, principal_id, acts_for }` the latest segment's tool calls ran as — see [Acting principal](./generations.md#acting-principal) |
-| `acts_for`                  | object/null | `{ type, id }` the starter acted for — see [Starting principal](./generations.md#starting-principal)                                  |
-| `idempotency_key`           | string/null | Key the generation was started under — see [Running a generation at most once](#running-a-generation-at-most-once)                    |
-| `created_at`                | string      | ISO 8601 creation timestamp                                                                                                           |
+| `acts_for`                  | object/null | `{ type, id }` the starter acted for — see [Starting principal](./generations.md#starting-principal)                                            |
+| `idempotency_key`           | string/null | Key the generation was started under — see [Running a generation at most once](#running-a-generation-at-most-once)                              |
+| `created_at`                | string      | ISO 8601 creation timestamp                                                                                                                     |
 
 #### Generation Status
 
@@ -862,7 +862,9 @@ therefore name the agents it covers:
     {
       "effect": "Allow",
       "action": ["agents:GetAgent", "agents:CreateAgentGeneration"],
-      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B"]
+      "resource": [
+        "srn:project/proj_V1StGXR8Z5jdHi6B/agent/agent_V1StGXR8Z5jdHi6B"
+      ]
     }
   ]
 }
@@ -872,20 +874,22 @@ Refusals keep the shapes [IAM](./iam.md#what-a-denial-looks-like) defines: a rea
 
 Listing agents stays project-scoped: [`GET /api/v1/agents`](/docs/api/agents/list-agents) asks whether the caller may list agents in a project at all, so a policy that names individual agents grants no listing.
 
+An agent's [sessions](./sessions.md#naming-and-permissions) sit under it, `srn:project/<project_id>/agent/<agent_id>/session/<session_id>`: a statement on the agent reaches its sessions, and one on `…/agent/<agent_id>/session` grants that agent's sessions only.
+
 ### Execution Identity
 
 An agent's `run_as` states what its **`policy_ids`** are: a cap or a grant, read as [Grant and caps](./iam.md#grant-and-caps) says.
 
-| `run_as`           | A turn runs as                                                                                                | Requires                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `caller` (default) | its **caller** (the user, API key or trigger that started it) capped by `policy_ids`                          | the caller's own permissions for what the agent does                |
-| `agent`            | `policy_ids` alone, inside the agent's project: the agent's own grant                                         | a non-empty `policy_ids`, else `400 AGENT_RUN_AS_REQUIRES_POLICIES` |
+| `run_as`           | A turn runs as                                                                       | Requires                                                            |
+| ------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `caller` (default) | its **caller** (the user, API key or trigger that started it) capped by `policy_ids` | the caller's own permissions for what the agent does                |
+| `agent`            | `policy_ids` alone, inside the agent's project: the agent's own grant                | a non-empty `policy_ids`, else `400 AGENT_RUN_AS_REQUIRES_POLICIES` |
 
 Every tool call and knowledge read of the turn is checked under this authority: every stored tool, whatever its type (each pipeline step included), as `tools:CallTool` on the tool, and a `builtin` action also at its route, `write_memory` as `memories:CreateMemory` and `memories:UpdateMemory` on its store, and the stored `knowledge_config`'s search as `knowledge:SearchKnowledge`. Under `caller`, each must be allowed by both, as for [API keys](./api-keys.md#permission-inheritance). Under `agent`, the caller needs only `agents:CreateAgentGeneration` on the agent: the agent's calls run under its own grant, so an agent can serve a caller that holds nothing else (an MCP client, a channel contact) without handing that caller what the agent needs. Work such an action starts (a task, a run, a generation) stores that grant as its [authority](./generations.md#starting-principal) and runs under it. The writer rule below keeps that grant no wider than whoever wrote it. What the caller names in the call itself — a `document`, `file` or `tool_output` message (every action a `tool_output` reaches, however named), a per-call `knowledge_config` — is checked as the caller, capped by `policy_ids` under `caller`. The generation's `acted_as` is `{ principal_type: "agent", principal_id: <agent_id> }` for a segment run under `agent`, and records are attributed to the caller's identity. The cap holds for every `builtin` call of the turn, its resumption after `submit-tool-outputs`, an [approved](./approvals.md#continuation-identity) action and every `builtin` step of a [pipeline tool](./tools.md#pipeline), nested pipelines included. It also holds for an `mcp` or `http` tool's server calling back with its project's key and the call's assertion in [`On-Behalf-Of`](./tools.md#writing-on-behalf-of-a-tool-call): that request is allowed only where the key, the credential the turn runs on, the caller and `policy_ids` all allow it (under `run_as: agent`, the key and the agent's grant alone, however narrow the caller's credential). Statements across the attached policies combine as one document: any `Deny` wins.
 
 **When `policy_ids` are read.** Under `agent`, the grant is read at every check: an edit of the agent's `policy_ids` or of a policy it carries applies at the next check, in a running turn and in all work the turn started, and once the agent is deleted that work is allowed nothing. A turn serving an archived [version](#agent-version) holds that version's `policy_ids`. Each policy acts inside the project the turn runs in, a shared agent's included; a shared agent's own tools reach that project through the agent's [share](./shares.md#using-a-shared-agent), for `tools:CallTool` in its turns only. Under `caller`, `policy_ids` are read when the turn starts and cap it, and the work it starts, as they stood then.
 
-**Starting a generation.** Every generation, whatever starts it, is checked before anything is recorded, under the authority the work runs under: `agents:CreateAgentGeneration` on the agent in the project the turn runs in (a [session](./sessions.md)'s turn: `agents:SendSessionMessage` on the session). Work a request starts under a resource's `policy_ids` (an eval, a decider, an ingestion or memory rule, a trigger, a playbook version) runs under that grant capped by the request, so both must allow it. A refused start is `403 FORBIDDEN`, and the run, firing or execution that started it fails.
+**Starting a generation.** Every generation, whatever starts it, is checked before anything is recorded, under the authority the work runs under: `agents:CreateAgentGeneration` on the agent in the project the turn runs in (a [session](./sessions.md)'s turn: `agents:SendSessionMessage` on the session, `…/agent/<agent_id>/session/<session_id>`). Work a request starts under a resource's `policy_ids` (an eval, a decider, an ingestion or memory rule, a trigger, a playbook version) runs under that grant capped by the request, so both must allow it. A refused start is `403 FORBIDDEN`, and the run, firing or execution that started it fails.
 
 `policy_ids` name stored [policies](./policies.md). Attaching one needs a caller who holds every grant it carries inside the agent's project, else `403 POLICY_GRANT_NOT_HELD` (`meta.ungranted`); the same check runs on create, every update, a version restore, a release and a [formation](./formations.md) apply, against every policy the agent carries after the write, so an edit that leaves `policy_ids` untouched still needs them. The writer must also hold `secrets:UseSecret` on every secret its inline tools name. Editing a policy an agent carries, live or in any [version](#agent-version), is attaching it again, and deleting one is `409 POLICY_HAS_DEPENDENTS`. An empty entry is `400 VALIDATION_FAILED` (`meta.field: policy_ids`) and an unknown id `400 POLICY_NOT_FOUND`; a policy that no longer resolves at generation time allows nothing.
 

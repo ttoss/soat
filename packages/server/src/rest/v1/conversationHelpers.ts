@@ -1,5 +1,5 @@
 import type { Context } from 'src/Context';
-import type { DomainError } from 'src/errors';
+import { DomainError } from 'src/errors';
 import type { getConversation } from 'src/lib/conversations';
 import { projectSrn } from 'src/lib/srnNames';
 import { buildResourceTagContext } from 'src/lib/tags';
@@ -50,4 +50,16 @@ export const requireConversationAccess = async (args: {
     },
     notFound: args.notFound,
   });
+};
+
+/** A transcript's `?order`: `asc` (default) or `desc`. */
+export const parseMessageOrder = (
+  order: unknown
+): 'asc' | 'desc' | undefined => {
+  if (order === undefined || order === 'asc' || order === 'desc') return order;
+  throw new DomainError(
+    'VALIDATION_FAILED',
+    `order must be asc or desc; got ${JSON.stringify(order)}.`,
+    { field: 'order' }
+  );
 };

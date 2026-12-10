@@ -37,8 +37,8 @@ export const emitSessionEvent = (args: {
     load: async () => {
       return readSessionRecord(await sessions.reload(args.session));
     },
-    place: () => {
-      return {};
+    place: (record) => {
+      return { parentId: record.agent_id };
     },
   });
 };

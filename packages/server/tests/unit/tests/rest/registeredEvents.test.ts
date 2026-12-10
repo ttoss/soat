@@ -35,8 +35,8 @@ const CONFIG = {
       ],
     },
     {
-      resource_type: 'session',
-      read_action: 'agents:GetSession',
+      resource_type: 'actor',
+      read_action: 'actors:GetActor',
       events: [{ event: 'conversations.started' }],
     },
   ],
@@ -430,8 +430,8 @@ describe('Registered events', () => {
       expect(res.body.error.meta.unread).toEqual([
         {
           namespace: 'conversations',
-          action: 'agents:GetSession',
-          resource: `srn:project/${projectId}/session`,
+          action: 'actors:GetActor',
+          resource: `srn:project/${projectId}/actor`,
         },
       ]);
     });

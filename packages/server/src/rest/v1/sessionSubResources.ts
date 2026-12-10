@@ -1,6 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError } from 'src/errors';
+import { DomainError, notFound } from 'src/errors';
+import { listConversationMessages } from 'src/lib/conversations';
 import { forkSession, listSessionForks } from 'src/lib/sessionFork';
 import {
   addSessionMessage,
@@ -9,9 +10,11 @@ import {
   submitSessionToolOutputs,
   updateSessionTags,
 } from 'src/lib/sessions';
+import { projectSrn } from 'src/lib/srnNames';
 import { assertNoSystemTagKeys } from 'src/lib/tags';
 import { captureAuthority } from 'src/lib/workAuthority';
 
+import { parseMessageOrder } from './conversationHelpers';
 import { authorizeGenerationResume } from './generations';
 import { resolveStreamWait, respondAcceptedTurn } from './generationStream';
 import {
@@ -21,6 +24,7 @@ import {
   parseToolContextBody,
 } from './helpers';
 import { idempotencyKeyOf } from './idempotencyKey';
+import { requireAllowed } from './resourceAccess';
 import { checkSessionAccess } from './sessions';
 import {
   declareBodyTags,
@@ -29,6 +33,24 @@ import {
 } from './tagRoutes';
 
 const sessionSubResourcesRouter = new Router<Context>();
+
+// ── List Messages ────────────────────────────────────────────────────────
+
+/** A session's history, read through the session on its own name. */
+sessionSubResourcesRouter.get(
+  '/sessions/:session_id/messages',
+  async (ctx: Context) => {
+    const { conversationPublicId } = await checkSessionAccess(
+      ctx,
+      'agents:GetSession'
+    );
+    ctx.body = await listConversationMessages({
+      conversationId: conversationPublicId,
+      order: parseMessageOrder(ctx.query.order),
+      ...parsePagination(ctx),
+    });
+  }
+);
 
 // ── Add Message ──────────────────────────────────────────────────────────
 
@@ -193,7 +215,7 @@ sessionSubResourcesRouter.post(
     // session's SRN — the fork's own id does not exist yet, and the parent is
     // the resource whose history the call reaches.
     const { agentId } = await checkSessionAccess(ctx, 'agents:GetSession');
-    await checkSessionAccess(ctx, 'agents:CreateSession');
+    const parent = await checkSessionAccess(ctx, 'agents:CreateSession');
 
     const body = ctx.request.body as {
       fork_at_position?: number;
@@ -202,6 +224,22 @@ sessionSubResourcesRouter.post(
       tags?: Record<string, string>;
       tool_context?: unknown;
     };
+    // A fork onto another agent creates a session among that agent's.
+    if (body.agent_id && body.agent_id !== parent.agentPublicId) {
+      await requireAllowed({
+        ctx,
+        check: {
+          projectPublicId: parent.projectPublicId,
+          action: 'agents:CreateSession',
+          resource: projectSrn({
+            projectId: parent.projectPublicId,
+            type: 'session',
+            parent: { type: 'agent', id: body.agent_id },
+          }),
+        },
+        notFound: notFound({ noun: 'Agent', id: body.agent_id }),
+      });
+    }
 
     ctx.status = 201;
     ctx.body = await forkSession({

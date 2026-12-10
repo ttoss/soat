@@ -332,6 +332,62 @@ paths:
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
   /api/v1/sessions/{session_id}/messages:
+    get:
+      tags:
+        - Sessions
+      summary: List a session's messages
+      description: >
+        Returns the session's history, the messages of its conversation ordered
+        by position. Checked as `agents:GetSession` on the session.
+      operationId: listSessionMessages
+      x-raises:
+        - FILE_STORAGE_MISCONFIGURED
+        - FORBIDDEN
+        - INVALID_CURSOR
+        - RESOURCE_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: agents:GetSession
+      x-iam-resource-type: session
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - name: order
+          in: query
+          required: false
+          description: Sort direction by position; `desc` reads the history from its end.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - $ref: './pagination.yaml#/components/parameters/Limit'
+        - $ref: './pagination.yaml#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Paginated list of messages
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './pagination.yaml#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: './conversations.yaml#/components/schemas/ConversationMessageRecord'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './errors.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
     post:
       tags:
         - Sessions

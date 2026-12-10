@@ -37,6 +37,11 @@
       "description": "List the sessions forked from a session"
     },
     {
+      "operationId": "listSessionMessages",
+      "action": "agents:GetSession",
+      "description": "List a session's messages, its history"
+    },
+    {
       "operationId": "addSessionMessage",
       "action": "agents:SendSessionMessage",
       "description": "Save a user message or trigger generation"

@@ -618,7 +618,9 @@ describe('a policy scoped to one resource does not reach its siblings', () => {
       otherId = await createSession('Other Session');
       scopedToken = await scopedPrincipal({
         username: 'itemscopefork',
-        resources: [`srn:project/${projectId}/session/${allowedId}`],
+        resources: [
+          `srn:project/${projectId}/agent/${agent.body.id}/session/${allowedId}`,
+        ],
       });
     });
 

@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { findAcceptedShareOwners } from './shareLinks';
 import { projectSrn, type SrnParent } from './srnNames';
-import { WHOLE_ROOT } from './srnRegistry';
+import { findSrnType, WHOLE_ROOT } from './srnRegistry';
 
 /** What an action a project carries acts on. */
 export type CarriedTarget = {
@@ -11,6 +11,19 @@ export type CarriedTarget = {
   parent?: SrnParent;
   /** Absent for the collection, as a start creating in it names. */
   resourceId?: string;
+};
+
+/**
+ * The parent a target names: its own, else, for a type that sits only under
+ * one other type, every parent of that type (`…/agent/<any>/session`).
+ */
+const parentOf = (target: CarriedTarget): SrnParent | undefined => {
+  if (target.parent) return target.parent;
+  const parents = findSrnType(target.resourceType)?.parents ?? [];
+  const [only] = parents;
+  return parents.length === 1 && only !== null && only !== 'project'
+    ? { type: only }
+    : undefined;
 };
 
 /** The publisher of `target`, when the carrier reaches it through a share. */
@@ -50,7 +63,8 @@ export const carriedResource = async (args: {
   projectPublicId: string;
   target: CarriedTarget;
 }): Promise<string> => {
-  const { resourceType, parent, resourceId } = args.target;
+  const { resourceType, resourceId } = args.target;
+  const parent = parentOf(args.target);
   if (resourceType === WHOLE_ROOT) {
     return projectSrn({ projectId: args.projectPublicId });
   }

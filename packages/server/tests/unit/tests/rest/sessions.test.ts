@@ -1346,12 +1346,13 @@ describe('Sessions', () => {
       unprivilegedToken = await loginAs('sessnoperm', 'sessnopass');
     });
 
-    test('user without CreateSession permission returns 403', async () => {
+    test('a caller none of whose policies name the agent’s project is 404', async () => {
       const response = await authenticatedTestClient(unprivilegedToken)
         .post('/api/v1/sessions')
         .send({ agent_id: agentId });
 
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe('RESOURCE_NOT_FOUND');
     });
 
     test('a caller permitted in no project lists an empty page', async () => {

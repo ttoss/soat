@@ -1,6 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
-import { DomainError, notFound } from 'src/errors';
+import { notFound } from 'src/errors';
 import {
   generateConversationMessage,
   resolveConversationAndAgent,
@@ -22,7 +22,10 @@ import { projectSrn } from 'src/lib/srnNames';
 import { assertAllowedUnder } from 'src/lib/turnAuthority';
 import { captureAuthority } from 'src/lib/workAuthority';
 
-import { requireConversationAccess } from './conversationHelpers';
+import {
+  parseMessageOrder,
+  requireConversationAccess,
+} from './conversationHelpers';
 import { resolveStreamWait, respondAcceptedTurn } from './generationStream';
 import {
   type AuthenticatedContext,
@@ -58,21 +61,10 @@ conversationSubResourcesRouter.get(
       }),
     });
 
-    const { limit, cursor } = parsePagination(ctx);
-    const { order } = ctx.query;
-    if (order !== undefined && order !== 'asc' && order !== 'desc') {
-      throw new DomainError(
-        'VALIDATION_FAILED',
-        `order must be asc or desc; got ${JSON.stringify(order)}.`,
-        { field: 'order' }
-      );
-    }
-
     const messages = await listConversationMessages({
       conversationId: ctx.params.conversation_id,
-      order,
-      limit,
-      cursor,
+      order: parseMessageOrder(ctx.query.order),
+      ...parsePagination(ctx),
     });
 
     ctx.body = messages;

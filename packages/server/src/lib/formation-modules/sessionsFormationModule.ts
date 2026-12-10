@@ -42,6 +42,19 @@ export const sessionsFormationModule = defineFormationModule({
   resourceType: 'session',
   authorization: {
     srnResourceType: 'session',
+    parent: {
+      type: 'agent',
+      declared: (properties) => {
+        return toOptionalString(properties.agent_id);
+      },
+      stored: async (id) => {
+        const session = await db.Session.findOne({
+          where: { publicId: id },
+          attributes: ['agentPublicId'],
+        });
+        return session?.agentPublicId ?? null;
+      },
+    },
     create: 'agents:CreateSession',
     update: 'agents:UpdateSession',
     delete: 'agents:DeleteSession',

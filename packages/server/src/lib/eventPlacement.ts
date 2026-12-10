@@ -12,6 +12,7 @@ export const EVENT_PARENT_TYPES = {
   eval_run: 'eval',
   memory: 'memory_store',
   orchestration_run: 'orchestration',
+  session: 'agent',
   task: 'workflow',
 } as const satisfies Partial<Record<NaturaliEngineResourceType, string>>;
 

@@ -24,7 +24,9 @@ type SessionStatus = (typeof SESSION_STATUSES)[number];
 
 registerResourceFieldMap({
   resourceType: 'session',
+  parentType: 'agent',
   publicIdColumn: { column: 'publicId' },
+  parentIdColumn: { column: 'agentPublicId' },
   tagsColumn: { column: 'tags' },
 });
 
@@ -260,6 +262,7 @@ export const findSessionAccess = async (args: {
 }): Promise<{
   agentId: number;
   agentPublicId: string;
+  conversationPublicId: string;
   projectId: number;
   projectPublicId: string;
   actorPublicId: string | null;
@@ -268,22 +271,23 @@ export const findSessionAccess = async (args: {
   const session = await db.Session.findOne({
     where: { publicId: args.sessionId },
     include: [
-      { model: db.Agent, as: 'agent' },
       { model: db.Project, as: 'project' },
       { model: db.Actor, as: 'actor', attributes: ['publicId'] },
+      { model: db.Conversation, as: 'conversation', attributes: ['publicId'] },
     ],
   });
   if (!session) {
     return null;
   }
   const row = session as InstanceType<(typeof db)['Session']> & {
-    agent?: InstanceType<(typeof db)['Agent']> | null;
     project?: InstanceType<(typeof db)['Project']>;
     actor?: InstanceType<(typeof db)['Actor']> | null;
+    conversation?: InstanceType<(typeof db)['Conversation']>;
   };
   return {
     agentId: session.agentId as number,
-    agentPublicId: row.agent?.publicId as string,
+    agentPublicId: session.agentPublicId,
+    conversationPublicId: row.conversation?.publicId as string,
     projectId: session.projectId as number,
     projectPublicId: row.project?.publicId as string,
     actorPublicId: row.actor?.publicId ?? null,
@@ -425,6 +429,7 @@ export const deleteSession = async (args: {
     projectId: session.projectId,
     resourceType: 'session',
     resourceId: session.publicId,
+    parentId: session.agentPublicId,
     data: record,
   });
 };

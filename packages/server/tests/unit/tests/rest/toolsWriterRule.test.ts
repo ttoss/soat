@@ -121,7 +121,8 @@ describe('a builtin tool', () => {
 
 /**
  * Actions of a multi-type module whose route authorizes on a type other than
- * the module's first: the writer holds each on its route's type.
+ * the module's first: the writer holds each on its route's type, a child type
+ * under every parent (`agent/<any>/session`), never on its bare type.
  */
 const ROUTE_TYPED_ACTIONS = [
   ['list-decisions', 'deciders:ListDecisions', 'decider', 'decision'],
@@ -144,16 +145,16 @@ const ROUTE_TYPED_ACTIONS = [
   [
     'list-playbook-cases',
     'playbooks:ListPlaybookCases',
-    'playbook',
     'playbook_case',
+    'playbook/*/playbook_case',
   ],
-  ['list-sessions', 'agents:ListSessions', 'agent', 'session'],
-  ['create-session', 'agents:CreateSession', 'agent', 'session'],
+  ['list-sessions', 'agents:ListSessions', 'session', 'agent/*/session'],
+  ['create-session', 'agents:CreateSession', 'session', 'agent/*/session'],
   [
     'get-trigger-firing',
     'triggers:GetTriggerFiring',
-    'trigger',
     'trigger_firing',
+    'trigger/*/trigger_firing',
   ],
 ] as const;
 
