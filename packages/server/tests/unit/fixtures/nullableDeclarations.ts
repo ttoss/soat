@@ -290,6 +290,11 @@ export const DECLARATIONS: Record<string, Declaration[]> = {
         scopes: ['read'],
         redirect_uri: 'https://app.example.com/callback',
         authorize_params: { prompt: 'consent' },
+        identity: {
+          provider: 'example',
+          userinfo_url: 'https://auth.example.com/userinfo',
+          id_path: 'sub',
+        },
       };
     },
   ],
