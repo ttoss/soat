@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.163.0](https://github.com/naturali-ai/engine/compare/v0.162.0...v0.163.0) (2026-12-10)
+
+* feat(server)!: a session's conversation carries the session's actor (#2450) ([9f658e5](https://github.com/naturali-ai/engine/commit/9f658e59747a02a0d24e3a723f0da900d744c5e7)), closes [#2450](https://github.com/naturali-ai/engine/issues/2450)
+* feat(server)!: search a case's knowledge under the playbook's authority (#2449) ([6c67f03](https://github.com/naturali-ai/engine/commit/6c67f0384b74dc3ae419f7bab107213a51cc8c4c)), closes [#2449](https://github.com/naturali-ai/engine/issues/2449)
+
+### BREAKING CHANGES
+
+* a session's conversation is owned by the session's
+  actor, so memories extracted from a session's turns are owned by the
+  session's actor, and a request serving another actor gets 404 on it.
+* the case knowledge search no longer reads under the
+  caller's knowledge:SearchKnowledge policies nor asks the caller for
+  embeddings:CreateEmbeddings; a caller's own deny no longer narrows it.
+
 # [0.162.0](https://github.com/naturali-ai/engine/compare/v0.161.0...v0.162.0) (2026-12-09)
 
 * feat(server)!: idempotency key and on_interrupted for task and orchestration tool dispatch (#2446) ([ac54413](https://github.com/naturali-ai/engine/commit/ac54413e6b2d3eb849501f641a368162cce25ade)), closes [#2446](https://github.com/naturali-ai/engine/issues/2446)
