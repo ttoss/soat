@@ -1,3 +1,7 @@
+import crypto from 'node:crypto';
+
+import { actorTokenAudience } from 'src/lib/actorIssuer';
+
 import { setupProjectWithUsers, testGrant } from '../../fixtures/bootstrap';
 import { createPlaybookCase } from '../../fixtures/playbookCase';
 import { authenticatedTestClient, testClient } from '../../testClient';
@@ -174,5 +178,210 @@ describe('Playbook case reuse_existing', () => {
       body: { subject: 'x', actor_id: actorA, reuse_existing: true },
     });
     expect(res.status).toBe(404);
+  });
+
+  describe('of a playbook declaring upstreams', () => {
+    let profileId: string;
+    let growthId: string;
+    let actorX: string;
+    let actorY: string;
+    let actorToken: string;
+    let seq = 0;
+    const savedKey = process.env.TOOL_ASSERTION_PRIVATE_KEY;
+
+    afterAll(() => {
+      if (savedKey === undefined) delete process.env.TOOL_ASSERTION_PRIVATE_KEY;
+      else process.env.TOOL_ASSERTION_PRIVATE_KEY = savedKey;
+    });
+
+    const unique = (prefix: string) => {
+      seq += 1;
+      return `${prefix}-${seq}`;
+    };
+
+    const actor = async (name: string) => {
+      const res = await authenticatedTestClient(adminToken)
+        .post('/api/v1/actors')
+        .send({ project_id: projectId, name: unique(name) });
+      expect(res.status).toBe(201);
+      return res.body.id as string;
+    };
+
+    const caseOf = async (args: {
+      playbook: string;
+      body: Record<string, unknown>;
+      token?: string;
+    }) => {
+      return createPlaybookCase({
+        client: authenticatedTestClient(args.token ?? adminToken),
+        playbookId: args.playbook,
+        body: { subject: unique('subject'), ...args.body },
+      });
+    };
+
+    const profileCase = async (actorId: string): Promise<string> => {
+      const res = await caseOf({
+        playbook: profileId,
+        body: { actor_id: actorId },
+      });
+      expect(res.status).toBe(201);
+      return res.body.id as string;
+    };
+
+    beforeAll(async () => {
+      process.env.TOOL_ASSERTION_PRIVATE_KEY = crypto
+        .generateKeyPairSync('ed25519')
+        .privateKey.export({ type: 'pkcs8', format: 'pem' })
+        .toString();
+      const playbook = async (definition: object) => {
+        const res = await authenticatedTestClient(adminToken)
+          .post('/api/v1/playbooks')
+          .send({
+            policy_ids: await testGrant({ token: adminToken }),
+            project_id: projectId,
+            name: unique('upstream-reuse'),
+            definition,
+          });
+        expect(res.status).toBe(201);
+        return res.body.id as string;
+      };
+      profileId = await playbook(DEFINITION);
+      growthId = await playbook({
+        upstreams: [{ name: 'profile', playbook_id: profileId }],
+        nodes: [
+          {
+            id: 'profile',
+            title: 'Profile',
+            kind: 'upstream',
+            upstream: { name: 'profile', node_id: 'revenue' },
+            inputs: [],
+          },
+        ],
+      });
+      actorX = await actor('X');
+      actorY = await actor('Y');
+
+      const policy = await authenticatedTestClient(adminToken)
+        .post('/api/v1/policies')
+        .send({
+          project_id: projectId,
+          document: {
+            statement: [
+              {
+                effect: 'Allow',
+                action: [
+                  'playbooks:CreatePlaybookCase',
+                  'playbooks:GetPlaybookCase',
+                ],
+              },
+            ],
+          },
+        });
+      expect(policy.status).toBe(201);
+      const patched = await authenticatedTestClient(adminToken)
+        .patch(`/api/v1/projects/${projectId}`)
+        .send({ actor_policy_ids: [policy.body.id] });
+      expect(patched.status).toBe(200);
+      const minted = await authenticatedTestClient(adminToken)
+        .post('/api/v1/actor-tokens')
+        .send({ actor_id: actorX, audience: actorTokenAudience() });
+      expect(minted.status).toBe(201);
+      actorToken = minted.body.access_token;
+    });
+
+    test("binds the actor's oldest case of the upstream playbook", async () => {
+      const theirs = await profileCase(actorY);
+      const mine = await profileCase(actorX);
+      await profileCase(actorX);
+
+      const res = await caseOf({
+        playbook: growthId,
+        body: { actor_id: actorX, reuse_existing: true },
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.upstreams).toEqual({ profile: mine });
+      expect(res.body.upstreams.profile).not.toBe(theirs);
+    });
+
+    test("binds the actor's case when an actor token calls", async () => {
+      const actorId = actorX;
+      const res = await caseOf({
+        playbook: growthId,
+        body: { actor_id: actorId, reuse_existing: true },
+        token: actorToken,
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.actor_id).toBe(actorX);
+      expect(Object.keys(res.body.upstreams)).toEqual(['profile']);
+      const bound = await authenticatedTestClient(adminToken).get(
+        `/api/v1/playbook-cases/${res.body.upstreams.profile}`
+      );
+      expect(bound.body.actor_id).toBe(actorX);
+      expect(bound.body.playbook_id).toBe(profileId);
+    });
+
+    test("never binds another actor's case: none of the actor's own is 400", async () => {
+      const lonely = await actor('lonely');
+      await profileCase(actorY);
+
+      const res = await caseOf({
+        playbook: growthId,
+        body: { actor_id: lonely, reuse_existing: true },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('PLAYBOOK_CASE_UPSTREAM_INVALID');
+      expect(res.body.error.meta).toEqual({
+        upstream: 'profile',
+        playbook_id: profileId,
+      });
+    });
+
+    test('an upstream the request names is bound as named', async () => {
+      const named = await profileCase(actorX);
+
+      const res = await caseOf({
+        playbook: growthId,
+        body: {
+          actor_id: actorX,
+          reuse_existing: true,
+          upstreams: { profile: named },
+        },
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.upstreams).toEqual({ profile: named });
+    });
+
+    test("a named upstream of another actor's case is refused", async () => {
+      const theirs = await profileCase(actorY);
+
+      const res = await caseOf({
+        playbook: growthId,
+        body: {
+          actor_id: actorX,
+          reuse_existing: true,
+          upstreams: { profile: theirs },
+        },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('PLAYBOOK_CASE_UPSTREAM_INVALID');
+    });
+
+    test('without reuse_existing an unnamed upstream is refused', async () => {
+      await profileCase(actorX);
+
+      const res = await caseOf({
+        playbook: growthId,
+        body: { actor_id: actorX },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('PLAYBOOK_CASE_UPSTREAM_INVALID');
+      expect(res.body.error.meta).toEqual({ upstream: 'profile' });
+    });
   });
 });

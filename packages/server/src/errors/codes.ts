@@ -974,7 +974,7 @@ export const ERROR_CODES = {
   PLAYBOOK_CASE_UPSTREAM_INVALID: {
     httpStatus: 400,
     description:
-      "A case's `upstreams`, at create or upgrade, must bind every upstream its playbook version declares that the case does not already bind, and only those, each to a case of the declared playbook in the same project, with the same `actor_id`, that the caller may read.",
+      "A case's `upstreams`, at create or upgrade, must bind every upstream its playbook version declares that the case does not already bind, and only those, each to a case of the declared playbook in the same project, with the same `actor_id`, that the caller may read. With `reuse_existing`, a declared upstream left out binds the actor's oldest case of its playbook; when the actor has none, `meta.upstream` and `meta.playbook_id` name the case to create first.",
   },
   PLAYBOOK_INPUT_INVALID: {
     httpStatus: 400,
