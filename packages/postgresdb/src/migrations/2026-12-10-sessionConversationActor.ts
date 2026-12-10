@@ -18,6 +18,21 @@ const columnsExist = async (context: MigrationContext) => {
   return true;
 };
 
+/** Whether a conversation lacks the actor of the session holding it. */
+export const holdsActorlessSessionConversation = async (
+  context: MigrationContext
+) => {
+  if (!(await columnsExist(context))) return false;
+  const rows = await context.select({
+    sql: `SELECT 1 FROM conversations
+            JOIN sessions ON sessions.conversation_id = conversations.id
+           WHERE sessions.actor_id IS NOT NULL
+             AND conversations.actor_id IS NULL
+           LIMIT 1`,
+  });
+  return rows.length > 0;
+};
+
 /**
  * Expand: a session's conversation carries the session's actor. Fills the
  * actor of each conversation a session with an actor holds and that has none.
@@ -29,15 +44,7 @@ export const sessionConversationActor = defineMigration({
   description:
     "Sets each session conversation's actor_id to its session's actor where the conversation has none.",
   isApplied: async (context) => {
-    if (!(await columnsExist(context))) return true;
-    const rows = await context.select({
-      sql: `SELECT 1 FROM conversations
-              JOIN sessions ON sessions.conversation_id = conversations.id
-             WHERE sessions.actor_id IS NOT NULL
-               AND conversations.actor_id IS NULL
-             LIMIT 1`,
-    });
-    return rows.length === 0;
+    return !(await holdsActorlessSessionConversation(context));
   },
   up: async (context) => {
     if (!(await columnsExist(context))) return;
