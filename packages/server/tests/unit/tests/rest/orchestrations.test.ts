@@ -15,7 +15,12 @@ import {
 import { nodeExecutionsOf } from '../../fixtures/nodeExecutions';
 import { pollFor, pollGet, pollUntil } from '../../fixtures/poll';
 import { readRequestBody } from '../../fixtures/requestBody';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { authenticatedTestClient, testClient } from '../../testClient';
+
+const TOOL_CONTEXT_TOKEN = secretSentinel({
+  label: 'orchestration-tool-context',
+});
 
 describe('Orchestrations', () => {
   let adminToken: string;
@@ -1906,24 +1911,26 @@ describe('Orchestrations', () => {
               wait: true,
               orchestration_id: createRes.body.id,
               input: { question: 'hello' },
-              tool_context: { ocaToken: 'tok_never_read' },
+              tool_context: { ocaToken: TOOL_CONTEXT_TOKEN },
             });
           expect(runRes.status).toBe(201);
-          expect(JSON.stringify(runRes.body)).not.toContain('tok_never_read');
+          expect(JSON.stringify(runRes.body)).not.toContain(TOOL_CONTEXT_TOKEN);
 
           const getRunRes = await authenticatedTestClient(userToken).get(
             `/api/v1/orchestration-runs/${runRes.body.id}`
           );
           expect(getRunRes.status).toBe(200);
           expect(JSON.stringify(getRunRes.body)).not.toContain(
-            'tok_never_read'
+            TOOL_CONTEXT_TOKEN
           );
 
           const listRes = await authenticatedTestClient(userToken).get(
             `/api/v1/orchestration-runs?orchestration_id=${createRes.body.id}`
           );
           expect(listRes.status).toBe(200);
-          expect(JSON.stringify(listRes.body)).not.toContain('tok_never_read');
+          expect(JSON.stringify(listRes.body)).not.toContain(
+            TOOL_CONTEXT_TOKEN
+          );
         } finally {
           generationSpy.mockRestore();
         }

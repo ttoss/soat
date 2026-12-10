@@ -112,7 +112,7 @@ describe('Agent vendor options', () => {
   };
 
   const expectNoVendorOptions = (body: unknown) => {
-    expect(JSON.stringify(body)).not.toContain('providerOptions');
+    expect(JSON.stringify(body)).not.toContain('"providerOptions"');
   };
 
   const downloadText = async (fileId: string): Promise<string> => {

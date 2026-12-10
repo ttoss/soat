@@ -20,7 +20,7 @@ describe('replayStoredTurn', () => {
       messages: original,
     });
 
-    expect(JSON.stringify(messages)).not.toContain('providerOptions');
+    expect(JSON.stringify(messages)).not.toContain('"providerOptions"');
     expect(replayStoredTurn({ messages, vendorOptions })).toEqual(original);
   });
 

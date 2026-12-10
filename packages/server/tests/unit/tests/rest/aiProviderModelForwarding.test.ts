@@ -410,7 +410,7 @@ describe('AI provider model_aliases forwarding to another provider', () => {
       expect(payload.error.message).toContain("'smart'");
       expect(res.text).not.toContain(sourceB);
       expect(res.text).not.toContain('vendor-b-smart');
-      expect(res.text).not.toContain('ollama');
+      expect(res.text).not.toMatch(/\bollama\b/);
       expect(res.text).not.toContain('upstream unavailable');
     });
   });

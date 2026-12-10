@@ -3,7 +3,10 @@ import {
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
 import { createScopedPrincipal } from '../../fixtures/bootstrap';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { authenticatedTestClient, testClient } from '../../testClient';
+
+const SECRET_VALUE = secretSentinel({ label: 'tool-action' });
 
 /**
  * `GET /tools/{tool_id}/actions` answers an `mcp` tool's surface as a model
@@ -84,7 +87,7 @@ describe('GET /api/v1/tools/{tool_id}/actions', () => {
       .send({
         project_id: turn.projectId,
         name: turn.unique('api-key'),
-        value: 'SUPER-SECRET-VALUE',
+        value: SECRET_VALUE,
       });
     expect(secret.status).toBe(201);
     secretId = secret.body.id;
@@ -188,9 +191,9 @@ describe('GET /api/v1/tools/{tool_id}/actions', () => {
 
     expect(res.status).toBe(200);
     expect(turn.target.requestsAt(tool.path)[0]?.headers['x-api-key']).toBe(
-      'key SUPER-SECRET-VALUE'
+      `key ${SECRET_VALUE}`
     );
-    expect(JSON.stringify(res.body)).not.toContain('SUPER-SECRET-VALUE');
+    expect(JSON.stringify(res.body)).not.toContain(SECRET_VALUE);
   });
 
   test('a server that fails the listing is a 502 MCP_TOOL_ERROR', async () => {

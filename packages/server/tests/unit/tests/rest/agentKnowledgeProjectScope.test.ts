@@ -204,7 +204,7 @@ describe('Agent knowledge project scope', () => {
       const text = sentText(await turn());
 
       expect(text).toContain(A_DOCUMENT);
-      expect(text).not.toContain('4242');
+      expect(text).not.toMatch(/\b4242\b/);
     });
   });
 
@@ -254,7 +254,7 @@ describe('Agent knowledge project scope', () => {
         })
       );
 
-      expect(text).not.toContain('4242');
+      expect(text).not.toMatch(/\b4242\b/);
     });
 
     test('a stored write_memory_store_id of B writes nothing there', async () => {

@@ -2,9 +2,11 @@ import {
   createScopedPrincipal,
   setupProjectWithUsers,
 } from '../../fixtures/bootstrap';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
 describe('OAuth clients', () => {
+  const SECRET_VALUE = secretSentinel({ label: 'oauth-client' });
   let adminToken: string;
   let userToken: string;
   let noPermToken: string;
@@ -52,7 +54,7 @@ describe('OAuth clients', () => {
 
     const secret = await authenticatedTestClient(userToken)
       .post('/api/v1/secrets')
-      .send({ project_id: projectId, name: 'x-secret', value: 'shh' });
+      .send({ project_id: projectId, name: 'x-secret', value: SECRET_VALUE });
     expect(secret.status).toBe(201);
     secretRef = `{{secret:${secret.body.id}}}`;
   });
@@ -76,7 +78,7 @@ describe('OAuth clients', () => {
         redirect_uri: null,
         authorize_params: null,
       });
-      expect(JSON.stringify(res.body)).not.toContain('shh');
+      expect(JSON.stringify(res.body)).not.toContain(SECRET_VALUE);
     });
 
     test('a literal client_secret is refused', async () => {

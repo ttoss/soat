@@ -1,5 +1,8 @@
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { authenticatedTestClient } from '../../testClient';
+
+const CLIENT_SECRET_VALUE = secretSentinel({ label: 'formation-oauth-client' });
 
 let adminToken: string;
 let projectId: string;
@@ -67,7 +70,7 @@ const stackTemplate = (args: {
     resources: {
       XSecret: {
         type: 'secret',
-        properties: { name: 'x-client-secret', value: 'shh-client-secret' },
+        properties: { name: 'x-client-secret', value: CLIENT_SECRET_VALUE },
       },
       XClient: {
         type: 'oauth_client',
@@ -154,12 +157,12 @@ describe('oauth_client formation resource', () => {
   test('the formation never echoes the client secret value', async () => {
     const res = await deploy(stackTemplate({}));
     expect(res.status).toBe(201);
-    expect(JSON.stringify(res.body)).not.toContain('shh-client-secret');
+    expect(JSON.stringify(res.body)).not.toContain(CLIENT_SECRET_VALUE);
 
     const read = await authenticatedTestClient(projectKey).get(
       `/api/v1/formations/${res.body.id}`
     );
-    expect(JSON.stringify(read.body)).not.toContain('shh-client-secret');
+    expect(JSON.stringify(read.body)).not.toContain(CLIENT_SECRET_VALUE);
   });
 
   test('an update changes the client in place and plans as a no-op after', async () => {

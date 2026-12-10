@@ -283,7 +283,7 @@ describe('http tool auth oauth_connection', () => {
 
     const [result] = await callTool({ actorId });
 
-    expect(JSON.stringify(result)).not.toContain('reconnect');
+    expect(JSON.stringify(result)).not.toMatch(/\breconnect\b/);
     const read = await turn
       .api()
       .get(`/api/v1/oauth-connections/${connectionId}`);

@@ -5,7 +5,10 @@ import { db } from 'src/db';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { readRequestBody } from '../../fixtures/requestBody';
+import { secretSentinel } from '../../fixtures/secretSentinel';
 import { authenticatedTestClient, testClient } from '../../testClient';
+
+const API_KEY_VALUE = secretSentinel({ label: 'tool-api-key' });
 
 describe('Tools', () => {
   let adminToken: string;
@@ -1270,7 +1273,7 @@ describe('Tools', () => {
         .send({
           project_id: projectId,
           name: 'third-party-api-key',
-          value: 'sk-live-topsecret',
+          value: API_KEY_VALUE,
         });
       expect(secretRes.status).toBe(201);
       secretId = secretRes.body.id;
@@ -1458,7 +1461,7 @@ describe('Tools', () => {
 
         const text = JSON.stringify(response.body);
         expect(text).toContain('TOOL_EGRESS_BLOCKED');
-        expect(text).not.toContain('sk-live-topsecret');
+        expect(text).not.toContain(API_KEY_VALUE);
         expect(text).toContain(`{{secret:${secretId}}}`);
       }
     );
@@ -1503,9 +1506,9 @@ describe('Tools', () => {
         .send({ input: { q: 'hello' } });
 
       expect(callRes.status).toBe(200);
-      expect(lastRequest.authorization).toBe('Bearer sk-live-topsecret');
-      expect(lastRequest.apiKey).toBe('sk-live-topsecret');
-      expect(lastRequest.url).toContain('key=sk-live-topsecret');
+      expect(lastRequest.authorization).toBe(`Bearer ${API_KEY_VALUE}`);
+      expect(lastRequest.apiKey).toBe(API_KEY_VALUE);
+      expect(lastRequest.url).toContain(`key=${API_KEY_VALUE}`);
     });
 
     test('a literal credential is refused on write', async () => {
