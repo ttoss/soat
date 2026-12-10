@@ -413,6 +413,16 @@ describe('a streamed session or conversation turn', () => {
     ).toEqual(expect.arrayContaining(['generations.tool_call_ended']));
     expect(progress.at(-1)?.type).toBe('generations.completed');
     expect(frames.at(-1)?.data).toBe('[DONE]');
+    // The answer's text arrives as unnamed delta frames: the tool's result.
+    const answer = frames
+      .filter((frame) => {
+        return frame.event === undefined && frame.data !== '[DONE]';
+      })
+      .map((frame) => {
+        return JSON.parse(frame.data).choices[0].delta.content as string;
+      })
+      .join('');
+    expect(JSON.parse(answer)).toEqual([{ ok: true }]);
     return progress;
   };
 

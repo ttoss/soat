@@ -359,11 +359,21 @@ id: 3
 event: progress
 data: {"seq":3,"type":"generations.tool_call_started","step_index":0,"tool_call_id":"call_...", ...}
 
+data: {"choices":[{"delta":{"content":"The refund "}}]}
+
+data: {"choices":[{"delta":{"content":"was approved."}}]}
+
+id: 9
+event: progress
+data: {"seq":9,"type":"generations.completed", ...}
+
 data: [DONE]
 ```
 
 - The `accepted` frame is the `202` body. The frames after it are the generation's [events](./generations.md#following-a-generation): one per step and tool call starting and ending, each ended step with its content, until the generation settles.
-- Step content needs `traces:GetTrace` on the turn's trace; without it every `step` is `null`.
+- The answer's text arrives as the model writes it, in frames with no `event` name and no `id`: `{"choices":[{"delta":{"content":"..."}}]}`, the [agent stream](./agents.md#streaming)'s delta chunk. Every delta precedes the `generations.completed` row, and a turn that cites sources streams its text without the citation markup, so the deltas add up to the stored assistant message.
+- The deltas need only the grant that started the turn (`agents:SendSessionMessage` on the session), whether an actor token, an API key or a user. A delta is transient: a reconnect on the events route resumes the rows, not the text; read the reply from the session's conversation.
+- Step content is trace detail: it needs `traces:GetTrace` on the turn's trace; without it every `step` is `null`.
 - A stream closes after 5 minutes with an `end` event carrying `reason: "max_lifetime"`, `generation_id` and `after_seq`; continue on [`GET /generations/{generation_id}/events`](/docs/api/generations/list-generation-events) from that `after_seq`.
 - The tool call has no `stream`; it waits for the reply.
 

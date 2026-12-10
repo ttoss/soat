@@ -19,6 +19,7 @@ type ChatMessage = {
 
 export type ChatRequest = {
   messages?: ChatMessage[];
+  stream?: boolean;
   tools?: Array<{
     function: {
       name: string;
@@ -34,6 +35,14 @@ export type ChatRequest = {
  */
 export const proposeCalls = (calls: ScriptedCall[]) => {
   return { role: 'user', content: JSON.stringify({ calls }) };
+};
+
+/**
+ * The user message that makes the scripted model answer `text`, proposing no
+ * call. A streamed request receives it one word per chunk.
+ */
+export const answerWith = (text: string) => {
+  return { role: 'user', content: JSON.stringify({ reply: text }) };
 };
 
 /**
@@ -81,7 +90,11 @@ const close = (server: http.Server): Promise<void> => {
   });
 };
 
-type Script = { calls?: ScriptedCall[]; steps?: ScriptedCall[][] };
+type Script = {
+  calls?: ScriptedCall[];
+  steps?: ScriptedCall[][];
+  reply?: string;
+};
 
 // What the model proposes next: a `steps` script's next step, or a `calls`
 // script's calls until the turn holds their results.
@@ -125,11 +138,13 @@ const completion = (body: ChatRequest) => {
     calls.length === 0
       ? {
           role: 'assistant',
-          content: JSON.stringify(
-            results.map((result) => {
-              return parseJson(result.content);
-            })
-          ),
+          content:
+            script?.reply ??
+            JSON.stringify(
+              results.map((result) => {
+                return parseJson(result.content);
+              })
+            ),
         }
       : {
           role: 'assistant',
@@ -160,6 +175,37 @@ const completion = (body: ChatRequest) => {
     ],
     usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
   };
+};
+
+type Completion = ReturnType<typeof completion>;
+
+/** `body` as the chat-completions SSE a streamed request receives. */
+const completionChunks = (body: Completion): string => {
+  const [choice] = body.choices;
+  const chunk = (delta: object, finishReason: string | null, extra = {}) => {
+    return `data: ${JSON.stringify({
+      id: body.id,
+      object: 'chat.completion.chunk',
+      created: 0,
+      model: body.model,
+      choices: [{ index: 0, delta, finish_reason: finishReason }],
+      ...extra,
+    })}\n\n`;
+  };
+  const { content } = choice.message;
+  const words = typeof content === 'string' ? content.match(/\S+\s*/g) : null;
+  const parts = (words ?? []).map((word) => {
+    return chunk({ content: word }, null);
+  });
+  const calls = 'tool_calls' in choice.message ? choice.message.tool_calls : [];
+  if (calls?.length) {
+    const toolCalls = calls.map((call, index) => {
+      return { index, ...call };
+    });
+    parts.push(chunk({ tool_calls: toolCalls }, null));
+  }
+  parts.push(chunk({}, choice.finish_reason, { usage: body.usage }));
+  return `${chunk({ role: 'assistant' }, null)}${parts.join('')}data: [DONE]\n\n`;
 };
 
 export type ScriptedModel = {
@@ -205,6 +251,11 @@ export const startScriptedModel = async (): Promise<ScriptedModel> => {
   const server = http.createServer(async (req, res) => {
     const body = JSON.parse((await readBody(req)) || '{}') as ChatRequest;
     requests.push(body);
+    if (body.stream) {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end(completionChunks(completion(body)));
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(completion(body)));
   });

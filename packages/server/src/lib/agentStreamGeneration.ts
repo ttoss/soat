@@ -21,7 +21,7 @@ import {
   type TurnToolChoice,
 } from './agentStepRules';
 import { resolveAnswerStep, resolveStopWhen } from './agentStopConditions';
-import { citationMarkupStripStream } from './citationMarkup';
+import { answerTextStream } from './answerTextDeltas';
 import { resolveTurnCitations, type TurnCitations } from './citations';
 import {
   recordGenerationFailure,
@@ -441,9 +441,10 @@ export const runStreamGeneration = async (
     },
   });
   return withTerminalError({
-    source: args.citesSources
-      ? result.textStream.pipeThrough(citationMarkupStripStream())
-      : result.textStream,
+    source: answerTextStream({
+      textStream: result.textStream,
+      citesSources: args.citesSources,
+    }),
     readStreamError: () => {
       return state.streamError;
     },

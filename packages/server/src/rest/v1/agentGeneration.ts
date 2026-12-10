@@ -23,16 +23,18 @@ import { captureAuthority } from 'src/lib/workAuthority';
 
 import { authorizeAgentWrite } from './agentAccess';
 import { authorizeGenerationResume } from './generations';
-import { resolveStreamWait, withProgressFrames } from './generationStream';
+import {
+  resolveStreamWait,
+  textDeltaFrame,
+  withProgressFrames,
+} from './generationStream';
 import { parseToolContextBody } from './helpers';
 import { idempotencyKeyOf } from './idempotencyKey';
 import { servedActor } from './servedActor';
 import { authorizeSharedUse } from './sharedAccess';
 
 const toSseFrame = (part: StreamedGenerationPart): SseFrame => {
-  if (typeof part === 'string') {
-    return { data: { choices: [{ delta: { content: part } }] } };
-  }
+  if (typeof part === 'string') return textDeltaFrame(part);
   if ('citations' in part) {
     return {
       event: 'citations',

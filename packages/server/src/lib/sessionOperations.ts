@@ -139,6 +139,8 @@ export const generateSessionResponse = async (args: {
   initiatorGenerationId?: string | null;
   // Called once the turn's generation record exists, before the provider is.
   onRecorded?: CreateGenerationArgs['onRecorded'];
+  // Called with each delta of the answer's text, for a caller streaming it.
+  onTextDelta?: CreateGenerationArgs['onTextDelta'];
 }) => {
   const session = await findSessionRecord({
     agentId: args.agentId,
@@ -203,6 +205,7 @@ export const generateSessionResponse = async (args: {
       initiatorGenerationId: args.initiatorGenerationId,
       maxContextMessages: session.maxContextMessages,
       onRecorded: args.onRecorded,
+      onTextDelta: args.onTextDelta,
     });
   } finally {
     if (!controller.signal.aborted) {

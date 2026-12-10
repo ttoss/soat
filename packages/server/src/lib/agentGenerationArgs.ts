@@ -1,6 +1,7 @@
 import type { AuthUser } from 'src/Context';
 
 import type { GenerationIds } from './agentGenerationTypes';
+import type { TextDeltaSink } from './answerTextDeltas';
 import type { GenerationConversation } from './generationAttribution';
 import type { GenerationIdempotency } from './generationIdempotency';
 import type { GenerationInputMessage } from './generationInputMessages';
@@ -63,4 +64,6 @@ export type CreateGenerationArgs = {
   // Called once the record exists and before the provider is, so a caller
   // blocked on the turn can name it while it runs. Internal only.
   onRecorded?: (args: GenerationIds) => Promise<void> | void;
+  // Hands an unstreamed turn's answer text to a caller streaming it. Internal only.
+  onTextDelta?: TextDeltaSink;
 };

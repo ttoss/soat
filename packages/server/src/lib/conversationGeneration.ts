@@ -5,6 +5,7 @@ import { db } from '../db';
 import { notFound } from '../errors';
 import { createGeneration, type CreateGenerationArgs } from './agentGeneration';
 import type { GenerationResult } from './agentGenerationTypes';
+import type { TextDeltaSink } from './answerTextDeltas';
 import {
   buildConversationHistory,
   type ConversationMessage,
@@ -69,6 +70,7 @@ const runAgentGeneration = async (args: {
   authUser: AuthUser | undefined;
   initiatorGenerationId?: string | null;
   onRecorded?: GenerationRecorded;
+  onTextDelta?: TextDeltaSink;
 }): Promise<InternalGenerationResult> => {
   const result = await createGeneration({
     agentId: args.agent.publicId,
@@ -91,6 +93,7 @@ const runAgentGeneration = async (args: {
     authUser: args.authUser,
     initiatorGenerationId: args.initiatorGenerationId,
     onRecorded: args.onRecorded,
+    onTextDelta: args.onTextDelta,
   });
 
   if (result instanceof ReadableStream) {
@@ -372,6 +375,8 @@ export const generateConversationMessage = async (args: {
   maxContextMessages?: number | null;
   // Called once the turn's generation record exists, before the provider is.
   onRecorded?: GenerationRecorded;
+  // Called with each delta of the answer's text, for a caller streaming it.
+  onTextDelta?: TextDeltaSink;
 }): Promise<GenerateConversationMessageResult> => {
   const ctx = await loadGenerationContext({
     conversationId: args.conversationId,
@@ -397,6 +402,7 @@ export const generateConversationMessage = async (args: {
     authUser: args.authUser,
     initiatorGenerationId: args.initiatorGenerationId,
     onRecorded: args.onRecorded,
+    onTextDelta: args.onTextDelta,
   });
 
   if (genResult.status !== 'completed') {

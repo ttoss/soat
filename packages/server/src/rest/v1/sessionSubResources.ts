@@ -131,8 +131,8 @@ sessionSubResourcesRouter.post(
         stream,
         handle: { session_id: ctx.params.session_id },
         label: 'session generate stream',
-        start: async (onRecorded) => {
-          const result = await generateSessionResponse({ ...turn, onRecorded });
+        start: async (hooks) => {
+          const result = await generateSessionResponse({ ...turn, ...hooks });
           return {
             generationId: result.generation_id,
             traceId: result.trace_id,
