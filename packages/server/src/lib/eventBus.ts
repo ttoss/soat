@@ -386,6 +386,8 @@ export const emitRegisteredEvent = (args: {
   projectPublicId: string;
   resourceType: RegisteredResourceType;
   resourceId: string;
+  /** Required by the caller exactly when the type is named under a parent. */
+  parentId: string | undefined;
   data: Record<string, unknown>;
 }): NaturaliEngineEvent => {
   const event: NaturaliEngineEvent = {
@@ -399,6 +401,7 @@ export const emitRegisteredEvent = (args: {
       projectPublicId: args.projectPublicId,
       resourceType: args.resourceType,
       resourceId: args.resourceId,
+      parentId: args.parentId,
     }),
     data: args.data,
     timestamp: new Date().toISOString(),

@@ -61,7 +61,8 @@ export const eventNameType = (resourceType: string): string => {
   );
 };
 
-const parentTypeOf = (resourceType: string): string | undefined => {
+/** The parent type an event about `resourceType` is named under, if any. */
+export const eventParentType = (resourceType: string): string | undefined => {
   return (EVENT_PARENT_TYPES as Readonly<Record<string, string>>)[
     eventNameType(resourceType)
   ];
@@ -83,7 +84,7 @@ export const readEventPlacement = (args: {
   path?: string | null;
   previousPath?: string | null;
 }): { parentId?: string; path?: string; previousPath?: string } | null => {
-  if (parentTypeOf(args.resourceType) !== undefined) {
+  if (eventParentType(args.resourceType) !== undefined) {
     return args.parentId ? { parentId: args.parentId } : null;
   }
   const { path, previousPath } = args;
@@ -104,7 +105,7 @@ export const eventResourceName = (args: {
   if (args.resourceType === 'project') {
     return projectSrn({ projectId: args.projectPublicId });
   }
-  const parentType = parentTypeOf(args.resourceType);
+  const parentType = eventParentType(args.resourceType);
   return projectSrn({
     projectId: args.projectPublicId,
     type: eventNameType(args.resourceType),
@@ -121,7 +122,7 @@ export const eventTypeScope = (args: {
   projectPublicId: string;
   resourceType: EventResourceType;
 }): string => {
-  const parentType = parentTypeOf(args.resourceType);
+  const parentType = eventParentType(args.resourceType);
   const parent: SrnParent | undefined =
     parentType === undefined ? undefined : { type: parentType };
   return projectSrn({

@@ -357,10 +357,10 @@ A deployment publishing events of its own into projects registers them in `event
 }
 ```
 
-- `resource_type` is an SRN type a project holds directly (`srn:project/<project_id>/<type>/<id>`), built in or declared in `types`; `read_action` is an action checked on it. A subscriber receives the event only when its `policy_ids` allow `read_action` on the event's resource.
+- `resource_type` is an SRN type a project holds directly (`srn:project/<project_id>/<type>/<id>`), built in or declared in `types`, or a built-in child type events are named under its parent: `session` (`srn:project/<project_id>/agent/<agent_id>/session/<id>`), `task` under `workflow`, `memory` under `memory_store`, `orchestration_run` under `orchestration`, `eval_run` under `eval`. `read_action` is an action checked on it. A subscriber receives the event only when its `policy_ids` allow `read_action` on the event's resource, so one reading `srn:project/<project_id>/agent/<agent_id>/session/*` hears that agent's session events and no other agent's.
 - Each `event` is `<namespace>.<verb>`. It may share a platform namespace (`conversations.started`), never a platform event's name.
 - The boot fails on any other type or action, a name outside the grammar, a platform event's name or a name registered twice.
-- The deployment's operator publishes each occurrence with [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event), naming the event, the resource's id and its `data`. Any other credential is `403`; an event the file does not register is `400 EVENT_NOT_REGISTERED`. Registered events are not in the platform's [event catalog](../webhook-events.md).
+- The deployment's operator publishes each occurrence with [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event), naming the event, the resource's id, its `data` and, for a child type, its parent's id as `parent_id` (missing on a child type, or sent on a project type, is `400 VALIDATION_FAILED`). Any other credential is `403`; an event the file does not register is `400 EVENT_NOT_REGISTERED`. Registered events are not in the platform's [event catalog](../webhook-events.md).
 
 ### The builtin catalog
 

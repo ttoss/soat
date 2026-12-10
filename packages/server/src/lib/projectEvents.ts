@@ -5,10 +5,40 @@ import { DomainError, notFound } from '../errors';
 import { emitRegisteredEvent } from './eventBus';
 import { findRegisteredEvent } from './eventCatalog';
 import { buildEventEnvelope, type EventEnvelope } from './eventEnvelope';
+import { eventParentType } from './eventPlacement';
 import { isObjectRecord } from './openapiSchemaFields';
 import { isSrnId } from './srn';
 
 const log = createDebug('naturali-engine:projectEvents');
+
+/** `parent_id`, required exactly when the event's type is named under a parent. */
+const readParentId = (args: {
+  resourceType: string;
+  parentId: string | undefined;
+}): string | undefined => {
+  const { resourceType, parentId } = args;
+  const parentType = eventParentType(resourceType);
+  if (parentType === undefined) {
+    if (parentId === undefined) return undefined;
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      `parent_id is not accepted: a ${resourceType} is named in the project.`
+    );
+  }
+  if (parentId === undefined) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      `parent_id is required: a ${resourceType} is named under its ${parentType}.`
+    );
+  }
+  if (!isSrnId(parentId)) {
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      `parent_id '${parentId}' is not a resource id.`
+    );
+  }
+  return parentId;
+};
 
 /**
  * Publishes one occurrence of a deployment-registered event into a project:
@@ -20,6 +50,7 @@ export const publishProjectEvent = async (args: {
   projectPublicId: string;
   event: string;
   resourceId: string;
+  parentId?: string;
   data: unknown;
 }): Promise<EventEnvelope> => {
   log(
@@ -42,6 +73,10 @@ export const publishProjectEvent = async (args: {
       `resource_id '${args.resourceId}' is not a resource id.`
     );
   }
+  const parentId = readParentId({
+    resourceType: registered.resourceType,
+    parentId: args.parentId,
+  });
   if (args.data !== undefined && !isObjectRecord(args.data)) {
     throw new DomainError('VALIDATION_FAILED', 'data must be an object.');
   }
@@ -58,6 +93,7 @@ export const publishProjectEvent = async (args: {
     projectPublicId: project.publicId as string,
     resourceType: registered.resourceType,
     resourceId: args.resourceId,
+    parentId,
     data: args.data ?? {},
   });
   return buildEventEnvelope({ event });

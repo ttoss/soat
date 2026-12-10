@@ -1,13 +1,15 @@
 /**
  * Deployment-registered events: the `events` of the `IAM_REGISTRATIONS_CONFIG`
  * file. A fronting deployment names each event it publishes into a project,
- * the project resource type it is about and the action that reads that
+ * the resource type it is about (a project type, or a child the event
+ * placement names under its parent) and the action that reads that
  * resource, so event triggers and webhooks hear it under the same read guard
  * as the runtime's own events. Writable through no route.
  */
 import createDebug from 'debug';
 
 import { type RegisteredEvent, registerEvents } from './eventCatalog';
+import { eventParentType } from './eventPlacement';
 import {
   findActionResourceTypes,
   readIamRegistrationFile,
@@ -30,7 +32,10 @@ const fail = (args: { source: string; message: string }): never => {
   );
 };
 
-/** A type a project names directly, so an event on it has one SRN. */
+/**
+ * A type a project names directly, or a child the event placement names under
+ * its parent, so an event on it has one SRN.
+ */
 const readResourceType = (args: {
   value: unknown;
   source: string;
@@ -39,11 +44,14 @@ const readResourceType = (args: {
   const { value, source, at } = args;
   if (
     typeof value !== 'string' ||
-    !findSrnType(value)?.parents.includes('project')
+    !(
+      findSrnType(value)?.parents.includes('project') ||
+      eventParentType(value) !== undefined
+    )
   ) {
     return fail({
       source,
-      message: `${at}resource type '${String(value)}' is no SRN type a project holds`,
+      message: `${at}resource type '${String(value)}' is no SRN type an event is named on`,
     });
   }
   // Checked against the SRN registry just above.
