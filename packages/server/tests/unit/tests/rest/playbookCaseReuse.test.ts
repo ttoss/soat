@@ -284,7 +284,11 @@ describe('Playbook case reuse_existing', () => {
       expect(patched.status).toBe(200);
       const minted = await authenticatedTestClient(adminToken)
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorX, audience: actorTokenAudience() });
+        .send({
+          actor_id: actorX,
+          audience: actorTokenAudience(),
+          policy_ids: [policy.body.id],
+        });
       expect(minted.status).toBe(201);
       actorToken = minted.body.access_token;
     });
