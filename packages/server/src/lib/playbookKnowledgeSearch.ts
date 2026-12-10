@@ -7,7 +7,11 @@ import { hasKnowledgeFilters, knowledgeScopes } from './agentKnowledgeScopes';
 import type { EmbeddingBilling } from './embedding';
 import { type KnowledgeResult, searchKnowledge } from './knowledge';
 import type { KnowledgeSearchPolicy } from './knowledgeSearchPolicy';
-import { caseDefinition, playbookCases } from './playbookCaseStore';
+import {
+  caseDefinition,
+  type PlaybookCaseRow,
+  playbookCases,
+} from './playbookCaseStore';
 import type { PlaybookDefinition } from './playbookDefinition';
 import { nodeKnowledgeConfig } from './playbookKnowledge';
 import { playbooks } from './playbooks';
@@ -25,7 +29,7 @@ export type PlaybookKnowledgeQuery = {
   minScore?: number;
 };
 
-/** How the caller searches: its knowledge policy and who pays for the query. */
+/** How a search reads: the knowledge policy and who pays for the query. */
 export type KnowledgeSearchAccess = {
   policy: KnowledgeSearchPolicy;
   embeddingBilling: EmbeddingBilling;
@@ -53,7 +57,7 @@ const readNode = (args: {
 
 /**
  * One search for both routes: the definition's knowledge, the node's merged
- * over it, read under the caller's policy. The body narrows the ranking, never
+ * over it, read under the access's policy. The body narrows the ranking, never
  * the declared sources.
  */
 const searchDefinitionKnowledge = async (args: {
@@ -101,7 +105,7 @@ export const searchPlaybookCaseKnowledge = async (args: {
   projectIds?: number[];
   id: string;
   ask: PlaybookKnowledgeQuery;
-  access: (projectId: number) => Promise<KnowledgeSearchAccess>;
+  access: (row: PlaybookCaseRow) => Promise<KnowledgeSearchAccess>;
 }) => {
   log('searchPlaybookCaseKnowledge: id=%s node=%s', args.id, args.ask.node);
   const row = await playbookCases.getByPublicId(args);
@@ -112,7 +116,7 @@ export const searchPlaybookCaseKnowledge = async (args: {
     nodeId,
     ask: args.ask,
     projectId: row.projectId,
-    access: await args.access(row.projectId),
+    access: await args.access(row),
     actorId: row.actor?.publicId,
   });
   return {

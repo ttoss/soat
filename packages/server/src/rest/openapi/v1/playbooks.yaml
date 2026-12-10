@@ -1760,12 +1760,17 @@ paths:
       summary: Search a case's knowledge
       description: >-
         Retrieves from the knowledge of the case's version: the definition's,
-        and with `node_id` that node's merged over it. Sources are read on the
-        caller's credential; one its `knowledge:SearchKnowledge` policy denies
-        is left out. The declared sources are the scope: the body narrows the
+        and with `node_id` that node's merged over it. Sources are read under
+        the `policy_ids` of the case's version, the authority its executors run
+        under; one their `knowledge:SearchKnowledge` denies is left out. The
+        caller needs only `playbooks:SearchPlaybookCaseKnowledge` on the case,
+        and its own policies neither widen nor narrow the read. A `query` is
+        embedded and billed to the playbook's project, within that project's
+        quotas. The declared sources are the scope: the body narrows the
         ranking, never the sources. With nothing declared, `results` is empty.
       operationId: searchPlaybookCaseKnowledge
       x-raises:
+        - ACTION_NOT_HELD
         - AGENT_NOT_FOUND
         - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
@@ -1783,6 +1788,7 @@ paths:
         - UNAUTHORIZED
         - VALIDATION_FAILED
         - VERSION_CONFLICT
+        - WORK_AUTHORITY_MISSING
       x-iam-action: playbooks:SearchPlaybookCaseKnowledge
       x-iam-resource-type: playbook_case
       parameters:

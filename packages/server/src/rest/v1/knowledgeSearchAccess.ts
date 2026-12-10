@@ -1,6 +1,9 @@
 import type { Context } from 'src/Context';
+import { resolveKnowledgePolicy } from 'src/lib/agentKnowledgeScopes';
 import { projectEmbeddingBilling } from 'src/lib/embedding';
 import { compileKnowledgeSearchPolicy } from 'src/lib/knowledgeSearchPolicy';
+import type { PlaybookCaseRow } from 'src/lib/playbookCaseStore';
+import { resolveRunAs } from 'src/lib/playbookExecutionWork';
 import type { KnowledgeSearchAccess } from 'src/lib/playbookKnowledgeSearch';
 import { assertProjectSpendWithinQuota } from 'src/lib/quotaEnforcement';
 import { readScopePolicySets } from 'src/lib/scopePolicySets';
@@ -60,6 +63,30 @@ export const callerKnowledgeAccess = (args: {
         projectIds: [projectId],
         query: args.query,
       }),
+    };
+  };
+};
+
+/**
+ * How a case's knowledge is searched: under the authority its executors run
+ * under, with a query billed to the playbook's project. The caller's own
+ * policies neither widen nor narrow it.
+ */
+export const playbookCaseKnowledgeAccess = (args: { query?: string }) => {
+  return async (row: PlaybookCaseRow): Promise<KnowledgeSearchAccess> => {
+    const { authority } = await resolveRunAs({ row });
+    const policy = await resolveKnowledgePolicy({
+      authority,
+      projectIds: [row.projectId],
+      knowledgeProjectPublicId: row.project.publicId,
+    });
+    if (policy.forbidden || !args.query) {
+      return { policy, embeddingBilling: null };
+    }
+    await assertProjectSpendWithinQuota({ projectId: row.projectId });
+    return {
+      policy,
+      embeddingBilling: projectEmbeddingBilling({ projectId: row.projectId }),
     };
   };
 };
