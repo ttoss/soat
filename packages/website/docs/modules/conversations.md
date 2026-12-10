@@ -39,6 +39,8 @@ Each message references a [Document](./documents.md), has a `role`, and optional
 
 `actor_id` is the conversation **owner** (typically the external contact who initiated it, e.g. a WhatsApp contact), set at creation and distinct from message authorship; other actors can still send messages. List distinct participants with [`GET /actors?conversation_id=...`](/docs/api/actors/list-actors).
 
+A [session](./sessions.md)'s conversation is owned by the session's actor, and by no one when the session has none; `actor_id` is set on create only, so an update naming it is `400 VALIDATION_FAILED`.
+
 ### Conversation Message
 
 | Field         | Type           | Description                                                                                                                |

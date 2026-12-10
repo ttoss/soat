@@ -60,6 +60,19 @@ describe('conversation chokepoints', () => {
     );
   });
 
+  test('a conversation row is written only by createConversation and createSessionWithConversation', () => {
+    assert.deepEqual(
+      filesMatching(/\bConversation\.(create|bulkCreate|upsert)\(/),
+      ['lib/conversations.ts', 'lib/sessionTransaction.ts']
+    );
+  });
+
+  test("a session row is written only with its conversation, which carries the session's actor", () => {
+    assert.deepEqual(filesMatching(/\bSession\.(create|bulkCreate|upsert)\(/), [
+      'lib/sessionTransaction.ts',
+    ]);
+  });
+
   test('a generated turn is stored only inside conversationGeneration', () => {
     assert.deepEqual(filesMatching(/\bstoreGeneratedTurn\b/), [
       'lib/conversationGeneration.ts',

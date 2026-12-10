@@ -24,6 +24,7 @@ import { agentReferences } from './resourceReferences';
 import { sessionIncludes, type SessionRow, sessions } from './sessionAccessor';
 import { emitSessionEvent } from './sessionEvents';
 import { mapSession } from './sessionMapper';
+import { createSessionWithConversation } from './sessionTransaction';
 import { acceptStoredToolContextUpdate } from './toolContextCarrier';
 
 const log = createDebug('naturali-engine:session-fork');
@@ -232,24 +233,14 @@ export const forkSession = async (args: {
   // All-or-nothing: a session whose conversation is missing half the branched
   // history is worse than no fork at all, because nothing about it looks wrong.
   const fork = await db.sequelize.transaction(async (t) => {
-    const conversation = await db.Conversation.create(
-      {
-        projectId: parent.projectId,
-        name: args.name ?? parent.name ?? null,
-        status: 'open',
-      },
-      { transaction: t }
-    );
-
-    const created = await db.Session.create(
-      {
+    const created = await createSessionWithConversation({
+      conversationName: args.name ?? parent.name ?? null,
+      session: {
         projectId: parent.projectId,
         agentId: forkAgentId,
-        conversationId: conversation.id,
         // Inheriting the parent's actor would break `single_session_per_actor`
         // — or make forking impossible for exactly the agents enforcing it.
         actorId: null,
-        status: 'open',
         name: args.name ?? null,
         tags: args.tags ?? null,
         // Inert by construction: creating a branch and running it are separate
@@ -260,17 +251,16 @@ export const forkSession = async (args: {
             ? (parent.toolContext ?? null)
             : toolContext,
         ...inheritedSettings(parent),
-        lastActivityAt: null,
         forkedFromSessionId: parent.id,
         forkedFromPosition:
           args.forkAtPosition === undefined ? null : args.forkAtPosition,
       },
-      { transaction: t }
-    );
+      transaction: t,
+    });
 
     await copyMessagesIntoFork({
       messages,
-      conversationId: conversation.id,
+      conversationId: created.conversationId,
       transaction: t,
     });
 

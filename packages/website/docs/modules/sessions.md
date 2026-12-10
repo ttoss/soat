@@ -95,6 +95,8 @@ Key-value string pairs, set on [`POST /api/v1/sessions`](/docs/api/sessions/crea
 
 A session has an end user only when `actor_id` is supplied on create; [Actors](./actors.md) are never auto-created here. End-user attribution on the resulting [usage](./usage.md#end-user-attribution) events is derived from the session's actor, so a session without one produces generations that match no `actor`-scoped [quota](./quotas.md#actor-scope). Attach an actor before relying on a per-user spend cap.
 
+The session's [conversation](./conversations.md) is its actor's: it carries the session's `actor_id` (none for a session without one), set when the session creates it and never changed. A request serving that actor reads the session's history through [`GET /conversations/{conversation_id}/messages`](/docs/api/conversations/list-conversation-messages), and a [memory rule](./memories.md#memory-rules) firing on a session turn writes memories of that actor.
+
 A request that [serves an actor](./actors.md#work-an-actors-turn-starts) reaches that actor's sessions only: another actor's session, or one with no actor, is `404` on every `/sessions/{session_id}` route, a listing returns the actor's own, and a create or a listing whose `actor_id` names another actor (a create naming none included) is `400 ACTOR_MISMATCH`.
 
 ### Session cost

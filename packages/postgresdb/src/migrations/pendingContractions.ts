@@ -12,4 +12,11 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [
+  {
+    expand: '2026-12-10-session-conversation-actor',
+    oldShape:
+      'a conversation with no actor_id held by a session with one, which the previous release creates',
+    shims: [],
+  },
+];

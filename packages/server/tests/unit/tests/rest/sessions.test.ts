@@ -2109,6 +2109,60 @@ describe('Sessions', () => {
     });
   });
 
+  describe("the session's conversation", () => {
+    const createActor = async (name: string): Promise<string> => {
+      const res = await authenticatedTestClient(adminToken)
+        .post('/api/v1/actors')
+        .send({ project_id: projectId, name });
+      expect(res.status).toBe(201);
+      return res.body.id;
+    };
+
+    const createSession = async (actorId?: string) => {
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/sessions')
+        .send({ agent_id: agentId, ...(actorId ? { actor_id: actorId } : {}) });
+      expect(res.status).toBe(201);
+      return res.body as { id: string; conversation_id: string };
+    };
+
+    const conversationActor = async (conversationId: string) => {
+      const res = await authenticatedTestClient(adminToken).get(
+        `/api/v1/conversations/${conversationId}`
+      );
+      expect(res.status).toBe(200);
+      return res.body.actor_id;
+    };
+
+    test("carries the session's actor", async () => {
+      const actorId = await createActor('Conversation Owner');
+
+      const session = await createSession(actorId);
+
+      expect(await conversationActor(session.conversation_id)).toBe(actorId);
+    });
+
+    test('of a session without an actor has none', async () => {
+      const session = await createSession();
+
+      expect(await conversationActor(session.conversation_id)).toBeNull();
+    });
+
+    test("an update naming another actor is 400 and keeps the session's", async () => {
+      const actorId = await createActor('Kept Owner');
+      const otherActorId = await createActor('Other Owner');
+      const session = await createSession(actorId);
+
+      const res = await authenticatedTestClient(userToken)
+        .patch(`/api/v1/conversations/${session.conversation_id}`)
+        .send({ name: 'renamed', actor_id: otherActorId });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(await conversationActor(session.conversation_id)).toBe(actorId);
+    });
+  });
+
   // The reserved identity keys are stamped at the generation chokepoint,
   // not here. What this path owes it: the typed, trusted `sessionId` argument,
   // and caller bags forwarded without inventing identity keys.
