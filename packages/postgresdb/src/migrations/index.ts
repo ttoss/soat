@@ -107,8 +107,8 @@ import { hierarchicalSrnsContracted } from './2026-12-09-hierarchicalSrnsContrac
 import { hierarchicalSrnSubTemplates } from './2026-12-09-hierarchicalSrnSubTemplates';
 import { oauthConsentGrantsDropped } from './2026-12-09-oauthConsentGrantsDropped';
 import { actorTokenPolicyIds } from './2026-12-10-actorTokenPolicyIds';
-import { oauthConnectionSignInActor } from './2026-12-10-oauthConnectionSignInActor';
 import { approvalItemResolverKindsDropped } from './2026-12-10-approvalItemResolverKindsDropped';
+import { oauthConnectionSignInActor } from './2026-12-10-oauthConnectionSignInActor';
 import { sessionConversationActor } from './2026-12-10-sessionConversationActor';
 import { sessionConversationActorContracted } from './2026-12-10-sessionConversationActorContracted';
 
