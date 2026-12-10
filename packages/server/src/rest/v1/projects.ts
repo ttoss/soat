@@ -345,6 +345,7 @@ projectsRouter.post('/projects/:project_id/events', async (ctx: Context) => {
   const body = ctx.request.body as {
     event: string;
     resource_id: string;
+    parent_id?: string;
     data?: unknown;
   };
 
@@ -352,6 +353,7 @@ projectsRouter.post('/projects/:project_id/events', async (ctx: Context) => {
     projectPublicId: ctx.params.project_id,
     event: body.event,
     resourceId: body.resource_id,
+    parentId: body.parent_id,
     data: body.data,
   });
 });

@@ -17,12 +17,20 @@ import { authenticatedTestClient, testClient } from '../../testClient';
  */
 
 const CONFIG = {
-  types: [{ type: 'repository', parents: ['project'] }],
+  types: [
+    { type: 'repository', parents: ['project'] },
+    { type: 'channel', parents: ['project'] },
+  ],
   modules: [
     {
       module: 'repositories',
       resource_types: ['repository'],
       actions: [{ action: 'repositories:GetRepository' }],
+    },
+    {
+      module: 'channels',
+      resource_types: ['channel', 'session'],
+      actions: [{ action: 'channels:GetChannelConversation' }],
     },
   ],
   events: [
@@ -39,6 +47,11 @@ const CONFIG = {
       read_action: 'actors:GetActor',
       events: [{ event: 'conversations.started' }],
     },
+    {
+      resource_type: 'session',
+      read_action: 'channels:GetChannelConversation',
+      events: [{ event: 'channels.message_received' }],
+    },
   ],
 };
 
@@ -46,6 +59,7 @@ const REGISTERED = [
   'repositories.pull_request_opened',
   'repositories.pull_request_merged',
   'conversations.started',
+  'channels.message_received',
 ];
 
 const CAUSATION_HEADER = 'x-naturali-engine-causation';
@@ -186,8 +200,8 @@ describe('Registered events', () => {
   afterAll(() => {
     unregisterEvents({ events: REGISTERED });
     unregisterIamRegistrations({
-      modules: ['repositories'],
-      types: ['repository'],
+      modules: ['repositories', 'channels'],
+      types: ['repository', 'channel'],
     });
   });
 
@@ -258,6 +272,63 @@ describe('Registered events', () => {
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('names a child type event under the parent_id it is published with (200)', async () => {
+      const res = await publish({
+        body: {
+          event: 'channels.message_received',
+          resource_id: 'sess_one',
+          parent_id: 'agent_one',
+          data: { text: 'hi' },
+        },
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        event: 'channels.message_received',
+        resource_type: 'session',
+        resource_id: 'sess_one',
+        srn: `srn:project/${projectId}/agent/agent_one/session/sess_one`,
+      });
+    });
+
+    test('refuses a child type event without parent_id (400)', async () => {
+      const res = await publish({
+        body: { event: 'channels.message_received', resource_id: 'sess_one' },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.message).toContain('parent_id');
+    });
+
+    test('refuses a parent_id no SRN step can hold (400)', async () => {
+      const res = await publish({
+        body: {
+          event: 'channels.message_received',
+          resource_id: 'sess_one',
+          parent_id: 'agent/one',
+        },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.message).toContain('parent_id');
+    });
+
+    test('refuses parent_id on a project type event (400)', async () => {
+      const res = await publish({
+        body: {
+          event: 'repositories.pull_request_opened',
+          resource_id: 'repo_one',
+          parent_id: 'agent_one',
+        },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.message).toContain('parent_id');
     });
 
     test('an unknown project (404)', async () => {
@@ -383,6 +454,75 @@ describe('Registered events', () => {
       const [firing] = await settledFirings(triggerId);
       expect(firing.status).toBe('failed');
       expect(firing.error?.code).toBe('TRIGGER_CAUSATION_LIMIT');
+    });
+  });
+
+  describe('event triggers on a child type event', () => {
+    test("hear the parent they read and not another parent's", async () => {
+      const policyId = await createPolicy([
+        { effect: 'Allow', action: ['orchestrations:StartRun'] },
+        {
+          effect: 'Allow',
+          action: ['channels:GetChannelConversation'],
+          resource: [`srn:project/${projectId}/agent/agent_a/session/*`],
+        },
+      ]);
+      const triggerId = await createdTrigger({
+        events: ['channels.message_received'],
+        event_resources: [`srn:project/${projectId}/agent/agent_a/session/*`],
+        policy_ids: [policyId],
+      });
+
+      const other = await publish({
+        body: {
+          event: 'channels.message_received',
+          resource_id: 'sess_b',
+          parent_id: 'agent_b',
+        },
+      });
+      expect(other.status).toBe(200);
+      const own = await publish({
+        body: {
+          event: 'channels.message_received',
+          resource_id: 'sess_a',
+          parent_id: 'agent_a',
+        },
+      });
+      expect(own.status).toBe(200);
+
+      const [firing] = await settledFirings(triggerId);
+      expect(firing.input).toMatchObject({
+        id: own.body.id,
+        srn: `srn:project/${projectId}/agent/agent_a/session/sess_a`,
+      });
+      await holdsThroughout({
+        read: () => {
+          return listFirings(triggerId);
+        },
+        check: (firings) => {
+          expect(firings).toHaveLength(1);
+        },
+      });
+    });
+
+    test('refuse at write policies that read no session of the parent subscribed (400)', async () => {
+      const policyId = await createPolicy([
+        { effect: 'Allow', action: ['orchestrations:StartRun'] },
+        {
+          effect: 'Allow',
+          action: ['channels:GetChannelConversation'],
+          resource: [`srn:project/${projectId}/agent/agent_a/session/*`],
+        },
+      ]);
+
+      const res = await createTrigger({
+        events: ['channels.message_received'],
+        event_resources: [`srn:project/${projectId}/agent/agent_b/session/*`],
+        policy_ids: [policyId],
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('EVENTS_UNREADABLE');
     });
   });
 

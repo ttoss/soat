@@ -22,7 +22,10 @@ import {
 // per the keep-list rule.
 
 const IAM = {
-  types: [{ type: 'repository', parents: ['project'] }],
+  types: [
+    { type: 'repository', parents: ['project'] },
+    { type: 'pull_request_review', parents: ['repository'] },
+  ],
   modules: [
     {
       module: 'repositories',
@@ -43,6 +46,12 @@ const REPOSITORY_EVENTS = {
   ],
 };
 
+const SESSION_EVENTS = {
+  resource_type: 'session',
+  read_action: 'agents:GetSession',
+  events: [{ event: 'channels.message_received' }],
+};
+
 const parse = (events: unknown) => {
   return parseEventRegistrations({ config: { events }, source: 'cfg' });
 };
@@ -56,7 +65,7 @@ beforeAll(() => {
 afterAll(() => {
   unregisterIamRegistrations({
     modules: ['repositories'],
-    types: ['repository'],
+    types: ['repository', 'pull_request_review'],
   });
 });
 
@@ -72,6 +81,17 @@ describe('parseEventRegistrations', () => {
     ]);
   });
 
+  test('reads an event on a type named under its parent', () => {
+    expect(parse([SESSION_EVENTS])).toEqual([
+      {
+        event: 'channels.message_received',
+        resourceType: 'session',
+        readAction: 'agents:GetSession',
+        description: '',
+      },
+    ]);
+  });
+
   test('a file without `events` registers none', () => {
     expect(
       parseEventRegistrations({ config: { modules: [] }, source: 'cfg' })
@@ -83,12 +103,17 @@ describe('parseEventRegistrations', () => {
     [
       'an unknown type',
       [{ ...REPOSITORY_EVENTS, resource_type: 'pull_request' }],
-      "resource type 'pull_request' is no SRN type a project holds",
+      "resource type 'pull_request' is no SRN type an event is named on",
     ],
     [
-      'a type no project holds directly',
-      [{ ...REPOSITORY_EVENTS, resource_type: 'task' }],
-      "resource type 'task' is no SRN type a project holds",
+      'a child type no event is named under its parent',
+      [{ ...REPOSITORY_EVENTS, resource_type: 'collection_item' }],
+      "resource type 'collection_item' is no SRN type an event is named on",
+    ],
+    [
+      'a registered child type',
+      [{ ...REPOSITORY_EVENTS, resource_type: 'pull_request_review' }],
+      "resource type 'pull_request_review' is no SRN type an event is named on",
     ],
     [
       'an action not checked on the type',

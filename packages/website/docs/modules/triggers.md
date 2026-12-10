@@ -369,8 +369,9 @@ A pattern whose first segment is a **platform namespace** must resolve to a
 
 **Deployment-registered events.** A deployment fronting naturali engine registers events
 of its own in the `events` of its
-[IAM registrations file](./iam.md#registered-events), each with the project
-resource type it is about and the action that reads that resource, and
+[IAM registrations file](./iam.md#registered-events), each with the resource
+type it is about (a project type, or a child such as `session`, named under
+its parent) and the action that reads that resource, and
 publishes each occurrence into a project with
 [`POST /api/v1/projects/{project_id}/events`](/docs/api/projects/publish-project-event).
 An event trigger hears it as it hears a platform event: the same pattern

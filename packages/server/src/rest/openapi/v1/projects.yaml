@@ -660,7 +660,10 @@ paths:
         project. Event triggers and webhooks receive it as they receive a
         platform event: the same `events` patterns, `event_resources` and
         `event_data` filters, and the same read guard, here the registered
-        read action on the event's resource. Operator only: a credential of
+        read action on the event's resource. An event on a type named under a
+        parent (a `session` under its `agent`) is published with `parent_id`
+        and named under that parent, so a subscriber reading one parent's
+        resources hears only that parent's events. Operator only: a credential of
         an unrestricted admin, bound to this project or to none. A platform
         event is never published; only the platform emits it. Answers the
         event as subscribers receive it.
@@ -696,8 +699,9 @@ paths:
                 $ref: './webhooks.yaml#/components/schemas/EventEnvelope'
         '400':
           description: >-
-            Bad Request (the event is not registered, or `resource_id` or
-            `data` is malformed)
+            Bad Request (the event is not registered, `parent_id` is missing
+            or not accepted, or `resource_id`, `parent_id` or `data` is
+            malformed)
           content:
             application/json:
               schema:
@@ -1230,6 +1234,14 @@ components:
             The id of the resource the event is about, of the type the event is
             registered on; it is the last step of the event's `srn`
           example: '1296269'
+        parent_id:
+          type: string
+          description: >-
+            The id of the resource's parent, required when the event is
+            registered on a type named under a parent (a `session` under its
+            `agent`) and refused otherwise; the event's `srn` names the
+            resource under it
+          example: agent_V1StGXR8Z5jdHi6B
         data:
           type: object
           description: The event payload, delivered as the envelope's `data`
