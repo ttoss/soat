@@ -180,35 +180,44 @@ type AttemptContext = {
   firstAttempt?: number;
 };
 
-// One attempt: marks the (re)dispatch running with its attempt number, then runs
-// it, persisting the dispatch id as soon as it is known — before the blocking
-// wait — so cancellation-on-exit can reach a genuinely in-flight run.
+/**
+ * The one writer of a dispatch's running state: every attempt, the first
+ * included, stamps it with `automation_status`, and a tool call with its
+ * `started_at`, which the reconciler reads when the process dies mid-call.
+ */
+const markAttemptRunning = (args: {
+  context: AttemptContext;
+  attempt: number;
+}) => {
+  const { context: ctx } = args;
+  return applyLocked({
+    taskPublicId: ctx.taskPublicId,
+    guard: stillInState({ stateName: ctx.stateName, token: ctx.token }),
+    mutate: (task) => {
+      task.activeDispatch = {
+        kind: ctx.dispatchKind,
+        id: null,
+        status: 'running',
+        ...(ctx.retry ? { attempt: args.attempt } : {}),
+        ...(ctx.dispatchKind === 'tool_call'
+          ? { started_at: new Date().toISOString() }
+          : {}),
+      };
+      task.automationStatus = 'running';
+    },
+  });
+};
+
+// One attempt: marks it running, then runs it, persisting the dispatch id as
+// soon as it is known — before the blocking wait — so cancellation-on-exit can
+// reach a genuinely in-flight run.
 const runOneAttempt = async (args: {
   context: AttemptContext;
   attempt: number;
 }): Promise<DispatchOutcome> => {
   const { context: ctx, attempt } = args;
   const attemptKey = ctx.retry ? { attempt } : {};
-  // A tool call settles in-process only, so its start is recorded before the
-  // call: what the reconciler reads when the process dies mid-call.
-  const startedAt =
-    ctx.dispatchKind === 'tool_call'
-      ? { started_at: new Date().toISOString() }
-      : {};
-  if (attempt > 1 || ctx.dispatchKind === 'tool_call') {
-    await writeAttemptState({
-      taskPublicId: ctx.taskPublicId,
-      stateName: ctx.stateName,
-      token: ctx.token,
-      dispatch: {
-        kind: ctx.dispatchKind,
-        id: null,
-        status: 'running',
-        ...attemptKey,
-        ...startedAt,
-      },
-    });
-  }
+  await markAttemptRunning({ context: ctx, attempt });
   return runDispatch({
     dispatch: ctx.dispatch,
     projectId: ctx.projectId,

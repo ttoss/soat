@@ -23,22 +23,6 @@ import type { OnEnter, WorkflowDispatch } from './workflowsValidation';
 
 const log = createDebug('naturali-engine:tasks');
 
-const setDispatchState = async (args: {
-  task: TaskWithWorkflow;
-  activeDispatch: ActiveDispatch | null;
-  automationStatus: string | null;
-  lastResult?: unknown;
-}): Promise<void> => {
-  args.task.activeDispatch = args.activeDispatch;
-  args.task.automationStatus = args.automationStatus;
-  if (args.lastResult !== undefined) {
-    // Typed column, never the payload bag — the payload is caller-owned and a
-    // caller-writable `last_result` key must not feed transition guards.
-    args.task.lastResult = args.lastResult;
-  }
-  await args.task.save();
-};
-
 const handleFailure = async (args: {
   taskPublicId: string;
   stateName: string;
@@ -157,24 +141,6 @@ const dispatchKindOf = (kind: string): ActiveDispatch['kind'] => {
 const failedToolId = (dispatch: WorkflowDispatch): string | null => {
   if (dispatch.kind !== 'tool') return null;
   return dispatch.toolId ?? null;
-};
-
-/** Marks the dispatch in flight before it starts, with no id known yet. */
-const markDispatchRunning = (args: {
-  task: TaskWithWorkflow;
-  dispatchKind: ActiveDispatch['kind'];
-  retry: OnEnter['retry'];
-}): Promise<void> => {
-  return setDispatchState({
-    task: args.task,
-    activeDispatch: {
-      kind: args.dispatchKind,
-      id: null,
-      status: 'running',
-      ...(args.retry ? { attempt: 1 } : {}),
-    },
-    automationStatus: 'running',
-  });
 };
 
 /**
@@ -316,12 +282,6 @@ export const runStateAutomation = async (args: {
 
   const context = await buildTaskContext(task);
   const inputs = applyInputMapping(args.onEnter.dispatch.inputMapping, context);
-  await markDispatchRunning({
-    task,
-    dispatchKind: dispatchKindOf(args.onEnter.dispatch.kind),
-    retry: args.onEnter.retry ?? null,
-  });
-
   await settleStateDispatch({
     ...args,
     token,
