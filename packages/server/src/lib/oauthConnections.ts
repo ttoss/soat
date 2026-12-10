@@ -1,16 +1,17 @@
 import crypto from 'node:crypto';
 
 import { generatePkce, generateState } from '@ttoss/oauth-client';
+import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 import { db } from 'src/db';
 import { paginatedList } from 'src/lib/pagination';
 import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 
 import { DomainError } from '../errors';
+import { isHttpUrl } from './httpUrl';
 import { loggableError } from './loggableError';
 import type { ResourceIncludes } from './modelIncludes';
 import {
-  isHttpUrl,
   type OauthClientRow,
   oauthClients,
   resolveOauthClient,
@@ -107,28 +108,55 @@ export const findOauthClientScope = async (args: { id: string }) => {
   return scope;
 };
 
-const loadStartTargets = async (args: {
-  oauthClientId: string;
-  actorId: string;
+const invalidField = (field: string, message: string) => {
+  return new DomainError('VALIDATION_FAILED', message, { field });
+};
+
+/**
+ * What a start names: an actor to connect, or a sign-in that finds or
+ * creates the actor at the callback, which needs a `return_url` to hand the
+ * app its code and a client declaring `identity`.
+ */
+const assertStartShape = (args: {
+  actorId?: string;
+  signIn: boolean;
   returnUrl?: string;
 }) => {
   if (args.returnUrl !== undefined && !isHttpUrl(args.returnUrl)) {
-    throw new DomainError(
-      'VALIDATION_FAILED',
-      'return_url must be an http(s) URL.'
+    throw invalidField('return_url', 'return_url must be an http(s) URL.');
+  }
+  if (args.signIn && args.actorId !== undefined) {
+    throw invalidField(
+      'actor_id',
+      'A sign-in finds or creates its actor; send actor_id or sign_in, not both.'
     );
   }
+  if (!args.signIn && args.actorId === undefined) {
+    throw invalidField(
+      'actor_id',
+      'actor_id is required unless sign_in is true.'
+    );
+  }
+  if (args.signIn && args.returnUrl === undefined) {
+    throw invalidField(
+      'return_url',
+      'A sign-in needs return_url: the callback hands the app its sign_in_code there.'
+    );
+  }
+};
+
+const loadStartClient = async (args: {
+  oauthClientId: string;
+  signIn: boolean;
+}) => {
   const client = await oauthClients.getByPublicId({
     id: args.oauthClientId,
     errorCode: 'OAUTH_CLIENT_NOT_FOUND',
   });
-  const actor = await db.Actor.findOne({
-    where: { publicId: args.actorId, projectId: client.projectId },
-  });
-  if (!actor) {
-    throw new DomainError(
-      'ACTOR_NOT_FOUND',
-      `Actor '${args.actorId}' not found.`
+  if (args.signIn && !client.identity) {
+    throw invalidField(
+      'sign_in',
+      `OAuth client '${args.oauthClientId}' declares no identity, so it cannot sign a person in; set its identity first.`
     );
   }
   const redirectUri = client.redirectUri ?? defaultRedirectUri();
@@ -138,7 +166,23 @@ const loadStartTargets = async (args: {
       'The OAuth client has no redirect_uri and NATURALI_ENGINE_BASE_URL is not set, so there is no callback URL to send the provider.'
     );
   }
-  return { client, actorRowId: actor.id as number, redirectUri };
+  return { client, redirectUri };
+};
+
+const loadActorRowId = async (args: {
+  actorId: string;
+  projectId: number;
+}): Promise<number> => {
+  const actor = await db.Actor.findOne({
+    where: { publicId: args.actorId, projectId: args.projectId },
+  });
+  if (!actor) {
+    throw new DomainError(
+      'ACTOR_NOT_FOUND',
+      `Actor '${args.actorId}' not found.`
+    );
+  }
+  return actor.id as number;
 };
 
 /** A fresh single-use `state` and PKCE verifier, and the columns that hold them. */
@@ -164,29 +208,34 @@ const newPendingAuthorization = (args: {
   };
 };
 
-export const startOauthConnection = async (args: {
-  oauthClientId: string;
-  actorId: string;
-  returnUrl?: string;
-  now?: Date;
+/**
+ * The connection the start writes: the actor's own, restarted, or a new one;
+ * a sign-in's is always new and holds no actor. Sign-ins abandoned before
+ * their callback are removed.
+ */
+const writeStartedRow = async (args: {
+  client: OauthClientRow;
+  actorRowId: number | null;
+  columns: ReturnType<typeof newPendingAuthorization>['columns'];
+  now: Date;
 }) => {
-  log(
-    'startOauthConnection: client=%s actor=%s',
-    args.oauthClientId,
-    args.actorId
-  );
-  const { client, actorRowId, redirectUri } = await loadStartTargets(args);
-  const pending = newPendingAuthorization({
-    pkce: client.pkce,
-    redirectUri,
-    returnUrl: args.returnUrl,
-    now: args.now ?? new Date(),
-  });
-
-  const existing = await db.OauthConnection.findOne({
-    where: { oauthClientId: client.id, actorId: actorRowId },
-  });
-  if (existing) await existing.update(pending.columns);
+  const { client, actorRowId } = args;
+  if (actorRowId === null) {
+    await db.OauthConnection.destroy({
+      where: {
+        oauthClientId: client.id,
+        actorId: null,
+        stateExpiresAt: { [Op.lt]: args.now },
+      },
+    });
+  }
+  const existing =
+    actorRowId === null
+      ? null
+      : await db.OauthConnection.findOne({
+          where: { oauthClientId: client.id, actorId: actorRowId },
+        });
+  if (existing) await existing.update(args.columns);
   const row =
     existing ??
     (await db.OauthConnection.create({
@@ -194,16 +243,50 @@ export const startOauthConnection = async (args: {
       oauthClientId: client.id,
       actorId: actorRowId,
       status: 'pending',
-      ...pending.columns,
+      ...args.columns,
     }));
+  return { row, created: !existing };
+};
+
+export const startOauthConnection = async (args: {
+  oauthClientId: string;
+  actorId?: string;
+  signIn: boolean;
+  returnUrl?: string;
+  now?: Date;
+}) => {
   log(
-    'startOauthConnection: connection=%s created=%s',
-    row.publicId,
-    !existing
+    'startOauthConnection: client=%s actor=%s signIn=%s',
+    args.oauthClientId,
+    args.actorId,
+    args.signIn
   );
+  assertStartShape(args);
+  const { client, redirectUri } = await loadStartClient(args);
+  const actorRowId =
+    args.actorId === undefined
+      ? null
+      : await loadActorRowId({
+          actorId: args.actorId,
+          projectId: client.projectId,
+        });
+  const now = args.now ?? new Date();
+  const pending = newPendingAuthorization({
+    pkce: client.pkce,
+    redirectUri,
+    returnUrl: args.returnUrl,
+    now,
+  });
+  const { row, created } = await writeStartedRow({
+    client,
+    actorRowId,
+    columns: pending.columns,
+    now,
+  });
+  log('startOauthConnection: connection=%s created=%s', row.publicId, created);
 
   return {
-    created: !existing,
+    created,
     connection: {
       ...mapOauthConnection(await oauthConnections.reload(row)),
       authorize_url: authorizeUrl({

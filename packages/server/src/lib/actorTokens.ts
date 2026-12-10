@@ -216,13 +216,15 @@ export const findActorTokenActorScope = async (args: { actorId: string }) => {
 
 /**
  * An actor token whose requests act under `policyIds`, which the writer must
- * hold (`assertWriterHolds`).
+ * hold (`assertWriterHolds`). `beforeIssue` runs in the issuing transaction
+ * once the writer is checked: what it spends, it spends only with the token.
  */
 export const createActorToken = async (args: {
   actorId: string;
   audience: string;
   policyIds: string[] | null | undefined;
   writer: Writer;
+  beforeIssue: ((transaction: Transaction) => Promise<void>) | null;
 }) => {
   log('createActorToken: actor=%s', args.actorId);
   const actor = await actors.getByPublicId({
@@ -236,6 +238,7 @@ export const createActorToken = async (args: {
     carried: { policyIds: args.policyIds },
   });
   return db.sequelize.transaction(async (transaction: Transaction) => {
+    await args.beforeIssue?.(transaction);
     const created = await db.ActorToken.create(
       {
         projectId: actor.projectId,

@@ -1,5 +1,6 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
+import type { OauthClientIdentityBody } from 'src/lib/oauthClientIdentity';
 import {
   createOauthClient,
   deleteOauthClient,
@@ -38,6 +39,7 @@ type OauthClientBody = {
   token_endpoint_auth_method?: string;
   redirect_uri?: string | null;
   authorize_params?: Record<string, string> | null;
+  identity?: OauthClientIdentityBody | null;
 };
 
 const readInput = (body: OauthClientBody): OauthClientInput => {
@@ -53,6 +55,7 @@ const readInput = (body: OauthClientBody): OauthClientInput => {
     tokenEndpointAuthMethod: body.token_endpoint_auth_method,
     redirectUri: body.redirect_uri,
     authorizeParams: body.authorize_params,
+    identity: body.identity,
   };
 };
 

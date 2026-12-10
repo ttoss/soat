@@ -19,6 +19,20 @@ export type OauthTokenEndpointAuthMethod =
   (typeof OAUTH_TOKEN_ENDPOINT_AUTH_METHODS)[number];
 
 /**
+ * The provider's userinfo endpoint and the dot paths into its JSON answer;
+ * `provider` prefixes the account id in the actor's `external_id`.
+ */
+export type OauthClientIdentity = {
+  provider: string;
+  userinfoUrl: string;
+  idPath: string;
+  namePath?: string;
+  usernamePath?: string;
+  emailPath?: string;
+  avatarUrlPath?: string;
+};
+
+/**
  * A tenant's own OAuth 2.0 app at a third-party provider (public name
  * `oauth-clients`). `oauth_clients` is the server's own MCP authorization
  * table, hence the table name.
@@ -95,6 +109,10 @@ export class OauthProviderClient extends Model {
 
   @Column({ type: DataType.JSON, allowNull: true })
   declare authorizeParams: Record<string, string> | null;
+
+  /** Where a sign-in reads the person's account; `null` refuses sign-in. */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare identity: OauthClientIdentity | null;
 
   @Column({ type: DataType.DATE })
   declare createdAt: Date;

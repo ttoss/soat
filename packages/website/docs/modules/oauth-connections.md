@@ -27,7 +27,7 @@ Tokens are write-only: no route returns them.
 | `id`              | string         | Public identifier (e.g. `ocon_…`)                                     |
 | `project_id`      | string         | ID of the owning project                                              |
 | `oauth_client_id` | string         | The OAuth client it connects through                                  |
-| `actor_id`        | string         | The actor the grant is for                                            |
+| `actor_id`        | string         | The actor the grant is for; absent while a sign-in awaits its callback |
 | `status`          | string         | `pending`, `connected` or `disconnected`                              |
 | `scopes`          | string[]       | Scopes the provider granted; the client's `scopes` when it names none |
 | `expires_at`      | string \| null | When the current access token expires                                 |
@@ -54,6 +54,22 @@ Starting again for the same actor and client restarts the same connection (`200`
 - With `return_url`, the callback redirects there instead, adding `oauth_connection_id` and `status` (`connected` or `failed`) to its query.
 
 Whoever consents at the `authorize_url` connects their account to the actor it was started for: hand it only to that person.
+
+### Sign-in
+
+A connection can sign a person in instead of connecting an actor you name: [`POST /api/v1/oauth-connections`](/docs/api/oauth-connections/create-oauth-connection) with `sign_in: true`, no `actor_id`, and a `return_url`, through a client declaring [`identity`](./oauth-clients.md#identity). Starting one also needs `actors:CreateActor`, since whoever consents gets an actor.
+
+1. The start answers a `pending` connection with no `actor_id`, and its `authorize_url`.
+2. At the callback the server exchanges the code, reads the person's account at the client's `userinfo_url`, and finds the actor whose `external_id` is `<provider>:<account id>`, creating it the first time (named by `name_path`, else `username_path`). An actor created earlier with that `external_id` through [`POST /api/v1/actors`](/docs/api/actors/create-actor) is the one found.
+3. The connection becomes that actor's. When the actor already has a connection through the client, that connection takes the new grant, as a re-authorization would, and the sign-in's is removed: `oauth_connection_id` in the redirect names the one that holds the grant.
+4. The callback redirects to `return_url` adding `oauth_connection_id`, `status=connected` and `sign_in_code`.
+5. Your server trades the code at [`POST /api/v1/oauth-connections/sign-in/verify`](/docs/api/oauth-connections/verify-oauth-sign-in) with `audience` and `policy_ids`, using a credential of the project, for an actor token, exactly as [`POST /api/v1/actor-tokens`](/docs/api/actor-tokens/create-actor-token) mints one: `actors:CreateActorToken` on the actor, and the caller must hold what `policy_ids` grant. The answer adds `created` (whether the sign-in created the actor) and `profile` (`id`, and `name`, `username`, `email`, `avatar_url` where the identity names them).
+
+The code is random (256 bits), stored only as its SHA-256, works once, expires after 5 minutes, and is redeemable only with a credential of its project; anything else is `400 OAUTH_SIGN_IN_CODE_INVALID`. A refusal of the verify (`403`, `POLICY_GRANT_NOT_HELD`, a bad `audience`) leaves the code unspent.
+
+A refused consent, a code the token endpoint refuses, or an identity that cannot be read (`userinfo_url` refuses the token, answers no JSON, or holds no account id at `id_path`) redirects with `status=failed`, `error` (`OAUTH_CALLBACK_FAILED` or `OAUTH_IDENTITY_FAILED`) and no code, and keeps no connection. A sign-in abandoned before its callback is removed at the client's next sign-in once its `state` expired.
+
+`return_url` keeps the query it carries: add a value of your own, such as a nonce held in the browser's cookie, and check it on arrival, so a code is accepted only in the browser that started the sign-in.
 
 ### Using a connection from a tool
 
@@ -121,6 +137,63 @@ curl -X POST https://api.example.com/api/v1/oauth-connections \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"oauth_client_id": "oauc_01", "actor_id": "actor_01", "return_url": "https://app.example.com/settings/connections"}'
+```
+
+</TabItem>
+</Tabs>
+
+### Sign a person in
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+naturali-engine create-oauth-connection --oauth-client-id oauc_01 --sign-in true \
+  --return-url https://app.example.com/signed-in
+# After the redirect, trade its sign_in_code:
+naturali-engine verify-oauth-sign-in --project-id proj_ABC --sign-in-code osic_01 \
+  --audience https://app.example.com --policy-ids '["pol_01"]'
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+const started = await naturaliEngine.oauthConnections.createOauthConnection({
+  body: {
+    oauth_client_id: 'oauc_01',
+    sign_in: true,
+    return_url: 'https://app.example.com/signed-in',
+  },
+});
+if (started.error) throw new Error(JSON.stringify(started.error));
+// Send the person to started.data.authorize_url; after the redirect:
+const { data, error } = await naturaliEngine.oauthConnections.verifyOauthSignIn(
+  {
+    body: {
+      project_id: 'proj_ABC',
+      sign_in_code: 'osic_01',
+      audience: 'https://app.example.com',
+      policy_ids: ['pol_01'],
+    },
+  }
+);
+if (error) throw new Error(JSON.stringify(error));
+// data.actor_id, data.access_token, data.refresh_token, data.created
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST https://api.example.com/api/v1/oauth-connections \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"oauth_client_id": "oauc_01", "sign_in": true, "return_url": "https://app.example.com/signed-in"}'
+curl -X POST https://api.example.com/api/v1/oauth-connections/sign-in/verify \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"project_id": "proj_ABC", "sign_in_code": "osic_01", "audience": "https://app.example.com", "policy_ids": ["pol_01"]}'
 ```
 
 </TabItem>

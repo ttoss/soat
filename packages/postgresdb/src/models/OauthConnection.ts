@@ -21,7 +21,8 @@ export const OAUTH_CONNECTION_STATUSES = [
 export type OauthConnectionStatus = (typeof OAUTH_CONNECTION_STATUSES)[number];
 
 /**
- * One actor's grant at a provider through an `OauthProviderClient`. Every
+ * One actor's grant at a provider through an `OauthProviderClient`; a sign-in
+ * holds no actor until its callback finds or creates one. Every
  * token and the PKCE verifier are ciphertext; `stateHash` is the SHA-256 of
  * the pending authorization's `state`.
  */
@@ -89,8 +90,8 @@ export class OauthConnection extends Model {
   @ForeignKey(() => {
     return Actor;
   })
-  @Column({ type: DataType.INTEGER, allowNull: false })
-  declare actorId: number;
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare actorId: number | null;
 
   @BelongsTo(
     () => {
@@ -98,7 +99,7 @@ export class OauthConnection extends Model {
     },
     { onDelete: 'CASCADE' }
   )
-  declare actor: Actor;
+  declare actor: Actor | null;
 
   @Column({ type: DataType.STRING(16), allowNull: false })
   declare status: OauthConnectionStatus;

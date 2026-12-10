@@ -721,6 +721,26 @@
       "hint": "Have the actor reconnect: start an OAuth connection for the `meta` oauth_client_id and actor_id and send the person to its authorize_url.",
       "routes": []
     },
+    "OAUTH_IDENTITY_FAILED": {
+      "http_status": 400,
+      "hint": "Check the OAuth client's identity: `userinfo_url` must answer JSON to the access token its scopes grant, with the account id at `id_path`; then start the sign-in again with POST /api/v1/oauth-connections.",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/oauth-connections"
+        }
+      ]
+    },
+    "OAUTH_SIGN_IN_CODE_INVALID": {
+      "http_status": 400,
+      "hint": "Sign the person in again with POST /api/v1/oauth-connections and `sign_in: true`; a code works once, for 5 minutes, with a credential of its project.",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/oauth-connections"
+        }
+      ]
+    },
     "ON_BEHALF_OF_INVALID": {
       "http_status": 400,
       "hint": "Forward the tool assertion of the call being served unchanged, within its lifetime, with the API key of the project it names; or drop the header to write as the key.",
@@ -898,7 +918,7 @@
     },
     "PLAYBOOK_CASE_UPSTREAM_INVALID": {
       "http_status": 400,
-      "hint": "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor.",
+      "hint": "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor. With `meta.playbook_id`, create the actor's case of that playbook first, then retry.",
       "routes": []
     },
     "PLAYBOOK_EXECUTION_FAILED": {

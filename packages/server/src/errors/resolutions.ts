@@ -40,6 +40,10 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     'Add a `condition: "expired"` edge from the node named in `error.meta.node_id` to handle the expiry, or resolve the next approval before it expires (a guardrail or node `expires_in` sets the window).',
   OAUTH_CALLBACK_FAILED:
     'Start the connection again with {{POST /oauth-connections}} and send the person to the new authorize_url; each state is single-use and expires in 10 minutes.',
+  OAUTH_IDENTITY_FAILED:
+    "Check the OAuth client's identity: `userinfo_url` must answer JSON to the access token its scopes grant, with the account id at `id_path`; then start the sign-in again with {{POST /oauth-connections}}.",
+  OAUTH_SIGN_IN_CODE_INVALID:
+    'Sign the person in again with {{POST /oauth-connections}} and `sign_in: true`; a code works once, for 5 minutes, with a credential of its project.',
   ACTOR_ISSUER_NOT_CONFIGURED:
     'Set `TOOL_ASSERTION_PRIVATE_KEY` on the deployment to an Ed25519 PEM private key; actor tokens are signed with it.',
   ACTOR_MISMATCH:
@@ -255,7 +259,7 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
   PLAYBOOK_CASE_HAS_DEPENDENTS:
     'Delete the cases `meta.cases` lists first; a binding is fixed for the life of the dependent case.',
   PLAYBOOK_CASE_UPSTREAM_INVALID:
-    "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor.",
+    "Read the target version's `definition.upstreams` and pass `upstreams` with one case id per declared name the case does not already bind (all of them at create), each a case of that playbook belonging to the same actor. With `meta.playbook_id`, create the actor's case of that playbook first, then retry.",
   PLAYBOOK_INPUT_INVALID:
     "Read the case's `nodes` for the inputs its version declares and which of them are filled by a person; correct the value to its input's schema.",
   PLAYBOOK_INPUT_CONFLICT:
