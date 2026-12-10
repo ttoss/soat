@@ -104,6 +104,10 @@ export class OauthConnection extends Model {
   @Column({ type: DataType.STRING(16), allowNull: false })
   declare status: OauthConnectionStatus;
 
+  /** Whether the callback links the provider identity to the actor. */
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
+  declare linksIdentity: boolean;
+
   @Column({ type: DataType.STRING(64), allowNull: true })
   declare stateHash: string | null;
 

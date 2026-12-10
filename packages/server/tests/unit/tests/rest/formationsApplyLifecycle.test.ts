@@ -621,4 +621,24 @@ describe('POST /api/v1/formations — actor declarations', () => {
       message: "Actor field 'name' must be a non-empty string",
     });
   });
+
+  test('an external_id another actor holds as an identity fails the deploy', async () => {
+    const identity = `email:fmlife-${Date.now()}@example.com`;
+    const holder = await client()
+      .post('/api/v1/actors')
+      .send({ project_id: projectId, name: 'holder', external_id: identity });
+    expect(holder.status).toBe(201);
+
+    const res = await createFormation({
+      resources: {
+        Actor: {
+          type: 'actor',
+          properties: { name: 'fmlife-taken', external_id: identity },
+        },
+      },
+    });
+
+    expect(res.body.status).toBe('failed');
+    expect(res.body.error.code).toBe('IDENTITY_ALREADY_LINKED');
+  });
 });

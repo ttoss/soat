@@ -97,6 +97,8 @@ export const PROJECT_CASCADE_ORDER = [
   'OauthConnection',
   'ActorToken',
   'OauthProviderClient',
+  // Must precede Actor, which its actorId FK points at.
+  'ActorIdentity',
   'Actor',
   'Chat',
 

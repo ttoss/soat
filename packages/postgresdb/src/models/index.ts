@@ -1,5 +1,6 @@
 export { ActivityEntry } from './ActivityEntry';
 export { Actor } from './Actor';
+export { ActorIdentity } from './ActorIdentity';
 export { ActorToken } from './ActorToken';
 export { ActorTokenRefreshToken } from './ActorTokenRefreshToken';
 export { Agent } from './Agent';

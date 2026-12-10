@@ -42,6 +42,21 @@
       "description": "Merge an actor's tags"
     },
     {
+      "operationId": "listActorIdentities",
+      "action": "actors:ListActorIdentities",
+      "description": "List an actor's sign-in identities"
+    },
+    {
+      "operationId": "linkActorIdentity",
+      "action": "actors:LinkActorIdentity",
+      "description": "Link a sign-in identity to an actor"
+    },
+    {
+      "operationId": "unlinkActorIdentity",
+      "action": "actors:UnlinkActorIdentity",
+      "description": "Unlink a sign-in identity from an actor"
+    },
+    {
       "operationId": "getActorIssuer",
       "action": "actors:GetActorIssuer",
       "description": "Get the project's actor issuer: its URL, key set and token lifetimes"

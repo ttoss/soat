@@ -5,7 +5,8 @@ import createDebug from 'debug';
 import { db } from 'src/db';
 
 import { DomainError } from '../errors';
-import { actors, findOrCreateActor } from './actors';
+import { findOrCreateActor } from './actorCreation';
+import { actors } from './actors';
 import type { Transaction } from './dbTransaction';
 import {
   mapOauthSignInProfile,
@@ -110,6 +111,7 @@ export const completeOauthSignIn = async (args: {
     projectId: row.projectId,
     externalId: read.externalId,
     name: read.profile.name ?? read.profile.username ?? read.externalId,
+    source: { type: 'oauth_client', oauthClientId: client.publicId },
   });
   const actor = await actors.getByPublicId({ id: found.actor.id });
   const target = await settleConnection({ row, actorRowId: actor.id });

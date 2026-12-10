@@ -12,4 +12,11 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [
+  {
+    expand: '2026-12-10-actor-identities',
+    oldShape:
+      'trigger actors_external_id_identity and function actor_identities_from_external_id; the backfill reruns',
+    shims: [],
+  },
+];

@@ -3,11 +3,13 @@ import {
   Column,
   DataType,
   ForeignKey,
+  HasMany,
   Model,
   Table,
 } from '@ttoss/postgresdb';
 
 import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
+import { ActorIdentity } from './ActorIdentity';
 import { Agent } from './Agent';
 import { Chat } from './Chat';
 import { Project } from './Project';
@@ -106,6 +108,11 @@ export class Actor extends Model {
     defaultValue: {},
   })
   declare tags: Record<string, string> | null;
+
+  @HasMany(() => {
+    return ActorIdentity;
+  })
+  declare identities: ActorIdentity[];
 
   @Column({ type: DataType.DATE })
   declare createdAt: Date;

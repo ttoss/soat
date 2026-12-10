@@ -122,11 +122,11 @@ paths:
       description: Creates a new actor. project keys automatically infer the project from the key's scope; JWT callers must supply projectId.
       operationId: createActor
       x-raises:
-        - AGENT_AND_CHAT_EXCLUSIVE
         - AGENT_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
         - CHAT_NOT_FOUND
         - FORBIDDEN
+        - IDENTITY_ALREADY_LINKED
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
@@ -152,7 +152,7 @@ paths:
                   example: 'Alice'
                 external_id:
                   type: string
-                  description: Optional external identifier (e.g. WhatsApp phone number). If provided and an actor with this externalId already exists in the project, the existing actor is returned (idempotent — 200 OK).
+                  description: Optional external identifier (e.g. WhatsApp phone number), also linked as one of the actor's identities. If an actor of the project already holds it as an identity, that actor is returned (idempotent — 200 OK).
                   example: '+15551234567'
                 instructions:
                   type: string
@@ -170,7 +170,7 @@ paths:
                   example: 'chat_V1StGXR8Z5jdHi6B'
       responses:
         '200':
-          description: Actor already exists — returned when externalId matches an existing actor in this project (idempotent)
+          description: Actor already exists — returned when external_id is an identity of an actor in this project (idempotent)
           content:
             application/json:
               schema:
@@ -195,6 +195,14 @@ paths:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            IDENTITY_ALREADY_LINKED — `external_id` is another actor's
+            identity.
           content:
             application/json:
               schema:
@@ -347,6 +355,7 @@ paths:
         - API_KEY_PROJECT_SCOPE
         - CHAT_NOT_FOUND
         - FORBIDDEN
+        - IDENTITY_ALREADY_LINKED
         - RESERVED_TAG_KEY
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
@@ -375,7 +384,7 @@ paths:
                   example: 'Alice Smith'
                 external_id:
                   type: string
-                  description: External identifier (e.g. WhatsApp phone number)
+                  description: External identifier (e.g. WhatsApp phone number), also linked as one of the actor's identities.
                   example: '+15551234567'
                 instructions:
                   type: string
@@ -415,6 +424,14 @@ paths:
                 $ref: './errors.yaml#/components/schemas/ErrorResponse'
         '404':
           description: Actor not found
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            IDENTITY_ALREADY_LINKED — `external_id` is another actor's
+            identity.
           content:
             application/json:
               schema:
@@ -618,6 +635,199 @@ paths:
           $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
+  /api/v1/actors/{actor_id}/identities:
+    get:
+      tags:
+        - Actors
+      summary: List an actor's identities
+      description: >-
+        Returns the actor's sign-in identities, oldest first, each with who
+        proved it.
+      operationId: listActorIdentities
+      x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_NOT_FOUND
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - INVALID_CURSOR
+        - RESOURCE_NOT_FOUND
+        - TOOL_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:ListActorIdentities
+      x-iam-resource-type: actor
+      parameters:
+        - name: actor_id
+          in: path
+          required: true
+          description: Actor ID
+          schema:
+            type: string
+            example: 'actor_V1StGXR8Z5jdHi6B'
+        - $ref: './pagination.yaml#/components/parameters/Limit'
+        - $ref: './pagination.yaml#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: The actor's identities
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './pagination.yaml#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ActorIdentity'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './errors.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
+    post:
+      tags:
+        - Actors
+      summary: Link an identity to an actor
+      description: >-
+        Links a sign-in identity to the actor, recorded as linked by the
+        caller. An identity is unique within the project: one another actor
+        holds is refused with `IDENTITY_ALREADY_LINKED`, and one this actor
+        already holds is answered `200`.
+      operationId: linkActorIdentity
+      x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_NOT_FOUND
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - IDENTITY_ALREADY_LINKED
+        - RESOURCE_NOT_FOUND
+        - TOOL_NOT_FOUND
+        - UNAUTHORIZED
+      x-iam-action: actors:LinkActorIdentity
+      x-iam-resource-type: actor
+      parameters:
+        - name: actor_id
+          in: path
+          required: true
+          description: Actor ID
+          schema:
+            type: string
+            example: 'actor_V1StGXR8Z5jdHi6B'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [identity]
+              properties:
+                identity:
+                  $ref: '#/components/schemas/IdentityString'
+      responses:
+        '200':
+          description: The actor already holds the identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActorIdentity'
+        '201':
+          description: The identity, linked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActorIdentity'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './errors.yaml#/components/responses/NotFound'
+        '409':
+          description: IDENTITY_ALREADY_LINKED — another actor of the project holds the identity.
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
+  /api/v1/actors/{actor_id}/identities/{identity}:
+    delete:
+      tags:
+        - Actors
+      summary: Unlink an identity from an actor
+      description: >-
+        Unlinks one of the actor's identities; the last one is refused with
+        `IDENTITY_LAST`. Unlinking the actor's `external_id` clears it.
+      operationId: unlinkActorIdentity
+      x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_NOT_FOUND
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - IDENTITY_LAST
+        - RESOURCE_NOT_FOUND
+        - TOOL_NOT_FOUND
+        - UNAUTHORIZED
+      x-iam-action: actors:UnlinkActorIdentity
+      x-iam-resource-type: actor
+      parameters:
+        - name: actor_id
+          in: path
+          required: true
+          description: Actor ID
+          schema:
+            type: string
+            example: 'actor_V1StGXR8Z5jdHi6B'
+        - name: identity
+          in: path
+          required: true
+          description: The identity, URL-encoded
+          schema:
+            type: string
+            example: 'email:ada@example.com'
+      responses:
+        '204':
+          description: Identity unlinked
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './errors.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -625,6 +835,67 @@ components:
       scheme: bearer
       description: JWT token or sk_ api key
   schemas:
+    IdentityString:
+      type: string
+      pattern: '^[a-z0-9][a-z0-9_-]{0,31}:.+$'
+      maxLength: 255
+      description: >-
+        A sign-in identity, `<provider>:<id>`: `email:<address>`,
+        `x:<account id>`, `google:<sub>`.
+      example: 'email:ada@example.com'
+    ActorIdentity:
+      type: object
+      required: [identity, provider, source, created_at]
+      properties:
+        identity:
+          type: string
+          description: The identity, `<provider>:<id>`.
+          example: 'x:2244994945'
+        provider:
+          type: string
+          nullable: true
+          description: >-
+            The part of `identity` before the first `:`; null for an
+            `external_id` without one.
+          example: 'x'
+        source:
+          $ref: '#/components/schemas/ActorIdentitySource'
+        created_at:
+          type: string
+          format: date-time
+    ActorIdentitySource:
+      type: object
+      required: [type]
+      description: >-
+        Who proved the identity: `oauth_client` names the OAuth client whose
+        provider answered for it (kept after the client is deleted);
+        `caller` names the principal that linked it, null for an identity
+        recorded without one.
+      properties:
+        type:
+          type: string
+          enum: [oauth_client, caller]
+        id:
+          x-naturali-engine-ref: oauth-clients
+          type: string
+          nullable: true
+          description: The OAuth client, for `oauth_client`.
+          example: 'oauc_V1StGXR8Z5jdHi6B'
+        principal_type:
+          nullable: true
+          allOf:
+            - $ref: './principals.yaml#/components/schemas/PrincipalType'
+          description: The principal that linked it, for `caller`.
+        principal_id:
+          type: string
+          nullable: true
+          description: Public id of that principal.
+          example: 'user_V1StGXR8Z5jdHi6B'
+        acts_for:
+          nullable: true
+          description: Whom `principal_*` acted for.
+          allOf:
+            - $ref: './principals.yaml#/components/schemas/ActsFor'
     ActorRecord:
       type: object
       required:
@@ -663,6 +934,14 @@ components:
           type: string
           nullable: true
           description: Chat this actor is linked to (mutually exclusive with agentId).
+        identities:
+          type: array
+          description: >-
+            The actor's sign-in identities, `<provider>:<id>`, oldest first;
+            its `external_id` is one of them.
+          items:
+            type: string
+          example: ['email:ada@example.com', 'x:2244994945']
         tags:
           $ref: './tags.yaml#/components/schemas/TagBag'
         created_at:

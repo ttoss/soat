@@ -44,7 +44,7 @@ const queryString = (value: unknown): string | undefined => {
 
 /**
  * `return_url` with the outcome added to its query; a sign-in adds its code,
- * or the error code of its failure.
+ * and a failure its error code.
  */
 const callbackRedirect = (args: {
   outcome: OauthCallbackOutcome;
@@ -64,7 +64,7 @@ const callbackRedirect = (args: {
   if (outcome.signIn?.code) {
     target.searchParams.set('sign_in_code', outcome.signIn.code);
   }
-  if (outcome.signIn && outcome.failure) {
+  if (outcome.failure) {
     target.searchParams.set('error', outcome.failure.code);
   }
   return target.toString();
@@ -92,6 +92,7 @@ oauthConnectionsRouter.post('/oauth-connections', async (ctx: Context) => {
     oauth_client_id: string;
     actor_id?: string;
     sign_in?: boolean;
+    link?: boolean;
     return_url?: string;
   };
   const scope = await findOauthClientScope({ id: body.oauth_client_id });
@@ -111,10 +112,22 @@ oauthConnectionsRouter.post('/oauth-connections', async (ctx: Context) => {
       resourceType: 'actor',
     });
   }
+  const link = body.link === true;
+  if (link && typeof body.actor_id === 'string') {
+    // Linking the provider identity is a write on the actor.
+    await resolveWriteProjectId({
+      ctx,
+      projectPublicId: scope.projectPublicId,
+      action: 'actors:LinkActorIdentity',
+      resourceType: 'actor',
+      resourceId: body.actor_id,
+    });
+  }
   const started = await startOauthConnection({
     oauthClientId: body.oauth_client_id,
     actorId: body.actor_id,
     signIn,
+    link,
     returnUrl: body.return_url,
   });
   ctx.status = started.created ? 201 : 200;

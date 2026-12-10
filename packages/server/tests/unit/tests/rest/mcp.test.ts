@@ -931,6 +931,80 @@ describe('MCP tools - happy path', () => {
     });
   });
 
+  describe('Actor identities tools', () => {
+    let actorId: string;
+    const email = `email:mcp-${Date.now()}@example.com`;
+    const google = `google:mcp-${Date.now()}`;
+
+    beforeAll(async () => {
+      const created = parseResult(
+        await mcpCall('create-actor', {
+          project_id: projectId,
+          name: 'MCP Identity Actor',
+          external_id: email,
+        })
+      );
+      actorId = created.id;
+      await mcpCall('link-actor-identity', {
+        actor_id: actorId,
+        identity: `phone:mcp-${Date.now()}`,
+      });
+    });
+
+    test('list-actor-identities lists the records', async () => {
+      const res = await mcpCall('list-actor-identities', { actor_id: actorId });
+
+      expect(res.status).toBe(200);
+      expect(parseResult(res).data[0]).toMatchObject({
+        identity: email,
+        provider: 'email',
+        source: { type: 'caller' },
+      });
+    });
+
+    test('link-actor-identity links an identity', async () => {
+      const res = await mcpCall('link-actor-identity', {
+        actor_id: actorId,
+        identity: google,
+      });
+
+      expect(res.status).toBe(200);
+      expect(parseResult(res)).toMatchObject({
+        identity: google,
+        provider: 'google',
+      });
+    });
+
+    test('link-actor-identity refuses another actor identity', async () => {
+      const other = parseResult(
+        await mcpCall('create-actor', { project_id: projectId, name: 'Other' })
+      );
+
+      const res = await mcpCall('link-actor-identity', {
+        actor_id: other.id,
+        identity: email,
+      });
+
+      expect(res.body.result.isError).toBe(true);
+      expect(res.body.result.structuredContent.error.code).toBe(
+        'IDENTITY_ALREADY_LINKED'
+      );
+    });
+
+    test('unlink-actor-identity unlinks an identity', async () => {
+      const identity = `github:mcp-${Date.now()}`;
+      await mcpCall('link-actor-identity', { actor_id: actorId, identity });
+
+      const res = await mcpCall('unlink-actor-identity', {
+        actor_id: actorId,
+        identity,
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.result.isError).toBeFalsy();
+    });
+  });
+
   // ── Conversations ─────────────────────────────────────────────────────────
 
   describe('Conversations tools', () => {

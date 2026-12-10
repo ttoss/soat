@@ -1,11 +1,16 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
+import { createActor, findOrCreateActor } from 'src/lib/actorCreation';
+import {
+  linkActorIdentity,
+  listActorIdentities,
+  unlinkActorIdentity,
+} from 'src/lib/actorIdentities';
+import type { IdentitySource } from 'src/lib/actorIdentityStore';
 import {
   actors,
-  createActor,
   deleteActor,
-  findOrCreateActor,
   getActor,
   listActors,
   resolveActorLinkedIds,
@@ -14,9 +19,15 @@ import {
 } from 'src/lib/actors';
 import { emptyPage } from 'src/lib/pagination';
 import { readsShowing } from 'src/lib/permissionCatalog';
+import { principalFromAuthUser } from 'src/lib/principals';
 import { assertNoSystemTagKeys, readTagBag, readTagQuery } from 'src/lib/tags';
 
-import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
+import {
+  type AuthenticatedContext,
+  parsePagination,
+  requireAuth,
+  resolveWriteProjectId,
+} from './helpers';
 import { resolveListScope } from './listScope';
 import { compileReadPolicy } from './readPolicy';
 import { makeItemRouteAuthorizer } from './resourceAccess';
@@ -40,6 +51,11 @@ const actorAccess = makeItemRouteAuthorizer({
   param: 'actor_id',
   label: 'Actor',
 });
+
+/** An identity the request links is the caller's: the principal it names. */
+const callerSource = (ctx: AuthenticatedContext): IdentitySource => {
+  return { type: 'caller', principal: principalFromAuthUser(ctx.authUser) };
+};
 
 type CreateActorBody = {
   project_id?: string;
@@ -106,6 +122,7 @@ actorsRouter.get('/actors/:actor_id', async (ctx: Context) => {
 
 const performCreateActor = async (args: {
   project: { id: number };
+  source: IdentitySource;
   body: CreateActorBody;
   agentDbId: number | undefined;
   chatDbId: number | undefined;
@@ -120,6 +137,7 @@ const performCreateActor = async (args: {
       instructions,
       agentId: args.agentDbId,
       chatId: args.chatDbId,
+      source: args.source,
     });
     return { status: result.created ? 201 : 200, actor: result.actor };
   }
@@ -131,6 +149,7 @@ const performCreateActor = async (args: {
     instructions,
     agentId: args.agentDbId,
     chatId: args.chatDbId,
+    source: args.source,
   });
 
   return { status: 201 as const, actor };
@@ -166,6 +185,7 @@ actorsRouter.post('/actors', async (ctx: Context) => {
 
   const result = await performCreateActor({
     project: { id: projectDbId },
+    source: callerSource(ctx),
     body,
     agentDbId: resolved.agentId ?? undefined,
     chatDbId: resolved.chatId ?? undefined,
@@ -184,6 +204,7 @@ actorsRouter.delete('/actors/:actor_id', async (ctx: Context) => {
 
 actorsRouter.patch('/actors/:actor_id', async (ctx: Context) => {
   declareBodyTags(ctx);
+  requireAuth(ctx);
   await actorAccess.authorizeWrite({ ctx, action: 'actors:UpdateActor' });
 
   const body = ctx.request.body as {
@@ -203,9 +224,53 @@ actorsRouter.patch('/actors/:actor_id', async (ctx: Context) => {
     agentId: body.agent_id,
     chatId: body.chat_id,
     tags: assertNoSystemTagKeys(readTagBag(body.tags)),
+    source: callerSource(ctx),
   });
 
   ctx.body = updated;
 });
+
+actorsRouter.get('/actors/:actor_id/identities', async (ctx: Context) => {
+  await actorAccess.authorize({
+    ctx,
+    action: 'actors:ListActorIdentities',
+    onDenied: 'refuse',
+  });
+  ctx.body = await listActorIdentities({
+    id: ctx.params.actor_id,
+    ...parsePagination(ctx),
+  });
+});
+
+actorsRouter.post('/actors/:actor_id/identities', async (ctx: Context) => {
+  requireAuth(ctx);
+  await actorAccess.authorizeWrite({
+    ctx,
+    action: 'actors:LinkActorIdentity',
+  });
+  const { identity } = ctx.request.body as { identity: string };
+  const linked = await linkActorIdentity({
+    id: ctx.params.actor_id,
+    identity,
+    source: callerSource(ctx),
+  });
+  ctx.status = linked.created ? 201 : 200;
+  ctx.body = linked.identity;
+});
+
+actorsRouter.delete(
+  '/actors/:actor_id/identities/:identity',
+  async (ctx: Context) => {
+    await actorAccess.authorizeWrite({
+      ctx,
+      action: 'actors:UnlinkActorIdentity',
+    });
+    await unlinkActorIdentity({
+      id: ctx.params.actor_id,
+      identity: ctx.params.identity,
+    });
+    ctx.status = 204;
+  }
+);
 
 export { actorsRouter };
