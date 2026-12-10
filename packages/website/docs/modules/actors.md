@@ -28,7 +28,7 @@ An Actor belongs to a project and has a display name, an optional `external_id`,
 | `id`           | string         | —        | Public identifier prefixed with `actor_`                                                                          |
 | `project_id`   | string         | —        | Public ID of the owning project (`proj_` prefix)                                                                  |
 | `name`         | string         | Yes      | Display name of the actor                                                                                         |
-| `external_id`  | string         | No       | External identifier (e.g. WhatsApp phone number). Unique per project; `null` is never unique                      |
+| `external_id`  | string         | No       | External identifier (e.g. WhatsApp phone number, `x:<account id>` for a sign-in). Unique per project; `null` is never unique |
 | `instructions` | string \| null | No       | Persona-specific instructions composed into the effective system prompt for generate calls                        |
 | `agent_id`     | string \| null | No       | Public ID of the linked [Agent](./agents.md) (`agent_` prefix). Mutually exclusive with `chat_id`                 |
 | `chat_id`      | string \| null | No       | Public ID of the linked [Chat](./chats.md) (`chat_` prefix). Mutually exclusive with `agent_id`                   |
@@ -56,6 +56,10 @@ With `external_id`, [`POST /actors`](/docs/api/actors/create-actor) is **find-or
 - Match: the existing actor is returned as-is with `200 OK`; other request fields (name, instructions, etc.) are not applied.
 
 This makes creation safe to repeat from event-driven pipelines (e.g. an inbound WhatsApp message). Without `external_id`, [`POST /actors`](/docs/api/actors/create-actor) always creates and returns `201 Created`.
+
+### Sign-in through an OAuth provider
+
+An [OAuth connection](./oauth-connections.md#sign-in) with `sign_in: true` signs a person in through any provider whose [OAuth client](./oauth-clients.md#identity) declares `identity`: its callback finds or creates the actor whose `external_id` is `<provider>:<account id>` (`x:1234567890`, `google:1089…`), the same find-or-create as [`POST /actors`](/docs/api/actors/create-actor), and hands your app a single-use `sign_in_code`. [`POST /api/v1/oauth-connections/sign-in/verify`](/docs/api/oauth-connections/verify-oauth-sign-in) trades it for an [actor token](./actor-tokens.md); an unknown, spent, expired or other-project code is `400 OAUTH_SIGN_IN_CODE_INVALID`. Create actors for people known before their first sign-in with that `external_id`, and the sign-in finds them.
 
 ### Agent and Chat Linking
 
@@ -102,7 +106,7 @@ Project-scoped API keys make `project_id` optional (omitted defaults to the key'
 
 ### Tokens for an actor
 
-A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an actor (`sub`) and its `external_id`. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token); [actor tokens](./actor-tokens.md) hand one to an application. Deleting an actor revokes its actor tokens.
+A project's [actor issuer](./actor-issuer.md) signs short-lived tokens naming an actor (`sub`) and its `external_id`. An `http` tool sends one with [`execute.auth.type: actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token); [actor tokens](./actor-tokens.md) hand one to an application, directly or [after a sign-in](#sign-in-through-an-oauth-provider). Deleting an actor revokes its actor tokens.
 
 ### Tags
 

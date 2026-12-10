@@ -1,5 +1,9 @@
 import { isSub } from '../formationsHelpers';
 import {
+  type OauthClientIdentityBody,
+  oauthClientIdentityProblems,
+} from '../oauthClientIdentity';
+import {
   CLIENT_SECRET_REFERENCE_MESSAGE,
   clientSecretIds,
   createOauthClient,
@@ -28,6 +32,13 @@ const clientSecretAsDeployed = (value: unknown): string | undefined => {
   return undefined;
 };
 
+const readIdentity = (
+  value: unknown
+): OauthClientIdentityBody | null | undefined => {
+  if (value === undefined || value === null) return value;
+  return isObjectRecord(value) ? value : undefined;
+};
+
 const readInput = (properties: Record<string, unknown>): OauthClientInput => {
   return {
     name: toOptionalString(properties.name),
@@ -43,6 +54,7 @@ const readInput = (properties: Record<string, unknown>): OauthClientInput => {
     ),
     redirectUri: toNullableString(properties.redirect_uri),
     authorizeParams: toNullableStringRecord(properties.authorize_params),
+    identity: readIdentity(properties.identity),
   };
 };
 
@@ -76,6 +88,14 @@ export const oauthClientsFormationModule = defineFormationModule({
         path: `${basePath}.client_secret`,
         message: CLIENT_SECRET_REFERENCE_MESSAGE,
       });
+    }
+    if (properties.identity !== undefined && properties.identity !== null) {
+      for (const problem of oauthClientIdentityProblems(properties.identity)) {
+        errors.push({
+          path: `${basePath}.${problem.field}`,
+          message: problem.message,
+        });
+      }
     }
   },
 

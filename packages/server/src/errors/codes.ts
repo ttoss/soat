@@ -40,6 +40,16 @@ export const ERROR_CODES = {
     description:
       'An OAuth connection callback could not connect: the `state` is unknown, already used or expired, the provider refused the authorization, or its token endpoint refused the code.',
   },
+  OAUTH_IDENTITY_FAILED: {
+    httpStatus: 400,
+    description:
+      "A sign-in could not read the person's account: the OAuth client declares no `identity`, its `userinfo_url` refused the new access token or did not answer JSON, or the answer holds no account id at `id_path`. The callback redirects with `status=failed` and no `sign_in_code`.",
+  },
+  OAUTH_SIGN_IN_CODE_INVALID: {
+    httpStatus: 400,
+    description:
+      "A `sign_in_code` is unknown, already spent, expired, or of another project than the caller's.",
+  },
   OAUTH_CONNECTION_REQUIRED: {
     httpStatus: 409,
     description:

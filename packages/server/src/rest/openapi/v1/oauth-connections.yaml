@@ -100,6 +100,15 @@ paths:
         its tokens until the new authorization completes. Hand the
         `authorize_url` only to the person the actor is: whoever consents
         connects their account to that actor.
+
+
+        With `sign_in: true` and no `actor_id`, it signs a person in through
+        a client declaring `identity`: the connection holds no actor until
+        the callback reads the person's account and finds or creates the
+        actor whose `external_id` is `<provider>:<account id>`. The callback
+        then redirects to `return_url` with a single-use `sign_in_code`,
+        traded for an actor token at `POST /api/v1/oauth-connections/sign-in/verify`.
+        A sign-in also needs `actors:CreateActor`.
       operationId: createOauthConnection
       x-raises:
         - ACTOR_NOT_FOUND
@@ -118,7 +127,7 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [oauth_client_id, actor_id]
+              required: [oauth_client_id]
               properties:
                 oauth_client_id:
                   x-naturali-engine-ref: oauth-clients
@@ -128,14 +137,26 @@ paths:
                 actor_id:
                   x-naturali-engine-ref: actors
                   type: string
-                  description: The actor the grant is for.
+                  description: >-
+                    The actor the grant is for. Required unless `sign_in` is
+                    `true`, and refused beside it.
                   example: actor_V1StGXR8Z5jdHi6B
+                sign_in:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Sign a person in: the callback finds or creates their
+                    actor from the client's `identity`. Needs `return_url`.
                 return_url:
                   type: string
                   description: >-
                     Where the callback redirects the person's browser when it
                     completes, with `oauth_connection_id` and `status`
-                    (`connected` or `failed`) added to its query.
+                    (`connected` or `failed`) added to its query; a sign-in
+                    adds `sign_in_code`, or `error` (the error code) when it
+                    failed. Query parameters it already carries are kept, so
+                    an app can bind the redirect to the browser that started
+                    it.
                   example: https://app.example.com/settings/connections
       responses:
         '200':
@@ -179,9 +200,21 @@ paths:
         connection; redirects to its `return_url` when one was given, else
         answers the connection. A front end that receives the provider's
         redirect itself forwards `code` and `state` here.
+
+
+        A sign-in reads the person's account at the client's `userinfo_url`
+        with the new access token, finds or creates the actor
+        `<provider>:<account id>` and connects it; when that actor already
+        has a connection through the client, that connection takes the new
+        grant and the sign-in's is removed. The redirect carries a
+        `sign_in_code`, valid once for 5 minutes. A refused authorization or
+        an unreadable identity redirects with `status=failed`, `error` and no
+        code, and keeps no connection.
       operationId: completeOauthConnection
       x-raises:
+        - AGENT_AND_CHAT_EXCLUSIVE
         - OAUTH_CALLBACK_FAILED
+        - OAUTH_IDENTITY_FAILED
         - RESOURCE_NOT_FOUND
         - SECRET_NOT_FOUND
         - TOOL_EGRESS_BLOCKED
@@ -239,6 +272,93 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
+  /api/v1/oauth-connections/sign-in/verify:
+    post:
+      tags:
+        - Oauth Connections
+      summary: Verify a sign-in
+      description: >-
+        Spends a sign-in's `sign_in_code` and returns an actor token for the
+        actor it signed in, exactly as `POST /api/v1/actor-tokens` mints one:
+        the caller needs `actors:CreateActorToken` on that actor and must
+        hold what `policy_ids` grant. The code must be of the caller's
+        project; a refusal leaves it unspent.
+      operationId: verifyOauthSignIn
+      x-raises:
+        - ACTION_NOT_HELD
+        - ACTOR_ISSUER_NOT_CONFIGURED
+        - ACTOR_NOT_FOUND
+        - ACTOR_TOKEN_INVALID
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - OAUTH_SIGN_IN_CODE_INVALID
+        - POLICY_GRANT_NOT_HELD
+        - POLICY_NOT_FOUND
+        - POLICY_OUTSIDE_PROJECT
+        - RESOURCE_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: actors:CreateActorToken
+      x-iam-resource-type: actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sign_in_code, audience]
+              properties:
+                project_id:
+                  x-naturali-engine-ref: projects
+                  type: string
+                  description: The caller's project (required if not using project key auth)
+                  example: proj_V1StGXR8Z5jdHi6B
+                sign_in_code:
+                  type: string
+                  description: The code the callback added to `return_url`.
+                  example: osic_9qGz0Jm3-Wn1cVbXr7Lk2Tt5yPa8sDf4h
+                audience:
+                  type: string
+                  maxLength: 512
+                  description: The receiver the access tokens name (`aud`).
+                  example: https://app.example.com
+                policy_ids:
+                  type: array
+                  items:
+                    x-naturali-engine-ref: policies
+                    type: string
+                  description: >-
+                    Required, as on `POST /api/v1/actor-tokens`: the policies
+                    every request the access tokens make acts under. Absent
+                    or empty is `400 VALIDATION_FAILED` (`meta.field:
+                    policy_ids`); the caller must hold what they grant
+                    (`403 POLICY_GRANT_NOT_HELD`).
+      responses:
+        '201':
+          description: The actor token, its actor and the account read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifiedOauthSignIn'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './errors.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/oauth-connections/{oauth_connection_id}:
@@ -358,6 +478,7 @@ components:
         actor_id:
           x-naturali-engine-ref: actors
           type: string
+          description: Absent while a sign-in waits for its callback.
           example: actor_V1StGXR8Z5jdHi6B
         status:
           type: string
@@ -403,3 +524,33 @@ components:
             authorize_url_expires_at:
               type: string
               format: date-time
+    VerifiedOauthSignIn:
+      allOf:
+        - $ref: './actor-tokens.yaml#/components/schemas/IssuedActorToken'
+        - type: object
+          required: [created, profile]
+          properties:
+            created:
+              type: boolean
+              description: Whether this sign-in created the actor.
+            profile:
+              type: object
+              required: [id]
+              description: The account the sign-in read from the provider.
+              properties:
+                id:
+                  type: string
+                  description: The provider's account id.
+                  example: '1234567890'
+                name:
+                  type: string
+                  example: Ada Lovelace
+                username:
+                  type: string
+                  example: ada
+                email:
+                  type: string
+                  example: ada@example.com
+                avatar_url:
+                  type: string
+                  example: https://pbs.twimg.com/profile_images/1/ada.png

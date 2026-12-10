@@ -77,8 +77,60 @@ describe('OAuth clients', () => {
         token_endpoint_auth_method: 'client_secret_basic',
         redirect_uri: null,
         authorize_params: null,
+        identity: null,
       });
       expect(JSON.stringify(res.body)).not.toContain(SECRET_VALUE);
+    });
+
+    test('stores the identity a sign-in reads', async () => {
+      const identity = {
+        provider: 'x',
+        userinfo_url: 'https://api.x.com/2/users/me',
+        id_path: 'data.id',
+        username_path: 'data.username',
+      };
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/oauth-clients')
+        .send(clientBody({ identity }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.identity).toEqual(identity);
+    });
+
+    test.each([
+      ['a provider holding a colon', { provider: 'x:y' }, 'identity.provider'],
+      [
+        'a non-http userinfo_url',
+        { userinfo_url: 'file:///etc/passwd' },
+        'identity.userinfo_url',
+      ],
+      [
+        'an id_path with an empty segment',
+        { id_path: 'data..id' },
+        'identity.id_path',
+      ],
+      [
+        'a name_path with a bracket',
+        { name_path: 'data[0]' },
+        'identity.name_path',
+      ],
+    ])('400 naming the field for %s', async (_label, override, field) => {
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/oauth-clients')
+        .send(
+          clientBody({
+            identity: {
+              provider: 'x',
+              userinfo_url: 'https://api.x.com/2/users/me',
+              id_path: 'data.id',
+              ...override,
+            },
+          })
+        );
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.meta.field).toBe(field);
     });
 
     test('a literal client_secret is refused', async () => {
@@ -209,6 +261,10 @@ describe('OAuth clients', () => {
         });
 
       expect(res.status).toBe(200);
+      const cleared = await authenticatedTestClient(userToken)
+        .patch(`/api/v1/oauth-clients/${id}`)
+        .send({ identity: null });
+      expect(cleared.body.identity).toBeNull();
       expect(res.body).toMatchObject({
         scopes: ['users.read'],
         revocation_url: null,

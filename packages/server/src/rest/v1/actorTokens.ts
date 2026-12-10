@@ -2,16 +2,14 @@ import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError, notFound } from 'src/errors';
 import {
-  createActorToken,
   deleteActorToken,
-  findActorTokenActorScope,
   findActorTokenScope,
   findRefreshTokenOwner,
   listActorTokens,
   refreshActorToken,
-  validateActorTokenAudience,
 } from 'src/lib/actorTokens';
 
+import { mintActorToken } from './actorTokenMint';
 import { parsePagination, requireAuth, resolveWriteProjectId } from './helpers';
 import { resolveListScope } from './listScope';
 
@@ -60,21 +58,13 @@ actorTokensRouter.post('/actor-tokens', async (ctx: Context) => {
       field: 'actor_id',
     });
   }
-  const audience = validateActorTokenAudience(body.audience);
-  const scope = await findActorTokenActorScope({ actorId: body.actor_id });
-  await resolveWriteProjectId({
-    ctx,
-    projectPublicId: scope.projectPublicId,
-    action: 'actors:CreateActorToken',
-    resourceType: 'actor',
-    resourceId: body.actor_id,
-  });
   ctx.status = 201;
-  ctx.body = await createActorToken({
+  ctx.body = await mintActorToken({
+    ctx,
     actorId: body.actor_id,
-    audience,
+    audience: body.audience,
     policyIds: body.policy_ids,
-    writer: ctx.authUser,
+    beforeIssue: null,
   });
 });
 

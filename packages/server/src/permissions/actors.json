@@ -57,6 +57,11 @@
       "description": "Create an actor token for an actor: an access token and a refresh token"
     },
     {
+      "operationId": "verifyOauthSignIn",
+      "action": "actors:CreateActorToken",
+      "description": "Trade a sign-in's code for an actor token of the actor it signed in"
+    },
+    {
       "operationId": "refreshActorToken",
       "action": "actors:RefreshActorToken",
       "description": "Exchange an actor token's refresh token for a new pair"

@@ -197,6 +197,44 @@ describe('oauth_client formation resource', () => {
     expect(change.action).toBe('no-op');
   });
 
+  test('an identity applies as the REST route stores it', async () => {
+    const identity = {
+      provider: 'x',
+      userinfo_url: 'https://api.x.com/2/users/me',
+      id_path: 'data.id',
+    };
+    const res = await deploy(stackTemplate({ client: { identity } }));
+    expect(res.status).toBe(201);
+
+    const client = await authenticatedTestClient(projectKey).get(
+      `/api/v1/oauth-clients/${physicalId(res.body, 'XClient')}`
+    );
+    expect(client.body.identity).toEqual(identity);
+  });
+
+  test('an identity with a bad path is refused at validation', async () => {
+    const res = await authenticatedTestClient(projectKey)
+      .post('/api/v1/formations/validate')
+      .send({
+        template: stackTemplate({
+          client: {
+            identity: {
+              provider: 'x',
+              userinfo_url: 'https://api.x.com/2/users/me',
+              id_path: 'data..id',
+            },
+          },
+        }),
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.valid).toBe(false);
+    expect(res.body.errors).toContainEqual({
+      path: 'resources.XClient.properties.identity.id_path',
+      message: expect.stringContaining('identity.id_path'),
+    });
+  });
+
   test('deleting the formation removes the client', async () => {
     const created = await deploy(stackTemplate({}));
     const clientId = physicalId(created.body, 'XClient');

@@ -51,6 +51,7 @@ export { OauthConnection } from './OauthConnection';
 export { OauthPendingAuthorization } from './OauthPendingAuthorization';
 export { OauthProviderClient } from './OauthProviderClient';
 export { OauthRefreshToken } from './OauthRefreshToken';
+export { OauthSignInCode } from './OauthSignInCode';
 export { Orchestration } from './Orchestration';
 export { OrchestrationCheckpoint } from './OrchestrationCheckpoint';
 export { OrchestrationNodeExecution } from './OrchestrationNodeExecution';

@@ -15,6 +15,7 @@ import {
   markOauthConnectionConnected,
   markOauthConnectionDisconnected,
 } from './oauthConnectionStatus';
+import { completeOauthSignIn } from './oauthSignIn';
 import {
   describeTokenFailure,
   oauthEndpointClient,
@@ -61,9 +62,12 @@ const claimState = async (args: { state: string; now: Date }) => {
 };
 
 export type OauthCallbackOutcome = {
-  connection: ReturnType<typeof mapOauthConnection>;
+  /** `null` for a sign-in that failed before it found its actor. */
+  connection: ReturnType<typeof mapOauthConnection> | null;
   returnUrl: string | null;
   failure: DomainError | null;
+  /** A sign-in's outcome: the code the app trades for an actor token. */
+  signIn: { code: string | null } | null;
 };
 
 const recordFailure = async (args: {
@@ -82,6 +86,8 @@ const recordFailure = async (args: {
   });
 };
 
+export type CodeExchange = { tokens: TokenSet } | { failure: DomainError };
+
 const exchangeCode = async (args: {
   code?: string;
   error?: string;
@@ -89,7 +95,7 @@ const exchangeCode = async (args: {
   client: OauthClientRow;
   pending: { codeVerifier: string | null; redirectUri: string | null };
   now: Date;
-}): Promise<{ tokens: TokenSet } | { failure: DomainError }> => {
+}): Promise<CodeExchange> => {
   if (args.error || !args.code) {
     const detail = args.errorDescription ? ` (${args.errorDescription})` : '';
     return {
@@ -137,6 +143,15 @@ export const completeOauthConnection = async (args: {
   const client = row.oauthClient as OauthClientRow;
 
   const exchanged = await exchangeCode({ ...args, client, pending, now });
+  if (row.actorId === null) {
+    return completeOauthSignIn({
+      row,
+      client,
+      exchanged,
+      returnUrl: pending.returnUrl,
+      now,
+    });
+  }
   if ('failure' in exchanged) {
     await recordFailure({ row, failure: exchanged.failure });
   } else {
@@ -159,5 +174,6 @@ export const completeOauthConnection = async (args: {
     connection: mapOauthConnection(await oauthConnections.reload(row)),
     returnUrl: pending.returnUrl,
     failure,
+    signIn: null,
   };
 };

@@ -5,6 +5,12 @@ import { makeResourceAccessor } from 'src/lib/resourceAccessor';
 
 import { DomainError } from '../errors';
 import type { IsAllowedFn } from '../middleware/authProjectResolvers';
+import { isHttpUrl } from './httpUrl';
+import {
+  mapOauthClientIdentity,
+  type OauthClientIdentityBody,
+  toStoredIdentity,
+} from './oauthClientIdentity';
 import { isPlainObject } from './plainObject';
 import { projectScopeWhere } from './projectScope';
 import { resolveSecretRefsInString, SECRET_ID_PATTERN } from './secrets';
@@ -48,6 +54,7 @@ export type OauthClientInput = {
   tokenEndpointAuthMethod?: string;
   redirectUri?: string | null;
   authorizeParams?: Record<string, string> | null;
+  identity?: OauthClientIdentityBody | null;
 };
 
 const SECRET_REFERENCE_RE = new RegExp(
@@ -56,15 +63,6 @@ const SECRET_REFERENCE_RE = new RegExp(
 
 const invalid = (message: string) => {
   return new DomainError('VALIDATION_FAILED', message);
-};
-
-export const isHttpUrl = (value: string): boolean => {
-  try {
-    const { protocol } = new URL(value);
-    return protocol === 'https:' || protocol === 'http:';
-  } catch {
-    return false;
-  }
 };
 
 const URL_FIELDS = [
@@ -119,6 +117,7 @@ const validateInput = (input: OauthClientInput): void => {
     );
   }
   validateAuthorizeParams(input.authorizeParams);
+  toStoredIdentity(input.identity ?? null);
 };
 
 /** The deployment's `OAUTH_DEFAULT_REDIRECT_URI`, or `undefined` when unset. */
@@ -166,6 +165,7 @@ export const mapOauthClient = (row: OauthClientRow) => {
     token_endpoint_auth_method: row.tokenEndpointAuthMethod,
     redirect_uri: row.redirectUri,
     authorize_params: row.authorizeParams,
+    identity: row.identity ? mapOauthClientIdentity(row.identity) : null,
     created_at: row.createdAt,
     updated_at: row.updatedAt,
   };
@@ -225,6 +225,7 @@ export const createOauthClient = async (args: {
   const row = await db.OauthProviderClient.create({
     projectId: args.projectId,
     ...input,
+    identity: toStoredIdentity(input.identity ?? null),
     tokenEndpointAuthMethod:
       input.tokenEndpointAuthMethod ?? 'client_secret_basic',
   });
@@ -246,7 +247,13 @@ export const updateOauthClient = async (args: {
     isAllowed: args.isAllowed,
   });
   const changes = Object.fromEntries(
-    Object.entries(input).filter(([, value]) => {
+    Object.entries({
+      ...input,
+      identity:
+        input.identity === undefined
+          ? undefined
+          : toStoredIdentity(input.identity),
+    }).filter(([, value]) => {
       return value !== undefined;
     })
   );
