@@ -28,13 +28,15 @@ export const RESOURCE_GRANT_PRINCIPAL_TYPES: readonly ResourceGrantPrincipalType
  * replaces `${iam:ActorId}` with the actor the grant names, `unbound` leaves
  * it unbound (`evaluateCondition`). `owner`: each policy acts within its
  * stored owner's reach, or within the project the work is pinned to.
- * `carrier`: its declaration in `POLICY_CARRIER_ROLES`.
+ * `carrier`: its declaration in `POLICY_CARRIER_ROLES`. `named`: the id a
+ * refusal names `principal` by, the resource's own or its bound actor's.
  */
 type GrantReading = {
   carrier: GrantCarrier;
   principal: ResourceGrantPrincipalType | 'agent' | 'actor';
   actor: 'bound' | 'unbound';
   owner: 'stored' | 'pinned';
+  named: 'resource' | 'actor';
 };
 
 const acting = (
@@ -45,14 +47,15 @@ const acting = (
     principal: RESOURCE_GRANT_PRINCIPALS[carrier],
     actor: 'unbound',
     owner: 'stored',
+    named: 'resource',
   };
 };
 
 /**
  * Every resource a grant can name: each acting resource; a `run_as: agent`
  * agent, whose grant holds a turn a caller started and acts for the turn's
- * actor in the project the turn runs in; and an actor presenting its access
- * token, which holds its project's `actor_policy_ids` bound to itself.
+ * actor in the project the turn runs in; and an actor token, named by its id,
+ * whose `policy_ids` its actor's requests hold, bound to that actor.
  */
 export const RESOURCE_GRANT_READINGS = {
   triggers: acting('triggers'),
@@ -66,12 +69,14 @@ export const RESOURCE_GRANT_READINGS = {
     principal: 'agent',
     actor: 'bound',
     owner: 'pinned',
+    named: 'resource',
   },
   actors: {
     carrier: 'actorToken',
     principal: 'actor',
     actor: 'bound',
     owner: 'pinned',
+    named: 'actor',
   },
 } as const satisfies Record<
   ActingResourceCarrier | 'agents' | 'actors',

@@ -85,14 +85,19 @@ paths:
         Creates an actor token for an actor the caller has authenticated and
         returns its first access token and refresh token. The access token is
         signed by the project's actor issuer (`GET /api/v1/actor-issuer`) and
-        its `aud` is `audience`. Create one only for the person the actor is.
+        its `aud` is `audience`. Its requests act under `policy_ids`, which the
+        caller must hold. Create one only for the person the actor is.
       operationId: createActorToken
       x-raises:
+        - ACTION_NOT_HELD
         - ACTOR_ISSUER_NOT_CONFIGURED
         - ACTOR_NOT_FOUND
         - ACTOR_TOKEN_INVALID
         - API_KEY_PROJECT_SCOPE
         - FORBIDDEN
+        - POLICY_GRANT_NOT_HELD
+        - POLICY_NOT_FOUND
+        - POLICY_OUTSIDE_PROJECT
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
@@ -117,6 +122,20 @@ paths:
                   maxLength: 512
                   description: The receiver the access tokens name (`aud`).
                   example: https://api.example.com
+                policy_ids:
+                  type: array
+                  items:
+                    x-naturali-engine-ref: policies
+                    type: string
+                  description: >-
+                    Required. The policies every request the access tokens make
+                    acts under, `${iam:ActorId}` bound to the actor, capped by
+                    the project's `actor_policy_ids`. Policies of the actor's
+                    project or global ones. Absent or empty is `400
+                    VALIDATION_FAILED` (`meta.field: policy_ids`); the caller
+                    must hold every grant they carry, else `403
+                    POLICY_GRANT_NOT_HELD`.
+                  example: ['pol_V1StGXR8Z5jdHi6B']
       responses:
         '201':
           description: The actor token and its first tokens
@@ -228,9 +247,9 @@ paths:
         - Actor Tokens
       summary: Revoke an actor token
       description: >-
-        Revokes the actor token: its refresh token stops working. Access
-        tokens already issued stay valid until they expire. Deleting the actor
-        revokes all of its actor tokens.
+        Revokes the actor token: its refresh token and every access token it
+        issued stop working. Deleting the actor, or a policy the actor token
+        carries, revokes it too.
       operationId: deleteActorToken
       x-raises:
         - API_KEY_PROJECT_SCOPE
@@ -286,6 +305,16 @@ components:
           type: string
           description: The receiver the access tokens name (`aud`).
           example: https://api.example.com
+        policy_ids:
+          type: array
+          items:
+            x-naturali-engine-ref: policies
+            type: string
+          description: >-
+            The policies every request its access tokens make acts under,
+            `${iam:ActorId}` bound to the actor, capped by the project's
+            `actor_policy_ids`. Read at each request.
+          example: ['pol_V1StGXR8Z5jdHi6B']
         expires_at:
           type: string
           format: date-time
@@ -306,7 +335,8 @@ components:
               type: string
               description: >-
                 An EdDSA JWT with `iss` the project's actor issuer, `sub` the
-                actor's id and `aud` the actor token's audience.
+                actor's id, `sid` the actor token's id and `aud` the actor
+                token's audience.
             refresh_token:
               type: string
               description: Works once, with `POST /api/v1/actor-tokens/refresh`.

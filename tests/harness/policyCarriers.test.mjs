@@ -113,9 +113,9 @@ describe('policy carriers', () => {
     assert.deepEqual(querying, ['lib/policyCarriers.ts']);
   });
 
-  // A `policyIds` column names public ids its row acts under, so a policy it
-  // names cannot be deleted.
-  test('every carrier of policy public ids refuses the policy delete', () => {
+  // A `policyIds` column names public ids its row acts under, so deleting a
+  // policy it names is refused, or revokes the row (`onDelete: 'revoke'`).
+  test('every carrier of policy public ids refuses or revokes on the policy delete', () => {
     const carriers = fs
       .readdirSync(modelsDir)
       .filter((file) => {

@@ -6,11 +6,12 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError, notFound } from '../errors';
+import type { Transaction } from './dbTransaction';
 import type { PolicyDocument } from './iam';
 import { validatePolicyDocument } from './iam';
 import { validateOrganizationPolicyDocument } from './organizationPolicies';
 import { emptyPage, paginatedList } from './pagination';
-import { findPolicyDependents } from './policyCarriers';
+import { findPolicyDependents, revokePolicyDependents } from './policyCarriers';
 import { assertMayWriteDenial } from './policyDenial';
 import {
   assertWriterHoldsAttachedEdit,
@@ -392,7 +393,13 @@ export const deletePolicy = async (args: {
     );
   }
 
-  await policy.destroy();
+  await db.sequelize.transaction(async (transaction: Transaction) => {
+    await revokePolicyDependents({
+      policyPublicId: args.policyId,
+      transaction,
+    });
+    await policy.destroy({ transaction });
+  });
 };
 
 export const getPolicy = async (args: { policyId: string }) => {

@@ -2,17 +2,14 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { workCaller } from '../middleware/auth';
+import { narrowAuthority } from './authorityNarrowing';
 import { actionNotHeld } from './authorizationDenial';
 import { carriedResource } from './carriedResource';
 import {
   type ActingResourceCarrier,
   RESOURCE_GRANT_PRINCIPALS,
 } from './resourceGrantCarriers';
-import {
-  narrowAuthority,
-  resourceGrantAuthority,
-  type WorkAuthority,
-} from './workAuthority';
+import { resourceGrantAuthority, type WorkAuthority } from './workAuthority';
 import type { CarriedAction } from './writerRule';
 
 const log = createDebug('naturali-engine:resourceWork');

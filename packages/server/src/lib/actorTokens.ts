@@ -20,6 +20,7 @@ import type { ResourceIncludes } from './modelIncludes';
 import { paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
+import { assertWriterHolds, type Writer } from './writerRule';
 
 const log = createDebug('naturali-engine:actorTokens');
 
@@ -68,6 +69,7 @@ const mapActorToken = (row: ActorTokenRow) => {
     project_id: row.project?.publicId,
     actor_id: row.actor?.publicId,
     audience: row.audience,
+    policy_ids: row.policyIds,
     expires_at: row.expiresAt,
     last_refreshed_at: row.lastRefreshedAt,
     created_at: row.createdAt,
@@ -174,6 +176,7 @@ const issueTokens = async (args: {
       projectPublicId: project.publicId,
     },
     audience: args.actorToken.audience,
+    actorToken: args.actorToken.publicId,
   });
   return {
     ...mapActorToken(args.actorToken),
@@ -211,14 +214,26 @@ export const findActorTokenActorScope = async (args: { actorId: string }) => {
   return scope;
 };
 
+/**
+ * An actor token whose requests act under `policyIds`, which the writer must
+ * hold (`assertWriterHolds`).
+ */
 export const createActorToken = async (args: {
   actorId: string;
   audience: string;
+  policyIds: string[] | null | undefined;
+  writer: Writer;
 }) => {
   log('createActorToken: actor=%s', args.actorId);
   const actor = await actors.getByPublicId({
     id: args.actorId,
     errorCode: 'ACTOR_NOT_FOUND',
+  });
+  const policies = await assertWriterHolds({
+    carrier: 'actorTokens',
+    writer: args.writer,
+    projectId: actor.projectId,
+    carried: { policyIds: args.policyIds },
   });
   return db.sequelize.transaction(async (transaction: Transaction) => {
     const created = await db.ActorToken.create(
@@ -226,6 +241,9 @@ export const createActorToken = async (args: {
         projectId: actor.projectId,
         actorId: actor.id,
         audience: args.audience,
+        policyIds: policies.map((policy) => {
+          return policy.publicId;
+        }),
         expiresAt: new Date(),
       },
       { transaction }

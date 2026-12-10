@@ -17,27 +17,28 @@ An actor token is an EdDSA JWT naming one actor to one receiver. An `http` tool 
 
 ## Data Model
 
-| Field                       | Type    | Description                                                                               |
-| --------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `project_id`                | string  | The project (`proj_` prefix)                                                              |
+| Field                       | Type    | Description                                                                                                                                            |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `project_id`                | string  | The project (`proj_` prefix)                                                                                                                           |
 | `issuer`                    | string  | The `iss` of every actor token the project signs: `<base URL>/actor-issuers/<project_id>`, or `ACTOR_ISSUER_URL_TEMPLATE` filled with the project's id |
-| `jwks_uri`                  | string  | `<issuer>/.well-known/jwks.json`, the public keys tokens verify against                   |
-| `access_token_ttl_seconds`  | integer | How long an actor token is valid: `600`                                                   |
-| `refresh_token_ttl_seconds` | integer | How long an actor token's refresh token is valid: `2592000` (30 days)                     |
+| `jwks_uri`                  | string  | `<issuer>/.well-known/jwks.json`, the public keys tokens verify against                                                                                |
+| `access_token_ttl_seconds`  | integer | How long an actor token is valid: `600`                                                                                                                |
+| `refresh_token_ttl_seconds` | integer | How long an actor token's refresh token is valid: `2592000` (30 days)                                                                                  |
 
 ## Key Concepts
 
 ### Token claims
 
-| Claim         | Value                                                        |
-| ------------- | ------------------------------------------------------------ |
-| `iss`         | The project's `issuer`                                       |
-| `sub`         | The actor's id (`actor_` prefix)                             |
-| `aud`         | The receiver: the tool's origin, or the session's `audience` |
-| `external_id` | The actor's `external_id`, when it has one                   |
-| `typ`         | `actor`                                                      |
-| `iat`, `exp`  | Issued at and expiry, `access_token_ttl_seconds` apart       |
-| `jti`         | A unique id per token                                        |
+| Claim         | Value                                                            |
+| ------------- | ---------------------------------------------------------------- |
+| `iss`         | The project's `issuer`                                           |
+| `sub`         | The actor's id (`actor_` prefix)                                 |
+| `aud`         | The receiver: the tool's origin, or the session's `audience`     |
+| `external_id` | The actor's `external_id`, when it has one                       |
+| `sid`         | The [actor token](./actor-tokens.md)'s id, on a token one issued |
+| `typ`         | `actor`                                                          |
+| `iat`, `exp`  | Issued at and expiry, `access_token_ttl_seconds` apart           |
+| `jti`         | A unique id per token                                            |
 
 The JWT header carries `alg: EdDSA` and the `kid` of the key in the JWKS.
 
@@ -62,11 +63,11 @@ Every project's tokens are signed with the deployment's Ed25519 key, the one tha
 
 ## Configuration
 
-| Environment Variable         | Required | Description                                                                                 |
-| ---------------------------- | -------- | ------------------------------------------------------------------------------------------- |
-| `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs actor tokens. Unset, no actor token is issued. |
+| Environment Variable         | Required | Description                                                                                                                                                                |
+| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOOL_ASSERTION_PRIVATE_KEY` | No       | PEM (PKCS #8) Ed25519 private key that signs actor tokens. Unset, no actor token is issued.                                                                                |
 | `ACTOR_ISSUER_URL_TEMPLATE`  | No       | Template every project's issuer URL is built from; `{project_id}` is required. Unset, `<NATURALI_ENGINE_BASE_URL>/actor-issuers/<project_id>` ([Issuer URL](#issuer-url)). |
-| `ACTOR_TOKEN_AUDIENCE`       | No       | The `aud` an actor token must name to [authenticate at this server](./actor-tokens.md#calling-the-api-as-the-actor). Unset, `NATURALI_ENGINE_BASE_URL`. |
+| `ACTOR_TOKEN_AUDIENCE`       | No       | The `aud` an actor token must name to [authenticate at this server](./actor-tokens.md#calling-the-api-as-the-actor). Unset, `NATURALI_ENGINE_BASE_URL`.                    |
 
 ## Examples
 

@@ -50,7 +50,11 @@ actorTokensRouter.get('/actor-tokens', async (ctx: Context) => {
  */
 actorTokensRouter.post('/actor-tokens', async (ctx: Context) => {
   requireAuth(ctx);
-  const body = ctx.request.body as { actor_id?: unknown; audience?: unknown };
+  const body = ctx.request.body as {
+    actor_id?: unknown;
+    audience?: unknown;
+    policy_ids?: string[];
+  };
   if (typeof body.actor_id !== 'string' || !body.actor_id) {
     throw new DomainError('VALIDATION_FAILED', 'actor_id is required.', {
       field: 'actor_id',
@@ -66,7 +70,12 @@ actorTokensRouter.post('/actor-tokens', async (ctx: Context) => {
     resourceId: body.actor_id,
   });
   ctx.status = 201;
-  ctx.body = await createActorToken({ actorId: body.actor_id, audience });
+  ctx.body = await createActorToken({
+    actorId: body.actor_id,
+    audience,
+    policyIds: body.policy_ids,
+    writer: ctx.authUser,
+  });
 });
 
 // Registered before `/:actor_token_id`.

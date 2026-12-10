@@ -206,7 +206,7 @@ paths:
         Updates a project's name, its attached guardrails (`guardrail_ids` —
         the project-scope baseline governing every tool call by every agent in
         the project), the policies capping every agent turn in it
-        (`agent_policy_ids`), the policies granting its actor tokens
+        (`agent_policy_ids`), the policies capping its actor tokens
         (`actor_policy_ids`), its orchestration concurrency limit
         (`max_concurrent_runs`), its continuation-chain ceiling
         (`max_chain_generations`), its orchestration nesting bound
@@ -284,12 +284,12 @@ paths:
                     type: string
                   example: ['pol_V1StGXR8Z5jdHi6B']
                   description: >-
-                    Policies granting every request an actor access token of
+                    Policies capping every request an actor access token of
                     the project makes, `${iam:ActorId}` bound to the token's
-                    actor. `null` or `[]` grants nothing, so every such request
-                    is `403`. The caller must hold every grant they carry, else
-                    `403 POLICY_GRANT_NOT_HELD`. See
-                    [Actor grant](/docs/modules/projects#actor-grant).
+                    actor: the token acts under its own `policy_ids` ∩ these.
+                    `null` or `[]` narrows nothing. The caller must hold every
+                    grant they carry, else `403 POLICY_GRANT_NOT_HELD`. See
+                    [Project actor cap](/docs/modules/projects#project-actor-cap).
                 content_bound_tag_keys:
                   type: array
                   nullable: true
@@ -1081,9 +1081,9 @@ components:
           items:
             type: string
           description: >-
-            Policies granting every request an actor access token of the
+            Policies capping every request an actor access token of the
             project makes, `${iam:ActorId}` bound to the token's actor. `null`
-            grants nothing.
+            narrows nothing.
           example: null
         content_bound_tag_keys:
           type: array

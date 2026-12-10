@@ -61,6 +61,11 @@ export const WRITER_RULE_CARRIERS = {
     policiesRequired:
       'policy_ids must name at least one policy: the grant that decides which events the webhook may read.',
   },
+  actorTokens: {
+    policies: 'actorTokens',
+    policiesRequired:
+      'policy_ids must name at least one policy: the grant every request of the actor token acts under.',
+  },
   apiKeys: { policies: 'apiKeys' },
   users: { policies: 'users' },
   organizations: { policies: 'organizations', groupNamesItsProjects: true },
@@ -247,7 +252,9 @@ const readPolicyIds = (args: {
     );
   }
   if (args.carrier.policiesRequired && ids.length === 0) {
-    throw new DomainError('VALIDATION_FAILED', args.carrier.policiesRequired);
+    throw new DomainError('VALIDATION_FAILED', args.carrier.policiesRequired, {
+      field,
+    });
   }
   return ids;
 };

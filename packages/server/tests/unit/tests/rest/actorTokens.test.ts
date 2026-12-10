@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 import { ACTOR_REFRESH_TOKEN_TTL_SECONDS } from '../../../../src/lib/actorIssuer';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
-import { authenticatedTestClient, testClient } from '../../testClient';
+import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
 /**
  * An actor token: an access token from the project's actor issuer and a
@@ -37,6 +37,7 @@ const verifies = (args: { token: string; keys: Jwk[] }): boolean => {
 describe('Actor tokens', () => {
   let setup: Awaited<ReturnType<typeof setupProjectWithUsers>>;
   let privateKeyPem: string;
+  let tokenPolicy: string;
   const savedKey = process.env.TOOL_ASSERTION_PRIVATE_KEY;
   let seq = 0;
 
@@ -53,10 +54,24 @@ describe('Actor tokens', () => {
     return res.body.id;
   };
 
+  const createPolicy = async (
+    statement: Record<string, unknown>[]
+  ): Promise<string> => {
+    const res = await admin()
+      .post('/api/v1/policies')
+      .send({ document: { statement } });
+    expect(res.status).toBe(201);
+    return res.body.id;
+  };
+
   const createActorToken = async (actorId: string) => {
     const res = await admin()
       .post('/api/v1/actor-tokens')
-      .send({ actor_id: actorId, audience: AUDIENCE });
+      .send({
+        actor_id: actorId,
+        audience: AUDIENCE,
+        policy_ids: [tokenPolicy],
+      });
     expect(res.status).toBe(201);
     return res.body;
   };
@@ -77,6 +92,9 @@ describe('Actor tokens', () => {
       policyActions: ['actors:ListActors'],
       createOtherProject: true,
     });
+    tokenPolicy = await createPolicy([
+      { effect: 'Allow', action: ['agents:ListSessions'] },
+    ]);
   });
 
   beforeEach(() => {
@@ -99,6 +117,7 @@ describe('Actor tokens', () => {
         project_id: setup.projectId,
         actor_id: actorId,
         audience: AUDIENCE,
+        policy_ids: [tokenPolicy],
         expires_at: expect.any(String),
         last_refreshed_at: null,
         created_at: expect.any(String),
@@ -119,12 +138,75 @@ describe('Actor tokens', () => {
       expect(claims.aud).toBe(AUDIENCE);
     });
 
+    test.each([
+      ['absent', {}],
+      ['empty', { policy_ids: [] }],
+    ])('400 VALIDATION_FAILED with policy_ids %s', async (_label, policies) => {
+      const actorId = await createActor();
+
+      const res = await admin()
+        .post('/api/v1/actor-tokens')
+        .send({ actor_id: actorId, audience: AUDIENCE, ...policies });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.meta.field).toBe('policy_ids');
+    });
+
+    test('400 POLICY_NOT_FOUND for an unknown policy', async () => {
+      const actorId = await createActor();
+
+      const res = await admin()
+        .post('/api/v1/actor-tokens')
+        .send({
+          actor_id: actorId,
+          audience: AUDIENCE,
+          policy_ids: ['pol_doesnotexist0'],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('POLICY_NOT_FOUND');
+    });
+
+    test('403 POLICY_GRANT_NOT_HELD for a policy granting what the caller does not hold', async () => {
+      const actorId = await createActor();
+      seq += 1;
+      const username = `atok-writer-${seq}-${crypto.randomUUID()}`;
+      const user = await admin()
+        .post('/api/v1/users')
+        .send({ username, password: 'atokwriterpass' });
+      expect(user.status).toBe(201);
+      const writerPolicy = await createPolicy([
+        {
+          effect: 'Allow',
+          action: ['actors:CreateActorToken'],
+          resource: ['*'],
+        },
+      ]);
+      const attached = await admin()
+        .put(`/api/v1/users/${user.body.id}/policies`)
+        .send({ policy_ids: [writerPolicy] });
+      expect(attached.status).toBe(204);
+      const granted = await createPolicy([
+        { effect: 'Allow', action: ['files:GetFile'], resource: ['*'] },
+      ]);
+
+      const res = await authenticatedTestClient(
+        await loginAs(username, 'atokwriterpass')
+      )
+        .post('/api/v1/actor-tokens')
+        .send({ actor_id: actorId, audience: AUDIENCE, policy_ids: [granted] });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('POLICY_GRANT_NOT_HELD');
+    });
+
     test('400 without an audience', async () => {
       const actorId = await createActor();
 
       const res = await admin()
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorId });
+        .send({ actor_id: actorId, policy_ids: [tokenPolicy] });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
@@ -133,7 +215,11 @@ describe('Actor tokens', () => {
     test('400 ACTOR_NOT_FOUND for an unknown actor', async () => {
       const res = await admin()
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: 'actor_doesnotexist0', audience: AUDIENCE });
+        .send({
+          actor_id: 'actor_doesnotexist0',
+          audience: AUDIENCE,
+          policy_ids: [tokenPolicy],
+        });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('ACTOR_NOT_FOUND');
@@ -142,9 +228,11 @@ describe('Actor tokens', () => {
     test('401 without a credential', async () => {
       const actorId = await createActor();
 
-      const res = await testClient
-        .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorId, audience: AUDIENCE });
+      const res = await testClient.post('/api/v1/actor-tokens').send({
+        actor_id: actorId,
+        audience: AUDIENCE,
+        policy_ids: [tokenPolicy],
+      });
 
       expect(res.status).toBe(401);
     });
@@ -154,7 +242,11 @@ describe('Actor tokens', () => {
 
       const res = await authenticatedTestClient(setup.userToken)
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorId, audience: AUDIENCE });
+        .send({
+          actor_id: actorId,
+          audience: AUDIENCE,
+          policy_ids: [tokenPolicy],
+        });
 
       expect(res.status).toBe(403);
     });
@@ -165,7 +257,11 @@ describe('Actor tokens', () => {
 
       const res = await admin()
         .post('/api/v1/actor-tokens')
-        .send({ actor_id: actorId, audience: AUDIENCE });
+        .send({
+          actor_id: actorId,
+          audience: AUDIENCE,
+          policy_ids: [tokenPolicy],
+        });
 
       expect(res.status).toBe(503);
       expect(res.body.error.code).toBe('ACTOR_ISSUER_NOT_CONFIGURED');
@@ -182,6 +278,7 @@ describe('Actor tokens', () => {
       expect(first.body.id).toBe(actorToken.id);
       expect(first.body.refresh_token).not.toBe(actorToken.refresh_token);
       expect(first.body.last_refreshed_at).toEqual(expect.any(String));
+      expect(first.body.policy_ids).toEqual([tokenPolicy]);
       const next = await refresh(first.body.refresh_token);
       expect(next.status).toBe(200);
     });
@@ -276,6 +373,7 @@ describe('Actor tokens', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].id).toBe(actorToken.id);
+      expect(res.body.data[0].policy_ids).toEqual([tokenPolicy]);
       expect(res.body.data[0].access_token).toBeUndefined();
       expect(res.body.data[0].refresh_token).toBeUndefined();
     });
@@ -325,6 +423,29 @@ describe('Actor tokens', () => {
 
       expect(deleted.status).toBe(204);
       expect((await refresh(actorToken.refresh_token)).status).toBe(401);
+    });
+
+    test('deleting a policy the actor token carries revokes it', async () => {
+      const carried = await createPolicy([
+        { effect: 'Allow', action: ['agents:ListSessions'] },
+      ]);
+      const res = await admin()
+        .post('/api/v1/actor-tokens')
+        .send({
+          actor_id: await createActor(),
+          audience: AUDIENCE,
+          policy_ids: [carried],
+        });
+      expect(res.status).toBe(201);
+
+      const deleted = await admin().delete(`/api/v1/policies/${carried}`);
+
+      expect(deleted.status).toBe(204);
+      expect((await refresh(res.body.refresh_token)).status).toBe(401);
+      const listed = await admin()
+        .get('/api/v1/actor-tokens')
+        .query({ project_id: setup.projectId, actor_id: res.body.actor_id });
+      expect(listed.body.data).toEqual([]);
     });
 
     test('404 for an unknown actorToken', async () => {

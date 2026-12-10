@@ -207,6 +207,7 @@ const ROLES = {
   ],
   query: [
     'Actor.tags',
+    'ActorToken.policyIds',
     'Agent.policyIds',
     'CollectionItem.data',
     'CollectionItem.tags',

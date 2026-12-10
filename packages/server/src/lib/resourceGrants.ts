@@ -45,16 +45,11 @@ const POLICY_IDS_OF: Record<
     });
     return configPolicyIds(archived?.config);
   },
-  // An actor's grant is its project's `actor_policy_ids` as they stand.
-  actors: async (publicId) => {
-    const actor = await db.Actor.findOne({
-      where: { publicId },
-      attributes: ['id'],
-      include: [
-        { model: db.Project, as: 'project', attributes: ['actorPolicyIds'] },
-      ],
-    });
-    return actor?.project?.actorPolicyIds ?? null;
+  // An actor token's own `policy_ids`; a revoked one grants nothing.
+  actors: (publicId) => {
+    return ownPolicyIds(
+      db.ActorToken.findOne({ where: { publicId }, attributes: ['policyIds'] })
+    );
   },
   evals: (publicId) => {
     return ownPolicyIds(

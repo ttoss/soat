@@ -41,7 +41,7 @@ Keys are prefixed `sk_` with a `key_` public ID, always scoped to a single proje
 
 ### Actor Access Tokens
 
-An [actor token](./actor-tokens.md)'s access token authenticates a request as its [actor](./actors.md), principal `{ "type": "actor", "id": "actor_…" }`, hard-locked to the actor's project. Its grant is the project's [`actor_policy_ids`](./projects.md#actor-grant) with `${iam:ActorId}` bound to the actor; with none, it allows nothing. It is verified against the actor's project issuer: a token another project issued, an expired one, or one whose actor is gone is `401`. The request serves the actor, so it reaches only that actor's sessions, conversations, memories and playbook cases (see [Actor tokens](./actor-tokens.md#calling-the-api-as-the-actor)).
+An [actor token](./actor-tokens.md)'s access token authenticates a request as its [actor](./actors.md), principal `{ "type": "actor", "id": "actor_…" }`, hard-locked to the actor's project. Its grant is its actor token's [`policy_ids`](./actor-tokens.md#the-token-grant), capped by the project's [`actor_policy_ids`](./projects.md#project-actor-cap), both with `${iam:ActorId}` bound to the actor. It is verified against the actor's project issuer: a token another project issued, an expired one, or one whose actor or actor token is gone is `401`. The request serves the actor, so it reaches only that actor's sessions, conversations, memories and playbook cases (see [Actor tokens](./actor-tokens.md#calling-the-api-as-the-actor)).
 
 ### IAM Tokens
 
@@ -259,13 +259,13 @@ Actions follow `module:Operation`. Full list: [Permissions Reference](../permiss
 
 Every action maps to one operation reachable through every client surface, e.g. `actors:CreateActor`:
 
-| Surface           | Convention                    | Example                                                |
-| ----------------- | ----------------------------- | ------------------------------------------------------ |
-| **Permission**    | `module:OperationName`        | `actors:CreateActor`                                   |
-| **REST endpoint** | `METHOD /api/v1/...`          | [`POST /api/v1/actors`](/docs/api/actors/create-actor) |
-| **MCP tool**      | kebab-case operation name     | `create-actor`                                         |
-| **CLI command**   | `naturali-engine <kebab-case>`           | `naturali-engine create-actor`                                    |
-| **SDK method**    | `naturali-engine.<module>.<camelCase>()` | `naturaliEngine.actors.createActor()`                            |
+| Surface           | Convention                               | Example                                                |
+| ----------------- | ---------------------------------------- | ------------------------------------------------------ |
+| **Permission**    | `module:OperationName`                   | `actors:CreateActor`                                   |
+| **REST endpoint** | `METHOD /api/v1/...`                     | [`POST /api/v1/actors`](/docs/api/actors/create-actor) |
+| **MCP tool**      | kebab-case operation name                | `create-actor`                                         |
+| **CLI command**   | `naturali-engine <kebab-case>`           | `naturali-engine create-actor`                         |
+| **SDK method**    | `naturali-engine.<module>.<camelCase>()` | `naturaliEngine.actors.createActor()`                  |
 
 A caller may invoke an operation iff the resolved policy grants the action, on any surface.
 
@@ -527,9 +527,9 @@ Operators and keys match **by exact string**; no case conversion applies to a `c
 
 A condition value may name `${iam:ActorId}`, replaced at evaluation time:
 
-| Variable         | Bound to                                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| `${iam:ActorId}` | The [actor](./actors.md) a generation runs for, in its [agent's `policy_ids`](./agents.md#execution-identity); the token's actor, in a project's [`actor_policy_ids`](./projects.md#actor-grant) |
+| Variable         | Bound to                                                                                                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `${iam:ActorId}` | The [actor](./actors.md) a generation runs for, in its [agent's `policy_ids`](./agents.md#execution-identity); the token's actor, in an [actor token's `policy_ids`](./actor-tokens.md#the-token-grant) and its project's [`actor_policy_ids`](./projects.md#project-actor-cap) |
 
 Under `run_as: agent`, it stays bound to that actor in every check of the turn and of the work the turn starts. Anywhere else, or in a generation with no actor, the variable is **unbound**: under every operator, `StringNotEquals` included, a key naming it fails in an `Allow`, which then grants nothing, and holds in a `Deny`, which then applies wherever its other keys hold. Any other `${...}` is rejected with `400 VALIDATION_FAILED` when the policy is written.
 
@@ -558,8 +558,8 @@ A request's authority is its **grant** ∩ every **cap**, inside the project its
 | [Agent, `run_as: agent`](./agents.md#execution-identity)          | grant | `policy_ids`                          | required   | allows nothing  |
 | [Agent, `run_as: caller`](./agents.md#execution-identity)         | cap   | `policy_ids`                          | optional   | narrows nothing |
 | [Project agent cap](./projects.md#project-agent-cap)              | cap   | `agent_policy_ids`                    | optional   | narrows nothing |
-| [Actor token](#actor-access-tokens)                               | grant | its project's `actor_policy_ids`      | optional   | allows nothing  |
-| [Project actor grant](./projects.md#actor-grant)                  | grant | `actor_policy_ids`                    | optional   | allows nothing  |
+| [Actor token](#actor-access-tokens)                               | grant | `policy_ids`                          | required   | allows nothing  |
+| [Project actor cap](./projects.md#project-actor-cap)              | cap   | `actor_policy_ids`                    | optional   | narrows nothing |
 | [Organization](./organizations.md#who-holds-what)                 | cap   | `policy_ids` and `control_policy_ids` | optional   | narrows nothing |
 | Another holder's grant                                            | cap   | the holder's grant                    | per holder | allows nothing  |
 
@@ -573,14 +573,14 @@ A request narrowed beyond its key's own `policy_ids` (any token, a token with no
 
 ### Policy Resolution by Caller Type
 
-| Caller type                 | Policies used                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------------- |
-| **Admin (JWT)**             | The unrestricted grant: every action on every resource                                    |
-| **Regular user (JWT)**      | All policies attached to the user (via `User.policyIds`)                                  |
-| **API key (no policies)**   | Inherits the owning user's policies, hard-locked to the key's project                     |
-| **API key (with policies)** | Intersection of user policies and key policies — both must allow the action               |
-| **OAuth token**             | Intersection of user policies and the consented scope, hard-locked to the token's project |
-| **IAM token**               | Its issuing key's policies ∩ the token's bound, if any, hard-locked to the key's project  |
+| Caller type                 | Policies used                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Admin (JWT)**             | The unrestricted grant: every action on every resource                                            |
+| **Regular user (JWT)**      | All policies attached to the user (via `User.policyIds`)                                          |
+| **API key (no policies)**   | Inherits the owning user's policies, hard-locked to the key's project                             |
+| **API key (with policies)** | Intersection of user policies and key policies — both must allow the action                       |
+| **OAuth token**             | Intersection of user policies and the consented scope, hard-locked to the token's project         |
+| **IAM token**               | Its issuing key's policies ∩ the token's bound, if any, hard-locked to the key's project          |
 | **Actor access token**      | Its project's `actor_policy_ids`, `${iam:ActorId}` bound to its actor, hard-locked to the project |
 
 Every API key is hard-locked to its `project_id`, every OAuth token to its `prj`; any other project is denied regardless of policy or role. An `admin` owner cannot cross a scoped credential's project boundary: admin is the grant, which a credential's pin and caps narrow, and passes the instance-wide admin gates (users, policies, project creation, the price book) only through a credential with no project and no policies, so a resource write naming another project returns `403 API_KEY_PROJECT_SCOPE`, and a resource there addressed by id is `404`. See [Project scope is a hard boundary, even for admins](./api-keys.md#project-scope-is-a-hard-boundary-even-for-admins).
@@ -923,9 +923,9 @@ For user identity management, roles, authentication, and bootstrap, see the [Use
 
 ## Configuration
 
-| Environment Variable                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `IAM_REGISTRATIONS_CONFIG`          | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`), [denial codes](#denial-codes) (`denial_codes`) and [events](#registered-events) (`events`). Unset (the default) registers none and offers every native action. |
+| Environment Variable                           | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `IAM_REGISTRATIONS_CONFIG`                     | No       | Path to a JSON file registering [deployment types and actions](#deployment-registered-actions) (`types`, `modules`), [MCP servers](#registered-mcp-servers) (`mcp_tools`), [the builtin catalog](#the-builtin-catalog) (`builtin_actions`), an [admission service](#admission) (`admission`), [denial codes](#denial-codes) (`denial_codes`) and [events](#registered-events) (`events`). Unset (the default) registers none and offers every native action. |
 | `NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX` | No       | A `tool_context` key prefix (e.g. `platform_`) only an [IAM token's layer](#pinning-a-tool_context-layer) carries: refused on every other carrier, dropped from a direct tool call's bag. It must fit the `tool_context` key grammar, or the server and the worker stop at startup, and matches in any casing. Unset reserves none.                                                                                                                          |
 
 ```json

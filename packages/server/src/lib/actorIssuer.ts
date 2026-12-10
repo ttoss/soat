@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { type JsonWebKeySet } from '@ttoss/auth-core';
 import createDebug from 'debug';
 
+import { db } from '../db';
 import { DomainError } from '../errors';
 import { actors } from './actors';
 import { deploymentJwks } from './deploymentSigningKey';
@@ -112,12 +113,14 @@ export type TokenActor = {
 };
 
 /**
- * A short-lived JWT naming `actor` to `audience`. Throws
+ * A short-lived JWT naming `actor` to `audience`, and as `sid` the actor token
+ * issuing it, which this server requires of a token presented to it. Throws
  * `ACTOR_ISSUER_NOT_CONFIGURED` when the deployment configures no key.
  */
 export const mintActorAccessToken = (args: {
   actor: TokenActor;
   audience: string;
+  actorToken: string | null;
 }): { accessToken: string; expiresIn: number } => {
   log(
     'mintActorAccessToken: actor=%s audience=%s',
@@ -131,6 +134,7 @@ export const mintActorAccessToken = (args: {
       sub: args.actor.id,
       aud: args.audience,
       ...(args.actor.externalId ? { external_id: args.actor.externalId } : {}),
+      ...(args.actorToken ? { sid: args.actorToken } : {}),
       jti: crypto.randomUUID(),
     },
     expiresInSeconds: ACTOR_ACCESS_TOKEN_TTL_SECONDS,
@@ -144,14 +148,41 @@ export const mintActorAccessToken = (args: {
   return { accessToken: token, expiresIn: ACTOR_ACCESS_TOKEN_TTL_SECONDS };
 };
 
+/** The actor token `sid` names, when it is live and of `actorId`. */
+const liveActorToken = async (args: {
+  sid: unknown;
+  actorId: string;
+}): Promise<string | null> => {
+  if (typeof args.sid !== 'string' || !args.sid) return null;
+  const row = await db.ActorToken.findOne({
+    where: { publicId: args.sid },
+    attributes: ['id'],
+    include: [
+      {
+        model: db.Actor,
+        as: 'actor',
+        where: { publicId: args.actorId },
+        attributes: [],
+        required: true,
+      },
+    ],
+  });
+  return row ? args.sid : null;
+};
+
 /**
- * The actor an access token names, and its project, when the token verifies
- * against that project's issuer and names `actorTokenAudience`; null for any
- * other token, an expired one, or one whose actor is gone.
+ * The actor an access token names, its actor token and its project, when the
+ * token verifies against that project's issuer, names `actorTokenAudience`
+ * and an actor token still live; null for any other token, an expired one, or
+ * one whose actor or actor token is gone.
  */
 export const verifyActorAccessToken = async (args: {
   token: string;
-}): Promise<{ actorId: string; projectPublicId: string } | null> => {
+}): Promise<{
+  actorId: string;
+  actorTokenId: string;
+  projectPublicId: string;
+} | null> => {
   const actorId = unverifiedSubject(args.token);
   if (!actorId) return null;
   const scope = await actors.findScope({ id: actorId });
@@ -163,6 +194,8 @@ export const verifyActorAccessToken = async (args: {
     audience: actorTokenAudience(),
   });
   if (claims?.typ !== 'actor') return null;
+  const actorTokenId = await liveActorToken({ sid: claims.sid, actorId });
+  if (!actorTokenId) return null;
   log('verifyActorAccessToken: actor=%s', actorId);
-  return { actorId, projectPublicId };
+  return { actorId, actorTokenId, projectPublicId };
 };

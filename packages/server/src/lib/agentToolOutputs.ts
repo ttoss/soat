@@ -15,6 +15,7 @@ import {
 } from './agentNonStreamGeneration';
 import { readAgentRunAs } from './agentRunAs';
 import { type ProvenancedTool, RESULT_PROVENANCE } from './agentToolNames';
+import { resumedAuthority } from './authorityNarrowing';
 import {
   claimPausedGeneration,
   notAwaitingToolOutputs,
@@ -32,7 +33,6 @@ import { assertProjectAcceptsWork } from './projectPause';
 import { assertToolOutputFilesReadable } from './toolResultFiles';
 import {
   parseWorkAuthority,
-  resumedAuthority,
   sameWorkAuthority,
   type WorkAuthority,
 } from './workAuthority';

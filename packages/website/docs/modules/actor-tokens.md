@@ -17,15 +17,16 @@ Creating an actor token returns an access token, signed by the project's [actor 
 
 ## Data Model
 
-| Field               | Type           | Description                                                          |
-| ------------------- | -------------- | -------------------------------------------------------------------- |
-| `id`                | string         | Public identifier prefixed with `atok_`                              |
-| `project_id`        | string         | The actor's project (`proj_` prefix)                                 |
-| `actor_id`          | string         | The actor it is for (`actor_` prefix)                                |
-| `audience`          | string         | The `aud` of every access token, at most 512 characters              |
-| `expires_at`        | string         | When the current refresh token, and with it the actor token, expires |
-| `last_refreshed_at` | string \| null | When it was last refreshed                                           |
-| `created_at`        | string         | ISO 8601 creation timestamp                                          |
+| Field               | Type           | Description                                                           |
+| ------------------- | -------------- | --------------------------------------------------------------------- |
+| `id`                | string         | Public identifier prefixed with `atok_`                               |
+| `project_id`        | string         | The actor's project (`proj_` prefix)                                  |
+| `actor_id`          | string         | The actor it is for (`actor_` prefix)                                 |
+| `audience`          | string         | The `aud` of every access token, at most 512 characters               |
+| `policy_ids`        | string[]       | The [policies](./policies.md) every access token acts under; required |
+| `expires_at`        | string         | When the current refresh token, and with it the actor token, expires  |
+| `last_refreshed_at` | string \| null | When it was last refreshed                                            |
+| `created_at`        | string         | ISO 8601 creation timestamp                                           |
 
 Create and refresh also return:
 
@@ -37,9 +38,20 @@ Create and refresh also return:
 
 ## Key Concepts
 
+### The token grant
+
+Whoever creates an actor token names its grant in `policy_ids`: policies of the actor's project or global ones, with `${iam:ActorId}` bound to the actor. Each application names its own, so an actor signed in to one application reaches only what that application's policies allow, even when another application signs the same actor in under wider ones.
+
+- **Required.** Absent or empty is `400 VALIDATION_FAILED` (`meta.field: policy_ids`); an unknown id is `400 POLICY_NOT_FOUND`; a policy of another project is `400 POLICY_OUTSIDE_PROJECT`.
+- **The creator holds it.** The caller must hold every grant the policies carry, else `403 POLICY_GRANT_NOT_HELD`.
+- **Kept across refresh, read live.** A refresh keeps `policy_ids`; each request reads the policies as they stand, so an edit to one takes effect at the next request.
+- **Capped by the project.** The project's [`actor_policy_ids`](./projects.md#project-actor-cap), when set, narrows every actor token of the project; absent or empty, it narrows nothing.
+- **Refusals name the actor**: `meta.denied_by` is `{ "type": "actor", "id": "actor_…" }`.
+- **Deleting a policy revokes** every actor token naming it.
+
 ### Calling the API as the actor
 
-The access token is also a bearer credential of the API and of `/mcp`: a request presenting it acts as the actor (principal `actor`), pinned to the actor's project, under the project's [`actor_policy_ids`](./projects.md#actor-grant) with `${iam:ActorId}` bound to the actor. With no `actor_policy_ids`, every such request is `403`. The token is verified against the actor's own project issuer and must name this server as its `aud`: `ACTOR_TOKEN_AUDIENCE`, unset the server's `NATURALI_ENGINE_BASE_URL` ([Configuration](../self-hosting/configuration.md#server)). Mint it with that `audience`. A token another project issued, one minted for another receiver (such as a tool's origin), a tampered or expired one, or one whose actor was deleted is `401`.
+The access token is also a bearer credential of the API and of `/mcp`: a request presenting it acts as the actor (principal `actor`), pinned to the actor's project, under [the token grant](#the-token-grant). The token is verified against the actor's own project issuer and must name this server as its `aud`: `ACTOR_TOKEN_AUDIENCE`, unset the server's `NATURALI_ENGINE_BASE_URL` ([Configuration](../self-hosting/configuration.md#server)). Mint it with that `audience`. A token another project issued, one minted for another receiver (such as a tool's origin), a tampered or expired one, or one whose actor or actor token is gone is `401`.
 
 The request serves the actor, so it reaches that actor's items only:
 
@@ -93,7 +105,7 @@ curl -X POST https://api.example.com/api/v1/sessions \
 
 ### Revocation
 
-[`DELETE /api/v1/actor-tokens/{actor_token_id}`](/docs/api/actor-tokens/delete-actor-token) revokes an actor token; deleting the actor revokes all of its actor tokens. Access tokens already issued stay valid until `exp`.
+[`DELETE /api/v1/actor-tokens/{actor_token_id}`](/docs/api/actor-tokens/delete-actor-token) revokes an actor token; deleting the actor revokes all of its actor tokens, and deleting a policy revokes every actor token naming it. A revoked actor token's refresh token is `401 ACTOR_TOKEN_INVALID`, and every access token it issued is `401` here.
 
 ### Who may call
 
@@ -109,7 +121,8 @@ Every route takes a project credential and is authorized on the actor (`srn:proj
 ```bash
 naturali-engine create-actor-token \
   --actor-id actor_ABC \
-  --audience https://api.example.com
+  --audience https://api.example.com \
+  --policy-ids '["pol_ABC"]'
 ```
 
 </TabItem>
@@ -123,7 +136,11 @@ const naturaliEngine = new NaturaliEngineClient({
 });
 
 const { data, error } = await naturaliEngine.actorTokens.createActorToken({
-  body: { actor_id: 'actor_ABC', audience: 'https://api.example.com' },
+  body: {
+    actor_id: 'actor_ABC',
+    audience: 'https://api.example.com',
+    policy_ids: ['pol_ABC'],
+  },
 });
 if (error) throw new Error(JSON.stringify(error));
 ```
@@ -135,7 +152,7 @@ if (error) throw new Error(JSON.stringify(error));
 curl -X POST https://api.example.com/api/v1/actor-tokens \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{ "actor_id": "actor_ABC", "audience": "https://api.example.com" }'
+  -d '{ "actor_id": "actor_ABC", "audience": "https://api.example.com", "policy_ids": ["pol_ABC"] }'
 ```
 
 </TabItem>
