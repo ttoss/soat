@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.166.3](https://github.com/naturali-ai/engine/compare/v0.166.2...v0.166.3) (2026-12-10)
+
+### Bug Fixes
+
+* **formations:** refuse an undeclared builtin preset key at validate and plan ([#2474](https://github.com/naturali-ai/engine/issues/2474)) ([a80d77b](https://github.com/naturali-ai/engine/commit/a80d77b8ad71de311dc239e71307635b6c2de08f))
+
 ## [0.166.2](https://github.com/naturali-ai/engine/compare/v0.166.1...v0.166.2) (2026-12-10)
 
 ### Bug Fixes
