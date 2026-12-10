@@ -2557,6 +2557,28 @@ describe('MCP tools - happy path', () => {
       expect(result.content).toBe('hello from mcp session');
     });
 
+    test('list-session-messages reads the session history', async () => {
+      const session = parseResult(
+        await mcpCall('create-session', { agent_id: sessionAgentId })
+      );
+      await mcpCall('add-session-message', {
+        session_id: session.id,
+        message: 'history through the session',
+      });
+
+      const res = await mcpCall('list-session-messages', {
+        session_id: session.id,
+      });
+
+      expect(res.status).toBe(200);
+      const listed = parseResult(res);
+      expect(listed.data).toHaveLength(1);
+      expect(listed.data[0]).toMatchObject({
+        role: 'user',
+        content: 'history through the session',
+      });
+    });
+
     test('generate-session-response answers the stored message record', async () => {
       const session = parseResult(
         await mcpCall('create-session', { agent_id: sessionAgentId })

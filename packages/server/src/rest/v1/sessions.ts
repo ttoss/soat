@@ -3,6 +3,7 @@ import type { Context } from 'src/Context';
 import { notFound } from 'src/errors';
 import { agents } from 'src/lib/agentAccessor';
 import { callerDenied } from 'src/lib/authorizationDenial';
+import { readsShowing } from 'src/lib/permissionCatalog';
 import { readMaxContextMessages } from 'src/lib/sessionContextWindow';
 import {
   createSession,
@@ -27,12 +28,11 @@ import {
   parseNullableToolContextBody,
   parsePagination,
   requireAuth,
-  requireProjectAccess,
   scopeSrn,
 } from './helpers';
 import { resolveListScope } from './listScope';
-import { compileReadPolicy } from './readPolicy';
-import { requireAllowed } from './resourceAccess';
+import { compileReadPolicy, namedListParent } from './readPolicy';
+import { authorizeResource, requireAllowed } from './resourceAccess';
 import {
   assertServedActorItem,
   servedCreateActor,
@@ -46,26 +46,35 @@ export const sessionsRouter = new Router<Context>();
 
 /**
  * Resolves a session by its (globally unique) id and authorizes the action
- * against the session's own SRN, carrying its tags as evaluation context.
- *
- * The session is loaded *before* the policy is evaluated, which is what makes
- * `iam:ResourceTag/<key>` work: a conditioned statement can only match once
- * the tags it names are known. A project-level probe for
- * `srn:project/<project>/session` carries no context, so no conditioned statement
- * would match and the resource segment of a policy would never be compared at
- * all — tag-based access control advertised and not enforced.
+ * against the session's own name under its agent,
+ * `srn:project/<project>/agent/<agent>/session/<session>`, carrying its tags
+ * as evaluation context: an `iam:ResourceTag/<key>` condition matches only
+ * once the session is loaded.
  *
  * Throws `DomainError` with codes:
  *  - `UNAUTHORIZED`       – no authenticated user
  *  - `FORBIDDEN`          – no policy allows the action on this session
  *  - `RESOURCE_NOT_FOUND` – session does not exist
  */
+const sessionSrn = (args: {
+  access: { projectPublicId: string; agentPublicId: string };
+  sessionId: string;
+}): string => {
+  return projectSrn({
+    projectId: args.access.projectPublicId,
+    type: 'session',
+    parent: { type: 'agent', id: args.access.agentPublicId },
+    id: args.sessionId,
+  });
+};
+
 export const checkSessionAccess = async (
   ctx: Context,
   action: string
 ): Promise<{
   agentId: number;
   agentPublicId: string;
+  conversationPublicId: string;
   projectId: number;
   projectPublicId: string;
   tags: Record<string, string> | null;
@@ -88,11 +97,7 @@ export const checkSessionAccess = async (
     check: {
       projectPublicId: access.projectPublicId,
       action,
-      resource: projectSrn({
-        projectId: access.projectPublicId,
-        type: 'session',
-        id: ctx.params.session_id,
-      }),
+      resource: sessionSrn({ access, sessionId: ctx.params.session_id }),
       context: buildResourceTagContext({
         resourceType: 'session',
         tags: access.tags,
@@ -107,18 +112,22 @@ export const checkSessionAccess = async (
 // ── Create Session ───────────────────────────────────────────────────────
 
 /**
- * The caller's own agent a session opens on. Searched inside the caller's
- * projects only, so an agent elsewhere answers exactly as an id that names
- * nothing.
+ * The caller's own agent a session opens on, checked on that agent's
+ * sessions, `…/agent/<agent_id>/session`.
  */
 const resolveOwnAgentTarget = async (args: {
   ctx: Context;
   agentId: string;
 }): Promise<{ projectId: number; agentId: number }> => {
-  const projectIds = await requireProjectAccess({
+  const { projectIds } = await authorizeResource({
     ctx: args.ctx,
-    action: 'agents:CreateSession',
+    scope: await agents.findScope({ id: args.agentId }),
     resourceType: 'session',
+    parent: { type: 'agent', id: args.agentId },
+    shownBy: readsShowing({ module: 'agents', noun: 'Agent' }),
+    action: 'agents:CreateSession',
+    onDenied: 'refuse',
+    label: 'Agent',
   });
   const agent = await agents.getByPublicId({ id: args.agentId, projectIds });
   return { projectId: agent.projectId, agentId: agent.id as number };
@@ -187,6 +196,7 @@ sessionsRouter.get('/sessions', async (ctx: Context) => {
     ctx,
     action: 'agents:ListSessions',
     resourceType: 'session',
+    resourceParent: { type: 'agent', id: agentId },
     projectSelector: 'optional',
   });
 
@@ -199,12 +209,17 @@ sessionsRouter.get('/sessions', async (ctx: Context) => {
     projectIds,
     action: 'agents:ListSessions',
     resourceType: 'session',
+    parent: namedListParent(agentId),
   });
   if (!compiled.hasAccess) {
     throw callerDenied({
       authUser: ctx.authUser,
       action: 'agents:ListSessions',
-      resource: scopeSrn({ projectPublicId, resourceType: 'session' }),
+      resource: scopeSrn({
+        projectPublicId,
+        resourceType: 'session',
+        resourceParent: { type: 'agent', id: agentId },
+      }),
     });
   }
   const policyWhere = compiled.where;
@@ -270,7 +285,7 @@ sessionsRouter.patch('/sessions/:session_id', async (ctx: Context) => {
 // ── Delete Session ───────────────────────────────────────────────────────
 
 sessionsRouter.delete('/sessions/:session_id', async (ctx: Context) => {
-  const { agentId, projectPublicId } = await checkSessionAccess(
+  const { agentId, agentPublicId, projectPublicId } = await checkSessionAccess(
     ctx,
     'agents:DeleteSession'
   );
@@ -280,10 +295,9 @@ sessionsRouter.delete('/sessions/:session_id', async (ctx: Context) => {
   // before the delete runs (see `setAuditResourceHint`).
   setAuditResourceHint(ctx, {
     projectPublicId,
-    resourceSrn: projectSrn({
-      projectId: projectPublicId,
-      type: 'session',
-      id: ctx.params.session_id,
+    resourceSrn: sessionSrn({
+      access: { projectPublicId, agentPublicId },
+      sessionId: ctx.params.session_id,
     }),
     resourcePublicId: ctx.params.session_id,
   });

@@ -152,7 +152,6 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
     checkedBy: ['documents', 'knowledge'],
   }),
   file: flat('files', { tagged: true }),
-  session: flat('agents', { tagged: true }),
   memory_store: def(PROJECT, {
     tagged: true,
     checkedBy: ['knowledge', 'memories'],
@@ -172,6 +171,7 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   trigger_firing: def(['trigger'], { checkedBy: ['triggers'] }),
   task: def(['workflow'], { checkedBy: ['tasks'] }),
   playbook_case: def(['playbook'], { checkedBy: ['playbooks'] }),
+  session: def(['agent'], { tagged: true, checkedBy: ['agents'] }),
   tool: flat('tools', { shareActions: ['tools:CallTool', 'tools:GetTool'] }),
   agent: flat('agents', {
     shareActions: [
