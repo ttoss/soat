@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.166.0](https://github.com/naturali-ai/engine/compare/v0.165.1...v0.166.0) (2026-12-10)
+
+* feat(server)!: a session sits under its agent (#2466) ([ef17981](https://github.com/naturali-ai/engine/commit/ef1798106f37f340083daee677da1a572f32dd5d)), closes [#2466](https://github.com/naturali-ai/engine/issues/2466)
+
+### Features
+
+* **server:** a session's streamed generate carries the answer's text ([#2465](https://github.com/naturali-ai/engine/issues/2465)) ([cb55254](https://github.com/naturali-ai/engine/commit/cb552540deff3dba7275ee254bf6daf6d29ae2b1))
+* **server:** an actor has several sign-in identities ([#2464](https://github.com/naturali-ai/engine/issues/2464)) ([92eb97d](https://github.com/naturali-ai/engine/commit/92eb97d856bb104ae7e2abc925df7b098d185190))
+
+### BREAKING CHANGES
+
+* policies naming srn:project/<p>/session no longer match
+  sessions; name them under their agent, srn:project/<p>/agent/<agent_id>/session.
+
 ## [0.165.1](https://github.com/naturali-ai/engine/compare/v0.165.0...v0.165.1) (2026-12-10)
 
 **Note:** Version bump only for package naturali-engine

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.166.0](https://github.com/naturali-ai/engine/compare/v0.165.1...v0.166.0) (2026-12-10)
+
+### Features
+
+* **server:** an actor has several sign-in identities ([#2464](https://github.com/naturali-ai/engine/issues/2464)) ([92eb97d](https://github.com/naturali-ai/engine/commit/92eb97d856bb104ae7e2abc925df7b098d185190))
+
 ## [0.165.1](https://github.com/naturali-ai/engine/compare/v0.165.0...v0.165.1) (2026-12-10)
 
 **Note:** Version bump only for package @naturali/engine-postgresdb
