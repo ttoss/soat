@@ -415,26 +415,42 @@ export const missingParameterErrors = (args: {
 
 // ── Dependency Graph ──────────────────────────────────────────────────────
 
+// Every resource a declaration names: by `ref`, by a `ref_attr` (read once
+// that resource is written), by a `sub` token, or in `depends_on`.
+const dependenciesOf = (args: {
+  logicalId: string;
+  decl: FormationTemplate['resources'][string];
+  logicalIds: Set<string>;
+}): Set<string> => {
+  const { decl, logicalIds } = args;
+  const named = [
+    ...collectRefs(decl.properties),
+    ...collectRefAttrs(decl.properties).flatMap((refAttr) => {
+      const target = parseRefAttr(refAttr)?.logicalId;
+      return target ? [target] : [];
+    }),
+    // Sub tokens naming other resources are implicit dependencies.
+    ...collectSubTokens(decl.properties).filter((token) => {
+      return logicalIds.has(token);
+    }),
+    ...(decl.depends_on ?? []),
+  ];
+  return new Set(
+    named.filter((dep) => {
+      return dep !== args.logicalId;
+    })
+  );
+};
+
 export const buildDependencyGraph = (
   template: FormationTemplate
 ): Map<string, Set<string>> => {
-  const graph = new Map<string, Set<string>>();
   const logicalIds = new Set(Object.keys(template.resources));
-  for (const [logicalId, decl] of Object.entries(template.resources)) {
-    const deps = new Set<string>();
-    for (const ref of collectRefs(decl.properties)) {
-      if (ref !== logicalId) deps.add(ref);
-    }
-    for (const token of collectSubTokens(decl.properties)) {
-      // Sub tokens naming other resources are implicit dependencies.
-      if (token !== logicalId && logicalIds.has(token)) deps.add(token);
-    }
-    for (const dep of decl.depends_on ?? []) {
-      if (dep !== logicalId) deps.add(dep);
-    }
-    graph.set(logicalId, deps);
-  }
-  return graph;
+  return new Map(
+    Object.entries(template.resources).map(([logicalId, decl]) => {
+      return [logicalId, dependenciesOf({ logicalId, decl, logicalIds })];
+    })
+  );
 };
 
 const dagOf = (graph: Map<string, Set<string>>): Dag => {

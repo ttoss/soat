@@ -115,7 +115,7 @@ A template has four top-level keys. Complete 14-resource template: [Deploy a Mul
 | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `parameters` | No       | Map of parameter names → parameter declarations                                                                                                 |
 | `resources`  | Yes      | Map of logical resource ID → resource declaration                                                                                               |
-| `outputs`    | No       | Map of output names → values; each value is a string or one `ref`, `srn`, `param`, `sub` or `ref_attr` expression, else `400 VALIDATION_FAILED` |
+| `outputs`    | No       | Map of output names → values; each value is a string or one `ref`, `srn`, `param`, `sub` or [`ref_attr`](#attribute-expressions) expression, else `400 VALIDATION_FAILED` |
 | `metadata`   | No       | Arbitrary metadata; supports `sub`/`param`/`ref` substitution (see [Metadata Substitution](#metadata-substitution))                             |
 
 A request carrying a template may be up to 10 MB, so documents can be declared with their content inline; every other route keeps a 1 MB body limit.
@@ -132,7 +132,7 @@ The template is stored and returned **verbatim**; keys are never rewritten.
 - **A value outside its field's `enum` is rejected at the same depths**, by its dotted path (`reasoning.effort`, `execute.auth.type`), at validation rather than mid-deploy. A `ref`, `param` or `sub` in its place resolves at deploy and is not checked.
 - **An error inside an array item names the item's path** (`targets.0.timeout_seconds`, `nodes.1.type`), never the array's, and each path carries one error.
 - **Declared allowed values are checked at validation**: `validate-formation` and `plan-formation` refuse `"provider": "openia"` before anything is created. Accepted values: [Formations Types](/docs/formations-types).
-- **A value built with an expression is checked once it resolves.** A property holding a `ref`, `srn`, `param` or `sub` at any depth (a policy `resource: [{ "sub": "srn:project/${ProjectId}/tool" }]`) passes validation and plan on its resource-specific rules; the deploy checks the resolved value and fails the resource when it is invalid. A literal value is checked at validation. A credential slot is the exception: a `param` or `sub` there is refused at validation ([Secrets in Templates](#secrets-in-templates)).
+- **A value built with an expression is checked once it resolves.** A property holding a `ref`, `srn`, `param`, `sub` or `ref_attr` at any depth (a policy `resource: [{ "sub": "srn:project/${ProjectId}/tool" }]`) passes validation and plan on its resource-specific rules; the deploy checks the resolved value and fails the resource when it is invalid. A literal value is checked at validation. A credential slot is the exception: a `param` or `sub` there is refused at validation ([Secrets in Templates](#secrets-in-templates)).
 - **Logical IDs, parameter names, and output names** are preserved exactly, in any case. A `--parameter` override (or a key in the request's top-level `parameters` bag) must match the declared name exactly (`--parameter aiProviderName=…` matches `aiProviderName`, not `ai_provider_name`).
 
 ### Parameters
@@ -310,7 +310,7 @@ Rules:
 
 - **`type`** — a built-in type (`ai_provider`, `tool`, `agent`, `actor`, `api_key`, `chat`, `conversation`, `dataset`, `dataset_item`, `decider`, `document`, `file`, `guardrail`, `ingestion_rule`, `memory_store`, `memory`, `model_route`, `eval`, `oauth_client`, `orchestration`, `playbook`, `policy`, `price`, `quota`, `secret`, `session`, `webhook`, `trigger`, `workflow`) or a [custom resource type](#custom-resource-types) the deployment registered. Properties reference for the built-in ones: [Formations Types](/docs/formations-types).
 - **`properties`** — resource-specific properties (snake_case, matching the REST API body fields)
-- **`depends_on`** — explicit dependencies in addition to implicit `ref` dependencies
+- **`depends_on`** — explicit dependencies in addition to implicit `ref` and `ref_attr` dependencies
 - **`deletion_policy`** — what happens to the physical resource when it is removed from the stack: `delete` (default) deletes it; `retain` keeps it alive and only removes the formation record
 - **`metadata`** — arbitrary key/value stored on the resource record
 
@@ -345,6 +345,18 @@ Like a ref, it is an implicit dependency, and it is valid wherever a `ref` is.
 - itself (left literal), when `Name` starts with `body.`: those are [tool-argument interpolations](./tools.md#http) resolved at tool-call time.
 
 Resource logical IDs inside subs are implicit dependencies, like `ref`.
+
+### Attribute Expressions
+
+`{ "ref_attr": "LogicalId.attribute" }` substitutes an attribute another resource publishes, once that resource is written: an [operator-registered type](#custom-resource-types)'s string `outputs`. A channel serves the agent a registered type generated:
+
+```json
+"agent_id": { "ref_attr": "MyExpert.agent_id" }
+```
+
+- It is an implicit dependency, like a `ref`.
+- In `properties`, validation refuses one naming a resource the template does not declare, a malformed one, a credential (`secret`), or a type that publishes no attributes (a built-in type: name its id with `ref`). An attribute that does not resolve at deploy fails the resource with `VALIDATION_FAILED`, naming the expression.
+- In `outputs`, one that does not resolve is left out.
 
 Main use: a [secret reference](./secrets.md#secret-references-secret) to a secret in the same template. The logical ID resolves to the `sec_...` physical ID, storing a `{{secret:sec_...}}` token the tool resolves at call time:
 
@@ -444,7 +456,7 @@ The formation-level `metadata` field supplied alongside `template` on `create-fo
 
 ### Topological Ordering
 
-The dependency graph is built from explicit `depends_on` entries, implicit `ref` and `srn` expressions, and resource logical IDs inside `sub` strings, then sorted so each resource is created after what it depends on, in declaration order among independent ones. A cycle fails validation with an error naming the resources in it.
+The dependency graph is built from explicit `depends_on` entries, implicit `ref`, `srn` and `ref_attr` expressions, and resource logical IDs inside `sub` strings, then sorted so each resource is created after what it depends on, in declaration order among independent ones. A cycle fails validation with an error naming the resources in it.
 
 ### Resource Lifecycle
 
@@ -703,7 +715,7 @@ To refuse, answer 4xx/5xx with `{ "message": "…" }`; the message is relayed ve
 #### What each optional capability buys
 
 - **`validate`** — a plan-time round trip for checks a JSON Schema cannot express (does this `kind` exist). Without it, plan-time validation is the schema alone and everything else is an apply-time deploy failure. Runs only on a template that already validates locally.
-- **`read`** — the live-state read [drift detection](#plan-diff) uses. Without it the type is **exempt from drift detection**: a plan reports no changes for it. `read`'s `outputs` are also what a `ref_attr` in the template's `outputs` resolves against; only string-valued entries are addressable.
+- **`read`** — the live-state read [drift detection](#plan-diff) uses. Without it the type is **exempt from drift detection**: a plan reports no changes for it. `read`'s `outputs` are also what a [`ref_attr`](#attribute-expressions) resolves against; only string-valued entries are addressable.
 
 #### Credentials and write-only properties
 

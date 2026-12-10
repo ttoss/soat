@@ -25,12 +25,11 @@ import {
   buildAuditableParameters,
   buildDependencyGraph,
   type FormationSrnOf,
-  resolveRefs,
   resolveWorkingTemplate,
   topologicalSort,
 } from './formationsHelpers';
-import { normalizeDeclaredProperties } from './formationsProperties';
 import {
+  resolveDeclaredProperties,
   resolveFormationMetadata,
   resolveFormationOutputs,
 } from './formationsResolve';
@@ -49,7 +48,6 @@ import {
 } from './formationsTypes';
 import { loggableError } from './loggableError';
 
-type Properties = Record<string, unknown>;
 const log = createDebug('naturali-engine:formations');
 
 export const handleOrphanedDeletes = async (args: {
@@ -139,30 +137,22 @@ export const processResourceChange = async (args: {
   pendingCleanups: PendingCleanup[];
   /** This resource in the formation's last deploy. */
   deployed: DeployedResource | undefined;
+  /** The working template, whose resources a `ref_attr` names. */
+  template: FormationTemplate;
 }): Promise<AppliedChange | null> => {
-  const {
-    logicalId,
-    decl,
-    existing,
-    resolvedIds,
-    events,
-    projectId,
-    actor,
-    formationId,
-  } = args;
-  // At the top of the pipeline, so the diff and the `lastAppliedProperties`
-  // snapshot are keyed the way the module's `read()` reports them, so a
-  // camelCase template never compares its own keys against a snake_case read.
-  const resolvedProperties = normalizeDeclaredProperties(
-    resolveRefs(decl.properties, resolvedIds, args.srnOf) as Properties
-  );
+  const { logicalId, decl, existing, resolvedIds, events, projectId } = args;
+  // Keyed the way `read()` reports them, for the diff and the snapshot.
+  const resolvedProperties = await resolveDeclaredProperties({
+    ...args,
+    properties: decl.properties,
+  });
   log('processResourceChange: logicalId=%s type=%s', logicalId, decl.type);
 
   const deletionPolicy = decl.deletion_policy ?? 'delete';
 
   const resourceRow = await ensureResourceRow({
     existing,
-    formationId,
+    formationId: args.formationId,
     logicalId,
     resourceType: decl.type,
     deletionPolicy,
@@ -175,7 +165,7 @@ export const processResourceChange = async (args: {
         resourceType: decl.type,
         resolvedProperties,
         projectId,
-        actor,
+        actor: args.actor,
         logicalId,
         resolvedIds,
         events,
@@ -249,6 +239,7 @@ const runResourceChanges = async (args: {
         actor: args.actor,
         formationId: args.formationId,
         pendingCleanups: args.pendingCleanups,
+        template: workingTemplate,
         deployed: deployedResourceOf({
           formation: args.formation,
           logicalId,
