@@ -72,8 +72,7 @@ export const generateTextWithDeltas = async (args: {
       result.finishReason,
       result.usage,
     ]);
-  const output =
-    args.options.output === undefined ? null : await settle(result.output);
+  const output = await settle(result.output);
   return {
     steps,
     response,
@@ -82,7 +81,6 @@ export const generateTextWithDeltas = async (args: {
     finishReason,
     usage,
     get output() {
-      if (output === null) return text;
       if ('error' in output) throw output.error;
       return output.value;
     },

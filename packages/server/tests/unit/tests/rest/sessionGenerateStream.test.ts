@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 
 import {
   type AgentToolTurn,
@@ -71,10 +73,14 @@ describe('POST /api/v1/sessions/:session_id/generate with stream', () => {
     return authenticatedTestClient(turn.adminToken);
   };
 
-  const openSession = async (actorId?: string) => {
+  const openSession = async (args: { actorId?: string; agentId?: string }) => {
+    const { actorId } = args;
     const res = await admin()
       .post('/api/v1/sessions')
-      .send({ agent_id: agentId, ...(actorId ? { actor_id: actorId } : {}) });
+      .send({
+        agent_id: args.agentId ?? agentId,
+        ...(actorId ? { actor_id: actorId } : {}),
+      });
     expect(res.status).toBe(201);
     return res.body as { id: string; conversation_id: string };
   };
@@ -98,11 +104,16 @@ describe('POST /api/v1/sessions/:session_id/generate with stream', () => {
   };
 
   /** One streamed turn on a fresh session, driven by `token`. */
-  const streamTurn = async (args: { token: string; actorId?: string }) => {
-    const session = await openSession(args.actorId);
+  const streamTurn = async (args: {
+    token: string;
+    actorId?: string;
+    agentId?: string;
+    answer?: string;
+  }) => {
+    const session = await openSession(args);
     const message = await authenticatedTestClient(args.token)
       .post(`/api/v1/sessions/${session.id}/messages`)
-      .send({ message: answerWith(ANSWER).content });
+      .send({ message: answerWith(args.answer ?? ANSWER).content });
     expect(message.status).toBe(201);
 
     const res = await authenticatedTestClient(args.token)
@@ -217,5 +228,71 @@ describe('POST /api/v1/sessions/:session_id/generate with stream', () => {
     expect(deltas.length).toBeGreaterThan(1);
     expect(deltas.join('')).toBe(ANSWER);
     expect(await storedAnswer(session.conversation_id)).toBe(ANSWER);
+  });
+
+  test('an output_schema agent streams its answer object as text', async () => {
+    const answer = '{"decision": "approved", "channel": "card"}';
+    const schemaAgent = await turn.createAgent({
+      output_schema: {
+        type: 'object',
+        properties: {
+          decision: { type: 'string' },
+          channel: { type: 'string' },
+        },
+        required: ['decision', 'channel'],
+      },
+    });
+
+    const { session, frames } = await streamTurn({
+      token: turn.adminToken,
+      agentId: schemaAgent,
+      answer,
+    });
+
+    const deltas = deltasOf(frames);
+    expect(deltas.length).toBeGreaterThan(1);
+    expect(deltas.join('')).toBe(answer);
+    expect(progressOf(frames).at(-1)?.type).toBe('generations.completed');
+    expect(await storedAnswer(session.conversation_id)).toBe(answer);
+  });
+
+  test('a provider failure ends the stream on the failed row', async () => {
+    const refusing = http.createServer((_req, res) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'model refused' } }));
+    });
+    await new Promise<void>((resolve) => {
+      refusing.listen(0, '127.0.0.1', resolve);
+    });
+    try {
+      const { port } = refusing.address() as AddressInfo;
+      const provider = await admin()
+        .post('/api/v1/ai-providers')
+        .send({
+          project_id: turn.projectId,
+          name: turn.unique('refusing'),
+          provider: 'ollama',
+          default_model: 'stub-model',
+          base_url: `http://127.0.0.1:${port}`,
+        });
+      expect(provider.status).toBe(201);
+      const failingAgent = await turn.createAgent({
+        ai_provider_id: provider.body.id,
+      });
+
+      const { frames } = await streamTurn({
+        token: turn.adminToken,
+        agentId: failingAgent,
+      });
+
+      expect(deltasOf(frames)).toEqual([]);
+      expect(progressOf(frames).at(-1)?.type).toBe('generations.failed');
+    } finally {
+      await new Promise<void>((resolve) => {
+        refusing.close(() => {
+          resolve();
+        });
+      });
+    }
   });
 });
