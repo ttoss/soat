@@ -41,7 +41,7 @@ import {
   requestPrincipalFromCtx,
   requireAuth,
 } from './helpers';
-import { callerKnowledgeAccess } from './knowledgeSearchAccess';
+import { playbookCaseKnowledgeAccess } from './knowledgeSearchAccess';
 import { resolveListScope } from './listScope';
 import {
   caseListActor,
@@ -225,7 +225,7 @@ playbookCasesRouter.post(
       projectIds,
       id: ctx.params.case_id,
       ask,
-      access: callerKnowledgeAccess({ ctx, query: ask.query }),
+      access: playbookCaseKnowledgeAccess({ query: ask.query }),
     });
   }
 );

@@ -47,7 +47,6 @@ describe('Playbook knowledge search', () => {
   let regimeId: string;
   let regimeV2Id: string;
   let marginId: string;
-  let secretId: string;
   let seq = 0;
 
   const asAdmin = () => {
@@ -149,10 +148,6 @@ describe('Playbook knowledge search', () => {
       content: 'Margins are quoted before tax.',
       path: '/margins/before-tax.md',
     });
-    secretId = await create('/api/v1/documents', {
-      content: 'The margin target is confidential.',
-      path: '/secret/target.md',
-    });
   });
 
   describe('POST /api/v1/playbook-cases/{case_id}/knowledge/search', () => {
@@ -197,48 +192,6 @@ describe('Playbook knowledge search', () => {
       expect(documentIds(res.body)).toEqual([handbookId, regimeId].sort());
     });
 
-    test('leaves out a source the caller may not search', async () => {
-      const caseId = await newCase(
-        await createPlaybook({ regimePaths: ['/regimes/', '/secret/'] })
-      );
-      const policyId = await create('/api/v1/policies', {
-        document: {
-          statement: [
-            {
-              effect: 'Allow',
-              action: [
-                'playbooks:SearchPlaybookCaseKnowledge',
-                'knowledge:SearchKnowledge',
-              ],
-            },
-            {
-              effect: 'Deny',
-              action: ['knowledge:SearchKnowledge'],
-              resource: [`srn:project/${projectId}/path/secret/*`],
-            },
-          ],
-        },
-      });
-      const key = await asAdmin()
-        .post('/api/v1/api-keys')
-        .send({
-          project_id: projectId,
-          name: 'no-secret',
-          policy_ids: [policyId],
-        });
-      expect(key.status).toBe(201);
-
-      const res = await searchCase({
-        caseId,
-        body: { node_id: 'regime' },
-        token: key.body.key,
-      });
-
-      expect(res.status).toBe(200);
-      expect(documentIds(res.body)).toEqual([handbookId, regimeId].sort());
-      expect(documentIds(res.body)).not.toContain(secretId);
-    });
-
     test('applies the limit the body names', async () => {
       const caseId = await newCase(await createPlaybook({}));
 
@@ -265,18 +218,6 @@ describe('Playbook knowledge search', () => {
       for (const id of documentIds(res.body)) {
         expect([handbookId, regimeId]).toContain(id);
       }
-    });
-
-    test('returns 403 for a query from a caller who may not spend on embeddings', async () => {
-      const caseId = await newCase(await createPlaybook({}));
-
-      const res = await searchCase({
-        caseId,
-        body: { node_id: 'regime', query: 'simplified regime' },
-      });
-
-      expect(res.status).toBe(403);
-      expect(res.body.error.code).toBe('FORBIDDEN');
     });
 
     test('refuses a source the body names', async () => {
@@ -357,6 +298,34 @@ describe('Playbook knowledge search', () => {
       expect(res.status).toBe(200);
       expect(res.body.playbook_version).toBe(1);
       expect(documentIds(res.body)).toEqual([handbookId, regimeId].sort());
+    });
+
+    test("ranks a query on the caller's credential", async () => {
+      const playbookId = await createPlaybook({});
+
+      const res = await searchPlaybook({
+        playbookId,
+        token: adminToken,
+        body: { node_id: 'regime', query: 'simplified regime' },
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.results.length).toBeGreaterThan(0);
+      for (const id of documentIds(res.body)) {
+        expect([handbookId, regimeId]).toContain(id);
+      }
+    });
+
+    test('returns 403 for a query from a caller who may not spend on embeddings', async () => {
+      const playbookId = await createPlaybook({});
+
+      const res = await searchPlaybook({
+        playbookId,
+        body: { node_id: 'regime', query: 'simplified regime' },
+      });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
     });
 
     test('returns 404 for a version the playbook lacks', async () => {

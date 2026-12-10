@@ -436,7 +436,9 @@ A change to `knowledge` is a change to `definition`, so it archives a new [versi
 | `version`   | Playbook route only: the version to search                        |
 
 - The declared sources are the scope: a source field in the body is `400 VALIDATION_FAILED`.
-- Sources are read on the caller's credential: one its `knowledge:SearchKnowledge` policy denies is left out of `results`, which hold [knowledge results](./knowledge.md).
+- The case route reads the sources under the `policy_ids` of the case's version, the authority its [executors run under](#who-a-node-runs-as): one their `knowledge:SearchKnowledge` denies is left out of `results`, which hold [knowledge results](./knowledge.md). The caller needs only `playbooks:SearchPlaybookCaseKnowledge` on the case; its own policies neither widen nor narrow what is read.
+- The case route embeds a `query` once, billed to the playbook's project within that project's [quotas](./quotas.md) (`429 QUOTA_EXCEEDED` when spent); the caller needs no `embeddings:CreateEmbeddings`.
+- The playbook route reads on the caller's credential: a source its `knowledge:SearchKnowledge` policy denies is left out, and a `query` is billed as a [knowledge search](./knowledge.md#who-pays-for-the-query) is.
 - The case route searches the memories of the case's actor; the playbook route only memories no actor owns.
 - Nothing declared answers `results: []`. A `node_id` the version lacks is `400 VALIDATION_FAILED`; a `version` the playbook lacks is `404 RESOURCE_NOT_FOUND`.
 
