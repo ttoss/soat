@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 
 import type { AuthUser, Context } from '../Context';
 import { AUTH_USER_ATTRIBUTES, verifyApiKey } from '../lib/apiKeyVerifier';
+import { carriedPolicyIds } from '../lib/attachedPolicies';
 import { readBcryptRounds } from '../lib/bcryptRounds';
 import { attachedWork } from '../lib/inProcessAuthority';
 import { parseBound } from '../lib/principalBound';
@@ -159,7 +160,9 @@ const resolveApiKey = async (args: {
             apiKeyOrganizationPublicId: group.publicId as string,
           }
         : {}),
-      ...(apiKeyPolicyIds.length > 0 ? { apiKeyPolicyIds } : {}),
+      ...(carriedPolicyIds({ carrier: 'apiKey', policyIds: apiKeyPolicyIds })
+        ? { apiKeyPolicyIds }
+        : {}),
       terms: {
         pinned: project ? (project.publicId as string) : null,
         grant: { holder: 'user', user: keyUser.publicId as string },

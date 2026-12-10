@@ -5,6 +5,7 @@ import createDebug from 'debug';
 import { db } from '../db';
 import { DomainError } from '../errors';
 import { hashApiKey } from './apiKeyVerifier';
+import { carriedPolicyIds } from './attachedPolicies';
 import { credentialNarrowed } from './authorizationDenial';
 import { paginatedList } from './pagination';
 import { generateSecretValue } from './secrets';
@@ -71,7 +72,10 @@ const resolveKeyPolicyBoundary = (args: {
   inheritWhenOmitted: boolean;
 }): { allowed: boolean; policyIds: string[] | undefined } => {
   const { keyPolicyIds, requestedPolicyIds } = args;
-  if (!keyPolicyIds || keyPolicyIds.length === 0) {
+  if (
+    !keyPolicyIds ||
+    carriedPolicyIds({ carrier: 'apiKey', policyIds: keyPolicyIds }) === null
+  ) {
     return { allowed: true, policyIds: requestedPolicyIds };
   }
   if (requestedPolicyIds === undefined) {

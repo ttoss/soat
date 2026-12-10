@@ -9,6 +9,7 @@ import {
 } from './eventCatalog';
 import { eventPathAlias, eventTypeScope } from './eventPlacement';
 import { policiesAllow, policiesCoverPattern } from './policiesAllow';
+import type { GrantCarrier } from './policyCarrierRoles';
 import {
   matchSrnPattern,
   srnPatternCovers,
@@ -221,12 +222,16 @@ export const matchesEventFilter = (args: {
   });
 };
 
+/** A subscriber whose `policy_ids` grant what events it receives. */
+type SubscriberCarrier = Extract<GrantCarrier, 'triggers' | 'webhooks'>;
+
 /**
  * Whether `policyIds` may read the resource the event is about, on its name
  * and current path: a subscriber never learns of a resource its identity
  * cannot see, nor of one moved out of the path it may read.
  */
 export const mayReadEventResource = (args: {
+  carrier: SubscriberCarrier;
   policyIds: readonly string[] | null;
   event: NaturaliEngineEvent;
 }): Promise<boolean> => {
@@ -234,6 +239,7 @@ export const mayReadEventResource = (args: {
   const action = eventReadAction(event);
   if (action === undefined) return Promise.resolve(false);
   return policiesAllow({
+    carrier: args.carrier,
     policyIds: args.policyIds,
     projectPublicId: event.projectPublicId,
     action,
@@ -275,6 +281,7 @@ export type UnreadEventNamespace = {
  * is not checked.
  */
 const unreadEventNamespaces = async (args: {
+  carrier: SubscriberCarrier;
   projectPublicId: string;
   policyIds: readonly string[] | null;
   events: readonly string[];
@@ -296,6 +303,7 @@ const unreadEventNamespaces = async (args: {
     });
     for (const resource of srns) {
       const allowed = await policiesCoverPattern({
+        carrier: args.carrier,
         policyIds: args.policyIds,
         projectPublicId: args.projectPublicId,
         action,
@@ -336,6 +344,7 @@ export const effectiveEventFilter = (params: {
  * `policy_ids` read would have those events dropped by the delivery guard.
  */
 export const assertSubscriberReadsEvents = async (args: {
+  carrier: SubscriberCarrier;
   projectId: number;
   policyIds: readonly string[] | null;
   events: readonly string[];
@@ -346,6 +355,7 @@ export const assertSubscriberReadsEvents = async (args: {
     rejectOnEmpty: true,
   });
   const unread = await unreadEventNamespaces({
+    carrier: args.carrier,
     projectPublicId: project.publicId,
     policyIds: args.policyIds,
     events: args.events,
@@ -371,6 +381,7 @@ export const assertSubscriberReadsEvents = async (args: {
  * that outlives its retries is a counted drop and the subscriber is not told.
  */
 export const subscriberReceivesEvent = async (args: {
+  carrier: SubscriberCarrier;
   filter: EventFilter;
   policyIds: readonly string[] | null;
   event: NaturaliEngineEvent;
@@ -383,6 +394,7 @@ export const subscriberReceivesEvent = async (args: {
       label: 'subscriberReceivesEvent.policyLookup',
       operation: () => {
         return mayReadEventResource({
+          carrier: args.carrier,
           policyIds: args.policyIds,
           event: args.event,
         });

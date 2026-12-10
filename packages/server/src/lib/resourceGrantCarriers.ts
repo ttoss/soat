@@ -1,3 +1,5 @@
+import type { GrantCarrier } from './policyCarrierRoles';
+
 /**
  * Every resource whose work runs under its own `policy_ids`, by its
  * `WRITER_RULE_CARRIERS` name, with the principal type a record or a refusal
@@ -26,15 +28,24 @@ export const RESOURCE_GRANT_PRINCIPAL_TYPES: readonly ResourceGrantPrincipalType
  * replaces `${iam:ActorId}` with the actor the grant names, `unbound` leaves
  * it unbound (`evaluateCondition`). `owner`: each policy acts within its
  * stored owner's reach, or within the project the work is pinned to.
+ * `carrier`: its declaration in `POLICY_CARRIER_ROLES`.
  */
 type GrantReading = {
+  carrier: GrantCarrier;
   principal: ResourceGrantPrincipalType | 'agent' | 'actor';
   actor: 'bound' | 'unbound';
   owner: 'stored' | 'pinned';
 };
 
-const acting = (principal: ResourceGrantPrincipalType): GrantReading => {
-  return { principal, actor: 'unbound', owner: 'stored' };
+const acting = (
+  carrier: ActingResourceCarrier & GrantCarrier
+): GrantReading => {
+  return {
+    carrier,
+    principal: RESOURCE_GRANT_PRINCIPALS[carrier],
+    actor: 'unbound',
+    owner: 'stored',
+  };
 };
 
 /**
@@ -44,14 +55,24 @@ const acting = (principal: ResourceGrantPrincipalType): GrantReading => {
  * token, which holds its project's `actor_policy_ids` bound to itself.
  */
 export const RESOURCE_GRANT_READINGS = {
-  triggers: acting(RESOURCE_GRANT_PRINCIPALS.triggers),
-  evals: acting(RESOURCE_GRANT_PRINCIPALS.evals),
-  deciders: acting(RESOURCE_GRANT_PRINCIPALS.deciders),
-  ingestionRules: acting(RESOURCE_GRANT_PRINCIPALS.ingestionRules),
-  memoryRules: acting(RESOURCE_GRANT_PRINCIPALS.memoryRules),
-  playbookVersions: acting(RESOURCE_GRANT_PRINCIPALS.playbookVersions),
-  agents: { principal: 'agent', actor: 'bound', owner: 'pinned' },
-  actors: { principal: 'actor', actor: 'bound', owner: 'pinned' },
+  triggers: acting('triggers'),
+  evals: acting('evals'),
+  deciders: acting('deciders'),
+  ingestionRules: acting('ingestionRules'),
+  memoryRules: acting('memoryRules'),
+  playbookVersions: acting('playbookVersions'),
+  agents: {
+    carrier: 'agentRunAsAgent',
+    principal: 'agent',
+    actor: 'bound',
+    owner: 'pinned',
+  },
+  actors: {
+    carrier: 'actorToken',
+    principal: 'actor',
+    actor: 'bound',
+    owner: 'pinned',
+  },
 } as const satisfies Record<
   ActingResourceCarrier | 'agents' | 'actors',
   GrantReading

@@ -1,9 +1,11 @@
 import { db } from '../db';
 import { buildAuthority } from '../middleware/authority';
 import { ownPoliciesGrant } from '../middleware/authScopedBoundary';
+import type { GrantCarrier } from './policyCarrierRoles';
 import { policySetsCoverPattern } from './policyGrantCoverage';
 
 const policiesAuthority = (args: {
+  carrier: GrantCarrier;
   policyIds: readonly string[] | null;
   projectPublicId: string;
 }) => {
@@ -13,6 +15,7 @@ const policiesAuthority = (args: {
       credential: caller,
       pinned: args.projectPublicId,
       grant: ownPoliciesGrant({
+        carrier: args.carrier,
         principal: caller,
         policyIds: async () => {
           return args.policyIds;
@@ -30,9 +33,10 @@ const policiesAuthority = (args: {
 /**
  * Whether `policyIds` allow `action` on `resource` inside one project, read
  * as a resource's own grant is read when its work runs: the one reading of a
- * stated grant before anything runs under it. `null` grants nothing.
+ * stated grant before anything runs under it, by `carrier`'s role.
  */
 export const policiesAllow = (args: {
+  carrier: GrantCarrier;
   policyIds: readonly string[] | null;
   projectPublicId: string;
   action: string;
@@ -54,6 +58,7 @@ export const policiesAllow = (args: {
  * one project, as a writer's hold on a grant is read.
  */
 export const policiesCoverPattern = async (args: {
+  carrier: GrantCarrier;
   policyIds: readonly string[] | null;
   projectPublicId: string;
   action: string;

@@ -1,6 +1,6 @@
 import { db } from 'src/db';
-import * as attachedPolicies from 'src/lib/attachedPolicies';
 import { droppedEventCount, type EventDropStage } from 'src/lib/eventBus';
+import * as policiesAllow from 'src/lib/policiesAllow';
 import { sweepDueWebhookDeliveries } from 'src/lib/webhookDispatcher';
 
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
@@ -255,7 +255,7 @@ describe('Event delivery resilience', () => {
     test('a transient failure does not lose the delivery', async () => {
       const before = droppedEventCount({ stage: 'policy_lookup' });
       const blip = jest
-        .spyOn(attachedPolicies, 'resolveAttachedPolicySet')
+        .spyOn(policiesAllow, 'policiesAllow')
         .mockRejectedValueOnce(new Error('connection terminated'));
 
       const fileId = await createFile();
@@ -276,7 +276,7 @@ describe('Event delivery resilience', () => {
     test('a failure outliving the retries is counted and printed, never delivered', async () => {
       const before = droppedEventCount({ stage: 'policy_lookup' });
       const down = jest
-        .spyOn(attachedPolicies, 'resolveAttachedPolicySet')
+        .spyOn(policiesAllow, 'policiesAllow')
         .mockRejectedValue(new Error('database is down'));
 
       const fileId = await createFile();

@@ -4,11 +4,16 @@ import { db } from '../db';
 import {
   ownedBy,
   type OwnedPolicy,
-  type PolicyDocument,
   type PolicyOwner,
   type PolicySets,
 } from './iam';
 import { ownedPolicies } from './organizationPolicies';
+import {
+  type CapCarrier,
+  type GrantCarrier,
+  POLICY_CARRIER_ROLES,
+  type PolicyIdsCarrier,
+} from './policyCarrierRoles';
 import { bindPolicyVariables } from './policyVariables';
 import type { PrincipalBound } from './principalBound';
 
@@ -30,24 +35,55 @@ const loadPolicies = async (publicIds: string[]) => {
   });
 };
 
+type Carried<C> = { carrier: C; policyIds: unknown };
+
 /**
- * The grant `policy_ids` carry, each policy under its owner, with
- * `${iam:ActorId}` bound to the end user it acts for. `null` is no cap; a
- * policy that no longer resolves allows nothing.
+ * A carrier's `policy_ids` as its declared role reads them: the ids named, or
+ * none, which for a grant allows nothing (`[]`) and for a cap narrows nothing
+ * (`null`).
  */
-export const resolveAttachedPolicies = async (args: {
-  policyIds: unknown;
-  actorId: string | null | undefined;
-}): Promise<OwnedPolicy[] | null> => {
-  if (!Array.isArray(args.policyIds) || args.policyIds.length === 0) {
-    return null;
+export function carriedPolicyIds(args: Carried<GrantCarrier>): unknown[];
+export function carriedPolicyIds(args: Carried<CapCarrier>): unknown[] | null;
+export function carriedPolicyIds(
+  args: Carried<PolicyIdsCarrier>
+): unknown[] | null;
+export function carriedPolicyIds(
+  args: Carried<PolicyIdsCarrier>
+): unknown[] | null {
+  if (Array.isArray(args.policyIds) && args.policyIds.length > 0) {
+    return args.policyIds;
   }
-  const publicIds = args.policyIds.filter((id): id is string => {
+  return POLICY_CARRIER_ROLES[args.carrier].role === 'grant' ? [] : null;
+}
+
+type Resolving<C> = Carried<C> & { actorId: string | null | undefined };
+
+/**
+ * The policies a carrier names, each under its owner, with `${iam:ActorId}`
+ * bound to the end user it acts for, read by the carrier's role
+ * ({@link carriedPolicyIds}). A policy that no longer resolves allows nothing.
+ */
+export async function resolveCarriedPolicies(
+  args: Resolving<GrantCarrier>
+): Promise<OwnedPolicy[]>;
+export async function resolveCarriedPolicies(
+  args: Resolving<CapCarrier>
+): Promise<OwnedPolicy[] | null>;
+export async function resolveCarriedPolicies(
+  args: Resolving<PolicyIdsCarrier>
+): Promise<OwnedPolicy[] | null>;
+export async function resolveCarriedPolicies(
+  args: Resolving<PolicyIdsCarrier>
+): Promise<OwnedPolicy[] | null> {
+  const policyIds = carriedPolicyIds(args);
+  if (policyIds === null) return null;
+  if (policyIds.length === 0) return [];
+  const publicIds = policyIds.filter((id): id is string => {
     return typeof id === 'string';
   });
   const rows = await loadPolicies(publicIds);
-  if (rows.length !== new Set(args.policyIds).size) {
-    log('resolveAttachedPolicies: unresolved in %o', args.policyIds);
+  if (rows.length !== new Set(policyIds).size) {
+    log('resolveCarriedPolicies: %s unresolved in %o', args.carrier, policyIds);
     return [DENY_ALL];
   }
   return ownedPolicies(rows).map(({ owner, document }) => {
@@ -56,40 +92,7 @@ export const resolveAttachedPolicies = async (args: {
       document: bindPolicyVariables({ document, actorId: args.actorId }),
     };
   });
-};
-
-/**
- * The grant `policy_ids` carry as one document, for a credential whose
- * documents its pinned scope owns. `null` is no cap.
- */
-export const resolveAttachedDocument = async (args: {
-  policyIds: unknown;
-  actorId: string | null | undefined;
-}): Promise<PolicyDocument | null> => {
-  const policies = await resolveAttachedPolicies(args);
-  if (policies === null) return null;
-  return {
-    statement: policies.flatMap(({ document }) => {
-      return document.statement;
-    }),
-  };
-};
-
-/**
- * The policy set `policyIds` act under, `${iam:ActorId}` bound to `actorId`.
- * An empty list is a set with no policy, which allows nothing.
- */
-export const resolveAttachedPolicySet = async (args: {
-  policyIds: unknown;
-  actorId: string | null;
-}): Promise<OwnedPolicy[]> => {
-  return (
-    (await resolveAttachedPolicies({
-      policyIds: args.policyIds,
-      actorId: args.actorId,
-    })) ?? []
-  );
-};
+}
 
 /**
  * The policy sets a bound adds, each of which every request must satisfy; the
@@ -108,10 +111,10 @@ export const resolveBoundSets = async (args: {
   if ('policy' in bound) {
     return [ownedBy({ owner: pinned, documents: [bound.policy] })];
   }
-  return [
-    await resolveAttachedPolicySet({
-      policyIds: bound.policyIds,
-      actorId: null,
-    }),
-  ];
+  const policies = await resolveCarriedPolicies({
+    carrier: 'iamTokenBound',
+    policyIds: bound.policyIds,
+    actorId: null,
+  });
+  return policies ? [policies] : [];
 };

@@ -267,6 +267,7 @@ const handleEvent = async (event: NaturaliEngineEvent): Promise<void> => {
 
   for (const trigger of triggers) {
     const matched = await subscriberReceivesEvent({
+      carrier: 'triggers',
       filter: {
         events: trigger.events,
         eventResources: trigger.eventResources,

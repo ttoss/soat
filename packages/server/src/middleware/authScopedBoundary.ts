@@ -1,7 +1,7 @@
 import {
-  resolveAttachedPolicies,
-  resolveAttachedPolicySet,
+  carriedPolicyIds,
   resolveBoundSets,
+  resolveCarriedPolicies,
 } from '../lib/attachedPolicies';
 import type { DeniedPrincipal } from '../lib/authorizationDenial';
 import { ownedBy, type OwnedPolicy } from '../lib/iam';
@@ -10,6 +10,7 @@ import {
   loadOrganizationConfinement,
   loadOwnedOrganizationsGrant,
 } from '../lib/organizationAuthority';
+import type { CapCarrier, GrantCarrier } from '../lib/policyCarrierRoles';
 import type { PrincipalBound } from '../lib/principalBound';
 import {
   type Bound,
@@ -17,20 +18,27 @@ import {
   docsBound,
   EVERYTHING,
   type Grant,
-  NOTHING,
 } from './authority';
 
-/** A policy that no longer resolves allows nothing, as on every carrier. */
-const policiesBound = (args: { policyIds: string[] }): Bound => {
+/**
+ * A cap's own `policy_ids`, read by its role: naming none narrows nothing. A
+ * policy that no longer resolves allows nothing, as on every carrier.
+ */
+export const capBound = (args: {
+  carrier: CapCarrier;
+  policyIds: unknown;
+}): Bound => {
+  const policyIds = carriedPolicyIds(args);
+  if (policyIds === null) return EVERYTHING;
   return {
     allows: 'policies',
     load: async () => {
-      return [
-        await resolveAttachedPolicySet({
-          policyIds: args.policyIds,
-          actorId: null,
-        }),
-      ];
+      const policies = await resolveCarriedPolicies({
+        carrier: args.carrier,
+        policyIds,
+        actorId: null,
+      });
+      return policies ? [policies] : [];
     },
   };
 };
@@ -54,10 +62,14 @@ export const userBound = (args: {
         userPublicId: args.userPublicId,
       });
       const [own, owned] = await Promise.all([
-        resolveAttachedPolicies({ policyIds: args.policyIds, actorId: null }),
+        resolveCarriedPolicies({
+          carrier: 'user',
+          policyIds: args.policyIds,
+          actorId: null,
+        }),
         ownedOrganizations,
       ]);
-      return [[...(own ?? []), ...owned]];
+      return [[...own, ...owned]];
     },
   };
 };
@@ -72,29 +84,24 @@ export const userGrant = (args: {
 };
 
 /**
- * A key's own `policy_ids`: a key stored with none is not narrowed. A key no
- * longer stored narrows to nothing. An organization key acts only in its organization.
+ * A stored key's own `policy_ids`, a cap. An organization key acts only in
+ * its organization.
  */
 export const keyBound = (args: {
-  policyIds: string[] | null;
-  organizationId?: number | null;
+  policyIds: unknown;
+  organizationId: number | null;
 }): Bound => {
-  if (args.policyIds === null) return NOTHING;
   const { organizationId } = args;
-  const own =
-    args.policyIds.length === 0
-      ? EVERYTHING
-      : policiesBound({ policyIds: args.policyIds });
-  if (organizationId === undefined || organizationId === null) return own;
+  const own = capBound({ carrier: 'apiKey', policyIds: args.policyIds });
+  if (organizationId === null) return own;
   return {
     allows: 'policies',
     load: async (pinned) => {
       const confinement = [
         await loadOrganizationConfinement({ organizationId }),
       ];
-      if (own.allows === 'everything') return [confinement];
       return [
-        ...(own.allows === 'policies' ? await own.load(pinned) : [[]]),
+        ...(own.allows === 'policies' ? await own.load(pinned) : []),
         confinement,
       ];
     },
@@ -147,6 +154,7 @@ export const principalBoundCap = (args: {
  * stored, or one with no policy, grants nothing.
  */
 export const ownPoliciesGrant = (args: {
+  carrier: GrantCarrier;
   principal: DeniedPrincipal;
   policyIds: () => Promise<readonly string[] | null>;
   actorId: string | null;
@@ -158,7 +166,8 @@ export const ownPoliciesGrant = (args: {
     bound: {
       allows: 'policies',
       load: async (pinned) => {
-        const policies = await resolveAttachedPolicySet({
+        const policies = await resolveCarriedPolicies({
+          carrier: args.carrier,
           policyIds: await args.policyIds(),
           actorId: args.actorId,
         });

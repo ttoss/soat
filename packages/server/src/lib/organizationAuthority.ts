@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { resolveAttachedPolicies } from './attachedPolicies';
+import { resolveCarriedPolicies } from './attachedPolicies';
 import type { OwnedPolicy } from './iam';
 import { listOrganizationActionPatterns } from './iamRegistrations';
 import { projectOfName } from './policyProjectIds';
@@ -51,9 +51,9 @@ export const loadSrnLinks = async (name: string): Promise<SrnLink[]> => {
 };
 
 /**
- * The organization's attached policies, control and the owner's, as one set every
- * check in the organization must satisfy; `null` when the scope is in no organization or the
- * organization attaches none. A policy that no longer resolves allows nothing.
+ * The organization's attached policies, control and the owner's, as one cap
+ * every check in the organization must satisfy; `null` when the scope is in no
+ * organization or the cap narrows nothing.
  */
 export const loadOrganizationCap = async (args: {
   scope: CheckScope;
@@ -63,12 +63,11 @@ export const loadOrganizationCap = async (args: {
   const group = await db.Organization.findByPk(found.id, {
     attributes: ['policyIds', 'controlPolicyIds'],
   });
-  const policyIds = [
-    ...(group?.controlPolicyIds ?? []),
-    ...(group?.policyIds ?? []),
-  ];
-  const policies = await resolveAttachedPolicies({
-    policyIds,
+  const policies = await resolveCarriedPolicies({
+    carrier: 'organization',
+    policyIds: [group?.controlPolicyIds, group?.policyIds].flatMap((ids) => {
+      return Array.isArray(ids) ? ids : [];
+    }),
     actorId: null,
   });
   return policies ? { organization: found.publicId, policies } : null;
