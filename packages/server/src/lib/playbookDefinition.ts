@@ -9,7 +9,27 @@ export type PlaybookExecutorType =
 export type JsonSchema = { [key: string]: JsonValue };
 
 /** `field` is `output[.path]` or `input.<name>[.path]` of the node named. */
-export type PlaybookInputSource = 'manual' | { node_id: string; field: string };
+export type PlaybookNodeSource = { node_id: string; field: string };
+
+/** A field of the case itself. */
+export type PlaybookCaseSource = { case: 'subject' };
+
+export type PlaybookInputSource =
+  'manual' | PlaybookNodeSource | PlaybookCaseSource;
+
+/** The node an input reads, the playbook's one kind of edge. */
+export const nodeSourceOf = (args: {
+  source: PlaybookInputSource;
+}): PlaybookNodeSource | null => {
+  return typeof args.source === 'object' && 'node_id' in args.source
+    ? args.source
+    : null;
+};
+
+/** What a case is about: its actor, or a value its `schema` accepts. */
+export type PlaybookSubject =
+  | { per: 'actor'; description?: string }
+  | { schema: JsonSchema; description?: string };
 
 /** A boolean, or JSON Logic over the other inputs of the node, by name. */
 export type PlaybookRequired = boolean | { [operator: string]: JsonValue };
@@ -91,7 +111,8 @@ export type PlaybookNode = {
 
 /** `upstreams` is absent, never empty, so a definition without one is unchanged. */
 export type PlaybookDefinition = {
-  /** What every `agent` node's generation retrieves. */
+  /** Absent: each case names its subject freely. */
+  subject?: PlaybookSubject;
   /** How the agent working a case handles this playbook. */
   instructions?: string;
   knowledge?: PlaybookKnowledge;

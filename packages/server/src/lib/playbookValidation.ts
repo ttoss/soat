@@ -1,4 +1,5 @@
 import {
+  nodeSourceOf,
   parseField,
   type PlaybookDefinition,
   type PlaybookFieldRef,
@@ -106,6 +107,7 @@ const inputProblems = (args: {
   node: PlaybookNode;
   path: string;
   byKey: Map<string, PlaybookNode>;
+  subject: boolean;
 }): PlaybookDefinitionProblem[] => {
   const { node, byKey } = args;
 
@@ -128,20 +130,33 @@ const inputProblems = (args: {
 
     if (input.source === 'manual') continue;
 
-    const source = byKey.get(input.source.node_id);
-    const field = parseField({ field: input.source.field });
+    const read = nodeSourceOf({ source: input.source });
+
+    if (!read) {
+      if (!args.subject) {
+        problems.push({
+          code: 'UNDECLARED_SUBJECT',
+          path: `${path}.source`,
+          message: `${named} reads the case's subject, which the definition does not declare.`,
+        });
+      }
+      continue;
+    }
+
+    const source = byKey.get(read.node_id);
+    const field = parseField({ field: read.field });
 
     if (!source) {
       problems.push({
         code: 'MISSING_NODE',
         path: `${path}.source.node_id`,
-        message: `${named} reads node '${input.source.node_id}', which the definition does not declare.`,
+        message: `${named} reads node '${read.node_id}', which the definition does not declare.`,
       });
     } else if (!field || !fieldExists({ source, field })) {
       problems.push({
         code: 'UNKNOWN_FIELD',
         path: `${path}.source.field`,
-        message: `${named} reads '${input.source.field}', which node '${source.id}' does not produce.`,
+        message: `${named} reads '${read.field}', which node '${source.id}' does not produce.`,
       });
     }
   }
@@ -212,7 +227,12 @@ export const validatePlaybookDefinition = (args: {
     const path = nodePath(index);
     problems.push(
       ...nodeProblems({ node, path }),
-      ...inputProblems({ node, path, byKey }),
+      ...inputProblems({
+        node,
+        path,
+        byKey,
+        subject: definition.subject !== undefined,
+      }),
       ...requiredProblems({ node, path })
     );
   }

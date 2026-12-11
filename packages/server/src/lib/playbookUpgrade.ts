@@ -28,9 +28,7 @@ const sameSource = (args: {
 }): boolean => {
   const { left, right } = args;
 
-  if (left === 'manual' || right === 'manual') return left === right;
-
-  return left.node_id === right.node_id && left.field === right.field;
+  return stableDigest(left) === stableDigest(right);
 };
 
 const sameExecutor = (args: {

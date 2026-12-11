@@ -3,12 +3,17 @@ import {
   topologicalWaves as dagWaves,
   upstreamOf as dagUpstreamOf,
 } from './dag';
-import type { PlaybookDefinition, PlaybookNode } from './playbookDefinition';
+import {
+  nodeSourceOf,
+  type PlaybookDefinition,
+  type PlaybookNode,
+} from './playbookDefinition';
 
 /** Sources define the edges: a node depends on every node an input reads. */
 export const sourcesOf = (args: { node: PlaybookNode }): string[] => {
   const sources = args.node.inputs.flatMap((input) => {
-    return input.source === 'manual' ? [] : [input.source.node_id];
+    const source = nodeSourceOf({ source: input.source });
+    return source ? [source.node_id] : [];
   });
 
   return [...new Set(sources)];

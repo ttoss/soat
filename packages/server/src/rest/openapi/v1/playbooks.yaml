@@ -3207,13 +3207,24 @@ components:
   schemas:
     PlaybookInputSource:
       description: >-
-        `manual` for an input a person or an integration writes, or the field of
-        an earlier node it reads: `output[.path]`, or `input.<name>[.path]`.
-        Sources are the playbook's edges.
+        `manual` for an input a person or an integration writes; the field of
+        an earlier node it reads: `output[.path]`, or `input.<name>[.path]`;
+        or `{ case: subject }`, the case's subject, on a playbook that declares
+        one. Node sources are the playbook's edges.
       oneOf:
         - type: string
           enum:
             - manual
+        - type: object
+          additionalProperties: false
+          required:
+            - case
+          properties:
+            case:
+              type: string
+              enum:
+                - subject
+              description: The field of the case it reads
         - type: object
           additionalProperties: false
           required:
@@ -3441,12 +3452,41 @@ components:
             A playbook of the same project that does not read this one back
             through its own upstreams
           example: pbk_V1StGXR8Z5jdHi6B
+    PlaybookSubject:
+      type: object
+      additionalProperties: false
+      description: >-
+        What a case is about, declared once for every case: `per: actor` makes
+        the subject the case's actor, so an actor has one case; a `schema`
+        validates the subject each case names, so an actor has one case per
+        subject. Either way a case requires `actor_id`, and creating it again
+        returns the existing case (`200`).
+      properties:
+        per:
+          type: string
+          enum:
+            - actor
+          description: The subject is the actor's id; set exactly one of `per` and `schema`
+        schema:
+          type: object
+          additionalProperties: true
+          description: The JSON Schema the subject string must match
+          example:
+            type: string
+            pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+        description:
+          type: string
+          maxLength: 2000
+          description: What the subject names, for whoever creates a case
+          example: The month of the statement, as YYYY-MM
     PlaybookDefinition:
       type: object
       additionalProperties: false
       required:
         - nodes
       properties:
+        subject:
+          $ref: '#/components/schemas/PlaybookSubject'
         instructions:
           type: string
           maxLength: 20000
@@ -3721,12 +3761,13 @@ components:
     CreatePlaybookCaseRequest:
       type: object
       additionalProperties: false
-      required:
-        - subject
       properties:
         subject:
           type: string
-          description: Who or what the case is about, as you name it
+          description: >-
+            Who or what the case is about, as you name it. Required unless the
+            playbook declares `subject`: then `per: actor` fills it with the
+            actor's id and refuses any other, and a `schema` must match it.
           example: ACME Ltda (CNPJ 12.345.678/0001-90)
         actor_id:
           x-naturali-engine-ref: actors
@@ -3734,7 +3775,8 @@ components:
           description: >-
             The end user the case belongs to, an actor of the playbook's
             project; an unknown one is `400 ACTOR_NOT_FOUND`. Omitted, the
-            case belongs to no actor.
+            case belongs to no actor; a playbook that declares `subject`
+            requires it.
           example: actor_V1StGXR8Z5jdHi6B
         upstreams:
           $ref: '#/components/schemas/PlaybookCaseUpstreams'
@@ -3747,7 +3789,8 @@ components:
             when none exists. Requires `actor_id`. An existing case is returned
             as it is: `upstreams` is not applied to it. A created case binds
             each declared upstream `upstreams` does not name to the actor's
-            oldest case of that upstream's playbook.
+            oldest case of that upstream's playbook. A playbook that declares
+            `subject` always reuses.
     PlaybookNodeState:
       type: string
       enum:

@@ -47,6 +47,9 @@ export type PlaybookNodeRecord = {
 /** A case's entries and executions, by node id. */
 export type PlaybookCaseSnapshot = Record<string, PlaybookNodeRecord>;
 
+/** The case's own fields an input may read (`source: { case: … }`). */
+export type PlaybookCaseFields = { subject: string };
+
 export type PlaybookNodeState =
   | 'blocked'
   | 'ready'
@@ -256,6 +259,7 @@ const viewOf = (args: {
   views: Map<string, PlaybookNodeView>;
   conforms: PlaybookConforms;
   pull: PlaybookPull;
+  caseFields: PlaybookCaseFields;
 }): PlaybookNodeView => {
   const { node, snapshot, views } = args;
 
@@ -296,8 +300,9 @@ export const playbookNodeStates = (args: {
   snapshot: PlaybookCaseSnapshot;
   conforms: PlaybookConforms;
   pull: PlaybookPull;
+  caseFields: PlaybookCaseFields;
 }): Map<string, PlaybookNodeView> => {
-  const { definition, snapshot, conforms, pull } = args;
+  const { definition, snapshot, conforms, pull, caseFields } = args;
 
   const byKey = nodesByKey({ definition });
   const views = new Map<string, PlaybookNodeView>();
@@ -306,7 +311,17 @@ export const playbookNodeStates = (args: {
     const node = byKey.get(key);
 
     if (node) {
-      views.set(key, viewOf({ node, snapshot, views, conforms, pull }));
+      views.set(
+        key,
+        viewOf({
+          node,
+          snapshot,
+          views,
+          conforms,
+          pull,
+          caseFields,
+        })
+      );
     }
   }
 

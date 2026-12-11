@@ -109,9 +109,14 @@ const nodeStatesWith = async (args: {
   transaction?: Transaction;
   statesOf: PlaybookCaseStatesOf;
 }): Promise<NodeStates> => {
-  const [snapshot, pull] = await Promise.all([
+  const [snapshot, pull, row] = await Promise.all([
     caseSnapshot(args),
     upstreamPull(args),
+    db.PlaybookCase.findByPk(args.caseDbId, {
+      attributes: ['subject'],
+      rejectOnEmpty: true,
+      transaction: args.transaction,
+    }),
   ]);
   return {
     snapshot,
@@ -120,6 +125,7 @@ const nodeStatesWith = async (args: {
       snapshot,
       conforms: conformsToInputSchema,
       pull,
+      caseFields: { subject: row.subject },
     }),
   };
 };

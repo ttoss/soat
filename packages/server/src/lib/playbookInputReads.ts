@@ -1,14 +1,17 @@
 import { isPlainObject } from './plainObject';
 import {
   type JsonValue,
+  nodeSourceOf,
   parseField,
   type PlaybookFieldRef,
   type PlaybookInput,
   type PlaybookNode,
+  type PlaybookNodeSource,
 } from './playbookDefinition';
 import { resolveRequired } from './playbookRequired';
 import type {
   PlaybookBasisRead,
+  PlaybookCaseFields,
   PlaybookCaseSnapshot,
   PlaybookConforms,
   PlaybookFieldValue,
@@ -84,7 +87,7 @@ const readField = (args: {
 };
 
 const readSourced = (args: {
-  source: { node_id: string; field: string };
+  source: PlaybookNodeSource;
   snapshot: PlaybookCaseSnapshot;
   views: Map<string, PlaybookNodeView>;
 }): Read => {
@@ -110,12 +113,19 @@ const readInput = (args: {
   input: PlaybookInput;
   snapshot: PlaybookCaseSnapshot;
   views: Map<string, PlaybookNodeView>;
+  caseFields: PlaybookCaseFields;
 }): Read => {
   const { node, input, snapshot, views } = args;
 
-  return input.source === 'manual'
-    ? readManual({ field: snapshot[node.id]?.inputs?.[input.name] })
-    : readSourced({ source: input.source, snapshot, views });
+  if (input.source === 'manual') {
+    return readManual({ field: snapshot[node.id]?.inputs?.[input.name] });
+  }
+  const source = nodeSourceOf({ source: input.source });
+
+  // A case field is fixed at create, so it has no revision.
+  return source
+    ? readSourced({ source, snapshot, views })
+    : { held: false, revision: null, value: args.caseFields.subject };
 };
 
 export type Reads = Pick<
@@ -131,6 +141,7 @@ const readValues = (args: {
   snapshot: PlaybookCaseSnapshot;
   views: Map<string, PlaybookNodeView>;
   conforms: PlaybookConforms;
+  caseFields: PlaybookCaseFields;
 }): { entries: Read[]; values: Record<string, JsonValue> } => {
   const { node, conforms } = args;
 
@@ -163,12 +174,15 @@ const basisReadOf = (args: {
   entry: Read;
 }): PlaybookBasisRead => {
   const { input, entry } = args;
+  const { source } = input;
 
   return {
     from:
-      input.source === 'manual'
-        ? 'manual'
-        : `${input.source.node_id}.${input.source.field}`,
+      source === 'manual'
+        ? source
+        : 'case' in source
+          ? `case.${source.case}`
+          : `${source.node_id}.${source.field}`,
     revision: entry.held === false ? entry.revision : null,
   };
 };
@@ -182,6 +196,7 @@ export const readInputs = (args: {
   snapshot: PlaybookCaseSnapshot;
   views: Map<string, PlaybookNodeView>;
   conforms: PlaybookConforms;
+  caseFields: PlaybookCaseFields;
 }): Reads => {
   const { node } = args;
 
@@ -199,7 +214,8 @@ export const readInputs = (args: {
     const entry = entries[index];
 
     if (isHeld({ entry, needed: required[input.name] })) {
-      if (input.source !== 'manual') reads.blockedBy.add(input.source.node_id);
+      const source = nodeSourceOf({ source: input.source });
+      if (source) reads.blockedBy.add(source.node_id);
       continue;
     }
 

@@ -28,13 +28,20 @@ const noUpstream = () => {
   return undefined;
 };
 
+const CASE_FIELDS = { subject: 'case-subject' };
+
 /** The states with every value conforming, unless a test says otherwise. */
 const nodeStates = (args: {
   definition: PlaybookDefinition;
   snapshot: PlaybookCaseSnapshot;
   conforms?: PlaybookConforms;
 }) => {
-  return playbookNodeStates({ conforms: anyValue, pull: noUpstream, ...args });
+  return playbookNodeStates({
+    conforms: anyValue,
+    pull: noUpstream,
+    caseFields: CASE_FIELDS,
+    ...args,
+  });
 };
 
 const missingFor = (args: {
@@ -661,6 +668,7 @@ describe('missingFor', () => {
         views: playbookNodeStates({
           definition,
           pull: noUpstream,
+          caseFields: CASE_FIELDS,
           snapshot: {
             costs: {
               inputs: {
