@@ -293,6 +293,32 @@ describe('compilePolicy', () => {
     });
   });
 
+  test('a path pattern reaches no row of a type with no path column', () => {
+    registerResourceFieldMap({
+      resourceType: 'pathless_resource',
+      publicIdColumn: { column: 'publicId' },
+    });
+    const result = compilePolicy({
+      policies: [
+        [
+          {
+            statement: [
+              {
+                effect: 'Allow',
+                action: ['test:Do'],
+                resource: ['srn:project/prj_1/path/docs/*'],
+              },
+            ],
+          },
+        ],
+      ],
+      action: 'test:Do',
+      resourceType: 'pathless_resource',
+      projectPublicId: 'prj_1',
+    });
+    expect(result.hasAccess).toBe(false);
+  });
+
   test('Deny specific resource adds NOT condition', () => {
     const result = compilePolicy({
       policies: [

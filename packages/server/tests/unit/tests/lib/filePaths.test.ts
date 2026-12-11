@@ -33,6 +33,10 @@ describe('filePaths', () => {
     test('normalizes the bare root to /', () => {
       expect(normalizePath('/')).toBe('/');
     });
+
+    test('trims surrounding whitespace before splitting', () => {
+      expect(normalizePath('  /a/b.txt  ')).toBe('/a/b.txt');
+    });
   });
 
   describe('normalizeCallerPath', () => {
@@ -43,6 +47,12 @@ describe('filePaths', () => {
     test('refuses a `..` segment rather than resolving it', () => {
       expect(() => {
         return normalizeCallerPath('/a/b/../c.txt');
+      }).toThrow(/'\.\.' path segment is not allowed/);
+    });
+
+    test('refuses a `..` segment that surrounding whitespace hides', () => {
+      expect(() => {
+        return normalizeCallerPath('/a/.. ');
       }).toThrow(/'\.\.' path segment is not allowed/);
     });
 
