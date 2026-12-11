@@ -225,7 +225,7 @@ describe('Session forking', () => {
       expect(await listMessages(parentId)).toEqual(beforeMessages);
     });
 
-    test('agent_id override is honoured', async () => {
+    test('target_agent_id override is honoured', async () => {
       const parentId = await seedSession({
         name: 'Fork Agent Override',
         count: 1,
@@ -233,7 +233,7 @@ describe('Session forking', () => {
 
       const response = await authenticatedTestClient(userToken)
         .post(`/api/v1/sessions/${parentId}/fork`)
-        .send({ agent_id: altAgentId });
+        .send({ target_agent_id: altAgentId });
 
       expect(response.status).toBe(201);
       expect(response.body.agent_id).toBe(altAgentId);
@@ -545,7 +545,7 @@ describe('Session forking', () => {
       expect(response.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    test('an unknown agent_id returns 400', async () => {
+    test('an unknown target_agent_id returns 400', async () => {
       const parentId = await seedSession({
         name: 'Fork Unknown Agent',
         count: 1,
@@ -553,7 +553,7 @@ describe('Session forking', () => {
 
       const response = await authenticatedTestClient(userToken)
         .post(`/api/v1/sessions/${parentId}/fork`)
-        .send({ agent_id: 'agent_does_not_exist' });
+        .send({ target_agent_id: 'agent_does_not_exist' });
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('AGENT_NOT_FOUND');
@@ -567,7 +567,7 @@ describe('Session forking', () => {
 
       const response = await authenticatedTestClient(adminToken)
         .post(`/api/v1/sessions/${parentId}/fork`)
-        .send({ agent_id: otherProjectAgentId });
+        .send({ target_agent_id: otherProjectAgentId });
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('AGENT_NOT_FOUND');

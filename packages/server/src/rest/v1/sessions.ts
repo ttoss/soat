@@ -33,6 +33,7 @@ import {
 import { resolveListScope } from './listScope';
 import { compileReadPolicy, namedListParent } from './readPolicy';
 import { authorizeResource, requireAllowed } from './resourceAccess';
+import { resourcePins } from './resourcePins';
 import {
   assertServedActorItem,
   servedCreateActor,
@@ -68,6 +69,13 @@ const sessionSrn = (args: {
   });
 };
 
+/**
+ * The pin `listSessions` declares (`agent_id`), confining every
+ * `/sessions/{session_id}` route: a `builtin` tool presetting it reaches no
+ * session of another agent, whatever action it calls.
+ */
+const sessionPins = resourcePins({ listOperation: 'listSessions' });
+
 export const checkSessionAccess = async (
   ctx: Context,
   action: string
@@ -81,11 +89,15 @@ export const checkSessionAccess = async (
 }> => {
   requireAuth(ctx);
 
-  const access = await findSessionAccess({ sessionId: ctx.params.session_id });
   const missing = () => {
     return notFound({ noun: 'Session', id: ctx.params.session_id });
   };
-  if (!access) throw missing();
+  const found = await findSessionAccess({ sessionId: ctx.params.session_id });
+  const access = sessionPins.assertItem({
+    ctx,
+    item: found && { ...found, agent_id: found.agentPublicId },
+    notFound: missing,
+  });
   assertServedActorItem({
     ctx,
     actorId: access.actorPublicId,
@@ -186,10 +198,8 @@ sessionsRouter.post('/sessions', async (ctx: Context) => {
 sessionsRouter.get('/sessions', async (ctx: Context) => {
   requireAuth(ctx);
 
-  const { agent_id: agentId, actor_id: actorId } = ctx.query as Record<
-    string,
-    string | undefined
-  >;
+  const agentId = sessionPins.read(ctx, 'agent_id');
+  const { actor_id: actorId } = ctx.query as Record<string, string | undefined>;
   const tags = readTagQuery(ctx.query.tags);
 
   const { projectIds, projectPublicId } = await resolveListScope({

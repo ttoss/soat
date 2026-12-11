@@ -365,7 +365,7 @@ STRICT_AGENT_ID=$(naturali-engine create-agent \
 FORK=$(naturali-engine fork-session \
   --session-id "$SESSION_ID" \
   --fork-at-position 2 \
-  --agent-id "$STRICT_AGENT_ID" \
+  --target-agent-id "$STRICT_AGENT_ID" \
   --name "retry: strict drafter" \
   --tags '{"experiment":"strict-v1"}')
 
@@ -393,7 +393,7 @@ const { data: fork } = await adminNaturaliEngine.sessions.forkSession({
   path: { session_id: session.id },
   body: {
     fork_at_position: 2,
-    agent_id: strictAgent.id,
+    target_agent_id: strictAgent.id,
     name: 'retry: strict drafter',
     tags: { experiment: 'strict-v1' },
   },
@@ -408,7 +408,7 @@ console.log(fork.forked_from_session_id, fork.forked_from_position);
 ```bash
 curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/sessions/$SESSION_ID/fork" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d "{\"fork_at_position\":2,\"agent_id\":\"$STRICT_AGENT_ID\",\"name\":\"retry: strict drafter\"}" \
+  -d "{\"fork_at_position\":2,\"target_agent_id\":\"$STRICT_AGENT_ID\",\"name\":\"retry: strict drafter\"}" \
   | jq '{id, agent_id, forked_from_session_id, forked_from_position, auto_generate}'
 ```
 
