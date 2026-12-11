@@ -16,7 +16,9 @@ paths:
 2. **Squash-merge.** Every `main.yml` job gates on
    `startsWith(head_commit.message, 'chore(release):')`; a merge commit
    (`Merge pull request …`) silently skips the release. Confirm the `main.yml`
-   run ran.
+   run ran, then that the artifacts exist:
+   `https://hub.docker.com/v2/repositories/naturali/engine/tags/<version>` and
+   `https://registry.npmjs.org/@naturali/engine-sdk/latest`.
 3. `main.yml`: `release-test-gate` → build/smoke/tutorials → `push-release-tag`
    → `release` (npm publish via OIDC trusted publishing + website deploy) →
    `publish-docker`. The gate skips the three test jobs only when the release
@@ -56,7 +58,8 @@ git checkout -b release/vX.Y.Z
 git push -u origin release/vX.Y.Z            # then open the PR
 ```
 
-Always `--no-push`: branch protection blocks direct pushes to `main`.
+Always `--no-push`: branch protection blocks direct pushes to `main`. Every flag:
+https://github.com/lerna-lite/lerna-lite/blob/main/packages/version/README.md
 
 ### `--dry-run` still writes files
 
@@ -73,21 +76,9 @@ Before the real run, lerna's "current project version" must equal
 
 ## Breaking changes
 
-`--conventional-commits` bumps major on a `BREAKING CHANGE:` footer. Use the
-footer, not `feat!:`: that needs the `conventionalcommits` preset and lerna.json
-uses `angular`, whose parser reads no `!`. A `!` subject with no footer in the
-squash body is dropped from every CHANGELOG, not listed as a feature. Before
-squash-merging a breaking PR, confirm a commit in it carries the footer.
-
-## Flags
-
-| Flag | Effect |
-|---|---|
-| `--yes` | No prompts |
-| `--dry-run` | No commit/tag/push, **still writes versions** |
-| `--no-push` | Commit and tag locally only |
-| `--force-publish` | Bump all packages |
-| `--conventional-graduate` | Prerelease → stable |
-| `--conventional-prerelease` | Bump as prerelease |
-
-https://github.com/lerna-lite/lerna-lite/blob/main/packages/version/README.md
+`--conventional-commits` reads a `BREAKING CHANGE:` footer as breaking: a minor
+bump while the version is 0.x. Use the footer, not `feat!:`: that needs the
+`conventionalcommits` preset and lerna.json uses `angular`, whose parser reads
+no `!`. A `!` subject with no footer in the squash body is dropped from every
+CHANGELOG, not listed as a feature. Before squash-merging a breaking PR,
+confirm a commit in it carries the footer.
