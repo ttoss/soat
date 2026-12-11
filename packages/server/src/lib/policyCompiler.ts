@@ -58,6 +58,7 @@ const rooted = (
 
 const columnsOf = (map: ResourceFieldMap, root?: string): RowColumns => {
   return {
+    // Stryker disable next-line LogicalOperator: publicIdColumn is required, so rooted never answers undefined.
     id: rooted(map.publicIdColumn, root) ?? map.publicIdColumn,
     parentId: rooted(map.parentIdColumn, root),
     path: rooted(map.pathColumn, root),
@@ -77,6 +78,7 @@ const assertListable = (map: ResourceFieldMap, parent?: ListParent): void => {
       `ResourceFieldMap '${resourceType}' lists across '${parentType}' parents with no parentIdColumn`
     );
   }
+  // Stryker disable next-line OptionalChaining: every registered parentType is a catalog SRN type.
   if (findSrnType(parentType)?.tagged && !map.parentTagsColumn) {
     throw new Error(
       `ResourceFieldMap '${resourceType}' lists across tagged '${parentType}' parents with no parentTagsColumn`
@@ -117,6 +119,7 @@ export const compilePolicy = (args: {
         : undefined,
       hasPath: map.pathColumn !== undefined,
       rowTagged: map.tagsColumn !== undefined,
+      // Stryker disable next-line OptionalChaining,BooleanLiteral: parentType is a catalog SRN type; with no parent, parentTagged is unread.
       parentTagged: parentType ? !!findSrnType(parentType)?.tagged : false,
       links: args.links,
     },
