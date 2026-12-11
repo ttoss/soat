@@ -51,6 +51,7 @@ without `hint` when `NATURALI_ENGINE_OMIT_ERROR_HINTS` is on and without `docs_u
 |---|---|---|
 | `DomainError` | `httpStatus` | its code |
 | exposed Koa error | its status | `REQUEST_REJECTED` |
+| Sequelize connection error (`normalizeError`) | 503 | `DATABASE_UNAVAILABLE`, `Retry-After: 1` |
 | anything else | 500 | `INTERNAL_ERROR`, message `Internal Server Error` (raw message never forwarded) |
 
 - Never write `hint` or `docs_url` outside `errorBody`, which resolves them

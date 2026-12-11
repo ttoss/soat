@@ -88,6 +88,8 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     "Read the refusal's own `code` and `message`: the deployment's admission service decides this write, and its answer says what to change.",
   ADMISSION_UNAVAILABLE:
     'Retry later. The deployment operator has to bring its admission service back; the write is refused until it answers.',
+  DATABASE_UNAVAILABLE:
+    'Retry after the `Retry-After` seconds with backoff. The deployment could not reach its database; the request is not at fault.',
   AUDIT_UNAVAILABLE:
     'Retry the same request after the `Retry-After` seconds. Nothing was applied, so a retry cannot apply it twice.',
   FORMATION_HANDLER_FAILED:

@@ -512,6 +512,11 @@ export const ERROR_CODES = {
     description:
       "The deployment's registered admission service is asked about this write and did not answer: it was unreachable, timed out, answered a status outside 2xx and 4xx, or refused with a body outside the protocol. The write did not happen. `meta.action` names the write.",
   },
+  DATABASE_UNAVAILABLE: {
+    httpStatus: 503,
+    description:
+      'The server could not reach its database, or could not get a connection to it in time, so the request was not served. A `Retry-After` header says when to retry.',
+  },
   AUDIT_UNAVAILABLE: {
     httpStatus: 503,
     description:

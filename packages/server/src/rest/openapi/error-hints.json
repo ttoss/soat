@@ -196,6 +196,11 @@
       "hint": "Write the key, or consent, with a user token or an API key and no `On-Behalf-Of` header; to consent, use a key with no `policy_ids` of its own.",
       "routes": []
     },
+    "DATABASE_UNAVAILABLE": {
+      "http_status": 503,
+      "hint": "Retry after the `Retry-After` seconds with backoff. The deployment could not reach its database; the request is not at fault.",
+      "routes": []
+    },
     "DECIDER_AGENT_NOT_TOOL_LESS": {
       "http_status": 400,
       "hint": "Point the decider at an agent with no `tool_bindings` and no `knowledge_config.write_memory_store_id`, or remove them from this one with `PATCH /api/v1/agents/{agent_id}`. The agent's `instructions` and knowledge retrieval remain the place for domain context.",

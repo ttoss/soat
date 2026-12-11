@@ -1,5 +1,6 @@
 import { models } from '@naturali/engine-postgresdb';
 import { App, Router } from '@ttoss/http-server';
+import { Sequelize } from '@ttoss/postgresdb';
 import { APICallError } from 'ai';
 import { docsUrlFor, DomainError, resolutionFor } from 'src/errors';
 import { errorLoggerMiddleware } from 'src/middleware/errorLogger';
@@ -313,5 +314,68 @@ describe('every error response carries a resolution hint', () => {
     expect(response.body.error.hint).toBe(
       resolutionFor({ code: 'REQUEST_REJECTED' })
     );
+  });
+});
+
+/**
+ * The database out of reach is a fault of the deployment, not of the request:
+ * it answers a retryable `503`, whichever query met it first.
+ */
+describe('a database out of reach answers DATABASE_UNAVAILABLE', () => {
+  const holdingItsOnlyConnection = async () => {
+    const config = models.Actor.sequelize?.config;
+    if (!config) throw new Error('the test database is not initialised');
+    const sequelize = new Sequelize({
+      dialect: 'postgres',
+      host: config.host,
+      port: Number(config.port),
+      database: config.database,
+      username: config.username,
+      password: config.password ?? undefined,
+      logging: false,
+      pool: { max: 1, acquire: 100 },
+    });
+    const held = await sequelize.transaction();
+    return { sequelize, held };
+  };
+
+  test('a connection that cannot be acquired in time answers 503 with Retry-After', async () => {
+    const { sequelize, held } = await holdingItsOnlyConnection();
+    try {
+      const app = new App();
+      const router = new Router();
+      app.use(errorLoggerMiddleware);
+      router.get('/acquire', async () => {
+        await sequelize.query('SELECT 1');
+      });
+      app.use(router.routes());
+
+      const response = await request(app.callback()).get('/acquire');
+
+      expect(response.status).toBe(503);
+      expect(response.body.error.code).toBe('DATABASE_UNAVAILABLE');
+      expect(response.body.error.hint).toBe(
+        resolutionFor({ code: 'DATABASE_UNAVAILABLE' })
+      );
+      expect(response.headers['retry-after']).toBe('1');
+    } finally {
+      await held.rollback();
+      await sequelize.close();
+    }
+  });
+
+  test('a database error that is not about reaching it stays INTERNAL_ERROR', async () => {
+    const app = new App();
+    const router = new Router();
+    app.use(errorLoggerMiddleware);
+    router.get('/db-boom', async () => {
+      await models.Actor.sequelize?.query('SELECT 1::integer / 0');
+    });
+    app.use(router.routes());
+
+    const response = await request(app.callback()).get('/db-boom');
+
+    expect(response.status).toBe(500);
+    expect(response.body.error.code).toBe('INTERNAL_ERROR');
   });
 });
