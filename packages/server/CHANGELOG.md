@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.168.0](https://github.com/naturali-ai/engine/compare/v0.167.0...v0.168.0) (2026-12-11)
+
+### Features
+
+* **server:** agent_id pins every session-id operation to one agent ([#2484](https://github.com/naturali-ai/engine/issues/2484)) ([6cbb752](https://github.com/naturali-ai/engine/commit/6cbb752de1759b21e1dfc8220388842ca7c58094))
+
+### BREAKING CHANGES
+
+* **server:** the body field of `POST /sessions/{session_id}/fork` naming
+  the agent the fork runs against is `target_agent_id`, not `agent_id`.
+
 # [0.167.0](https://github.com/naturali-ai/engine/compare/v0.166.3...v0.167.0) (2026-12-11)
 
 ### Bug Fixes
