@@ -110,6 +110,8 @@ A policy confining a principal to one agent's sessions:
 }
 ```
 
+`agent_id` in the query string, the filter of [`GET /api/v1/sessions`](/docs/api/sessions/list-sessions), also pins every `/sessions/{session_id}` route: get, update, delete, messages, generate, tool outputs, fork, forks and tags. A session with another agent is `404 RESOURCE_NOT_FOUND`, as if it did not exist. A [builtin tool](./tools.md#builtin) presetting `agent_id` therefore confines every session action it binds to that agent's sessions; on a fork the pin names the parent's agent and `target_agent_id` the fork's.
+
 ### How Sessions Relate to Other Concepts
 
 | Concept           | Relationship                                                                        |
@@ -170,7 +172,7 @@ Delete these explicitly beforehand for a full cleanup.
 naturali-engine fork-session \
   --session-id "$SESSION_ID" \
   --fork-at-position 7 \
-  --agent-id agent_V1StGXR8Z5jdHi6B \
+  --target-agent-id agent_V1StGXR8Z5jdHi6B \
   --name "retry with stricter system prompt" \
   --tags '{ "experiment": "prompt-v2" }'
 ```
@@ -183,7 +185,7 @@ const { data, error } = await naturaliEngine.sessions.forkSession({
   path: { session_id: SESSION_ID },
   body: {
     fork_at_position: 7,
-    agent_id: 'agent_V1StGXR8Z5jdHi6B',
+    target_agent_id: 'agent_V1StGXR8Z5jdHi6B',
     name: 'retry with stricter system prompt',
     tags: { experiment: 'prompt-v2' },
   },
@@ -200,7 +202,7 @@ curl -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/fork" \
   -H 'Content-Type: application/json' \
   -d '{
         "fork_at_position": 7,
-        "agent_id": "agent_V1StGXR8Z5jdHi6B",
+        "target_agent_id": "agent_V1StGXR8Z5jdHi6B",
         "name": "retry with stricter system prompt",
         "tags": { "experiment": "prompt-v2" }
       }'
@@ -212,7 +214,7 @@ curl -X POST "$NATURALI_ENGINE_URL/api/v1/sessions/$SESSION_ID/fork" \
 | Field              | Default            | Meaning                                                                              |
 | ------------------ | ------------------ | ------------------------------------------------------------------------------------ |
 | `fork_at_position` | branch at the tip  | Parent `position` to branch **after**; positions `0..N` are carried over             |
-| `agent_id`         | the parent's agent | The agent the fork runs against. Must be in the same project (`400 AGENT_NOT_FOUND`) |
+| `target_agent_id`  | the parent's agent | The agent the fork runs against. Must be in the same project (`400 AGENT_NOT_FOUND`) |
 | `name`, `tags`     | —                  | Set on the new session                                                               |
 | `tool_context`     | inherited          | Overrides the parent's [tool context](#tool-context) on the fork                     |
 
@@ -408,7 +410,7 @@ each against the _parent_ session's SRN,
 `srn:project/<project_id>/agent/<agent_id>/session/<session_id>`. The fork's own id does not exist yet,
 and the parent is the resource whose history the call reaches, so
 `agents:CreateSession` alone is never a way to read a history
-[`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) would refuse. A fork onto another `agent_id` also
+[`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) would refuse. A fork onto another agent (`target_agent_id`) also
 needs `agents:CreateSession` on that agent's sessions,
 `srn:project/<project_id>/agent/<agent_id>/session`.
 

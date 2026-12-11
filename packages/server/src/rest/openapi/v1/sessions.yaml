@@ -136,7 +136,13 @@ paths:
         - name: agent_id
           in: query
           required: false
-          description: Filter by agent public ID
+          x-naturali-engine-pin:
+            field: agent_id
+            match: equals
+          description: >-
+            Only the sessions of this agent. Every `/sessions/{session_id}`
+            operation takes the same pin, so a tool presetting it reaches no
+            session of another agent.
           schema:
             type: string
             example: agent_V1StGXR8Z5jdHi6B
@@ -206,10 +212,12 @@ paths:
         - INTERNAL_ERROR
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: agents:GetSession
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       responses:
         '200':
           description: Session details
@@ -250,6 +258,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       requestBody:
         content:
           application/json:
@@ -309,6 +318,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       responses:
         '204':
           description: Session deleted
@@ -351,6 +361,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
         - name: order
           in: query
           required: false
@@ -479,6 +490,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
         - $ref: './idempotency.yaml#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -642,6 +654,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
         - name: wait
           in: query
           required: false
@@ -844,6 +857,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       requestBody:
         required: true
         content:
@@ -928,6 +942,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       requestBody:
         content:
           application/json:
@@ -943,7 +958,7 @@ paths:
         '400':
           description: >-
             `fork_at_position` names no message in the parent conversation, or
-            `agent_id` is unknown or belongs to another project
+            `target_agent_id` is unknown or belongs to another project
           content:
             application/json:
               schema:
@@ -996,6 +1011,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
@@ -1043,6 +1059,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       responses:
         '200':
           description: Session tags
@@ -1080,6 +1097,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       requestBody:
         required: true
         content:
@@ -1129,6 +1147,7 @@ paths:
       x-iam-resource-type: session
       parameters:
         - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/SessionAgentId'
       requestBody:
         required: true
         content:
@@ -1179,6 +1198,16 @@ components:
       schema:
         type: string
         example: sess_V1StGXR8Z5jdHi6B
+    SessionAgentId:
+      name: agent_id
+      in: query
+      required: false
+      description: >-
+        The agent the session must be with. A session with another agent is
+        the `404` of a session that does not exist.
+      schema:
+        type: string
+        example: agent_V1StGXR8Z5jdHi6B
 
   schemas:
     SessionRecord:
@@ -1309,7 +1338,7 @@ components:
             positions 0..N are carried into the fork. Omit it to branch at the
             tip (the whole history).
           example: 7
-        agent_id:
+        target_agent_id:
           x-naturali-engine-ref: agents
           type: string
           description: >

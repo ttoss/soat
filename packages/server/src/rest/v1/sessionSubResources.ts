@@ -219,13 +219,13 @@ sessionSubResourcesRouter.post(
 
     const body = ctx.request.body as {
       fork_at_position?: number;
-      agent_id?: string;
+      target_agent_id?: string;
       name?: string;
       tags?: Record<string, string>;
       tool_context?: unknown;
     };
     // A fork onto another agent creates a session among that agent's.
-    if (body.agent_id && body.agent_id !== parent.agentPublicId) {
+    if (body.target_agent_id && body.target_agent_id !== parent.agentPublicId) {
       await requireAllowed({
         ctx,
         check: {
@@ -234,10 +234,10 @@ sessionSubResourcesRouter.post(
           resource: projectSrn({
             projectId: parent.projectPublicId,
             type: 'session',
-            parent: { type: 'agent', id: body.agent_id },
+            parent: { type: 'agent', id: body.target_agent_id },
           }),
         },
-        notFound: notFound({ noun: 'Agent', id: body.agent_id }),
+        notFound: notFound({ noun: 'Agent', id: body.target_agent_id }),
       });
     }
 
@@ -246,7 +246,7 @@ sessionSubResourcesRouter.post(
       agentId,
       sessionId: ctx.params.session_id,
       forkAtPosition: body.fork_at_position,
-      agentPublicId: body.agent_id,
+      agentPublicId: body.target_agent_id,
       name: body.name,
       tags: assertNoSystemTagKeys(body.tags),
       toolContext: parseNullableToolContextBody({

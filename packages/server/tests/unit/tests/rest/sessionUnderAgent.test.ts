@@ -285,7 +285,7 @@ describe('a session sits under its agent', () => {
     test('forks a session of agent A onto agent A', async () => {
       const res = await as(name)
         .post(`/api/v1/sessions/${sessions[name].a}/fork`)
-        .send({ agent_id: agentA });
+        .send({ target_agent_id: agentA });
       expect(res.status).toBe(201);
       expect(res.body.agent_id).toBe(agentA);
     });
@@ -293,7 +293,7 @@ describe('a session sits under its agent', () => {
     test('is refused a fork onto agent B', async () => {
       const res = await as(name)
         .post(`/api/v1/sessions/${sessions[name].a}/fork`)
-        .send({ agent_id: agentB });
+        .send({ target_agent_id: agentB });
       expect(res.status).toBe(403);
       expect(res.body.error).toMatchObject({
         meta: {

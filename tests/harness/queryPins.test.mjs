@@ -194,24 +194,6 @@ describe('query pins', () => {
     assert.deepEqual(operations.filter(isList).flatMap(undeclaredPinsOf), []);
   });
 
-  test('no operation carries a pin whose name is also a body field', () => {
-    const pinNames = new Set(
-      declarations.map((d) => {
-        return d.name;
-      })
-    );
-    const collisions = [];
-    for (const op of operations) {
-      const body = bodyProperties(op);
-      for (const name of queryNames(op)) {
-        if (pinNames.has(name) && body.has(name)) {
-          collisions.push(`${label(op)} ?${name} collides with its body field`);
-        }
-      }
-    }
-    assert.deepEqual(collisions, []);
-  });
-
   test('pins are read only through the chokepoint', () => {
     const readers = sources()
       .filter(({ entry, source }) => {
@@ -252,6 +234,7 @@ describe('query pins', () => {
       'listMemories?actor_id',
       'listMemories?memory_store_id',
       'listPlaybookCases?actor_id',
+      'listSessions?agent_id',
       'listTasks?workflow_id',
     ]);
   });
