@@ -28,9 +28,6 @@ const EXEMPT_FILES = [
   /^scripts\/previousRelease\.mjs$/,
 ];
 
-/** Names the visual identity owns: its skill, bundle and palette tokens. */
-const IDENTITY_NAMES = /soat-design|SOATDesignSystem|--soat-/g;
-
 /** The directories whose files the site and the console serve as they are. */
 const SERVED_ASSET_DIRS = [
   'packages/website/static',
@@ -52,7 +49,7 @@ const trackedFiles = () => {
 };
 
 const carriesPreviousName = (text) => {
-  return PREVIOUS_NAME.test(text.replace(IDENTITY_NAMES, ''));
+  return PREVIOUS_NAME.test(text);
 };
 
 const offendingLines = (args) => {
