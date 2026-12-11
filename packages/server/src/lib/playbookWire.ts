@@ -19,6 +19,7 @@ import {
 } from './playbookDefinition';
 import { readPlaybookKnowledge } from './playbookKnowledge';
 import { readRequired } from './playbookRequired';
+import { readPlaybookSubject } from './playbookSubject';
 import type { PlaybookDefinitionProblem } from './playbookValidation';
 import { throwValidationProblems } from './validationProblems';
 
@@ -99,13 +100,19 @@ const readSource = (args: {
 }): PlaybookInputSource => {
   const { path, source } = args;
   if (source === 'manual') return source;
+  if (isPlainObject(source) && Object.hasOwn(source, 'case')) {
+    if (source.case !== 'subject' || Object.keys(source).length !== 1) {
+      throw invalid(`${path}.case must be 'subject'.`);
+    }
+    return { case: 'subject' };
+  }
   if (
     !isPlainObject(source) ||
     !isNonEmptyString(source.node_id) ||
     !isNonEmptyString(source.field)
   ) {
     throw invalid(
-      `${path} must be 'manual' or an object naming a node_id and a field.`
+      `${path} must be 'manual', { case: 'subject' } or an object naming a node_id and a field.`
     );
   }
   return { node_id: source.node_id, field: source.field };
@@ -369,6 +376,7 @@ export const parsePlaybookDefinition = (args: {
     value: definition.knowledge,
   });
   return {
+    ...readPlaybookSubject({ value: definition.subject }),
     ...readInstructions({
       path: 'definition.instructions',
       value: definition.instructions,

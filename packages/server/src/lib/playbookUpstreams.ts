@@ -2,6 +2,7 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import {
+  nodeSourceOf,
   parseField,
   type PlaybookDefinition,
   type PlaybookNode,
@@ -92,15 +93,16 @@ const pulledFieldProblems = (args: {
 }): ValidationProblem[] => {
   return args.definition.nodes.flatMap((node, nodeIndex) => {
     return node.inputs.flatMap((input, index) => {
-      if (input.source === 'manual') return [];
-      const source = args.pulled.get(input.source.node_id);
-      const field = parseField({ field: input.source.field });
+      const read = nodeSourceOf({ source: input.source });
+      if (!read) return [];
+      const source = args.pulled.get(read.node_id);
+      const field = parseField({ field: read.field });
       if (!source || !field || fieldExists({ source, field })) return [];
       return [
         {
           code: 'UNKNOWN_FIELD',
           path: `definition.nodes[${nodeIndex}].inputs[${index}].source.field`,
-          message: `Input '${input.name}' of node '${node.id}' reads '${input.source.field}', which the node '${input.source.node_id}' pulls does not produce.`,
+          message: `Input '${input.name}' of node '${node.id}' reads '${read.field}', which the node '${read.node_id}' pulls does not produce.`,
         },
       ];
     });

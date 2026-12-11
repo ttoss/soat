@@ -110,7 +110,7 @@ const manualInput = (args: {
   }
   if (input.source !== 'manual') {
     throw invalidInput({
-      message: `Input '${name}' on node '${node}' reads node '${input.source.node_id}'; only a manual input is written.`,
+      message: `Input '${name}' on node '${node}' is not manual; only a manual input is written.`,
       node,
       name,
     });

@@ -1,7 +1,6 @@
 import createDebug from 'debug';
 
 import { db } from '../db';
-import { DomainError } from '../errors';
 import { ownerActorWhere, resolveOwnerActorDbId } from './actorOwnership';
 import { type Page, paginatedList } from './pagination';
 import { advancePlaybookCase } from './playbookCascade';
@@ -29,6 +28,7 @@ import type { PlaybookDefinition } from './playbookDefinition';
 import { type PlaybookNodeRun, playbookNodeRuns } from './playbookNodeRuns';
 import { playbooks } from './playbooks';
 import type { PlaybookCaseSnapshot, PlaybookNodeView } from './playbookState';
+import { resolveCaseSubject } from './playbookSubject';
 import { parsePlaybookDefinition } from './playbookWire';
 import { registerResourceFieldMap } from './policyCompiler';
 import { projectScopeWhere } from './projectScope';
@@ -153,15 +153,14 @@ const mapCaseSummary = (args: {
 
 /** The bindings a create writes; a reusing create fills them from the actor. */
 const createBindings = async (args: {
-  playbook: { definition: unknown; projectId: number };
+  playbook: { projectId: number };
+  definition: PlaybookDefinition;
   raw: unknown;
   actorDbId: number | null;
   reusable: Reusable | null;
   canRead: (casePublicId: string) => Promise<boolean>;
 }) => {
-  const definition = parsePlaybookDefinition({
-    definition: args.playbook.definition,
-  });
+  const { definition } = args;
   return readCaseBindings({
     definition,
     raw: await withActorUpstreams({
@@ -189,12 +188,6 @@ export const createPlaybookCase = async (args: {
   reuseExisting: unknown;
 }): Promise<{ created: boolean; playbookCase: MappedPlaybookCase }> => {
   log('createPlaybookCase: playbookId=%s', args.playbookId);
-  if (typeof args.subject !== 'string' || args.subject.trim() === '') {
-    throw new DomainError(
-      'VALIDATION_FAILED',
-      'subject is required and must be a non-empty string.'
-    );
-  }
   const reuse = readReuseExisting({
     reuseExisting: args.reuseExisting,
     actorId: args.actorId,
@@ -209,18 +202,27 @@ export const createPlaybookCase = async (args: {
     projectId: playbook.projectId,
     projectLabel: "the playbook's project",
   });
+  const definition = parsePlaybookDefinition({
+    definition: playbook.definition,
+  });
+  const subject = resolveCaseSubject({
+    declared: definition.subject,
+    subject: args.subject,
+    actorId: args.actorId,
+  });
+  // A declared subject is the actor's key: every create reuses.
   const reusable =
-    reuse && actorDbId !== null
-      ? { playbookId: playbook.id as number, actorDbId, subject: args.subject }
+    (reuse || definition.subject) && actorDbId !== null
+      ? { playbookId: playbook.id as number, actorDbId, subject }
       : null;
   const bindings = await createBindings({
     playbook,
+    definition,
     raw: args.upstreams,
     actorDbId,
     reusable,
     canRead: args.canReadCase,
   });
-  const subject = args.subject;
   // A case runs on the version it was created on; editing the playbook later
   // never reshapes it.
   const insert = () => {
