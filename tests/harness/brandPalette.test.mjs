@@ -22,7 +22,6 @@ const TOKENS = path.join(ROOT, 'packages/website/src/css/naturali-tokens.css');
 
 /** Every way the sources spell the brand violets. */
 const VIOLETS = [
-  '--soat-violet',
   '--brand-violet',
   '#8e44ad',
   '#7d3c9d',

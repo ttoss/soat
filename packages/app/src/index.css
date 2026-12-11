@@ -76,7 +76,7 @@
 }
 
 /*
- * naturali engine theme — derived from the `soat-design` skill.
+ * naturali engine theme — derived from the `naturali-design` skill.
  * Dual-theme by design: light mode uses Electric Blue as the functional
  * primary; dark mode shifts to Core Cyan. Colors are stored as HSL channels
  * so Tailwind can compose them with opacity modifiers.
@@ -179,13 +179,13 @@
     font-feature-settings:
       'rlig' 1,
       'calt' 1;
-    /* Generous reading rhythm per the soat-design type scale. */
+    /* Generous reading rhythm per the naturali-design type scale. */
     line-height: 1.625;
   }
 
   /*
    * Headings use Space Grotesk for engineered precision, with slightly
-   * increased letter-spacing per the soat-design type hierarchy.
+   * increased letter-spacing per the naturali-design type hierarchy.
    */
   h1,
   h2,

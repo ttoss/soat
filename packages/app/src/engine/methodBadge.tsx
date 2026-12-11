@@ -1,4 +1,4 @@
-// HTTP method palette per soat-design: GET Electric Blue, POST green,
+// HTTP method palette per naturali-design: GET Electric Blue, POST green,
 // PUT info-blue, PATCH orange, DELETE red.
 const METHOD_COLORS: Record<string, string> = {
   GET: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',

@@ -22,7 +22,7 @@ import type { Project } from './navComponents';
 import { ModuleList, NavItem, ProjectPicker } from './navComponents';
 
 // Global / governance modules — not scoped to the selected project and gated to
-// admins. They render in the sidebar's distinct "Admin" block (soat-design),
+// admins. They render in the sidebar's distinct "Admin" block (naturali-design),
 // rather than in the flat project-module list.
 const ADMIN_TAGS = new Set([
   'Projects',
