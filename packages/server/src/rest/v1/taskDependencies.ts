@@ -30,12 +30,14 @@ taskDependenciesRouter.post(
     });
     const body = ctx.request.body as {
       depends_on_task_id: string;
+      kind?: string;
       note?: string | null;
     };
     await assertTaskWithinPins({ ctx, id: body.depends_on_task_id });
     const { dependency, created } = await addTaskDependency({
       taskId: ctx.params.task_id,
       dependsOnTaskId: body.depends_on_task_id,
+      kind: body.kind,
       note: body.note ?? null,
       principal: principalFromCtx(ctx),
     });

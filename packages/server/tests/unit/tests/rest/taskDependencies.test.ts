@@ -22,9 +22,12 @@ type Readiness = {
     task_id: string;
     title: string;
     state: string;
+    dependency_kind: string;
   }[];
   blocked_by_count: number;
+  blocked_by_kinds: string[];
   unblocks: number;
+  dependent_states: Record<string, string[]>;
 };
 
 const createWorkflow = async (project: string, name = 'dependency board') => {
@@ -157,6 +160,7 @@ describe('POST /api/v1/tasks/:task_id/dependencies', () => {
       status: 'open',
     });
     expect(res.body.depends_on_task.id).toBe(blocker.id);
+    expect(res.body.kind).toBe('default');
     expect(res.body.note).toBe('needs it first');
     expect(res.body.created_by_principal_type).toBe('user');
     expect(res.body.created_by_principal_id).toMatch(/^user_/);
@@ -164,16 +168,26 @@ describe('POST /api/v1/tasks/:task_id/dependencies', () => {
     expect((await readTask(task.id)).readiness).toEqual({
       blocked: true,
       blocked_by: [
-        { kind: 'task', task_id: blocker.id, title: 'blocker', state: 'todo' },
+        {
+          kind: 'task',
+          task_id: blocker.id,
+          title: 'blocker',
+          state: 'todo',
+          dependency_kind: 'default',
+        },
       ],
       blocked_by_count: 1,
+      blocked_by_kinds: ['default'],
       unblocks: 0,
+      dependent_states: {},
     });
     expect((await readTask(blocker.id)).readiness).toEqual({
       blocked: false,
       blocked_by: [],
       blocked_by_count: 0,
+      blocked_by_kinds: [],
       unblocks: 1,
+      dependent_states: { default: ['todo'] },
     });
   });
 
@@ -183,7 +197,9 @@ describe('POST /api/v1/tasks/:task_id/dependencies', () => {
       blocked: false,
       blocked_by: [],
       blocked_by_count: 0,
+      blocked_by_kinds: [],
       unblocks: 0,
+      dependent_states: {},
     });
   });
 

@@ -7,13 +7,23 @@ export const BLOCKED_BY_LIMIT = 20;
 
 export type TaskBlocker =
   | { kind: 'scheduled'; until: Date; reason: string | null }
-  | { kind: 'task'; task_id: string; title: string; state: string };
+  | {
+      kind: 'task';
+      task_id: string;
+      title: string;
+      state: string;
+      dependency_kind: string;
+    };
 
 export type TaskReadiness = {
   blocked: boolean;
   blocked_by: TaskBlocker[];
   blocked_by_count: number;
+  /** The kinds of the open dependencies, each once, sorted. */
+  blocked_by_kinds: string[];
   unblocks: number;
+  /** Per kind, the states of the open dependents, each once, sorted. */
+  dependent_states: Record<string, string[]>;
 };
 
 type HoldRow = { id: number; hold_until: Date; hold_reason: string | null };
@@ -31,14 +41,16 @@ type BlockerRow = {
   public_id: string;
   title: string;
   state: string;
+  kind: string;
 };
 
-type CountRow = { id: number; count: string };
+type DependentRow = { id: number; kind: string; state: string; count: string };
 
 /**
  * Readiness of each task in `taskIds` as it stands now: a hold whose date is
- * ahead blocks, listed first, as does each open dependency; only an open
- * dependent counts as held.
+ * ahead blocks, listed first, as does each open dependency of any kind; only
+ * an open dependent counts as held. A workflow guard reads the per-kind fields
+ * to decide what each kind gates.
  */
 export const readinessOf = async (args: {
   taskIds: number[];
@@ -50,7 +62,9 @@ export const readinessOf = async (args: {
       blocked: false,
       blocked_by: [],
       blocked_by_count: 0,
+      blocked_by_kinds: [],
       unblocks: 0,
+      dependent_states: {},
     });
   }
   if (args.taskIds.length === 0) return result;
@@ -72,7 +86,7 @@ export const readinessOf = async (args: {
   }
 
   const [blockers] = await db.sequelize.query(
-    `SELECT d.task_id, b.public_id, b.title, b.state
+    `SELECT d.task_id, d.kind, b.public_id, b.title, b.state
        FROM task_dependencies d
        JOIN tasks b ON b.id = d.depends_on_task_id
       WHERE d.task_id IN (:ids) AND b.status = 'open'
@@ -83,27 +97,35 @@ export const readinessOf = async (args: {
     const readiness = result.get(row.task_id)!;
     readiness.blocked = true;
     readiness.blocked_by_count += 1;
+    if (!readiness.blocked_by_kinds.includes(row.kind)) {
+      readiness.blocked_by_kinds.push(row.kind);
+    }
     if (readiness.blocked_by.length < BLOCKED_BY_LIMIT) {
       readiness.blocked_by.push({
         kind: 'task',
         task_id: row.public_id,
         title: row.title,
         state: row.state,
+        dependency_kind: row.kind,
       });
     }
   }
 
   const [held] = await db.sequelize.query(
-    `SELECT d.depends_on_task_id AS id, COUNT(*) AS count
+    `SELECT d.depends_on_task_id AS id, d.kind, t.state, COUNT(*) AS count
        FROM task_dependencies d
        JOIN tasks t ON t.id = d.task_id
       WHERE d.depends_on_task_id IN (:ids) AND t.status = 'open'
-      GROUP BY d.depends_on_task_id`,
+      GROUP BY d.depends_on_task_id, d.kind, t.state
+      ORDER BY d.kind, t.state`,
     { replacements: { ids: args.taskIds }, transaction: args.transaction }
   );
-  for (const row of held as CountRow[]) {
-    result.get(row.id)!.unblocks = Number(row.count);
+  for (const row of held as DependentRow[]) {
+    const readiness = result.get(row.id)!;
+    readiness.unblocks += Number(row.count);
+    (readiness.dependent_states[row.kind] ??= []).push(row.state);
   }
+  for (const readiness of result.values()) readiness.blocked_by_kinds.sort();
   return result;
 };
 

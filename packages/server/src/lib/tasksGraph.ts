@@ -74,7 +74,7 @@ export const getTaskGraph = async (args: TaskListFilters) => {
       ? []
       : await db.TaskDependency.findAll({
           where: { taskId: ids, dependsOnTaskId: ids },
-          attributes: ['taskId', 'dependsOnTaskId', 'note'],
+          attributes: ['taskId', 'dependsOnTaskId', 'kind', 'note'],
           order: [['id', 'ASC']],
         });
 
@@ -97,6 +97,7 @@ export const getTaskGraph = async (args: TaskListFilters) => {
           depends_on_task_id: publicIds.get(
             dependency.dependsOnTaskId as number
           )!,
+          kind: dependency.kind,
           note: dependency.note ?? null,
         };
       }),

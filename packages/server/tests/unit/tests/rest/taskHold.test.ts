@@ -134,7 +134,9 @@ describe('Task hold', () => {
         blocked: true,
         blocked_by: [{ kind: 'scheduled', until, reason: 'rerun on Dec 1st' }],
         blocked_by_count: 1,
+        blocked_by_kinds: [],
         unblocks: 0,
+        dependent_states: {},
       });
     });
 
@@ -171,6 +173,7 @@ describe('Task hold', () => {
           task_id: blocker.id,
           title: 'blocker',
           state: 'todo',
+          dependency_kind: 'default',
         },
       ]);
       expect(res.body.readiness.blocked_by_count).toBe(2);
