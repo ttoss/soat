@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.167.0](https://github.com/naturali-ai/engine/compare/v0.166.3...v0.167.0) (2026-12-11)
+
+### Bug Fixes
+
+* **server:** answer 503 DATABASE_UNAVAILABLE when the database cannot be reached ([#2479](https://github.com/naturali-ai/engine/issues/2479)) ([0f4b9f7](https://github.com/naturali-ai/engine/commit/0f4b9f7458f7b48484ec85904698c25a341ee097))
+
+### Features
+
+* **playbooks:** a playbook declares its case subject ([#2480](https://github.com/naturali-ai/engine/issues/2480)) ([b4df9cd](https://github.com/naturali-ai/engine/commit/b4df9cdd49e79994699fad5ce02c33e5ec60b993))
+* **server:** a task dependency carries a kind, and readiness reads by kind ([#2481](https://github.com/naturali-ai/engine/issues/2481)) ([8641acb](https://github.com/naturali-ai/engine/commit/8641acb58cf93808ddc0bbeb770cb756b3ecad1f))
+
 ## [0.166.3](https://github.com/naturali-ai/engine/compare/v0.166.2...v0.166.3) (2026-12-10)
 
 ### Bug Fixes

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.167.0](https://github.com/naturali-ai/engine/compare/v0.166.3...v0.167.0) (2026-12-11)
+
+### Features
+
+* **server:** a task dependency carries a kind, and readiness reads by kind ([#2481](https://github.com/naturali-ai/engine/issues/2481)) ([8641acb](https://github.com/naturali-ai/engine/commit/8641acb58cf93808ddc0bbeb770cb756b3ecad1f))
+
 ## [0.166.3](https://github.com/naturali-ai/engine/compare/v0.166.2...v0.166.3) (2026-12-10)
 
 **Note:** Version bump only for package @naturali/engine-postgresdb
