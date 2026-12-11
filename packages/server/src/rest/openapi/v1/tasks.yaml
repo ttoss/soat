@@ -1165,9 +1165,10 @@ paths:
       description: >-
         Makes the task depend on `depends_on_task_id`, a task in the same
         project: the path's task is blocked until that one closes, in any
-        terminal state. The pair is the dependency's identity: adding it
-        again answers `200` with the existing one. An edge that would close
-        a cycle is refused.
+        terminal state. `kind` names what the dependency means; a workflow's
+        guards read it through `readiness`. The pair is the dependency's
+        identity: adding it again answers `200` with the existing one, its
+        kind unchanged. An edge that would close a cycle is refused.
       tags:
         - Tasks
       summary: Add a task dependency
@@ -2226,6 +2227,9 @@ components:
                   depends_on_task_id:
                     type: string
                     description: The task it waits on.
+                  kind:
+                    type: string
+                    description: The dependency's kind.
                   note:
                     type: string
                     nullable: true
@@ -2264,12 +2268,16 @@ components:
       description: >-
         Computed on every read. A hold whose date is ahead and each open
         dependency block; any close, `cancelled` included, frees what the task
-        held. Guards read it as `task.readiness`.
+        held. Guards read it as `task.readiness`: `blocked_by_kinds` and
+        `dependent_states` let a guard gate a transition on dependencies of
+        one kind only.
       required:
         - blocked
         - blocked_by
         - blocked_by_count
+        - blocked_by_kinds
         - unblocks
+        - dependent_states
       properties:
         blocked:
           type: boolean
@@ -2293,9 +2301,30 @@ components:
           description: >-
             How many blockers there are, the hold included, counting any
             dependency beyond the 20 listed.
+        blocked_by_kinds:
+          type: array
+          items:
+            type: string
+          description: >-
+            The kind of every open dependency, each once, sorted; empty when
+            none blocks.
         unblocks:
           type: integer
           description: How many open tasks depend on this one.
+        dependent_states:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: >-
+            Per dependency kind, the states of the open tasks that depend on
+            this one, each once, sorted. A kind no open dependent has is
+            absent.
+          example:
+            effect:
+              - in_progress
+              - validating
     TaskScheduledBlocker:
       type: object
       description: The task's hold, while its date is ahead.
@@ -2322,6 +2351,7 @@ components:
         - task_id
         - title
         - state
+        - dependency_kind
       properties:
         kind:
           type: string
@@ -2333,6 +2363,9 @@ components:
           type: string
         state:
           type: string
+        dependency_kind:
+          type: string
+          description: The dependency's `kind`.
     TaskDependencyEnd:
       type: object
       required:
@@ -2362,6 +2395,9 @@ components:
           $ref: '#/components/schemas/TaskDependencyEnd'
         depends_on_task:
           $ref: '#/components/schemas/TaskDependencyEnd'
+        kind:
+          type: string
+          description: What the dependency means, as the caller named it.
         note:
           type: string
           nullable: true
@@ -2389,6 +2425,14 @@ components:
         depends_on_task_id:
           type: string
           description: The task that blocks this one, in the same project.
+        kind:
+          type: string
+          pattern: '^[a-z_]{1,32}$'
+          default: default
+          description: >-
+            The caller's name for what the dependency means, such as
+            `prerequisite` or `effect`. The tasks module attaches no meaning
+            to it; a workflow's guards decide what each kind gates.
         note:
           type: string
           nullable: true

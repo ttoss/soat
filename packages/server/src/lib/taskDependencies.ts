@@ -36,6 +36,7 @@ const mapDependency = (row: DependencyRow) => {
   return {
     task: taskRef(row.task!),
     depends_on_task: taskRef(row.dependsOnTask!),
+    kind: row.kind,
     note: row.note,
     ...servedPrincipal({
       row,
@@ -108,20 +109,24 @@ const cyclePath = async (args: {
   ];
 };
 
+export const DEFAULT_DEPENDENCY_KIND = 'default';
+
 /**
  * `created` is false when the pair already held: the existing edge answers,
- * unchanged.
+ * unchanged, its kind included.
  */
 export const addTaskDependency = async (args: {
   taskId: string;
   dependsOnTaskId: string;
+  kind?: string;
   note?: string | null;
   principal: TaskPrincipal;
 }) => {
   log(
-    'addTaskDependency: task=%s dependsOn=%s',
+    'addTaskDependency: task=%s dependsOn=%s kind=%s',
     args.taskId,
-    args.dependsOnTaskId
+    args.dependsOnTaskId,
+    args.kind
   );
   const task = await requireTask({ id: args.taskId });
   if (args.dependsOnTaskId === args.taskId) {
@@ -176,6 +181,7 @@ export const addTaskDependency = async (args: {
       {
         taskId: task.id as number,
         dependsOnTaskId: dependsOn.id as number,
+        kind: args.kind ?? DEFAULT_DEPENDENCY_KIND,
         note: args.note ?? null,
         ...createdByColumns(recordedTaskPrincipal(args.principal)),
       },

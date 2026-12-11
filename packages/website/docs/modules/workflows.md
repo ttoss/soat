@@ -95,7 +95,7 @@ Only defined transitions fire; an any-state transition lists every state in `fro
 | `pause_reason`           | string \| null     | The reason supplied with the pause, when one was                                                                                                                                                                                                                                 |
 | `automation_chain_depth` | integer            | Server-owned, read-only: how many machine-driven transitions have run back-to-back with no outside intervention. Reset to `0` by any move a person, a plain API key, or an approval resolution makes. See [The automation chain budget](#the-automation-chain-budget)            |
 | `pending_transition`     | string \| null     | Name of a `requires_approval` transition parked awaiting a human decision; null otherwise                                                                                                                                                                                        |
-| `readiness`              | object             | Server-owned, computed on every read: `{ blocked, blocked_by, blocked_by_count, unblocks }`. See [Task dependencies](#task-dependencies)                                                                                                                                         |
+| `readiness`              | object             | Server-owned, computed on every read: `{ blocked, blocked_by, blocked_by_count, blocked_by_kinds, unblocks, dependent_states }`. See [Task dependencies](#task-dependencies)                                                                                                                                         |
 | `tool_context`           | object             | **Write-only.** Caller context for the task's automation dispatches, accepted on `create-task` and `transition-task` and never returned by a read. See [Dispatch tool context](#dispatch-tool-context)                                                                           |
 | `entered_state_at`       | string             | When the task entered its current state                                                                                                                                                                                                                                          |
 | `created_at`             | string             | ISO 8601 creation timestamp                                                                                                                                                                                                                                                      |
@@ -426,14 +426,48 @@ A task can depend on other tasks in its project: it is **blocked** while any of 
 
 The pair of tasks is a dependency's identity; it has no id of its own. Edges cross workflows within a project.
 
-- [`POST /tasks/{task_id}/dependencies`](/docs/api/tasks/add-task-dependency) `{ depends_on_task_id, note? }` makes the path's task wait on the body's: `201`, or `200` with the existing dependency when the pair already holds. An edge that would close a cycle is `409 TASK_DEPENDENCY_CYCLE` with `meta.path`, the task ids around it; the task itself is `400 TASK_DEPENDENCY_SELF`; a body task that is missing or in another project is `400 TASK_DEPENDENCY_TARGET_NOT_FOUND`; a closed path task is `409 TASK_DEPENDENCY_CLOSED`. A closed task may be depended on; that edge blocks nothing.
-- [`GET /tasks/{task_id}/dependencies`](/docs/api/tasks/list-task-dependencies) lists what it waits on, [`GET /tasks/{task_id}/dependents`](/docs/api/tasks/list-task-dependents) what it holds, open and closed alike. Each row is `{ task, depends_on_task, note, created_by_principal_type, created_by_principal_id, created_at }`, both ends as `{ id, title, state, status }`.
+- [`POST /tasks/{task_id}/dependencies`](/docs/api/tasks/add-task-dependency) `{ depends_on_task_id, kind?, note? }` makes the path's task wait on the body's: `201`, or `200` with the existing dependency, its kind unchanged, when the pair already holds. An edge that would close a cycle is `409 TASK_DEPENDENCY_CYCLE` with `meta.path`, the task ids around it; the task itself is `400 TASK_DEPENDENCY_SELF`; a body task that is missing or in another project is `400 TASK_DEPENDENCY_TARGET_NOT_FOUND`; a closed path task is `409 TASK_DEPENDENCY_CLOSED`. A closed task may be depended on; that edge blocks nothing.
+- [`GET /tasks/{task_id}/dependencies`](/docs/api/tasks/list-task-dependencies) lists what it waits on, [`GET /tasks/{task_id}/dependents`](/docs/api/tasks/list-task-dependents) what it holds, open and closed alike. Each row is `{ task, depends_on_task, kind, note, created_by_principal_type, created_by_principal_id, created_at }`, both ends as `{ id, title, state, status }`.
 - [`DELETE /tasks/{task_id}/dependencies/{depends_on_task_id}`](/docs/api/tasks/remove-task-dependency) removes one; `204` also when it is already gone.
-- Every task read carries `readiness`: `blocked`, `blocked_by` (a [hold](#holding-a-task-until-a-date) whose date is ahead as `{ kind: "scheduled", until, reason }`, then the open dependencies, oldest first, at most 20, each `{ kind: "task", task_id, title, state }`), `blocked_by_count` (all of them) and `unblocks` (open dependents). A list page computes it in a fixed number of queries, whatever its size.
+- Every task read carries `readiness`: `blocked`, `blocked_by` (a [hold](#holding-a-task-until-a-date) whose date is ahead as `{ kind: "scheduled", until, reason }`, then the open dependencies, oldest first, at most 20, each `{ kind: "task", task_id, title, state, dependency_kind }`), `blocked_by_count` (all of them), `blocked_by_kinds` (the kinds of the open dependencies), `unblocks` (open dependents) and `dependent_states` (per kind, the states the open dependents are in). A list page computes it in a fixed number of queries, whatever its size.
 - Any close frees what the task held, `cancelled` included; deleting a task removes its edges and frees its dependents.
 - `tasks.unblocked` fires once, when a task's last open dependency closes, is removed or is deleted; `tasks.unheld` fires once, when the last open task depending on a task closes, is removed or is deleted. A task never depended on is never unheld.
 - History records no dependency; the [audit log](./audit-log.md) records each add and remove.
 - Readiness gates nothing on its own. A guard reads it as `task.readiness`, so `{ "!": { "var": "task.readiness.blocked" } }` holds a transition until the task is free; [`GET /tasks?blocked=true`](/docs/api/tasks/list-tasks) (or `false`) filters a board by it.
+
+#### Dependency kinds
+
+A dependency's `kind` (`^[a-z_]{1,32}$`, `default` when omitted) is the caller's name for what it means. The tasks module attaches no meaning to it: every open dependency blocks (`readiness.blocked`), and a workflow's guards decide what each kind gates. Two kinds let a task start before its release yet not close before it:
+
+```json
+[
+  {
+    "name": "start",
+    "from": ["ready"],
+    "to": "in_progress",
+    "guard": {
+      "!": { "in": ["prerequisite", { "var": "task.readiness.blocked_by_kinds" }] }
+    }
+  },
+  {
+    "name": "close",
+    "from": ["validating"],
+    "to": "done",
+    "guard": { "!": { "var": "task.readiness.blocked" } }
+  }
+]
+```
+
+A release's `start` can wait until every task it ships by an `effect` dependency is delivered:
+
+```json
+{
+  "none": [
+    { "var": "task.readiness.dependent_states.effect" },
+    { "!": { "in": [{ "var": "" }, ["validating"]] } }
+  ]
+}
+```
 
 ### Dependency-fired transitions
 

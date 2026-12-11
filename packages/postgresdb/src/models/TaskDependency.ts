@@ -59,6 +59,14 @@ export class TaskDependency extends Model {
   )
   declare dependsOnTask: Task;
 
+  /** Caller-named; the tasks module attaches no meaning to it. */
+  @Column({
+    type: DataType.STRING(32),
+    allowNull: false,
+    defaultValue: 'default',
+  })
+  declare kind: string;
+
   @Column({ type: DataType.TEXT, allowNull: true })
   declare note: string | null;
 
