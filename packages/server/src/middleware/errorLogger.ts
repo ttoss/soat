@@ -94,8 +94,27 @@ const isMulterLimitError = (
 };
 
 /**
- * Maps errors that are really client faults onto the one error contract, so
- * everything below this line handles a single shape.
+ * Sequelize's errors for a database the server cannot reach or get a pooled
+ * connection to in time. Matched by name: the server does not depend on
+ * `sequelize` directly, and `@ttoss/postgresdb` re-exports none of the classes.
+ */
+const DATABASE_UNREACHABLE_ERRORS: ReadonlySet<string> = new Set([
+  'SequelizeConnectionError',
+  'SequelizeConnectionAcquireTimeoutError',
+  'SequelizeConnectionRefusedError',
+  'SequelizeConnectionTimedOutError',
+  'SequelizeHostNotFoundError',
+  'SequelizeHostNotReachableError',
+]);
+
+const isDatabaseUnreachable = (error: unknown): boolean => {
+  return error instanceof Error && DATABASE_UNREACHABLE_ERRORS.has(error.name);
+};
+
+/**
+ * Maps errors that are really client faults, or the database out of reach,
+ * onto the one error contract, so everything below this line handles a single
+ * shape.
  */
 const normalizeError = (error: unknown): unknown => {
   if (isBodyParseError(error)) {
@@ -109,6 +128,15 @@ const normalizeError = (error: unknown): unknown => {
     return error.code === 'LIMIT_FILE_SIZE'
       ? new DomainError('UPLOAD_TOO_LARGE', error.message)
       : new DomainError('VALIDATION_FAILED', error.message);
+  }
+
+  if (isDatabaseUnreachable(error)) {
+    return new DomainError(
+      'DATABASE_UNAVAILABLE',
+      'The database could not be reached.',
+      { retry_after_seconds: 1 },
+      { cause: error }
+    );
   }
 
   return error;
@@ -130,6 +158,8 @@ const writeErrorLog = (args: {
   ctx: Context;
   status: number;
   error: unknown;
+  /** The thrown value `normalizeError` mapped, when it mapped one. */
+  thrown: unknown;
 }) => {
   const payload = {
     method: args.ctx.method,
@@ -138,6 +168,7 @@ const writeErrorLog = (args: {
     requestId: args.ctx.state?.requestId,
     userAgent: args.ctx.get('user-agent') || undefined,
     error: loggableError(args.error),
+    ...(args.thrown !== args.error && { cause: loggableError(args.thrown) }),
     ...toDatabaseErrorDetails(args.error),
   };
 
@@ -230,7 +261,7 @@ const errorLoggerMiddleware = async (ctx: Context, next: Next) => {
       isErrorLoggingEnabled() &&
       !(isKoaHttpError(error) && error.status < 500)
     ) {
-      writeErrorLog({ ctx, status, error });
+      writeErrorLog({ ctx, status, error, thrown: error_ });
     }
 
     applyErrorResponse(ctx, error, status);

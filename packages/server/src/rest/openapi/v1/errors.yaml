@@ -23,7 +23,8 @@ components:
     AuditUnavailable:
       description: >-
         `AUDIT_UNAVAILABLE` — the audit log could not store the entry this
-        request needs before it acts, so nothing was applied; retry after
+        request needs before it acts, so nothing was applied; or
+        `DATABASE_UNAVAILABLE` — the database could not be reached. Retry after
         `Retry-After` seconds
       headers:
         Retry-After:
