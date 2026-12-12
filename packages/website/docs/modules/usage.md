@@ -1,5 +1,5 @@
 ---
-description: "Usage events record the cost of every metered occurrence (generations, orchestration compute, API requests, stored bytes) per project and agent."
+description: 'Usage events record the cost of every metered occurrence (generations, orchestration compute, API requests, stored bytes) per project and agent.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -24,93 +24,93 @@ Every metered occurrence writes one **usage event** (attribution, total cost) pl
 
 ### UsageEvent
 
-| Field            | Type            | Description                                                                                  |
-| ---------------- | --------------- | -------------------------------------------------------------------------------------------- |
-| `id`             | string          | Public identifier for the usage event (`ue_` prefix)                                         |
-| `project_id`     | string          | Project the usage is attributed to                                                           |
-| `orchestration_run_id`         | string \| null  | Orchestration run that initiated the occurrence, when it ran inside a run                    |
-| `node_id`        | string \| null  | Orchestration node within the run, when applicable                                           |
-| `agent_id`       | string \| null  | Agent that ran the generation                                                                |
-| `generation_id`  | string \| null  | Generation this usage was recorded for                                                       |
-| `trace_id`       | string \| null  | Trace this usage belongs to (reconcile against the trace tree)                               |
-| `actor_id`       | string \| null  | Actor (end user) the occurrence was produced for; `null` when no end user is behind the work |
-| `session_id`     | string \| null  | Session the occurrence ran in; `null` when not dispatched through a session                  |
-| `ai_provider_id` | string \| null  | AI provider instance billed; correlates the event to the price book. On a [routed](./model-routes.md) generation this is the target the route actually picked, not the agent's binding (a routed agent pins no provider) |
-| `trigger_id`     | string \| null  | Trigger that initiated the generation (agent-target triggers); null otherwise                |
-| `action_id`      | string \| null  | Caller-supplied logical action label, for rolling spend up per action                        |
-| `tool_id`        | string \| null  | [Tool](./tools.md) a `tool_execution` event metered; `null` on every other meter and for an inline tool |
-| `publisher_project_id` | string \| null | Project that owns the resource this event metered, when the call reached it through a [share](./shares.md); `null` for a call on the project's own resources |
-| `document_id`    | string \| null  | [Document](./documents.md) an [embedding](./embeddings.md#metering) event embedded a chunk of; `null` on a query embedding and every other meter |
-| `memory_store_id` | string \| null | [Memory store](./memories.md) an embedding event embedded written content for; `null` on a query embedding and every other meter |
-| `outcome`        | string \| null  | How a `tool_execution` call ended: `ok`, `error` or `timeout`; `null` on every other meter |
-| `source`         | string \| null  | The workload behind the spend when it is not ordinary agent traffic; see [Workload source](#workload-source) |
-| `meter_type`     | string          | What the event measures: `llm_tokens`, `compute_execution`, `api_request`, `storage`, or `tool_execution` |
-| `provider`       | string          | As-billed SKU vendor slug (e.g. `openai`); `naturali-engine` for platform meter types                   |
-| `model`          | string          | Model identifier the provider billed; the billable SKU for platform meter types              |
-| `cost_usd`       | number \| null  | Total cost in USD — the sum of the priced component costs, frozen at write time; `null` when nothing is priced |
-| `components`     | array           | The priced dimensions of this event (see UsageComponent)                                     |
-| `created_at`     | string          | ISO 8601 creation timestamp                                                                  |
+| Field                  | Type           | Description                                                                                                                                                                                                              |
+| ---------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                   | string         | Public identifier for the usage event (`ue_` prefix)                                                                                                                                                                     |
+| `project_id`           | string         | Project the usage is attributed to                                                                                                                                                                                       |
+| `orchestration_run_id` | string \| null | Orchestration run that initiated the occurrence, when it ran inside a run                                                                                                                                                |
+| `node_id`              | string \| null | Orchestration node within the run, when applicable                                                                                                                                                                       |
+| `agent_id`             | string \| null | Agent that ran the generation                                                                                                                                                                                            |
+| `generation_id`        | string \| null | Generation this usage was recorded for                                                                                                                                                                                   |
+| `trace_id`             | string \| null | Trace this usage belongs to (reconcile against the trace tree)                                                                                                                                                           |
+| `actor_id`             | string \| null | Actor (end user) the occurrence was produced for; `null` when no end user is behind the work                                                                                                                             |
+| `session_id`           | string \| null | Session the occurrence ran in; `null` when not dispatched through a session                                                                                                                                              |
+| `ai_provider_id`       | string \| null | AI provider instance billed; correlates the event to the price book. On a [routed](./model-routes.md) generation this is the target the route actually picked, not the agent's binding (a routed agent pins no provider) |
+| `trigger_id`           | string \| null | Trigger that initiated the generation (agent-target triggers); null otherwise                                                                                                                                            |
+| `action_id`            | string \| null | Caller-supplied logical action label, for rolling spend up per action                                                                                                                                                    |
+| `tool_id`              | string \| null | [Tool](./tools.md) a `tool_execution` event metered; `null` on every other meter and for an inline tool                                                                                                                  |
+| `publisher_project_id` | string \| null | Project that owns the resource this event metered, when the call reached it through a [share](./shares.md); `null` for a call on the project's own resources                                                             |
+| `document_id`          | string \| null | [Document](./documents.md) an [embedding](./embeddings.md#metering) event embedded a chunk of; `null` on a query embedding and every other meter                                                                         |
+| `memory_store_id`      | string \| null | [Memory store](./memories.md) an embedding event embedded written content for; `null` on a query embedding and every other meter                                                                                         |
+| `outcome`              | string \| null | How a `tool_execution` call ended: `ok`, `error` or `timeout`; `null` on every other meter                                                                                                                               |
+| `source`               | string \| null | The workload behind the spend when it is not ordinary agent traffic; see [Workload source](#workload-source)                                                                                                             |
+| `meter_type`           | string         | What the event measures: `llm_tokens`, `compute_execution`, `api_request`, `storage`, or `tool_execution`                                                                                                                |
+| `provider`             | string         | As-billed SKU vendor slug (e.g. `openai`); `naturali-engine` for platform meter types                                                                                                                                    |
+| `model`                | string         | Model identifier the provider billed; the billable SKU for platform meter types                                                                                                                                          |
+| `cost_usd`             | number \| null | Total cost in USD — the sum of the priced component costs, frozen at write time; `null` when nothing is priced                                                                                                           |
+| `components`           | array          | The priced dimensions of this event (see UsageComponent)                                                                                                                                                                 |
+| `created_at`           | string         | ISO 8601 creation timestamp                                                                                                                                                                                              |
 
 ### UsageComponent
 
 One priced dimension of an event: `quantity` is always in `unit`, and `cost_usd = quantity × unit_price`.
 
-| Field        | Type            | Description                                                                                   |
-| ------------ | --------------- | --------------------------------------------------------------------------------------------- |
-| `component`  | string          | The measured dimension: `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `reasoning_tokens`, `compute_second`, `request`, `gb_day`, `chunk_count`, `record_gb_day`, … |
-| `quantity`   | number          | The measured amount, expressed in `unit`                                                      |
-| `unit`       | string          | Unit `quantity` is measured in (`token`, `compute_second`, `request`, `gb_day`, `count`)         |
-| `billable`   | boolean         | Whether the component contributes to cost. `reasoning_tokens` (a subset of `output_tokens`) is non-billable and excluded from cost and billable totals |
-| `unit_price` | number \| null  | USD per `unit`, frozen at write time; `null` when unpriced                                    |
-| `cost_usd`   | number \| null  | `quantity × unit_price`, frozen at write time; `null` when unpriced                           |
-| `price_id`   | string \| null  | Price-book row that produced `unit_price`/`cost_usd`; `null` when unpriced                     |
+| Field        | Type           | Description                                                                                                                                                                                  |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `component`  | string         | The measured dimension: `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `reasoning_tokens`, `compute_second`, `request`, `gb_day`, `chunk_count`, `record_gb_day`, … |
+| `quantity`   | number         | The measured amount, expressed in `unit`                                                                                                                                                     |
+| `unit`       | string         | Unit `quantity` is measured in (`token`, `compute_second`, `request`, `gb_day`, `count`)                                                                                                     |
+| `billable`   | boolean        | Whether the component contributes to cost. `reasoning_tokens` (a subset of `output_tokens`) is non-billable and excluded from cost and billable totals                                       |
+| `unit_price` | number \| null | USD per `unit`, frozen at write time; `null` when unpriced                                                                                                                                   |
+| `cost_usd`   | number \| null | `quantity × unit_price`, frozen at write time; `null` when unpriced                                                                                                                          |
+| `price_id`   | string \| null | Price-book row that produced `unit_price`/`cost_usd`; `null` when unpriced                                                                                                                   |
 
 ### PriceBook
 
 A versioned unit price for one billable **component** of a SKU. Three scopes live in one table, resolved most-specific first: a **per-provider override** (`ai_provider_id` set), a **project + provider-slug** price (`project_id` set, `ai_provider_id` null), and a **global default** (both null). Within each scope the latest `effective_from <= now()` applies.
 
-| Field            | Type            | Description                                                        |
-| ---------------- | --------------- | ------------------------------------------------------------------ |
-| `id`             | string          | Public identifier for the price row (`price_` prefix)              |
-| `ai_provider_id` | string \| null  | Set for a per-provider override; `null` otherwise                   |
-| `project_id`     | string \| null  | Set for a project + provider-slug price; `null` otherwise           |
-| `meter_type`     | string          | Meter type this SKU belongs to (`llm_tokens`, `compute_execution`, …) |
-| `provider`       | string          | SKU vendor slug (e.g. `openai`); `naturali-engine` for platform SKUs          |
-| `model`          | string          | Model identifier, or the billable SKU for platform meter types    |
-| `component`      | string          | The component this row prices (`input_tokens`, `compute_second`, …)   |
-| `unit`           | string          | Unit `unit_price` is denominated in (`token`, `compute_second`, …)   |
-| `unit_price`     | number          | USD per `unit` (for token components, USD per token)               |
-| `resource`       | string \| null  | The tool a [resource row](#resource-prices) prices, as an SRN; `null` for a SKU row |
-| `quantity`       | object \| null  | A resource row's JSON Logic quantity; `null` prices one per call    |
-| `effective_from` | string          | ISO 8601; the latest row `<= now()` prices a call                  |
-| `created_at`     | string          | ISO 8601 creation timestamp                                        |
+| Field            | Type           | Description                                                                         |
+| ---------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `id`             | string         | Public identifier for the price row (`price_` prefix)                               |
+| `ai_provider_id` | string \| null | Set for a per-provider override; `null` otherwise                                   |
+| `project_id`     | string \| null | Set for a project + provider-slug price; `null` otherwise                           |
+| `meter_type`     | string         | Meter type this SKU belongs to (`llm_tokens`, `compute_execution`, …)               |
+| `provider`       | string         | SKU vendor slug (e.g. `openai`); `naturali-engine` for platform SKUs                |
+| `model`          | string         | Model identifier, or the billable SKU for platform meter types                      |
+| `component`      | string         | The component this row prices (`input_tokens`, `compute_second`, …)                 |
+| `unit`           | string         | Unit `unit_price` is denominated in (`token`, `compute_second`, …)                  |
+| `unit_price`     | number         | USD per `unit` (for token components, USD per token)                                |
+| `resource`       | string \| null | The tool a [resource row](#resource-prices) prices, as an SRN; `null` for a SKU row |
+| `quantity`       | object \| null | A resource row's JSON Logic quantity; `null` prices one per call                    |
+| `effective_from` | string         | ISO 8601; the latest row `<= now()` prices a call                                   |
+| `created_at`     | string         | ISO 8601 creation timestamp                                                         |
 
 ### UsageThreshold
 
 A per-project alert rule: when `metric` over `window` crosses `threshold`, a `usage_thresholds.crossed` [webhook](./webhooks.md) fires. Immutable apart from deletion; delete and recreate to change one (resets its fire state).
 
-| Field              | Type            | Description                                                                       |
-| ------------------ | --------------- | -------------------------------------------------------------------------------- |
-| `id`               | string          | Public identifier for the threshold (`uthr_` prefix)                              |
-| `project_id`       | string          | Project the threshold applies to                                                 |
-| `metric`           | string          | `cost_usd` (across all meter types) or `tokens` (input + output + cached)         |
-| `window`           | string          | `calendar_month` (current UTC month) or `rolling_24h` (trailing 24 hours)        |
-| `threshold`        | number          | The value the windowed aggregate must cross to fire (`> 0`)                       |
-| `last_fired_at`    | string \| null  | When it last fired; `null` until the first fire                                   |
-| `fired_window_key` | string \| null  | `YYYY-MM` key of the last fire (`calendar_month` hysteresis); `null` for `rolling_24h` |
-| `created_at`       | string          | ISO 8601 creation timestamp                                                       |
+| Field              | Type           | Description                                                                            |
+| ------------------ | -------------- | -------------------------------------------------------------------------------------- |
+| `id`               | string         | Public identifier for the threshold (`uthr_` prefix)                                   |
+| `project_id`       | string         | Project the threshold applies to                                                       |
+| `metric`           | string         | `cost_usd` (across all meter types) or `tokens` (input + output + cached)              |
+| `window`           | string         | `calendar_month` (current UTC month) or `rolling_24h` (trailing 24 hours)              |
+| `threshold`        | number         | The value the windowed aggregate must cross to fire (`> 0`)                            |
+| `last_fired_at`    | string \| null | When it last fired; `null` until the first fire                                        |
+| `fired_window_key` | string \| null | `YYYY-MM` key of the last fire (`calendar_month` hysteresis); `null` for `rolling_24h` |
+| `created_at`       | string         | ISO 8601 creation timestamp                                                            |
 
 ## Key Concepts
 
 ### Meter types and components
 
-| `meter_type`     | What one event records                              | Components                                        |
-| ---------------- | --------------------------------------------------- | ------------------------------------------------- |
-| `llm_tokens`     | One turn segment's token usage — a four-step turn is four LLM calls and one event, written when the turn ends. A turn that pauses on a [client tool](./agents.md) writes one event per segment, each when it pauses or ends | `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `reasoning_tokens` |
-| `compute_execution` | Wall-clock compute time of a unit of work (orchestration node, agent generation, tool call) | `compute_second`                                     |
-| `api_request`    | A batch of API requests served for a project        | `request`                                         |
-| `storage`        | One project's stored footprint for one day          | `gb_day`, `chunk_count`, `record_gb_day`          |
-| `tool_execution` | One outbound [tool](./tools.md) call                | `tool_call` (quantity `1`)                        |
+| `meter_type`        | What one event records                                                                                                                                                                                                      | Components                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `llm_tokens`        | One turn segment's token usage — a four-step turn is four LLM calls and one event, written when the turn ends. A turn that pauses on a [client tool](./agents.md) writes one event per segment, each when it pauses or ends | `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `reasoning_tokens` |
+| `compute_execution` | Wall-clock compute time of a unit of work (orchestration node, agent generation, tool call)                                                                                                                                 | `compute_second`                                                                           |
+| `api_request`       | A batch of API requests served for a project                                                                                                                                                                                | `request`                                                                                  |
+| `storage`           | One project's stored footprint for one day                                                                                                                                                                                  | `gb_day`, `chunk_count`, `record_gb_day`                                                   |
+| `tool_execution`    | One outbound [tool](./tools.md) call                                                                                                                                                                                        | `tool_call` (quantity `1`)                                                                 |
 
 For platform meter types `(provider, model)` is a **SKU**: `provider` is `naturali-engine`, `model` the billable unit (`compute-second`, `gb-day`, `request`, `tool-call`).
 
@@ -118,11 +118,11 @@ For platform meter types `(provider, model)` is a **SKU**: `provider` is `natura
 
 Token components are disjoint and additive. The provider reports one prompt figure covering three different prices, and naturali engine splits it into three components so each is priced at the rate it is actually charged at:
 
-| Component | What it counts | How it prices against uncached input |
-| --- | --- | --- |
-| `input_tokens` | Prompt tokens neither read from nor written to the provider's prompt cache | the baseline |
-| `cached_tokens` | Prompt tokens served **from** the cache | far cheaper |
-| `cache_write_tokens` | Prompt tokens written **into** the cache | dearer |
+| Component            | What it counts                                                             | How it prices against uncached input |
+| -------------------- | -------------------------------------------------------------------------- | ------------------------------------ |
+| `input_tokens`       | Prompt tokens neither read from nor written to the provider's prompt cache | the baseline                         |
+| `cached_tokens`      | Prompt tokens served **from** the cache                                    | far cheaper                          |
+| `cache_write_tokens` | Prompt tokens written **into** the cache                                   | dearer                               |
 
 So full prompt tokens = `input_tokens` + `cached_tokens` + `cache_write_tokens`, and `input_tokens` is **uncached input alone** — never the provider's total. `reasoning_tokens` is a non-billable subset of `output_tokens`. The cache and reasoning components are recorded only when the provider reports them, so a call that cached nothing carries neither.
 
@@ -132,10 +132,10 @@ Cache activity appears only for an agent that asked for it — see [Agents — P
 
 **Every LLM call the platform makes is metered**, through one shared choke point:
 
-| Path | Metered calls | Event attribution |
-| --- | --- | --- |
-| Agent generations | Agent generate (non-streaming, streaming, and the tool-outputs continuation), [conversations](./conversations.md), and [orchestration](./orchestrations.md) agent nodes | Full chain: `generation_id`, `agent_id`, `trace_id`, plus `orchestration_run_id`/`node_id` inside a run |
-| Standalone completions | [Chat](./chats.md) completions (stateless and chat-scoped) and [memory](./memories.md) fact extraction and consolidation | `generation_id` and `trace_id` are `null` — these calls create no generation. `agent_id` is set for memory passes, `null` for chats |
+| Path                   | Metered calls                                                                                                                                                           | Event attribution                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Agent generations      | Agent generate (non-streaming, streaming, and the tool-outputs continuation), [conversations](./conversations.md), and [orchestration](./orchestrations.md) agent nodes | Full chain: `generation_id`, `agent_id`, `trace_id`, plus `orchestration_run_id`/`node_id` inside a run                             |
+| Standalone completions | [Chat](./chats.md) completions (stateless and chat-scoped) and [memory](./memories.md) fact extraction and consolidation                                                | `generation_id` and `trace_id` are `null` — these calls create no generation. `agent_id` is set for memory passes, `null` for chats |
 
 Idempotency keys: a generation's first segment is keyed by its id (`<generation_id>`), a segment resumed after `<n>` steps by `<generation_id>:step:<n>`, so a replayed segment is a no-op and a resume meters only the calls it makes. Inside a run the generation's part is the node execution **attempt** (`run:<orchestration_run_id>:node:<node_id>:attempt:<n>`), so a replayed node is a no-op while a **retry** meters for real; the same identity keys the `compute_execution` meter and the node-execution record. Standalone completions have no replay identity: `completion:<source>:<uuid>`. A **streamed** completion is metered when the stream finishes; one the client abandons is not.
 
@@ -145,10 +145,10 @@ A `failed` turn is metered for every provider call it completed: the steps befor
 
 Two calls are cut off before the provider reports usage. The provider still bills them, the input in full and the output generated so far, and neither writes a usage event or an estimate:
 
-| Call | What stays visible |
-| --- | --- |
+| Call                                                                                                                | What stays visible                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | A [model-route](./model-routes.md) attempt aborted at its [`timeout_seconds`](./model-routes.md#per-target-timeout) | The attempt in the generation's [`routing.attempts`](./model-routes.md#observability-and-metering), `error_class: timeout` |
-| The in-flight call of a [session](./sessions.md) turn a newer message preempted | The turn's completed steps, metered as above |
+| The in-flight call of a [session](./sessions.md) turn a newer message preempted                                     | The turn's completed steps, metered as above                                                                               |
 
 A provider invoice therefore exceeds `/usage` by these calls; reconcile a route with frequent timeouts from its `routing.attempts`.
 
@@ -184,16 +184,16 @@ A daily snapshot writes one `storage` event per project per UTC day with three c
 
 `gb_day` sums eight terms:
 
-| Term | Source |
-| --- | --- |
-| Uploaded file bytes | [`files.size`](./files.md) |
-| Chunk text | [document](./documents.md) chunk `content` |
-| Chunk embeddings | the stored width of each chunk's vector |
-| Memory entry text | [memory entry](./memories.md) `content` |
-| Memory entry embeddings | the stored width of each entry's vector |
-| Dataset item payloads | [dataset item](./evaluations.md) `input`, `expected_output`, `metadata` |
-| Eval result payloads | [eval result](./evaluations.md) `input`, `expected_output`, `scores`, `output` |
-| Collection items | [item](./collections.md) `data`, `key`, `tags` |
+| Term                    | Source                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| Uploaded file bytes     | [`files.size`](./files.md)                                                     |
+| Chunk text              | [document](./documents.md) chunk `content`                                     |
+| Chunk embeddings        | the stored width of each chunk's vector                                        |
+| Memory entry text       | [memory entry](./memories.md) `content`                                        |
+| Memory entry embeddings | the stored width of each entry's vector                                        |
+| Dataset item payloads   | [dataset item](./evaluations.md) `input`, `expected_output`, `metadata`        |
+| Eval result payloads    | [eval result](./evaluations.md) `input`, `expected_output`, `scores`, `output` |
+| Collection items        | [item](./collections.md) `data`, `key`, `tags`                                 |
 
 `chunk_count` counts [document](./documents.md) chunks plus [memory entries](./memories.md), embedded or not (a row joins the vector index once its embedding is written). Dataset items, eval results and collection items carry no vector and are not counted.
 
@@ -207,13 +207,13 @@ A daily snapshot writes one `storage` event per project per UTC day with three c
 
 `record_gb_day` is the gigabytes the runtime writes as work runs, beside what a caller stored:
 
-| Term | Source |
-| --- | --- |
-| Generations | every column of each [generation](./generations.md), including its recorded input messages |
-| Traces | every column of each [trace](./traces.md) row |
-| Usage events | every column of each usage event and its components, this meter's own included |
-| Audit entries | every column of each [audit entry](./audit-log.md) scoped to the project |
-| Activity entries | every column of each [activity](./activity.md) entry |
+| Term             | Source                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Generations      | every column of each [generation](./generations.md), including its recorded input messages |
+| Traces           | every column of each [trace](./traces.md) row                                              |
+| Usage events     | every column of each usage event and its components, this meter's own included             |
+| Audit entries    | every column of each [audit entry](./audit-log.md) scoped to the project                   |
+| Activity entries | every column of each [activity](./activity.md) entry                                       |
 
 - **Disjoint from `gb_day`.** Trace steps are stored as a file under `/.system/traces/`, which `gb_day` sums with the other files; the trace row is all `record_gb_day` adds. Summing the two never counts a byte twice.
 - **Not under the `storage_bytes` quota.** The [quota](./quotas.md#storage-enforcement) reads `gb_day` alone, so run history never refuses a corpus write.
@@ -233,16 +233,16 @@ Requests are counted in memory per (project, API key); a periodic flush writes o
 
 `source` names the workload behind the spend, separating verification and background work from user-serving traffic:
 
-| `source` | What produced the event |
-| --- | --- |
-| `null` | An ordinary agent generation |
-| `eval` | An [eval run](./evaluations.md#eval-spend-is-separable-from-production-spend)'s item generations |
-| `eval_judge` | An `llm_judge` scorer's own grading completion |
-| `eval_scorer` | A `tool` or `decider` scorer's grading call, including the decider agent's generation |
-| `decider` | Any other [decision](./deciders.md)'s evaluation: its agent's generation or its tool's call |
-| `chat` | A standalone [chat](./chats.md) completion |
-| `memory_extraction` / `memory_consolidation` | A [memory](./memories.md) pass |
-| `embedding` | An [embedding](./embeddings.md#metering) call — the endpoint, document ingestion, a memory write, or a search's query vector |
+| `source`                                     | What produced the event                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `null`                                       | An ordinary agent generation                                                                                                                  |
+| `eval`                                       | An [eval run](./evaluations.md#eval-spend-is-separable-from-production-spend)'s item generations                                              |
+| `eval_judge`                                 | An `llm_judge` scorer's own grading completion                                                                                                |
+| `eval_scorer`                                | A `tool` or `decider` scorer's grading call, including the decider's agent answerer's generation                                              |
+| `decider`                                    | Any other [decision](./deciders.md)'s evaluation: its agent answerer's generation or its tool answerer's call; a person's answer records none |
+| `chat`                                       | A standalone [chat](./chats.md) completion                                                                                                    |
+| `memory_extraction` / `memory_consolidation` | A [memory](./memories.md) pass                                                                                                                |
+| `embedding`                                  | An [embedding](./embeddings.md#metering) call — the endpoint, document ingestion, a memory write, or a search's query vector                  |
 
 Set by the platform at the metering choke point; a caller cannot bill eval spend as production. Filters ([`GET /api/v1/usage/events?source=eval`](/docs/api/usage/list-usage-events)) and groups (`group_by=source`); ordinary traffic is the `null` bucket, so groups sum to the project total.
 
@@ -258,12 +258,12 @@ Every attribution id on an event — `agent_id`, `generation_id`, `trace_id`, `o
 
 An event carries the [actor](./actors.md) and [session](./sessions.md) it was produced for, copied from the generation at write time and **frozen**; renaming or deleting either never rewrites spend. Set on the session path and on a [document ingest](./documents.md#ingesting-for-an-end-user) that names `session_id` or `actor_id`; direct agent generations, trigger-initiated work, orchestration nodes, and standalone completions record `null` for both. Where there is a session, the actor is **derived from the session**, never from the request (`tool_context` is caller-writable and not read); an ingest may name an actor alone only with no session.
 
-| Question | Read |
-| --- | --- |
-| What did this conversation cost? | The `usage` object on [`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) — see [Session cost](./sessions.md#session-cost) |
-| What has this end user cost, over a window or split by day/model? | [`GET /api/v1/usage/aggregate`](/docs/api/usage/get-usage-aggregate) with `actor_id=` (or `session_id=`), with or without a `group_by` |
-| Which sessions or users are the biggest spenders? | The same endpoint with `group_by=session` or `group_by=actor` |
-| Which turns made up that spend? | [`GET /api/v1/generations`](/docs/api/generations/list-generations) with `session_id=` or `actor_id=` |
+| Question                                                          | Read                                                                                                                                         |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| What did this conversation cost?                                  | The `usage` object on [`GET /api/v1/sessions/{session_id}`](/docs/api/sessions/get-session) — see [Session cost](./sessions.md#session-cost) |
+| What has this end user cost, over a window or split by day/model? | [`GET /api/v1/usage/aggregate`](/docs/api/usage/get-usage-aggregate) with `actor_id=` (or `session_id=`), with or without a `group_by`       |
+| Which sessions or users are the biggest spenders?                 | The same endpoint with `group_by=session` or `group_by=actor`                                                                                |
+| Which turns made up that spend?                                   | [`GET /api/v1/generations`](/docs/api/generations/list-generations) with `session_id=` or `actor_id=`                                        |
 
 `session_id` and `actor_id` are two of the [thirteen narrowings](#narrowing-a-rollup); both narrow the **whole** rollup and compose with any `group_by`. `actor_id` is the figure behind an `actor`-scoped `cost_usd` [quota](./quotas.md#actor-scope). The same pair is on the generation record ([`GET /api/v1/generations/{generation_id}`](/docs/api/generations/get-generation)), filters the generation listing, and filters the raw event listing (`?actor_id=` / `?session_id=` on [`GET /api/v1/usage/events`](/docs/api/usage/list-usage-events)), so a consumer can walk session → generation → components without recording the link itself.
 
@@ -271,7 +271,7 @@ An event carries the [actor](./actors.md) and [session](./sessions.md) it was pr
 
 Each component's cost is computed at write time from the effective price row for its `(provider, model, component)`, most-specific first: AI provider instance → project + provider-slug → global default. Costs are frozen; later price changes never alter them. `cached_tokens` and `cache_write_tokens` each fall back to the `input_tokens` rate when no row of their own is set — never to zero, so an unpriced cache column meters at the plain input rate rather than quietly understating `cost_usd`. A `null` `cost_usd` means no row covered the component; the quantity is still captured. Each component records `price_id`, so a receipt is auditable to the price applied.
 
-- **The cache components are components in their own right, not slices of `input_tokens`.** The `input_tokens` *component* is uncached input only, so pricing all three double-counts nothing; the reconstructed `input_tokens` *field* on receipt and aggregate totals is the full prompt count (`input_tokens` + `cached_tokens` + `cache_write_tokens` components). Price the components; read the fields.
+- **The cache components are components in their own right, not slices of `input_tokens`.** The `input_tokens` _component_ is uncached input only, so pricing all three double-counts nothing; the reconstructed `input_tokens` _field_ on receipt and aggregate totals is the full prompt count (`input_tokens` + `cached_tokens` + `cache_write_tokens` components). Price the components; read the fields.
 - **Price the write, not just the read.** Until a `cache_write_tokens` row exists, a write bills at the uncached input rate — which understates it on every provider that charges a premium for one. Add the row before turning caching on at scale.
 - **A project or a provider can refuse an unpriced model.** `require_priced_model`
   on the [project](./projects.md#priced-models) or an
@@ -289,11 +289,11 @@ naturali engine ships **no default prices**. Prices are managed where their scop
 
 Each scope holds one price book, id `default`, and each row is named in its book or under its provider ([SRNs](./iam.md#price-books)):
 
-| Scope | A row | Checked on |
-| --- | --- | --- |
-| Global | `srn:price_book/default/price/<price_id>` | `usage:ManagePriceBook` on `srn:price_book/default` |
-| Project + provider-slug | `srn:project/<project_id>/price_book/default/price/<price_id>` | `projects:GetProjectPrices` / `projects:ManageProjectPrices` on `srn:project/<project_id>/price_book/default` |
-| Per-provider override | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` | the provider, `srn:project/<project_id>/ai_provider/<ai_provider_id>` |
+| Scope                   | A row                                                                    | Checked on                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Global                  | `srn:price_book/default/price/<price_id>`                                | `usage:ManagePriceBook` on `srn:price_book/default`                                                           |
+| Project + provider-slug | `srn:project/<project_id>/price_book/default/price/<price_id>`           | `projects:GetProjectPrices` / `projects:ManageProjectPrices` on `srn:project/<project_id>/price_book/default` |
+| Per-provider override   | `srn:project/<project_id>/ai_provider/<ai_provider_id>/price/<price_id>` | the provider, `srn:project/<project_id>/ai_provider/<ai_provider_id>`                                         |
 
 A formation's `price` is checked on its project's book, as the project price routes are.
 
@@ -306,39 +306,55 @@ Each `PUT` takes a batch and stops at the first refused row. Both refusals, an u
 A project prices a tool or agent it owns with **resource rows**: rows naming its SRN in `resource` instead of a `provider` and `model`. A tool's rows carry `meter_type: tool_execution` and add a component to every `tool_execution` event of the tool, beside its unpriced `tool_call`. An agent's carry `meter_type: llm_tokens` and add a component to every `llm_tokens` event of the agent, one per metered turn segment, beside the token components its provider's rows price. A row adds a component and never replaces one; a resource may carry several, one per `component`.
 
 ```json
-{ "meter_type": "tool_execution", "resource": "srn:project/proj_P/tool/tool_ocr",
-  "component": "page", "unit": "count",
-  "quantity": { "var": "response.page_count" }, "unit_price": 0.002,
-  "effective_from": "2026-10-01T00:00:00Z" }
+{
+  "meter_type": "tool_execution",
+  "resource": "srn:project/proj_P/tool/tool_ocr",
+  "component": "page",
+  "unit": "count",
+  "quantity": { "var": "response.page_count" },
+  "unit_price": 0.002,
+  "effective_from": "2026-10-01T00:00:00Z"
+}
 ```
 
 `quantity` is JSON Logic over the call or turn, and absent it prices one per event. A tool call reads:
 
-| Key | What it is |
-| --- | --- |
-| `input` | The arguments sent, presets merged |
-| `action` | The `mcp` or `builtin` action called — on a deferred `mcp` server, the tool its `call` targets; `null` for `http` |
-| `response` | The tool's answer after its `output_mapping`; `null` unless `outcome` is `ok` |
-| `outcome` | `ok`, `error` or `timeout` |
-| `duration_ms` | How long the call took |
+| Key           | What it is                                                                                                        |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `input`       | The arguments sent, presets merged                                                                                |
+| `action`      | The `mcp` or `builtin` action called — on a deferred `mcp` server, the tool its `call` targets; `null` for `http` |
+| `response`    | The tool's answer after its `output_mapping`; `null` unless `outcome` is `ok`                                     |
+| `outcome`     | `ok`, `error` or `timeout`                                                                                        |
+| `duration_ms` | How long the call took                                                                                            |
 
 An agent turn segment reads:
 
 ```json
-{ "meter_type": "llm_tokens", "resource": "srn:project/proj_P/agent/agent_triage",
-  "component": "image_turn", "unit": "count",
-  "quantity": { "if": [{ "in": ["image", { "var": "response.usage.input_modalities" }] }, 1, 0] },
-  "unit_price": 0.01, "effective_from": "2026-10-01T00:00:00Z" }
+{
+  "meter_type": "llm_tokens",
+  "resource": "srn:project/proj_P/agent/agent_triage",
+  "component": "image_turn",
+  "unit": "count",
+  "quantity": {
+    "if": [
+      { "in": ["image", { "var": "response.usage.input_modalities" }] },
+      1,
+      0
+    ]
+  },
+  "unit_price": 0.01,
+  "effective_from": "2026-10-01T00:00:00Z"
+}
 ```
 
-| Key | What it is |
-| --- | --- |
-| `response.usage` | `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `reasoning_tokens`, and `input_modalities`: the sorted part types of the input (`text`, `image`, `audio`, `file`) |
-| `response.cost_usd` | What the provider's rows priced the segment at; `null` when unpriced |
-| `response.steps` | Steps the segment ran |
-| `response.tool_calls` | Tool calls those steps made |
-| `response.stop_reason` | The segment's [stop reason](./agents.md#stop-reason) |
-| `outcome` | `ok` or `error` |
+| Key                    | What it is                                                                                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `response.usage`       | `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `reasoning_tokens`, and `input_modalities`: the sorted part types of the input (`text`, `image`, `audio`, `file`) |
+| `response.cost_usd`    | What the provider's rows priced the segment at; `null` when unpriced                                                                                                                      |
+| `response.steps`       | Steps the segment ran                                                                                                                                                                     |
+| `response.tool_calls`  | Tool calls those steps made                                                                                                                                                               |
+| `response.stop_reason` | The segment's [stop reason](./agents.md#stop-reason)                                                                                                                                      |
+| `outcome`              | `ok` or `error`                                                                                                                                                                           |
 
 Secrets, resolved headers, `tool_context` and message content are never in it. A result that is not a finite number `>= 0` records the component with quantity `0` and `cost_usd: null`, and writes a `usage_quantity_invalid` [activity](./activity.md) entry in the project the event is metered in; the call or turn itself succeeds.
 
@@ -350,12 +366,12 @@ Secrets, resolved headers, `tool_context` and message content are never in it. A
 
 Token counts are reported in one schema, `UsageTotals`, wherever they appear — so a client sums a step, a turn and a month with one type:
 
-| Altitude | Where | Notes |
-|---|---|---|
-| Step | [`GET /generations/{id}/transcript`](/docs/api/generations/get-generation-transcript) → `steps[].usage` | `cost_usd` is always `null`: the ledger prices one event per turn segment, and a per-step price would disagree with it after any price change. Null for the whole object means the step reported nothing. |
-| Generation | [`GET /generations/{id}`](/docs/api/generations/get-generation) → `usage` | Single read only; the listing omits it. `null` until something is metered. |
-| Session / run | [`GET /sessions/{id}`](/docs/api/sessions/get-session), [`GET /orchestration-runs/{id}`](/docs/api/orchestrations/get-orchestration-run) | Summed across the generations each contains. |
-| Window | [`GET /usage/aggregate`](/docs/api/usage/get-usage-aggregate), [`GET /usage/receipt`](/docs/api/usage/get-usage-receipt) | Buckets and receipt totals. |
+| Altitude      | Where                                                                                                                                    | Notes                                                                                                                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Step          | [`GET /generations/{id}/transcript`](/docs/api/generations/get-generation-transcript) → `steps[].usage`                                  | `cost_usd` is always `null`: the ledger prices one event per turn segment, and a per-step price would disagree with it after any price change. Null for the whole object means the step reported nothing. |
+| Generation    | [`GET /generations/{id}`](/docs/api/generations/get-generation) → `usage`                                                                | Single read only; the listing omits it. `null` until something is metered.                                                                                                                                |
+| Session / run | [`GET /sessions/{id}`](/docs/api/sessions/get-session), [`GET /orchestration-runs/{id}`](/docs/api/orchestrations/get-orchestration-run) | Summed across the generations each contains.                                                                                                                                                              |
+| Window        | [`GET /usage/aggregate`](/docs/api/usage/get-usage-aggregate), [`GET /usage/receipt`](/docs/api/usage/get-usage-receipt)                 | Buckets and receipt totals.                                                                                                                                                                               |
 
 `input_tokens` is the **full prompt** at every altitude, and `uncached_input_tokens` is what is left after the two cache dimensions — so `input_tokens` = `uncached_input_tokens` + `cached_tokens` + `cache_write_tokens`, checkable by the caller. Mind the one collision: the `input_tokens` **component** on a usage event is the uncached figure, because components are what get priced. Price the components; read the fields.
 
@@ -384,16 +400,16 @@ A `loop` or `sub_orchestration` node starts child runs whose events are attribut
 
 Sixteen filters narrow the rollup before bucketing. They intersect and apply to the **whole** rollup (every bucket, `totals`, `totals.distinct`), so each composes with any `group_by`: `session_id` with `group_by=day` is one conversation's spend per day, with `group_by=model` the same spend by model.
 
-| Filter | Selects |
-| --- | --- |
-| `session_id`, `actor_id` | One conversation, or one end user across every session ([End-user attribution](#end-user-attribution)) |
-| `agent_id`, `ai_provider_id` | One agent's traffic, a shared one included; the spend billed against one provider record |
-| `orchestration_run_id`, `orchestration_id` | One run; every run of one orchestration |
-| `generation_id`, `trace_id` | One generation's events; everything recorded under one trace |
-| `meter_type`, `model`, `source` | One meter, one as-billed SKU, one [workload source](#workload-source) |
-| `trigger_id`, `action_id` | The spend one trigger initiated; one caller-supplied action label |
-| `tool_id`, `outcome` | One tool's [executions](#tool-executions), a shared one included; the ones that ended `ok`, `error` or `timeout` |
-| `publisher_project_id` | The calls made [through a share](#calls-through-a-share) of one publisher's resources |
+| Filter                                     | Selects                                                                                                          |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `session_id`, `actor_id`                   | One conversation, or one end user across every session ([End-user attribution](#end-user-attribution))           |
+| `agent_id`, `ai_provider_id`               | One agent's traffic, a shared one included; the spend billed against one provider record                         |
+| `orchestration_run_id`, `orchestration_id` | One run; every run of one orchestration                                                                          |
+| `generation_id`, `trace_id`                | One generation's events; everything recorded under one trace                                                     |
+| `meter_type`, `model`, `source`            | One meter, one as-billed SKU, one [workload source](#workload-source)                                            |
+| `trigger_id`, `action_id`                  | The spend one trigger initiated; one caller-supplied action label                                                |
+| `tool_id`, `outcome`                       | One tool's [executions](#tool-executions), a shared one included; the ones that ended `ok`, `error` or `timeout` |
+| `publisher_project_id`                     | The calls made [through a share](#calls-through-a-share) of one publisher's resources                            |
 
 The **ten naming a resource** match the id the event recorded, so they still select the spend of a resource since deleted ([Attribution outlives deletion](#attribution-outlives-deletion)); an id no event recorded empties the rollup rather than dropping the filter, so a mistyped id never reads back as the project's whole spend. `orchestration_id` is the exception: the event records no orchestration, so a deleted orchestration empties the rollup. The **six carrying a value** are matched as the event recorded them, so an unrecognised meter, model, source or outcome selects no events; `trigger_id` and `action_id` are values because the event stores them denormalized and the spend outlives the trigger.
 
@@ -510,26 +526,28 @@ authorized against **that threshold's** SRN,
     {
       "effect": "Allow",
       "action": ["usage:ManageThresholds"],
-      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/usage/uthr_V1StGXR8Z5jdHi6B"]
+      "resource": [
+        "srn:project/proj_V1StGXR8Z5jdHi6B/usage/uthr_V1StGXR8Z5jdHi6B"
+      ]
     }
   ]
 }
 ```
 
 Everything else here — the aggregates, the event feed, the receipts — is a
-question *about a project*, so it stays project-scoped, as does creating a
+question _about a project_, so it stays project-scoped, as does creating a
 threshold. A refusal on a threshold it may not delete is `403`; a credential
 scoped to another project is `403 API_KEY_PROJECT_SCOPE`.
 
 ## Configuration
 
-| Environment Variable | Required | Description |
-| --- | --- | --- |
-| `USAGE_STORAGE_SNAPSHOT_INTERVAL_MS` | No | Storage-snapshot interval (default daily). |
-| `USAGE_STORAGE_SNAPSHOT_DISABLED` | No | `true` disables the storage snapshot. |
-| `USAGE_REQUEST_FLUSH_INTERVAL_MS` | No | API-request counter flush interval (default 60000). A freshness-vs-row-volume trade-off. |
-| `USAGE_REQUEST_METERING_DISABLED` | No | `true` disables API-request metering (middleware stops counting and the flush timer stops). |
-| `NATURALI_ENGINE_INSTANCE_ID` | No | Per-instance id folded into the request-flush idempotency key so multiple instances don't collide (falls back to `HOSTNAME`, then `default`). |
+| Environment Variable                 | Required | Description                                                                                                                                   |
+| ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USAGE_STORAGE_SNAPSHOT_INTERVAL_MS` | No       | Storage-snapshot interval (default daily).                                                                                                    |
+| `USAGE_STORAGE_SNAPSHOT_DISABLED`    | No       | `true` disables the storage snapshot.                                                                                                         |
+| `USAGE_REQUEST_FLUSH_INTERVAL_MS`    | No       | API-request counter flush interval (default 60000). A freshness-vs-row-volume trade-off.                                                      |
+| `USAGE_REQUEST_METERING_DISABLED`    | No       | `true` disables API-request metering (middleware stops counting and the flush timer stops).                                                   |
+| `NATURALI_ENGINE_INSTANCE_ID`        | No       | Per-instance id folded into the request-flush idempotency key so multiple instances don't collide (falls back to `HOSTNAME`, then `default`). |
 
 ## Examples
 

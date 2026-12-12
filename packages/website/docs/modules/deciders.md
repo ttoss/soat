@@ -1,5 +1,5 @@
 ---
-description: "Deciders: versioned question sets in the OpenAI Decisions API shape, answered by an agent, a tool or a person, producing append-only decisions."
+description: 'Deciders: versioned question sets in the OpenAI Decisions API shape, answered by an agent, a tool or a person, producing append-only decisions.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -33,42 +33,42 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Decider
 
-| Field         | Type    | Description                                                                 |
-| ------------- | ------- | --------------------------------------------------------------------------- |
-| `id`          | string  | Public identifier (e.g. `dcd_…`)                                            |
-| `project_id`  | string  | ID of the owning project                                                    |
-| `name`        | string  | Human-readable name, unique per project                                     |
-| `description` | string  | Optional                                                                    |
-| `answerer`    | object  | `{ type, id }`: who answers; see [Answerers](#answerers)                     |
-| `version`     | integer | The version of the question set and escalation; see [Versions](#versions)   |
-| `questions`   | array   | 1 to 20 [questions](#questions), in the order the model is shown them       |
-| `escalation`  | object  | `{ when, expires_in }`, or null; see [Escalation](#escalation)              |
+| Field         | Type     | Description                                                                                                       |
+| ------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`          | string   | Public identifier (e.g. `dcd_…`)                                                                                  |
+| `project_id`  | string   | ID of the owning project                                                                                          |
+| `name`        | string   | Human-readable name, unique per project                                                                           |
+| `description` | string   | Optional                                                                                                          |
+| `answerer`    | object   | `{ type, id }`: who answers; see [Answerers](#answerers)                                                          |
+| `version`     | integer  | The version of the question set and escalation; see [Versions](#versions)                                         |
+| `questions`   | array    | 1 to 20 [questions](#questions), in the order the model is shown them                                             |
+| `escalation`  | object   | `{ when, expires_in }`, or null; see [Escalation](#escalation)                                                    |
 | `policy_ids`  | string[] | Required for an agent or tool answerer. The policies it acts under; see [Decision authority](#decision-authority) |
-| `created_at`  | string  | ISO 8601 creation timestamp                                                 |
-| `updated_at`  | string  | ISO 8601 last-updated timestamp                                             |
+| `created_at`  | string   | ISO 8601 creation timestamp                                                                                       |
+| `updated_at`  | string   | ISO 8601 last-updated timestamp                                                                                   |
 
 ### Decision
 
-| Field             | Type    | Description                                                                                         |
-| ----------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `id`              | string  | Public identifier (e.g. `dec_…`)                                                                    |
-| `project_id`      | string  | ID of the owning project                                                                            |
-| `decider_id`      | string  | The decider asked; kept after the decider is deleted. Null for an [inline](#inline-questions) decision |
-| `decider_version` | integer | The question-set version the decision was answered under. Null for an inline decision               |
-| `questions`       | array   | The questions an inline decision was answered under. Null for a decider's decision                  |
-| `answerer`        | object  | `{ type, id }`: the answerer the decision was opened for                                            |
-| `status`          | string  | `queued` \| `running` \| `pending` \| `completed` \| `failed` \| `expired`                            |
+| Field             | Type    | Description                                                                                                      |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `id`              | string  | Public identifier (e.g. `dec_…`)                                                                                 |
+| `project_id`      | string  | ID of the owning project                                                                                         |
+| `decider_id`      | string  | The decider asked; kept after the decider is deleted. Null for an [inline](#inline-questions) decision           |
+| `decider_version` | integer | The question-set version the decision was answered under. Null for an inline decision                            |
+| `questions`       | array   | The questions an inline decision was answered under. Null for a decider's decision                               |
+| `answerer`        | object  | `{ type, id }`: the answerer the decision was opened for                                                         |
+| `status`          | string  | `queued` \| `running` \| `pending` \| `completed` \| `failed` \| `expired`                                       |
 | `input`           | any     | What is judged, on a decision a person may answer; null otherwise, and once [retention](#stored-input) purges it |
-| `answers`         | array   | One [answer](#answers) per question, in question order. Null until the decision completes           |
-| `answers_by_name` | object  | The same answers keyed by question name. Null until the decision completes                          |
-| `answered_by`     | object  | `{ type, id, acts_for }`: the agent or tool, or the principal a person answered as. Null until completed |
-| `escalated_from`  | object  | `{ answerer, answers, error, generation_id }` when the decider [escalated](#escalation); null otherwise |
-| `expires_at`      | string  | Until when a person can answer; null on a decision that never waited on one                         |
-| `error`           | object  | `{ code, message, meta? }` on a `failed` decision ([recorded failure](/docs/api#recorded-failures)) |
-| `generation_id`   | string  | The generation that answered; its receipt carries what the decision cost. Null for a tool          |
-| `metadata`        | object  | Caller-owned annotations, written once with the decision                                            |
-| `created_at`      | string  | ISO 8601 creation timestamp                                                                         |
-| `updated_at`      | string  | ISO 8601 last-updated timestamp                                                                     |
+| `answers`         | array   | One [answer](#answers) per question, in question order. Null until the decision completes                        |
+| `answers_by_name` | object  | The same answers keyed by question name. Null until the decision completes                                       |
+| `answered_by`     | object  | `{ type, id, acts_for }`: the agent or tool, or the principal a person answered as. Null until completed         |
+| `escalated_from`  | object  | `{ answerer, answers, error, generation_id }` when the decider [escalated](#escalation); null otherwise          |
+| `expires_at`      | string  | Until when a person can answer; null on a decision that never waited on one                                      |
+| `error`           | object  | `{ code, message, meta? }` on a `failed` decision ([recorded failure](/docs/api#recorded-failures))              |
+| `generation_id`   | string  | The generation that answered; its receipt carries what the decision cost. Null for a tool                        |
+| `metadata`        | object  | Caller-owned annotations, written once with the decision                                                         |
+| `created_at`      | string  | ISO 8601 creation timestamp                                                                                      |
+| `updated_at`      | string  | ISO 8601 last-updated timestamp                                                                                  |
 
 A machine's input is **not stored**. Put the id of what was judged in `metadata` (`{ "ticket_id": "ZD-48213" }`) to find a decision again.
 
@@ -78,11 +78,11 @@ A machine's input is **not stored**. Put the id of what was judged in `metadata`
 
 The question and answer shapes are those of OpenAI's Decisions API. `questions` is an array of 1 to 20 entries, shown to the model in that order. Every question has a `type`, a `name` and `instructions`:
 
-| `type`      | Judges                     | Extra field                                                                                   |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------- |
-| `predicate` | Whether a condition holds  | —                                                                                             |
-| `choice`    | Which option applies       | `choices`: 2 to 20 `{ value, description }`; each `value` unique within the question          |
-| `score`     | Where it sits on a scale   | `levels`: 2 to 20 `{ label, description }`, ordered; a level is named by its zero-based index |
+| `type`      | Judges                    | Extra field                                                                                   |
+| ----------- | ------------------------- | --------------------------------------------------------------------------------------------- |
+| `predicate` | Whether a condition holds | —                                                                                             |
+| `choice`    | Which option applies      | `choices`: 2 to 20 `{ value, description }`; each `value` unique within the question          |
+| `score`     | Where it sits on a scale  | `levels`: 2 to 20 `{ label, description }`, ordered; a level is named by its zero-based index |
 
 A `name` is unique within the set, starts with a letter or underscore and holds only letters, digits and underscores (at most 64). Every `value`, `label` and `description` is a non-empty string, and no field outside the table is accepted. A violation is `400 VALIDATION_FAILED`, naming the path.
 
@@ -90,10 +90,10 @@ A `name` is unique within the set, starts with a letter or underscore and holds 
 
 `answers` holds one entry per question, in question order, named after it:
 
-| `type`      | Answer                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| `predicate` | `{ "type": "predicate", "name", "probability" }` — the probability, 0 to 1, the condition holds  |
-| `choice`    | `{ "type": "choice", "name", "choice", "probabilities"?, "confidence"? }` — `choice` is a `value` |
+| `type`      | Answer                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| `predicate` | `{ "type": "predicate", "name", "probability" }` — the probability, 0 to 1, the condition holds         |
+| `choice`    | `{ "type": "choice", "name", "choice", "probabilities"?, "confidence"? }` — `choice` is a `value`       |
 | `score`     | `{ "type": "score", "name", "score", "probabilities"?, "confidence"? }` — `score` is in 0 to levels − 1 |
 
 `probabilities` is a distribution over the answer space: `[{ "value": "billing", "probability": 0.8 }]` for a choice, `[{ "value": 1, "label": "Workaround exists", "probability": 0.7 }]` for a score, `value` being the level index and `label` the decider's. `probabilities` and `confidence` come only from a [tool answerer](#the-tool-backend); naturali engine carries them as supplied and does not vouch for their meaning. An agent answers a predicate `true` or `false`, recorded as `probability` 1 or 0, and a score with a level index.
@@ -161,7 +161,10 @@ const { data, error } = await naturaliEngine.deciders.createDecider({
         instructions: 'How urgent is this ticket?',
         levels: [
           { label: 'Cosmetic', description: 'Appearance only.' },
-          { label: 'Workaround exists', description: 'A task fails, but another way works.' },
+          {
+            label: 'Workaround exists',
+            description: 'A task fails, but another way works.',
+          },
           { label: 'Blocked', description: 'No workaround.' },
         ],
       },
@@ -226,11 +229,11 @@ curl -X POST https://api.example.com/api/v1/deciders \
 
 A decider declares `answerer`:
 
-| `answerer` | Answers | Rules |
-| --- | --- | --- |
-| `{ "type": "agent", "id": "agent_…" }` | A [tool-less agent](#the-agent-runs-tool-less) of the project | `policy_ids` required |
-| `{ "type": "tool", "id": "tool_…" }` | A [callable tool](#the-tool-backend) of the project | `policy_ids` required |
-| `{ "type": "person" }` | A person, through [`POST /api/v1/decisions/{decision_id}/answer`](/docs/api/deciders/answer-decision) | No `id`, no `escalation`; see [A person answers](#a-person-answers) |
+| `answerer`                             | Answers                                                                                               | Rules                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `{ "type": "agent", "id": "agent_…" }` | A [tool-less agent](#the-agent-runs-tool-less) of the project                                         | `policy_ids` required                                               |
+| `{ "type": "tool", "id": "tool_…" }`   | A [callable tool](#the-tool-backend) of the project                                                   | `policy_ids` required                                               |
+| `{ "type": "person" }`                 | A person, through [`POST /api/v1/decisions/{decision_id}/answer`](/docs/api/deciders/answer-decision) | No `id`, no `escalation`; see [A person answers](#a-person-answers) |
 
 `id` is required for an agent or tool and refused for a person (`400 VALIDATION_FAILED`). `answerer` on [`PATCH /api/v1/deciders/{decider_id}`](/docs/api/deciders/update-decider) replaces the current one. The answerer is not part of the question set, so changing it leaves `version` alone.
 
@@ -290,11 +293,11 @@ The frame is kept in the generation's transcript, so every decision's generation
 
 `input` takes the forms of OpenAI's Decisions API:
 
-| Form | Example | The agent is shown |
-| --- | --- | --- |
-| A string | `"I was charged twice."` | The string as written |
-| User messages | `[{ "role": "user", "content": [{ "type": "input_text", "text": "Is this damaged?" }, { "type": "input_image", "image_url": "data:image/png;base64,…" }] }]` | The text of every message, joined; each image is attached after the frame |
-| Any other JSON | `{ "customer_id": "act_…", "amount": 400 }` | Indented JSON |
+| Form           | Example                                                                                                                                                      | The agent is shown                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| A string       | `"I was charged twice."`                                                                                                                                     | The string as written                                                     |
+| User messages  | `[{ "role": "user", "content": [{ "type": "input_text", "text": "Is this damaged?" }, { "type": "input_image", "image_url": "data:image/png;base64,…" }] }]` | The text of every message, joined; each image is attached after the frame |
+| Any other JSON | `{ "customer_id": "act_…", "amount": 400 }`                                                                                                                  | Indented JSON                                                             |
 
 An array whose every entry carries `role` is read as messages and held to that shape: `role` is `user`, `content` is a string or a list of `input_text` and `input_image` parts, and an image is a base64 data URL. Anything else in it is `400 VALIDATION_FAILED`. A request without `input` is `400` too. A tool receives `input` exactly as sent.
 
@@ -312,7 +315,15 @@ The tool receives the request body of OpenAI's Decisions API without `model`: th
 {
   "input": "I was charged twice.",
   "questions": [
-    { "type": "choice", "name": "route", "instructions": "…", "choices": [{ "value": "billing", "description": "…" }, { "value": "technical", "description": "…" }] }
+    {
+      "type": "choice",
+      "name": "route",
+      "instructions": "…",
+      "choices": [
+        { "value": "billing", "description": "…" },
+        { "value": "technical", "description": "…" }
+      ]
+    }
   ]
 }
 ```
@@ -326,7 +337,10 @@ It answers, after its own output mapping, with that API's response:
       "type": "choice",
       "name": "route",
       "choice": "billing",
-      "probabilities": [{ "value": "billing", "probability": 0.8 }, { "value": "technical", "probability": 0.2 }],
+      "probabilities": [
+        { "value": "billing", "probability": 0.8 },
+        { "value": "technical", "probability": 0.2 }
+      ],
       "confidence": 0.8
     },
     { "name": "severity", "score": 1.3 },
@@ -370,14 +384,16 @@ A judgment engine that speaks almost this shape — `questions` in, `answers` ou
   "name": "engine-triage",
   "type": "pipeline",
   "pipeline": {
-    "steps": [{
-      "id": "call",
-      "tool_id": "tool_…",
-      "input": {
-        "text": { "var": "input.input" },
-        "questions": { "var": "input.questions" }
+    "steps": [
+      {
+        "id": "call",
+        "tool_id": "tool_…",
+        "input": {
+          "text": { "var": "input.input" },
+          "questions": { "var": "input.questions" }
+        }
       }
-    }],
+    ],
     "output": {
       "answers": [
         {
@@ -473,7 +489,11 @@ A settled agent decision on the decider above reads:
   "answers_by_name": {
     "route": { "type": "choice", "name": "route", "choice": "billing" },
     "severity": { "type": "score", "name": "severity", "score": 1 },
-    "needs_human": { "type": "predicate", "name": "needs_human", "probability": 0 }
+    "needs_human": {
+      "type": "predicate",
+      "name": "needs_human",
+      "probability": 0
+    }
   },
   "metadata": { "ticket_id": "ZD-48213" }
 }
@@ -499,11 +519,11 @@ A decision whose answerer is a person is written `pending` and runs nothing: `20
 
 The answers are stored in `answers` and `answers_by_name` in the shape a machine's have, `answered_by` names the principal that answered (`user`, `api_key`, …) and whom it acted for, and the decision is `200` `completed`. Holding `deciders:AnswerDecision` on the decision is what lets a caller answer, whatever kind of principal it is.
 
-| Refusal | Status |
-| --- | --- |
+| Refusal                                                                                  | Status                                   |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------- |
 | An answer outside its space, missing, repeated or naming no question; nothing is written | `400 VALIDATION_FAILED`, naming the path |
-| The decision is not `pending` | `409 DECISION_NOT_PENDING` |
-| The decision is past `expires_at`, or expired | `409 DECISION_EXPIRED` |
+| The decision is not `pending`                                                            | `409 DECISION_NOT_PENDING`               |
+| The decision is past `expires_at`, or expired                                            | `409 DECISION_EXPIRED`                   |
 
 A sweep settles a `pending` decision past `expires_at` as `expired`; it can never be answered after.
 
@@ -563,7 +583,9 @@ A decider answered by an agent or a tool may declare `escalation: { when, expire
 ```json
 {
   "escalation": {
-    "when": { ">": [{ "var": "answers_by_name.needs_human.probability" }, 0.5] },
+    "when": {
+      ">": [{ "var": "answers_by_name.needs_human.probability" }, 0.5]
+    },
     "expires_in": 86400
   }
 }
@@ -571,11 +593,11 @@ A decider answered by an agent or a tool may declare `escalation: { when, expire
 
 Such a decider's decisions store their `input`. Once the machine answers:
 
-| Outcome | Decision |
-| --- | --- |
-| `when` does not hold | `completed` with the machine's answers; `escalated_from` null |
-| `when` holds, or cannot be evaluated | `pending` for a person; `escalated_from` keeps the machine's `answers` (and the evaluation's `error`) |
-| The machine fails, or is [interrupted](#interrupted-decisions) | `pending` for a person; `escalated_from.error` says why; no `decisions.failed` fires |
+| Outcome                                                        | Decision                                                                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `when` does not hold                                           | `completed` with the machine's answers; `escalated_from` null                                         |
+| `when` holds, or cannot be evaluated                           | `pending` for a person; `escalated_from` keeps the machine's `answers` (and the evaluation's `error`) |
+| The machine fails, or is [interrupted](#interrupted-decisions) | `pending` for a person; `escalated_from.error` says why; no `decisions.failed` fires                  |
 
 A `pending` decision has `answers` null and `expires_at` `escalation.expires_in` ahead; a person answers it as in [A person answers](#a-person-answers), and `escalated_from` stays. `wait: true` answers once the decision is settled or `pending`.
 
@@ -638,7 +660,10 @@ const { data, error } = await naturaliEngine.deciders.createInlineDecision({
         role: 'user',
         content: [
           { type: 'input_text', text: 'Photo of the returned item.' },
-          { type: 'input_image', image_url: 'data:image/png;base64,iVBORw0KGgo…' },
+          {
+            type: 'input_image',
+            image_url: 'data:image/png;base64,iVBORw0KGgo…',
+          },
         ],
       },
     ],
@@ -699,10 +724,10 @@ A [`decider` scorer](./evaluations.md#decider-scorers-decider) grades each item 
 
 ### Events
 
-| Event                 | When                                                        |
-| --------------------- | ----------------------------------------------------------- |
-| `decisions.completed` | A decision settled with its answers, a machine's or a person's |
-| `decisions.failed`    | A decision settled without answers; the payload carries `error` |
+| Event                 | When                                                               |
+| --------------------- | ------------------------------------------------------------------ |
+| `decisions.completed` | A decision settled with its answers, a machine's or a person's     |
+| `decisions.failed`    | A decision settled without answers; the payload carries `error`    |
 | `decisions.pending`   | A decision started waiting on a person: asked of one, or escalated |
 | `decisions.expired`   | A pending decision passed `expires_at`, or its decider was deleted |
 
@@ -754,26 +779,26 @@ A `decider` [formation](./formations.md) resource (`DeciderResourceProperties`) 
 
 ## Configuration
 
-| Variable                          | Default | Description                                         |
-| --------------------------------- | ------- | --------------------------------------------------- |
+| Variable                          | Default | Description                                                |
+| --------------------------------- | ------- | ---------------------------------------------------------- |
 | `DECISIONS_SCHEDULER_INTERVAL_MS` | `60000` | How often the interrupted- and expired-decision sweeps run |
 
 ## Errors
 
-| Code                          | Status | When                                                                              |
-| ----------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `DECIDER_AGENT_NOT_TOOL_LESS` | 400    | The agent has a tool surface, on a decider write or a decision request            |
-| `DECIDER_TOOL_NOT_CALLABLE`   | 400    | The tool needs an action it is not given, or pins `input` or `questions`          |
-| `AGENT_NOT_FOUND`             | 400    | `answerer.id` names no agent in the project                                       |
-| `TOOL_NOT_FOUND`              | 400    | `answerer.id` names no tool in the project                                        |
-| `VALIDATION_FAILED`           | 400    | Invalid questions, `input`, `answerer`, `escalation`, `expires_in` or answers     |
-| `DECIDER_WAITS_ON_PERSON`     | 400    | An eval scorer or a playbook node names a decider that can wait on a person       |
-| `ACTION_NOT_HELD`             | 403    | The writer may not start the decider's answerer                                   |
-| `DECISION_NOT_PENDING`        | 409    | An answer to a decision that is not `pending`                                     |
-| `DECISION_EXPIRED`            | 409    | An answer to a decision past `expires_at`                                         |
-| `NAME_CONFLICT`               | 409    | Another decider in the project has the name                                       |
-| `VERSION_CONFLICT`            | 409    | `expected_version` is stale                                                       |
-| `PROJECT_PAUSED`              | 409    | The project is paused                                                             |
-| `QUOTA_EXCEEDED`              | 429    | A generation quota is exhausted                                                   |
-| `DECISION_INTERRUPTED`        | —      | Recorded on a decision whose evaluation stopped before it settled                 |
-| `DECISION_ANSWER_INVALID`     | —      | Recorded on a decision whose tool answered outside the contract                   |
+| Code                          | Status | When                                                                          |
+| ----------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `DECIDER_AGENT_NOT_TOOL_LESS` | 400    | The agent has a tool surface, on a decider write or a decision request        |
+| `DECIDER_TOOL_NOT_CALLABLE`   | 400    | The tool needs an action it is not given, or pins `input` or `questions`      |
+| `AGENT_NOT_FOUND`             | 400    | `answerer.id` names no agent in the project                                   |
+| `TOOL_NOT_FOUND`              | 400    | `answerer.id` names no tool in the project                                    |
+| `VALIDATION_FAILED`           | 400    | Invalid questions, `input`, `answerer`, `escalation`, `expires_in` or answers |
+| `DECIDER_WAITS_ON_PERSON`     | 400    | An eval scorer or a playbook node names a decider that can wait on a person   |
+| `ACTION_NOT_HELD`             | 403    | The writer may not start the decider's answerer                               |
+| `DECISION_NOT_PENDING`        | 409    | An answer to a decision that is not `pending`                                 |
+| `DECISION_EXPIRED`            | 409    | An answer to a decision past `expires_at`                                     |
+| `NAME_CONFLICT`               | 409    | Another decider in the project has the name                                   |
+| `VERSION_CONFLICT`            | 409    | `expected_version` is stale                                                   |
+| `PROJECT_PAUSED`              | 409    | The project is paused                                                         |
+| `QUOTA_EXCEEDED`              | 429    | A generation quota is exhausted                                               |
+| `DECISION_INTERRUPTED`        | —      | Recorded on a decision whose evaluation stopped before it settled             |
+| `DECISION_ANSWER_INVALID`     | —      | Recorded on a decision whose tool answered outside the contract               |

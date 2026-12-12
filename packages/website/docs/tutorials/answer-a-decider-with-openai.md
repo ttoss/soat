@@ -21,7 +21,7 @@ The decider's questions, input and answers are the shapes of OpenAI's Decisions 
 ## Prerequisites
 
 - naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
-- [Route Work with a Decider](/docs/tutorials/route-work-with-a-decider) for deciders and tool backends.
+- [Route Work with a Decider](/docs/tutorials/route-work-with-a-decider) for deciders and tool answerers.
 - An [OpenAI API key](https://platform.openai.com/api-keys). Not needed against the mock endpoint the tutorial tests run with.
 - `api.openai.com` in [`TOOL_EGRESS_ALLOWED_HOSTS`](/docs/self-hosting/configuration) when your server restricts tool egress.
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
@@ -224,7 +224,7 @@ DECIDER_ID=$(naturali-engine create-decider \
   --project-id "$PROJECT_ID" \
   --name ticket-triage \
   --policy-ids '["'"$POLICY_ID"'"]' \
-  --tool-id "$OPENAI_TOOL_ID" \
+  --answerer '{"type":"tool","id":"'"$OPENAI_TOOL_ID"'"}' \
   --questions '[
     {
       "type": "predicate",
@@ -301,7 +301,7 @@ const { data: decider } = await adminNaturaliEngine.deciders.createDecider({
     project_id: PROJECT_ID,
     name: 'ticket-triage',
     policy_ids: [policy!.id],
-    tool_id: OPENAI_TOOL_ID,
+    answerer: { type: 'tool', id: OPENAI_TOOL_ID },
     questions: QUESTIONS,
   },
 });
@@ -324,7 +324,7 @@ DECIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/deciders" \
     "project_id": "'"$PROJECT_ID"'",
     "name": "ticket-triage",
     "policy_ids": ["'"$POLICY_ID"'"],
-    "tool_id": "'"$OPENAI_TOOL_ID"'",
+    "answerer": {"type": "tool", "id": "'"$OPENAI_TOOL_ID"'"},
     "questions": [
       {"type": "predicate", "name": "refund_request", "instructions": "Is the customer asking for money back?"},
       {"type": "choice", "name": "department", "instructions": "Which department should handle this ticket?", "choices": [
@@ -486,7 +486,7 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions?project_id=$PROJECT_ID&decid
 
 ## Step 7 — Ask once, without a decider
 
-For a one-off question, [`POST /api/v1/decisions`](/docs/api/deciders/create-inline-decision) takes the questions with the request, the way OpenAI's endpoint does, and names the tool in place of `model`. The decision carries its own `questions` and no `decider_id`.
+For a one-off question, [`POST /api/v1/decisions`](/docs/api/deciders/create-inline-decision) takes the questions with the request, the way OpenAI's endpoint does, and names the tool as its `answerer` in place of `model`. The decision carries its own `questions` and no `decider_id`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -494,7 +494,7 @@ For a one-off question, [`POST /api/v1/decisions`](/docs/api/deciders/create-inl
 ```bash
 INLINE=$(naturali-engine create-inline-decision \
   --project-id "$PROJECT_ID" \
-  --tool-id "$OPENAI_TOOL_ID" \
+  --answerer '{"type":"tool","id":"'"$OPENAI_TOOL_ID"'"}' \
   --questions '[{"type": "predicate", "name": "abusive", "instructions": "Is the message abusive toward the agent?"}]' \
   --input "Thanks for the quick help!" \
   --wait true)
@@ -519,7 +519,7 @@ Expected output against the mock:
 const { data: inline } = await adminNaturaliEngine.deciders.createInlineDecision({
   body: {
     project_id: PROJECT_ID,
-    tool_id: OPENAI_TOOL_ID,
+    answerer: { type: 'tool', id: OPENAI_TOOL_ID },
     questions: [
       {
         type: 'predicate',
@@ -543,7 +543,7 @@ curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions" \
   -H "Content-Type: application/json" \
   -d '{
     "project_id": "'"$PROJECT_ID"'",
-    "tool_id": "'"$OPENAI_TOOL_ID"'",
+    "answerer": {"type": "tool", "id": "'"$OPENAI_TOOL_ID"'"},
     "questions": [{"type": "predicate", "name": "abusive", "instructions": "Is the message abusive toward the agent?"}],
     "input": "Thanks for the quick help!",
     "wait": true
