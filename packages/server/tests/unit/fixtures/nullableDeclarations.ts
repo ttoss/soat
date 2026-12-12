@@ -411,8 +411,9 @@ export const DECLARATIONS: Record<string, Declaration[]> = {
       return {
         name: `decider-${seed}`,
         description: 'a decider',
-        agent_id: fx.agentId,
+        answerer: { type: 'agent', id: fx.agentId },
         questions: DECIDER_QUESTIONS,
+        escalation: { when: { '==': [1, 1] }, expires_in: 3600 },
       };
     },
   ],
@@ -438,14 +439,12 @@ export const DECLARATIONS: Record<string, Declaration[]> = {
 };
 
 const ONE_HANDLER = 'a rule names exactly one of `tool_id` or `agent_id`';
-const ONE_BACKEND = 'a decider names exactly one of `agent_id` or `tool_id`';
 const ONE_MODEL_SOURCE =
   'an agent binds `ai_provider_id` or `model_route_id` unless its project has a default route';
 
 export const NOT_CLEARABLE_ALONE: Record<string, Record<string, string>> = {
   agent: { ai_provider_id: ONE_MODEL_SOURCE, model_route_id: ONE_MODEL_SOURCE },
   ingestion_rule: { tool_id: ONE_HANDLER, agent_id: ONE_HANDLER },
-  decider: { agent_id: ONE_BACKEND, tool_id: ONE_BACKEND },
   tool: {
     actions: 'names every action `preset_parameters_by_action` keys',
     execute: 'required by `type: http`',
