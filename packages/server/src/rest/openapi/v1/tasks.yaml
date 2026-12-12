@@ -46,9 +46,6 @@ paths:
         - name: workflow_id
           in: query
           required: false
-          x-naturali-engine-pin:
-            field: workflow_id
-            match: equals
           description: >-
             Only the tasks of this workflow. Every `/tasks/{task_id}` operation
             takes the same pin, so a tool presetting it reaches no task of

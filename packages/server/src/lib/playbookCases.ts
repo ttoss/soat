@@ -351,11 +351,14 @@ export const getPlaybookCase = async (args: {
  */
 export const findCasePinnedFields = async (args: {
   id: string;
-}): Promise<{ actor_id: string | null } | null> => {
+}): Promise<{ actor_id: string | null; playbook_id: string } | null> => {
   log('findCasePinnedFields: id=%s', args.id);
   const row = await playbookCases.findByPublicId({ id: args.id });
   if (!row) return null;
-  return { actor_id: row.actor?.publicId ?? null };
+  return {
+    actor_id: row.actor?.publicId ?? null,
+    playbook_id: row.playbook.publicId,
+  };
 };
 
 /** The public id of the playbook a case runs; null when no such case. */

@@ -5,12 +5,16 @@ import path from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { stripComments } from './sourceText.mjs';
+
 /**
  * A pin is a list filter that also confines the resource's create and by-id
- * operations. It is declared once, as `x-naturali-engine-pin: { field, match }` on the
- * list operation's query parameter; every other operation of the resource
- * carries the same-named query parameter, and `rest/v1/resourcePins.ts` is the
- * one place that reads and enforces it.
+ * operations. Each SRN parent of the resource's type is a pin, `<parent>_id`,
+ * derived from `lib/srnRegistry.ts`; any other pin is declared once, as
+ * `x-naturali-engine-pin: { field, match }` on the list operation's query
+ * parameter. Every other operation of the resource carries the same-named
+ * parameter, and `rest/v1/resourcePins.ts` is the one place that reads and
+ * enforces it.
  */
 
 const serverRoot = fileURLToPath(
@@ -37,6 +41,63 @@ const NOT_PINS = new Set([
   'project_id',
   'exportMemories?tags',
 ]);
+
+/** Parents a caller's scope already names, as `resourcePins.ts` skips them. */
+const NOT_PARENT_PINS = new Set(['null', 'project']);
+
+/** The types `resourcePins.ts` exempts from parent pins, read from its source. */
+const PARENTS_NOT_PINNED = Object.fromEntries(
+  [
+    ...(/const PARENTS_NOT_PINNED[^{]*\{([^}]*)\}/.exec(
+      fs.readFileSync(path.join(srcDir, CHOKEPOINT), 'utf8')
+    )?.[1] ?? '').matchAll(/^ {2}([a-z][a-z0-9_]*):/gm),
+  ].map((match) => {
+    return [match[1], true];
+  })
+);
+
+const PARENT_LISTS = {
+  TOP: ['null'],
+  PROJECT: ['project'],
+  GROUP: ['organization'],
+};
+
+/** Each registry type's `<parent>_id` pins, read from its entry as `resourcePins` derives them. */
+const readParentPins = (registrySource) => {
+  const pins = new Map();
+  const entries = stripComments(registrySource).split(/\n(?= {2}[a-z])/);
+  for (const entry of entries) {
+    const match =
+      /^ {2}([a-z][a-z0-9_]*): (def|flat)\(\s*(\[[^\]]*\]|[A-Z]+)?/.exec(entry);
+    if (!match) continue;
+    const [, type, form, list] = match;
+    const parents =
+      form === 'flat'
+        ? ['project']
+        : (PARENT_LISTS[list] ??
+          [...list.matchAll(/'([a-z0-9_]+)'|\bnull\b/g)].map((m) => {
+            return m[1] ?? 'null';
+          }));
+    const singleton = /cardinality: '(singleton|collection_only)'/.test(entry);
+    pins.set(
+      type,
+      singleton
+        ? []
+        : parents
+            .filter((parent) => {
+              return !NOT_PARENT_PINS.has(parent);
+            })
+            .map((parent) => {
+              return `${parent}_id`;
+            })
+    );
+  }
+  return pins;
+};
+
+const PARENT_PINS = readParentPins(
+  fs.readFileSync(path.join(srcDir, 'lib/srnRegistry.ts'), 'utf8')
+);
 
 const specs = new Map();
 for (const file of fs.readdirSync(specDir).sort()) {
@@ -111,7 +172,13 @@ const isList = (op) => {
   return op.method === 'get' && !op.specPath.includes('{');
 };
 
-/** Every declared pin, with the list operation it is declared on. */
+const parentPinsOf = (op) => {
+  const type = op.operation['x-iam-resource-type'];
+  if (Object.hasOwn(PARENTS_NOT_PINNED, type)) return [];
+  return PARENT_PINS.get(type) ?? [];
+};
+
+/** Every pin the spec declares, with the list operation it is declared on. */
 const declarations = [];
 for (const op of operations) {
   for (const parameter of op.parameters) {
@@ -129,6 +196,20 @@ const confinedBy = (list) => {
   });
 };
 
+/** Every pin in force: the declared ones and each resource list's parent pins. */
+const pins = [
+  ...declarations,
+  ...operations
+    .filter((op) => {
+      return isList(op) && confinedBy(op).length > 0;
+    })
+    .flatMap((list) => {
+      return parentPinsOf(list).map((name) => {
+        return { list, name };
+      });
+    }),
+];
+
 const isMalformed = ({ list, parameter }) => {
   const pin = parameter['x-naturali-engine-pin'];
   return (
@@ -142,7 +223,7 @@ const isMalformed = ({ list, parameter }) => {
 
 const undeclaredPinsOf = (list) => {
   const declared = new Set();
-  for (const d of declarations) if (d.list === list) declared.add(d.name);
+  for (const d of pins) if (d.list === list) declared.add(d.name);
   const found = [];
   for (const op of confinedBy(list)) {
     for (const name of queryNames(op)) {
@@ -181,7 +262,7 @@ describe('query pins', () => {
 
   test('every create and by-id operation of a pinned resource carries its pins', () => {
     const missing = [];
-    for (const { list, name } of declarations) {
+    for (const { list, name } of pins) {
       for (const op of confinedBy(list)) {
         if (queryNames(op).has(name) || bodyProperties(op).has(name)) continue;
         missing.push(`${label(op)} lacks ?${name}`);
@@ -208,7 +289,7 @@ describe('query pins', () => {
   test('each pinned resource enforces its declaration in exactly one module', () => {
     const all = sources();
     const lists = new Set(
-      declarations.map((d) => {
+      pins.map((d) => {
         return d.list.operation.operationId;
       })
     );
@@ -223,8 +304,66 @@ describe('query pins', () => {
     assert.deepEqual(unenforced, []);
   });
 
+  test('every operation on a type with a parent takes its <parent>_id', () => {
+    const missing = [];
+    for (const op of operations) {
+      for (const name of parentPinsOf(op)) {
+        if (
+          op.parameters.some((parameter) => {
+            return parameter?.name === name;
+          }) ||
+          bodyProperties(op).has(name)
+        ) {
+          continue;
+        }
+        missing.push(`${label(op)} lacks ${name}`);
+      }
+    }
+    assert.deepEqual(missing, []);
+  });
+
+  test('no spec declares a parent pin by hand', () => {
+    const handDeclared = declarations
+      .filter(({ list, name }) => {
+        return (
+          PARENT_PINS.get(list.operation['x-iam-resource-type']) ?? []
+        ).includes(name);
+      })
+      .map(({ list, name }) => {
+        return `${list.operation.operationId}?${name}`;
+      });
+    assert.deepEqual(handDeclared, []);
+  });
+
+  test('a type exempt from parent pins has a parent', () => {
+    assert.ok(Object.keys(PARENTS_NOT_PINNED).length > 0, 'exemptions read');
+    const stale = Object.keys(PARENTS_NOT_PINNED).filter((type) => {
+      return (PARENT_PINS.get(type) ?? []).length === 0;
+    });
+    assert.deepEqual(stale, []);
+  });
+
+  test('parent pins follow the registry entry', () => {
+    const pinsOf = (entry) => {
+      return readParentPins(`  ${entry}\n`).values().next().value;
+    };
+    assert.deepEqual(pinsOf("chat: flat('chats'),"), []);
+    assert.deepEqual(
+      pinsOf("chat: def(['agent'], { checkedBy: ['chats'] }),"),
+      ['agent_id']
+    );
+    assert.deepEqual(
+      pinsOf("policy: def([null, 'organization', 'project'], {"),
+      ['organization_id']
+    );
+    assert.deepEqual(
+      pinsOf("usage: def(['organization'], { cardinality: 'singleton' }),"),
+      []
+    );
+  });
+
   test('the pins in force are the documented ones', () => {
-    const declared = declarations
+    const declared = pins
       .map((d) => {
         return `${d.list.operation.operationId}?${d.name}`;
       })
@@ -233,9 +372,13 @@ describe('query pins', () => {
       'listDocuments?path_prefix',
       'listMemories?actor_id',
       'listMemories?memory_store_id',
+      'listOrchestrationRuns?orchestration_id',
       'listPlaybookCases?actor_id',
+      'listPlaybookCases?playbook_id',
+      'listPolicies?organization_id',
       'listSessions?agent_id',
       'listTasks?workflow_id',
+      'listTriggerFirings?trigger_id',
     ]);
   });
 });

@@ -342,6 +342,8 @@ A case created with `actor_id` belongs to that [actor](./actors.md), one of the 
 
 To keep one case per actor and subject, create with `reuse_existing: true`: [`POST /api/v1/playbooks/{playbook_id}/cases`](/docs/api/playbooks/create-playbook-case) then answers `200` with the actor's oldest case on the playbook with that `subject`, unchanged, and creates one, `201`, only when there is none. It needs `actor_id` (`400 VALIDATION_FAILED` without). The database holds one such case per playbook, actor and subject, so concurrent requests create one case and every other request gets it. For a playbook that declares [upstreams](#upstream-cases), a created case binds each one the request leaves out of `upstreams` to the actor's oldest case of that upstream's playbook, so a get-or-create tool needs no case ids; when the actor has none, the create is `400 PLAYBOOK_CASE_UPSTREAM_INVALID` with `meta.upstream` and `meta.playbook_id` naming the case to create first.
 
+Every operation on one case also takes `playbook_id`, the filter of [`GET /api/v1/playbook-cases`](/docs/api/playbooks/list-playbook-cases), as a query parameter: given, a case of another playbook is `404` as if it did not exist, so a [builtin tool](./tools.md#builtin) presetting `playbook_id` reaches only that playbook's cases.
+
 Every operation on one case also takes `actor_id` as a query parameter: given, the call reaches only a case that belongs to that actor, and any other case, one with no actor included, is `404` as if it did not exist. A repeated `actor_id` is `400`. So an agent serving an end user is confined to that user's cases by a [builtin tool](./tools.md#builtin) whose [`preset_parameters`](./tools.md#pinning-to-a-per-run-value-context) pin it to the run's actor:
 
 ```json

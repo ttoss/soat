@@ -833,6 +833,7 @@ paths:
         - FORBIDDEN
         - RESOURCE_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: triggers:GetTriggerFiring
       x-iam-resource-type: trigger_firing
       parameters:
@@ -841,6 +842,15 @@ paths:
           required: true
           schema:
             type: string
+        - name: trigger_id
+          in: query
+          required: false
+          description: >-
+            The trigger the firing must be of. A firing of another trigger is
+            the `404` of a firing that does not exist.
+          schema:
+            type: string
+            example: trg_V1StGXR8Z5jdHi6B
       responses:
         '200':
           description: Firing details

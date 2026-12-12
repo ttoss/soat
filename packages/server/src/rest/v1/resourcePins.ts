@@ -3,16 +3,19 @@ import { DomainError } from 'src/errors';
 import { normalizePath } from 'src/lib/filePaths';
 import { isObjectRecord } from 'src/lib/openapiSchemaFields';
 import { getMergedOpenApiSpec } from 'src/lib/openapiSpec';
+import { findSrnType } from 'src/lib/srnRegistry';
 
 /**
  * A pin is a list filter that also confines the resource's create and by-id
- * routes. The spec declares it once, as `x-naturali-engine-pin: { field, match }` on the
- * list operation's query parameter; this module is the only reader of a pin
- * and the only place its rule runs (`tests/harness/queryPins.test.mjs`).
+ * routes. Each SRN parent of the list's `x-iam-resource-type` is a pin,
+ * `<parent>_id`, derived from the registry; any other pin is declared once, as
+ * `x-naturali-engine-pin: { field, match }` on the list operation's query
+ * parameter. This module is the only reader of a pin and the only place its
+ * rule runs (`tests/harness/queryPins.test.mjs`).
  */
 type PinMatch = 'equals' | 'path_prefix';
 
-type Pin = { param: string; field: string; match: PinMatch };
+export type Pin = { param: string; field: string; match: PinMatch };
 
 type PinnedValues = Record<string, unknown>;
 
@@ -52,13 +55,55 @@ const findOperation = (operationId: string): Record<string, unknown> => {
   throw new Error(`No operation ${operationId} in the OpenAPI spec`);
 };
 
-const declaredPins = (listOperation: string): Pin[] => {
-  const { parameters } = findOperation(listOperation);
-  if (!Array.isArray(parameters)) return [];
-  return parameters.flatMap((parameter) => {
+/** Roots a caller's scope already names; a project is chosen by `project_id`. */
+const NOT_PARENT_PINS = new Set<string | null>([null, 'project']);
+
+/** Types with a parent whose routes take no `<parent>_id`, and why. */
+const PARENTS_NOT_PINNED: Readonly<Record<string, string>> = {
+  api_key:
+    'its parents are the scope of a credential, not a container a call names; pinning them is a permissions choice',
+};
+
+/** `<parent>_id` for each parent the registry places an item of `type` under. */
+const parentPins = (type: unknown): Pin[] => {
+  if (typeof type !== 'string' || Object.hasOwn(PARENTS_NOT_PINNED, type)) {
+    return [];
+  }
+  const definition = findSrnType(type);
+  if (definition?.cardinality !== 'collection') return [];
+  return definition.parents.flatMap((parent) => {
+    if (NOT_PARENT_PINS.has(parent)) return [];
+    const param = `${parent}_id`;
+    return [{ param, field: param, match: 'equals' as const }];
+  });
+};
+
+/**
+ * Every pin of the resource a list operation lists: its parent pins, then
+ * those the spec declares. A declaration naming a parent pin is refused.
+ */
+export const listPins = (listOperation: string): Pin[] => {
+  const operation = findOperation(listOperation);
+  const derived = parentPins(operation['x-iam-resource-type']);
+  const parameters = Array.isArray(operation.parameters)
+    ? operation.parameters
+    : [];
+  const declared = parameters.flatMap((parameter) => {
     const pin = readPinDeclaration(parameter);
     return pin ? [pin] : [];
   });
+  for (const pin of declared) {
+    if (
+      derived.some((parent) => {
+        return parent.param === pin.param;
+      })
+    ) {
+      throw new Error(
+        `${listOperation} declares ${pin.param}, a parent pin the SRN registry derives`
+      );
+    }
+  }
+  return [...derived, ...declared];
 };
 
 /** A repeated pin is refused rather than read as absent, which would drop it. */
@@ -107,7 +152,7 @@ export type PinViolation = {
 export const resourcePins = (args: { listOperation: string }) => {
   let pins: Pin[] | undefined;
   const pinsOf = (): Pin[] => {
-    pins ??= declaredPins(args.listOperation);
+    pins ??= listPins(args.listOperation);
     return pins;
   };
 
