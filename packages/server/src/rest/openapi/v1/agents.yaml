@@ -2337,9 +2337,9 @@ components:
             inline definition (`{ "tool": … }`). See
             [Tool Bindings](/docs/modules/agents#tool-bindings).
         max_steps:
-          description: >-
-            Maximum agent loop steps per turn (default `20`).
+          description: Maximum agent loop steps per turn.
           type: integer
+          default: 20
         tool_choice:
           description: 'Tool choice strategy. Accepts `"auto"`, `"required"`, `"none"` or an object (`{ "type": "tool", "tool_name": "my_tool" }`); any other value is refused with `VALIDATION_FAILED`. A forcing value (`"required"` or the object form) forbids a final assistant message on every step of every turn, including a resumed or continued one, so it requires a `has_tool_call` entry in `stop_conditions` — otherwise the write is refused with `FORCED_TOOL_CHOICE_CANNOT_STOP`. A named tool must be one the agent offers under that resolved name, or the write (or, for names only a tool server lists, the generation) is refused with `AGENT_TOOL_NOT_OFFERED`.'
         stop_conditions:
@@ -2517,6 +2517,7 @@ components:
               example: low
         single_session_per_actor:
           type: boolean
+          default: false
           description: When true, only one open session per actor_id is allowed for this agent.
         trace_content_mode:
           type: string

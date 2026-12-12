@@ -3637,9 +3637,8 @@ components:
             - $ref: '#/components/schemas/PlaybookDefinition'
         auto_upgrade:
           type: boolean
-          description: >-
-            Whether each new version moves the playbook's cases to it.
-            Defaults to `false`.
+          default: false
+          description: Whether each new version moves the playbook's cases to it.
         version_label:
           type: string
           description: Optional tag for version 1, e.g. `initial`
