@@ -540,7 +540,7 @@ Authorization is **policy-only**: every decision is evaluated against the reques
 
 ### Grant and caps
 
-A request's authority is its **grant** ∩ every **cap**, inside the project its credential is pinned to. Every carrier of policies is one or the other, and its role alone says what holding no policy means: a grant naming none allows nothing, a cap naming none narrows nothing. Whether a write must name policies is each carrier's own rule (**Required**); a required list written empty is `400`.
+A request's authority is its **grant** ∩ every **cap**, inside the project its credential is pinned to. Every carrier of policies is one or the other, and its role alone says what holding no policy means: a grant naming none allows nothing, a cap naming none narrows nothing. Whether a write must name policies is each carrier's own rule (**Required**); a required list written empty is `400`. **Required to start** applies only to a write whose resource starts an agent or a tool.
 
 | Carrier                                                           | Role  | Field                                 | Required                               | Empty           |
 | ----------------------------------------------------------------- | ----- | ------------------------------------- | -------------------------------------- | --------------- |
@@ -552,7 +552,7 @@ A request's authority is its **grant** ∩ every **cap**, inside the project its
 | [Trigger](./triggers.md#execution-identity)                       | grant | `policy_ids`                          | required                               | allows nothing  |
 | [Webhook](./webhooks.md#policy-ids-and-the-read-guard)            | grant | `policy_ids`                          | required                               | allows nothing  |
 | [Eval](./evaluations.md#run-authority)                            | grant | `policy_ids`                          | required                               | allows nothing  |
-| [Decider](./deciders.md#decision-authority)                       | grant | `policy_ids`                          | required for an agent or tool answerer | allows nothing  |
+| [Decider](./deciders.md#decision-authority)                       | grant | `policy_ids`                          | required to start                      | allows nothing  |
 | [Ingestion rule](./ingestion-rules.md#who-may-write-a-converter)  | grant | `policy_ids`                          | required                               | allows nothing  |
 | [Memory rule](./memories.md#memory-rules)                         | grant | `policy_ids`                          | required                               | allows nothing  |
 | [Playbook version](./playbooks.md#who-a-node-runs-as)             | grant | `policy_ids`                          | required                               | allows nothing  |
