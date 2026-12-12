@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { schemaNameForResourceType } from 'src/lib/formation-modules/defineFormationModule';
 import { loadModuleSchema } from 'src/lib/formation-modules/formationSpecLoader';
 import {
@@ -59,15 +61,18 @@ const createRouteFor = (resourceType: string): string | null => {
 };
 
 /**
- * Each enum a schema declares, keyed by its dotted path, at every closed object
- * level the template walk descends (an array of objects as index `0`).
+ * The value `pick` reads off each field, keyed by its dotted path, at every
+ * closed object level the template walk descends (an array of objects as
+ * index `0`); a field `pick` reads is not descended into.
  */
-const enumsByPath = (
-  schema: unknown,
-  prefix = '',
-  seen: ReadonlySet<unknown> = new Set()
-): Record<string, unknown[]> => {
-  const level = resolveSchemaRef(schema);
+const keywordByPath = <T>(args: {
+  schema: unknown;
+  pick: (field: Record<string, unknown>) => T | undefined;
+  prefix?: string;
+  seen?: ReadonlySet<unknown>;
+}): Record<string, T> => {
+  const { pick, prefix = '', seen = new Set() } = args;
+  const level = resolveSchemaRef(args.schema);
   if (!level || seen.has(level) || isOpenOrAmbiguous(level)) return {};
   const properties = level.properties;
   if (!isObjectRecord(properties)) return {};
@@ -77,15 +82,40 @@ const enumsByPath = (
     Object.entries(properties).flatMap(([field, fieldSchema]) => {
       const path = prefix ? `${prefix}.${field}` : field;
       const resolved = resolveSchemaRef(fieldSchema);
-      if (Array.isArray(resolved?.enum)) return [[path, resolved.enum]];
+      const picked = resolved ? pick(resolved) : undefined;
+      if (picked !== undefined) return [[path, picked]];
       const items = resolveSchemaRef(resolved?.items);
       return Object.entries(
-        items
-          ? enumsByPath(items, `${path}.0`, inner)
-          : enumsByPath(resolved, path, inner)
+        keywordByPath({
+          schema: items ?? resolved,
+          pick,
+          prefix: items ? `${path}.0` : path,
+          seen: inner,
+        })
       );
     })
   );
+};
+
+const enumsByPath = (schema: unknown): Record<string, unknown[]> => {
+  return keywordByPath({
+    schema,
+    pick: (field) => {
+      return Array.isArray(field.enum) ? field.enum : undefined;
+    },
+  });
+};
+
+/** Each `default` a schema declares, boxed so a `null` default is kept. */
+const defaultsByPath = (
+  schema: unknown
+): Record<string, { value: unknown }> => {
+  return keywordByPath({
+    schema,
+    pick: (field) => {
+      return 'default' in field ? { value: field.default } : undefined;
+    },
+  });
 };
 
 /** Properties carrying `value` at a dotted path (`0` is an array index). */
@@ -177,6 +207,37 @@ describe('formation enums match the create route', () => {
       );
 
       expect(unchecked).toEqual([]);
+    }
+  );
+});
+
+// A plan fills the template schema's defaults into both sides it compares
+// (`formationsComparison.ts`), so a default the create route states and the
+// template omits plans an omitted field as a change from the stored default.
+describe('formation defaults match the create route', () => {
+  test.each(RESOURCE_TYPES)(
+    '%s declares every default the create route declares',
+    (resourceType) => {
+      const route = createRouteFor(resourceType);
+      if (route === null) return;
+      const declared = defaultsByPath(templateSchema(resourceType));
+      const createSchema = getRouteRequestSchema({
+        method: 'post',
+        path: route,
+      });
+
+      const divergent = Object.entries(defaultsByPath(createSchema)).flatMap(
+        ([field, { value }]) => {
+          if (!declaresPath(templateSchema(resourceType), field)) return [];
+          return isDeepStrictEqual(declared[field]?.value, value)
+            ? []
+            : [
+                `${field}: template ${JSON.stringify(declared[field]?.value)}, create ${JSON.stringify(value)}`,
+              ];
+        }
+      );
+
+      expect(divergent).toEqual([]);
     }
   );
 });

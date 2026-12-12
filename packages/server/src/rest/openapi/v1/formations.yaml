@@ -890,6 +890,7 @@ components:
         max_steps:
           type: integer
           nullable: true
+          default: 20
           description: Maximum number of agentic steps per generation
         tool_choice:
           description: 'Controls how the model selects tools. Accepts `"auto"`, `"required"`, `"none"` or an object (`{ "type": "tool", "tool_name": "my_tool" }`); any other value is refused with `VALIDATION_FAILED`.'
@@ -932,6 +933,7 @@ components:
             inside the agent's project, else `403 POLICY_GRANT_NOT_HELD`.
         run_as:
           type: string
+          default: caller
           enum:
             - caller
             - agent
@@ -974,6 +976,7 @@ components:
               example: low
         single_session_per_actor:
           type: boolean
+          default: false
           description: When true, only one open session per actor_id is allowed for this agent.
         trace_content_mode:
           type: string
@@ -1134,6 +1137,7 @@ components:
           description: Alias → the model id sent to the vendor, or `{ ai_provider_id, model }` naming another provider of the project that serves it.
         model_aliases_only:
           type: boolean
+          default: false
           description: When `true`, a model that is not one of `model_aliases` is refused with `MODEL_NOT_OFFERED` (400).
         model_input_modalities:
           description: Model name (or alias) → the input modalities it accepts. A message part of a modality its model lacks is refused with `INPUT_MODALITY_UNSUPPORTED` (400) before the provider is called; a model absent from the map is sent every part.
@@ -1145,6 +1149,7 @@ components:
             - $ref: './ai-providers.yaml#/components/schemas/ModelInputLimits'
         require_priced_model:
           type: boolean
+          default: false
           description: When `true`, a generation on this provider whose model no price-book row covers is refused with `MODEL_NOT_PRICED` (409) before the provider is called, as the project's `require_priced_model` does for every provider of the project.
 
     ToolResourceProperties:
@@ -1478,6 +1483,7 @@ components:
           description: Text content of the memory
         source_type:
           type: string
+          default: manual
           enum: [manual, conversation]
           description: >-
             Whether there is a source to point at (defaults to manual).
@@ -1524,6 +1530,7 @@ components:
             $ref: './model-routes.yaml#/components/schemas/ModelRouteTarget'
         retry_on:
           type: array
+          default: [provider_error, timeout, rate_limited]
           description: >-
             Which failure classes fail over: any of `provider_error`, `timeout`,
             `rate_limited`. Defaults to all three. Deterministic rejections
@@ -1532,10 +1539,12 @@ components:
             type: string
         failure_threshold:
           type: integer
+          default: 3
           description: >-
             Consecutive retryable failures before a target is skipped (default 3)
         cooldown_seconds:
           type: integer
+          default: 60
           description: How long a tripped target is skipped before being probed again (default 60)
 
     WebhookResourceProperties:
@@ -1679,6 +1688,7 @@ components:
             - $ref: './event-subscriptions.yaml#/components/schemas/EventDataFilter'
         active:
           type: boolean
+          default: true
           description: Whether the trigger fires (default true)
         policy_ids:
           description: >-
@@ -1753,6 +1763,7 @@ components:
           description: Human-readable label for the conversation
         status:
           type: string
+          default: open
           enum: [open, closed]
           description: Initial status of the conversation
         actor_id:
@@ -1931,12 +1942,15 @@ components:
           description: Public ID of an actor to associate with this session
         auto_generate:
           type: boolean
+          default: false
           description: Whether to automatically generate a response when messages are sent
         inactivity_ttl_seconds:
           type: integer
+          default: 0
           description: Number of seconds of inactivity after which the session expires. 0 means never expires.
         max_context_messages:
           type: integer
+          default: null
           nullable: true
           minimum: 1
           description: >-
@@ -2090,6 +2104,7 @@ components:
           description: Model override for the built-in extractor (no handler only)
         enabled:
           type: boolean
+          default: true
           description: A disabled rule is kept and never fires
 
     OrchestrationResourceProperties:
@@ -2274,10 +2289,12 @@ components:
             fractional allowed for cost_usd.
         mode:
           type: string
+          default: enforce
           enum: [enforce, monitor]
           description: enforce blocks with 429; monitor fires the webhook only
         on_unpriced:
           type: string
+          default: block
           enum: [block, allow]
           description: >-
             Only for metric cost_usd. What an enforce quota does over a pricing
@@ -2445,9 +2462,8 @@ components:
             - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
         auto_upgrade:
           type: boolean
-          description: >-
-            Whether each new version moves the playbook's cases to it.
-            Defaults to `false`.
+          default: false
+          description: Whether each new version moves the playbook's cases to it.
 
     ResourceDeclaration:
       type: object
