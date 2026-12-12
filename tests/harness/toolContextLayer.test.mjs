@@ -29,14 +29,14 @@ const filesMatching = (pattern) => {
 
 /**
  * An IAM token's `tool_context` layer is stamped where a bag enters a tool
- * call: `callResolvedTool` for a direct call, `resolveAgentToolBindings` for
- * a generation's. A new entry stamping elsewhere, or not at all, fails here.
+ * call: `toolCallContext` for a stored tool's call, `resolveAgentToolBindings`
+ * for a generation's. A new entry stamping elsewhere, or not at all, fails here.
  */
 describe('tool_context layer chokepoint', () => {
   test('the layer is stamped at the two tool-call entries only', () => {
     assert.deepEqual(filesMatching(/\bstampToolContextLayer\(/), [
       'lib/agentToolResolver.ts',
-      'lib/toolsCall.ts',
+      'lib/toolCallContext.ts',
     ]);
   });
 

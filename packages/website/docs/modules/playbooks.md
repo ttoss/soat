@@ -400,7 +400,7 @@ A request that [serves an actor](./actors.md#work-an-actors-turn-starts) is conf
 
 A request serving no actor is confined only by the `actor_id` it names.
 
-A case's nodes run for its actor: every [generation](./agents.md) an executor starts — an agent node's, a decider's, and those of the task or [orchestration](./orchestrations.md) run it starts — runs as a session of that actor would. Retrieval reads the actor's [memories](./memories.md) only, `write_memory` writes memories of the actor, and `actor_id` in `tool_context` is the actor's, so the pinned tool above works inside a node. The nodes of a case with no actor run for none, and their retrieval reads memories of no actor only.
+A case's nodes run for its actor: every [generation](./agents.md) an executor starts — an agent node's, a decider's, and those of the task or [orchestration](./orchestrations.md) run it starts — runs as a session of that actor would. Retrieval reads the actor's [memories](./memories.md) only, `write_memory` writes memories of the actor, and `actor_id` in `tool_context` is the actor's, so the pinned tool above works inside a node. A tool node's call is the actor's too: an [`actor_token`](./tools.md#who-a-call-is-for-actor_token-and-caller_token) names the actor, and an [`oauth_connection`](./oauth-connections.md#using-a-connection-from-a-tool) credential is the actor's. The nodes of a case with no actor run for none, and their retrieval reads memories of no actor only.
 
 ### Upstream cases
 
