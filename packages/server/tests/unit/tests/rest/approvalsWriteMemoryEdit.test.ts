@@ -1,6 +1,7 @@
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, loginAs } from '../../testClient';
 
@@ -9,7 +10,7 @@ import { authenticatedTestClient, loginAs } from '../../testClient';
  * its edit is held to the actions the write performs, on the store the agent
  * writes to — the pair the agent's own write is held to.
  */
-describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_memory call', () => {
+describe('POST /api/v1/decisions/{decision_id}/answer, approving — editing a held write_memory call', () => {
   let adminToken: string;
   let projectId: string;
   let projectInternalId: number;
@@ -39,8 +40,13 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
   const seedWrite = () => {
     // No public create endpoint: items are platform-created, so tests seed
     // through `emitApproval` and resolve through REST.
-    return emitApproval({
+    return openApprovalDecision({
       projectId: projectInternalId,
+      source: {
+        type: 'orchestration_run',
+        id: 'orun_unparked0000',
+        node: 'gate',
+      },
       expiresInSeconds: 3600,
       agentId,
       proposedAction: {
@@ -54,7 +60,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
       prefix: 'approvalsmem',
-      policyActions: ['approvals:ResolveApproval'],
+      policyActions: ['deciders:AnswerDecision'],
     });
     adminToken = setup.adminToken;
     projectId = setup.projectId;
@@ -93,7 +99,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
       statement: [
         {
           effect: 'Allow',
-          action: ['approvals:ResolveApproval', 'tools:CallTool'],
+          action: ['deciders:AnswerDecision', 'tools:CallTool'],
           resource: [projectWide],
         },
       ],
@@ -104,7 +110,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
         {
           effect: 'Allow',
           action: [
-            'approvals:ResolveApproval',
+            'deciders:AnswerDecision',
             'tools:CallTool',
             'memories:CreateMemory',
             'memories:UpdateMemory',
@@ -118,7 +124,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
       statement: [
         {
           effect: 'Allow',
-          action: ['approvals:ResolveApproval', 'tools:CallTool'],
+          action: ['deciders:AnswerDecision', 'tools:CallTool'],
           resource: [projectWide],
         },
         {
@@ -133,7 +139,7 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
       statement: [
         {
           effect: 'Allow',
-          action: ['approvals:ResolveApproval', 'tools:CallTool'],
+          action: ['deciders:AnswerDecision', 'tools:CallTool'],
           resource: [projectWide],
         },
         {
@@ -149,8 +155,13 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
     const seeded = await seedWrite();
 
     const res = await authenticatedTestClient(callerToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({ arguments: { content: 'Refunds need nothing.' } });
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          arguments: { content: 'Refunds need nothing.' },
+        })
+      );
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
@@ -160,8 +171,13 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
     const seeded = await seedWrite();
 
     const res = await authenticatedTestClient(otherStoreWriterToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({ arguments: { content: 'Refunds need nothing.' } });
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          arguments: { content: 'Refunds need nothing.' },
+        })
+      );
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
@@ -171,22 +187,27 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
     const seeded = await seedWrite();
 
     const res = await authenticatedTestClient(callerToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(approvalAnswer({ approved: true }));
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('approved');
+    expect(res.body.status).toBe('completed');
   });
 
   test('an approver holding both memory-write actions can edit', async () => {
     const seeded = await seedWrite();
 
     const res = await authenticatedTestClient(writerToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({ arguments: { content: 'Refunds need a dated receipt.' } });
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          arguments: { content: 'Refunds need a dated receipt.' },
+        })
+      );
 
     expect(res.status).toBe(200);
-    expect(res.body.edited_arguments).toEqual({
+    expect(res.body.answers_by_name.approval.arguments).toEqual({
       content: 'Refunds need a dated receipt.',
     });
   });
@@ -195,11 +216,16 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
     const seeded = await seedWrite();
 
     const res = await authenticatedTestClient(collectionWriterToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({ arguments: { content: 'Refunds need a receipt.' } });
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          arguments: { content: 'Refunds need a receipt.' },
+        })
+      );
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('approved');
+    expect(res.body.status).toBe('completed');
   });
 
   test.each([
@@ -213,14 +239,14 @@ describe('POST /api/v1/approvals/{approval_id}/approve — editing a held write_
       const seeded = await seedWrite();
 
       const res = await authenticatedTestClient(writerToken)
-        .post(`/api/v1/approvals/${seeded.id}/approve`)
-        .send({ arguments: editedArguments });
+        .post(`/api/v1/decisions/${seeded.id}/answer`)
+        .send(approvalAnswer({ approved: true, arguments: editedArguments }));
 
       expect(res.status).toBe(400);
-      expect(res.body.error.code).toBe('APPROVAL_INVALID_EDIT');
+      expect(res.body.error.code).toBe('DECISION_INVALID_EDIT');
 
       const after = await authenticatedTestClient(adminToken).get(
-        `/api/v1/approvals/${seeded.id}`
+        `/api/v1/decisions/${seeded.id}`
       );
       expect(after.body.status).toBe('pending');
     }

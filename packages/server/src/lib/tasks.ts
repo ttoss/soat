@@ -134,6 +134,7 @@ export const mapTask = (args: {
     pause_reason: instance.pauseReason,
     automation_chain_depth: instance.automationChainDepth ?? 0,
     pending_transition: instance.pendingTransition,
+    pending_decision_id: instance.pendingApprovalId ?? null,
     readiness: args.readiness,
     entered_state_at: instance.enteredStateAt,
     created_at: instance.createdAt,

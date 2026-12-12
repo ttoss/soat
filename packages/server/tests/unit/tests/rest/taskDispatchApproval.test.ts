@@ -5,6 +5,7 @@ import { db } from 'src/db';
 import { flushTaskAutomations } from 'src/lib/tasks';
 import { reconcileOrphanedDispatches } from 'src/lib/tasksScheduler';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollGet, pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient } from '../../testClient';
@@ -39,8 +40,8 @@ describe('Task orchestration dispatch held for approval', () => {
         'tasks:CreateTask',
         'tasks:GetTask',
         'tasks:TransitionTask',
-        'approvals:GetApproval',
-        'approvals:ResolveApproval',
+        'deciders:GetDecision',
+        'deciders:AnswerDecision',
       ],
     });
     userToken = setup.userToken;
@@ -224,7 +225,7 @@ describe('Task orchestration dispatch held for approval', () => {
     return {
       taskId,
       runId,
-      approvalId: (run.required_action as { approval_id: string }).approval_id,
+      approvalId: (run.required_action as { decision_id: string }).decision_id,
     };
   };
 
@@ -248,8 +249,8 @@ describe('Task orchestration dispatch held for approval', () => {
     const { taskId, runId, approvalId } = await parkedTask();
 
     const approved = await api()
-      .post(`/api/v1/approvals/${approvalId}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: true }));
     expect(approved.status).toBe(200);
     await pollUntil({
       read: () => {
@@ -278,8 +279,8 @@ describe('Task orchestration dispatch held for approval', () => {
     const { taskId, runId, approvalId } = await parkedTask();
 
     const rejected = await api()
-      .post(`/api/v1/approvals/${approvalId}/reject`)
-      .send({ reason: 'Not allowed' });
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: false, reason: 'Not allowed' }));
     expect(rejected.status).toBe(200);
     // No `rejected` edge handles the refusal, so the run fails on it.
     const settled = await pollUntil({

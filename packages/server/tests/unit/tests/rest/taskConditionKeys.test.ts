@@ -1,5 +1,6 @@
 import { flushTaskAutomations } from 'src/lib/tasks';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, loginAs } from '../../testClient';
 
@@ -119,9 +120,9 @@ describe('Task action condition keys', () => {
           'tasks:ListTasks',
           'triggers:CreateTrigger',
           'triggers:GetTrigger',
-          'approvals:GetApproval',
-          'approvals:ListApprovals',
-          'approvals:ResolveApproval',
+          'deciders:GetDecision',
+          'deciders:ListDecisions',
+          'deciders:AnswerDecision',
         ],
       },
     ]);
@@ -223,7 +224,7 @@ describe('Task action condition keys', () => {
     });
   });
 
-  describe('POST /api/v1/approvals/:approval_id/approve', () => {
+  describe('POST /api/v1/decisions/{decision_id}/answer, approving', () => {
     test('403 for a parked transition the approver may not fire', async () => {
       const taskId = await createTask();
       expect(
@@ -233,18 +234,18 @@ describe('Task action condition keys', () => {
         (await fire({ token: adminToken, taskId, transition: 'ship' })).status
       ).toBe(200);
       const pending = await asAdmin().get(
-        `/api/v1/approvals?project_id=${projectId}&status=pending&origin=task_transition`
+        `/api/v1/decisions?project_id=${projectId}&status=pending&source_type=task`
       );
       const approval = (
-        pending.body.data as { id: string; task_id: string }[]
+        pending.body.data as { id: string; source: { id: string } }[]
       ).find((item) => {
-        return item.task_id === taskId;
+        return item.source.id === taskId;
       });
       expect(approval).toBeDefined();
 
       const res = await authenticatedTestClient(restrictedToken)
-        .post(`/api/v1/approvals/${approval!.id}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approval!.id}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(res.status).toBe(403);
       const task = await asAdmin().get(`/api/v1/tasks/${taskId}`);
       expect(task.body.pending_transition).toBe('ship');

@@ -21,7 +21,7 @@ const ACTS_FOR_ELSEWHERE = {
 
 /** Sites writing a prefixed principal column outside `principals.ts`. */
 const WRITERS_ELSEWHERE = {
-  'lib/approvals.ts': '`DecisionOutput` is a node result, not a record',
+  'lib/decisionApprovals.ts': '`DecisionOutput` is a node result, not a record',
   'lib/triggerDispatch.ts':
     "`acted_as` reads acts_for off the firing's authority",
 };

@@ -175,7 +175,7 @@ Work that outlives its request stores the authority it was started under: the st
 | Work                                                                  | Stores                                      | Every later drive runs under it                                  |
 | --------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
 | [Generation](../modules/generations.md#starting-principal)            | The starter's, or the agent's under `run_as: agent` | Tool calls, `submit-tool-outputs` resumes                |
-| [Approval continuation](../modules/approvals.md#continuation-identity) | The proposing generation's                 | The approved action and later approvals of the chain; never the approver's |
+| [Approval continuation](../modules/deciders.md#continuation-identity) | The proposing generation's                 | The approved action and later approvals of the chain; never the approver's |
 | [Task](../modules/workflows.md)                                       | That of whoever last moved it               | Dispatches; an `automation` hop carries the routing run's        |
 | [Orchestration run](../modules/orchestrations.md#durable-background-execution) | The starter's                      | Every drive; `loop` and `sub_orchestration` children inherit it  |
 | [Trigger firing](../modules/triggers.md#execution-identity)           | The trigger's `policy_ids`, or that ∩ the firer's | The run or generation it starts; a redelivery too          |

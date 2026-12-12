@@ -18,6 +18,11 @@ import {
 } from 'src/lib/deciderVersions';
 import { answerDecision } from 'src/lib/decisionAnswer';
 import {
+  answerActionContext,
+  APPROVAL_SOURCE_TYPES,
+} from 'src/lib/decisionApprovals';
+import { listDecisionRecurrences } from 'src/lib/decisionRecurrences';
+import {
   createDecision,
   createInlineDecision,
   DECISION_STATUSES,
@@ -31,9 +36,12 @@ import { projectSrn } from 'src/lib/srnNames';
 import { captureAuthority } from 'src/lib/workAuthority';
 import { setAuditResourceHint } from 'src/middleware/audit';
 
+import { assertMayAnswerApproval } from './decisionApprovalAccess';
 import {
+  parseDateQuery,
   parseEnumListQuery,
   parsePagination,
+  parseToolContextBody,
   requestPrincipalFromCtx,
   requireAuth,
   resolveWriteProjectId,
@@ -353,6 +361,42 @@ decidersRouter.get('/decisions', async (ctx: Context) => {
       name: 'answerer_type',
       allowed: ANSWERER_TYPES,
     }),
+    sourceTypes: parseEnumListQuery({
+      ctx,
+      name: 'source_type',
+      allowed: APPROVAL_SOURCE_TYPES,
+    }),
+    expiresFrom: parseDateQuery({ ctx, name: 'expires_from' }),
+    expiresTo: parseDateQuery({ ctx, name: 'expires_to' }),
+    ...parsePagination(ctx),
+  });
+});
+
+/**
+ * @openapi
+ * /api/v1/decisions/recurrences:
+ *   get:
+ *     $ref: 'openapi/v1/deciders.yaml#/paths/~1api~1v1~1decisions~1recurrences/get'
+ */
+// Registered before `/decisions/:decision_id`, so `recurrences` is not an id.
+decidersRouter.get('/decisions/recurrences', async (ctx: Context) => {
+  requireAuth(ctx);
+  const { projectIds } = await resolveListScope({
+    ctx,
+    action: 'deciders:ListDecisionRecurrences',
+    resourceType: 'decision',
+    projectSelector: 'optional',
+  });
+  const minCount = Number.parseInt(String(ctx.query.min_count ?? ''), 10);
+
+  ctx.body = await listDecisionRecurrences({
+    projectIds,
+    statuses: parseEnumListQuery({
+      ctx,
+      name: 'status',
+      allowed: DECISION_STATUSES,
+    }),
+    minCount: Number.isFinite(minCount) ? minCount : undefined,
     ...parsePagination(ctx),
   });
 });
@@ -378,18 +422,31 @@ decidersRouter.get('/decisions/:decision_id', async (ctx: Context) => {
  *     $ref: 'openapi/v1/deciders.yaml#/paths/~1api~1v1~1decisions~1{decision_id}~1answer/post'
  */
 decidersRouter.post('/decisions/:decision_id/answer', async (ctx: Context) => {
+  const id = ctx.params.decision_id;
   const { projectIds } = await decisionAccess.authorizeWrite({
     ctx,
     action: 'deciders:AnswerDecision',
+    actionContext: await answerActionContext({ id }),
   });
   requireAuth(ctx);
   const body = ctx.request.body as Record<string, unknown>;
 
+  await assertMayAnswerApproval({
+    ctx,
+    authUser: ctx.authUser,
+    projectId: projectIds[0],
+    decision: await getDecision({ projectIds, id }),
+    answers: body.answers,
+  });
   ctx.body = await answerDecision({
     projectIds,
-    id: ctx.params.decision_id,
+    id,
     answers: body.answers,
     principal: requestPrincipalFromCtx(ctx),
+    toolContext: parseToolContextBody({
+      raw: body.tool_context,
+      reservedPrefix: 'refuse',
+    }),
   });
 });
 

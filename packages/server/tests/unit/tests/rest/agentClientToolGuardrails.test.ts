@@ -89,14 +89,14 @@ describe('POST /api/v1/agents/:agent_id/generate — client tool guardrail gate'
 
     expect(results[0]).toMatchObject({
       status: 'pending_approval',
-      approval_id: expect.stringMatching(/^apr_/),
+      decision_id: expect.stringMatching(/^dec_/),
     });
     const approval = await turn
       .api()
-      .get(`/api/v1/approvals/${results[0].approval_id}`);
+      .get(`/api/v1/decisions/${results[0].decision_id}`);
     expect(approval.status).toBe(200);
     expect(approval.body).toMatchObject({
-      origin: 'tool_call',
+      source: expect.objectContaining({ type: 'generation' }),
       status: 'pending',
       reasoning: 'needs sign-off',
       proposed_action: {

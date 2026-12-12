@@ -114,6 +114,7 @@ import { approvalItemResolverKindsDropped } from './2026-12-10-approvalItemResol
 import { oauthConnectionSignInActor } from './2026-12-10-oauthConnectionSignInActor';
 import { sessionConversationActor } from './2026-12-10-sessionConversationActor';
 import { sessionConversationActorContracted } from './2026-12-10-sessionConversationActorContracted';
+import { approvalsAreDecisions } from './2026-12-12-approvalsAreDecisions';
 
 /**
  * The schema changes `sync` cannot make, in the order they run. Order is a
@@ -249,4 +250,5 @@ export const MIGRATIONS: Migration[] = [
   approvalItemResolverKindsDropped,
   actorIdentities,
   actorIdentitiesContracted,
+  approvalsAreDecisions,
 ];

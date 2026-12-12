@@ -57,6 +57,11 @@
       "description": "List decisions in a project"
     },
     {
+      "operationId": "listDecisionRecurrences",
+      "action": "deciders:ListDecisionRecurrences",
+      "description": "List recurring decisions (same dedup_key) in a project"
+    },
+    {
       "operationId": "getDecision",
       "action": "deciders:GetDecision",
       "description": "Get a decision by ID"
@@ -64,7 +69,10 @@
     {
       "operationId": "answerDecision",
       "action": "deciders:AnswerDecision",
-      "description": "Answer a pending decision as a person"
+      "description": "Answer a pending decision as a person, an approval included",
+      "condition_keys": {
+        "deciders:SourceType": "The type of the work an engine-opened decision holds: generation, orchestration_run or task; absent on a decision opened through the API"
+      }
     }
   ]
 }

@@ -963,6 +963,35 @@ paths:
               enum: [agent, tool, person]
           style: form
           explode: true
+        - name: source_type
+          in: query
+          required: false
+          description: >-
+            Only approval decisions the engine opened for this kind of work: a
+            held tool call (`generation`), a parked `approval` node
+            (`orchestration_run`) or a parked transition (`task`). Repeat the
+            parameter to OR values. A value outside the enum is a `400`.
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [generation, orchestration_run, task]
+          style: form
+          explode: true
+        - name: expires_from
+          in: query
+          required: false
+          description: Only decisions whose `expires_at` is at or after this instant
+          schema:
+            type: string
+            format: date-time
+        - name: expires_to
+          in: query
+          required: false
+          description: Only decisions whose `expires_at` is before this instant
+          schema:
+            type: string
+            format: date-time
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
@@ -999,6 +1028,90 @@ paths:
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
 
+  /api/v1/decisions/recurrences:
+    get:
+      tags:
+        - Deciders
+      summary: List recurring decisions
+      description: >-
+        Groups decisions by `dedup_key` — the same proposed action opened
+        again — and returns the groups of at least `min_count`, most recurrent
+        first. Each group carries its chain oldest first and the rejection
+        reasons in order, so recurring rejections read side by side and can be
+        encoded as a guardrail that stops the proposal. Without `status`, only
+        rejected approvals count. Read-only; no group state is stored.
+      operationId: listDecisionRecurrences
+      x-raises:
+        - API_KEY_PROJECT_SCOPE
+        - FORBIDDEN
+        - INVALID_CURSOR
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: deciders:ListDecisionRecurrences
+      x-iam-resource-type: decision
+      parameters:
+        - name: project_id
+          in: query
+          description: Project ID (required if not using project key auth)
+          schema:
+            type: string
+            example: proj_V1StGXR8Z5jdHi6B
+        - name: status
+          in: query
+          required: false
+          description: >-
+            Count every decision in these statuses rather than rejected
+            approvals only. Repeat the parameter to OR values. A value outside
+            the enum is a `400`.
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [queued, running, pending, completed, failed, expired]
+          style: form
+          explode: true
+        - name: min_count
+          in: query
+          description: Fewest decisions in a group for it to be returned
+          schema:
+            type: integer
+            default: 2
+            minimum: 1
+        - $ref: './pagination.yaml#/components/parameters/Limit'
+        - $ref: './pagination.yaml#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: The recurring groups
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './pagination.yaml#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/DecisionRecurrenceGroup'
+        '400':
+          $ref: './errors.yaml#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
   /api/v1/decisions/{decision_id}:
     get:
       tags:
@@ -1065,29 +1178,52 @@ paths:
         Answers a `pending` decision as a person: exactly one entry per
         question, each inside its answer space — a `predicate` with
         `probability` 0 or 1, a `choice` with one of its `value`s, a `score`
-        with a level index. The answers are stored in `answers` and
+        with a level index, an `approval` with `approved` (and a `reason` when
+        it is false). The answers are stored in `answers` and
         `answers_by_name` in the shape a machine's have, `answered_by` names
         the caller, and the decision completes; `decisions.completed` fires.
 
 
         Holding `deciders:AnswerDecision` on the decision is what lets a caller
-        answer, whatever kind of principal it is. An answer outside the space,
-        a missing one or one naming no question is `400 VALIDATION_FAILED`
-        naming the path, and nothing is written. A decision not `pending` is
+        answer, whatever kind of principal it is; on a decision the engine
+        opened, the check carries `deciders:SourceType`. Answering an
+        `approval` resumes the work it holds: approved, the proposed action
+        runs with the answer's `arguments` in place of the proposed ones; a
+        rejection does not run it. Editing `arguments` also needs what making
+        the call yourself does, approving a `task` source needs firing its
+        transition, and a `builtin` tool call cannot answer an approval
+        (`403 DECISION_ANSWERED_BY_PERSON`).
+
+
+        An answer outside the space, a missing one, one naming no question or
+        a rejection without `reason` is `400 VALIDATION_FAILED` naming the
+        path, and nothing is written; edited `arguments` the tool's schema
+        refuses are `400 DECISION_INVALID_EDIT`. A decision not `pending` is
         `409 DECISION_NOT_PENDING`; one past `expires_at` is
         `409 DECISION_EXPIRED`.
       operationId: answerDecision
       x-raises:
+        - ACTOR_NOT_FOUND
+        - ADMISSION_REFUSED
+        - ADMISSION_UNAVAILABLE
         - AGENT_NOT_FOUND
+        - AI_PROVIDER_MISCONFIGURED
         - AI_PROVIDER_NOT_FOUND
         - API_KEY_PROJECT_SCOPE
+        - DECISION_ANSWERED_BY_PERSON
         - DECISION_EXPIRED
+        - DECISION_INVALID_EDIT
         - DECISION_NOT_PENDING
+        - EMBEDDING_NOT_CONFIGURED
         - FORBIDDEN
+        - INTERNAL_ERROR
+        - INVALID_TOOL_CONTEXT_KEY
+        - QUERY_TIMEOUT
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
         - VALIDATION_FAILED
+        - WORK_AUTHORITY_MISSING
       x-iam-action: deciders:AnswerDecision
       x-iam-resource-type: decision
       parameters:
@@ -1212,11 +1348,14 @@ components:
         is answered with the probability it holds. A `choice` selects one of
         `choices` (2 to 20, in the order the model is shown them). A `score`
         rates against ordered `levels` (2 to 20); its answer is a level index,
-        or a value between two when a tool weighs them.
+        or a value between two when a tool weighs them. An `approval` asks a
+        person whether the decision's `proposed_action` runs; only a decision
+        the engine opens holds one, and a request declaring it is
+        `400 VALIDATION_FAILED`.
       properties:
         type:
           type: string
-          enum: [predicate, choice, score]
+          enum: [predicate, choice, score, approval]
           example: choice
         name:
           type: string
@@ -1630,6 +1769,17 @@ components:
           example:
             - name: route
               choice: billing
+        tool_context:
+          type: object
+          additionalProperties:
+            type: string
+          description: >-
+            For an approval: key-value pairs forwarded as context headers on
+            the approved action and on every tool call of the turn that
+            reports it, as on a generation's `tool_context`. Never stored. The
+            server-pinned identity keys (`session_id`, `actor_id`,
+            `actor_external_id`) are dropped; an invalid or colliding key is
+            `400 INVALID_TOOL_CONTEXT_KEY` and nothing is answered.
     PersonAnswer:
       type: object
       additionalProperties: false
@@ -1638,7 +1788,7 @@ components:
       description: >-
         One question's answer, named after it, carrying the field of its type:
         `probability` (0 or 1) for a `predicate`, `choice` for a `choice`,
-        `score` (a level index) for a `score`.
+        `score` (a level index) for a `score`, `approved` for an `approval`.
       properties:
         name:
           type: string
@@ -1653,6 +1803,21 @@ components:
           type: integer
           minimum: 0
           example: 1
+        approved:
+          type: boolean
+          description: Whether the proposed action runs; an `approval` answer only
+          example: true
+        reason:
+          type: string
+          description: Why; required when `approved` is false
+          example: Over the refund limit.
+        arguments:
+          type: object
+          description: >-
+            The arguments the approved action runs with instead of the
+            proposed ones. They must satisfy the tool's `parameters` schema.
+          example:
+            amount: 500
     AnswerProbability:
       type: object
       additionalProperties: false
@@ -1680,11 +1845,13 @@ components:
         `score` carries the level index, or from a tool a probability-weighted
         value between levels. `probabilities` and `confidence` are present only
         when a tool backend supplied them, carried as supplied; naturali engine does not
-        vouch for their meaning.
+        vouch for their meaning. An `approval` carries `approved`, the
+        `reason` (null when none was given) and the edited `arguments` (null
+        when the action runs as proposed).
       properties:
         type:
           type: string
-          enum: [predicate, choice, score]
+          enum: [predicate, choice, score, approval]
         name:
           type: string
           example: department
@@ -1708,6 +1875,106 @@ components:
           minimum: 0
           maximum: 1
           example: 0.93
+        approved:
+          type: boolean
+          example: true
+        reason:
+          type: string
+          nullable: true
+        arguments:
+          type: object
+          nullable: true
+    ProposedAction:
+      type: object
+      description: >-
+        The action an `approval` question asks about, frozen when the decision
+        was opened.
+      properties:
+        tool_id:
+          x-naturali-engine-ref: tools
+          type: string
+          example: tool_V1StGXR8Z5jdHi6B
+        action:
+          type: string
+          description: >-
+            The resolved action of a held tool call — always present there.
+            Omitted for an `approval` node, whose execution is a `tool` node
+            in its graph.
+        arguments:
+          type: object
+          example:
+            amount: 800
+    DecisionSource:
+      type: object
+      required: [type, id]
+      description: The work an engine-opened decision holds, resumed on its answer or expiry.
+      properties:
+        type:
+          type: string
+          enum: [generation, orchestration_run, task]
+          description: >-
+            `generation` for a tool call a guardrail routed to approval,
+            `orchestration_run` for an `approval` node (or a guarded `tool`
+            node), `task` for a `requires_approval` transition.
+        id:
+          type: string
+          description: The generation, run or task id
+          example: orch_run_V1StGXR8Z5jdHi6B
+        node:
+          type: string
+          description: The waiting node, for an `orchestration_run` source
+          example: review
+        transition:
+          type: string
+          description: The waiting transition, for a `task` source
+          example: deliver
+    DecisionRecurrenceGroup:
+      type: object
+      description: >-
+        Decisions sharing a `dedup_key` — the same proposed action opened again
+        — with the chain oldest first and its rejection reasons.
+      properties:
+        dedup_key:
+          type: string
+        agent_id:
+          x-naturali-engine-ref: agents
+          type: string
+          nullable: true
+          description: The proposing agent
+        tool_id:
+          x-naturali-engine-ref: tools
+          type: string
+          nullable: true
+          description: The proposed tool
+        count:
+          type: integer
+        chain:
+          type: array
+          description: The decisions oldest first (the `previous_decision_id` chain)
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                example: dec_V1StGXR8Z5jdHi6B
+              status:
+                type: string
+                enum: [queued, running, pending, completed, failed, expired]
+              approved:
+                type: boolean
+                nullable: true
+                description: The approval's answer; null while unanswered
+              reason:
+                type: string
+                nullable: true
+              created_at:
+                type: string
+                format: date-time
+        reasons:
+          type: array
+          description: The chain's rejection reasons in order (empty ones omitted)
+          items:
+            type: string
     Decision:
       type: object
       required:
@@ -1817,6 +2084,48 @@ components:
         metadata:
           allOf:
             - $ref: './metadata.yaml#/components/schemas/MetadataBag'
+        proposed_action:
+          nullable: true
+          description: >-
+            The action an `approval` question asks about; null on any other
+            decision and for a parked task transition, which `source` names.
+          allOf:
+            - $ref: '#/components/schemas/ProposedAction'
+        reasoning:
+          type: string
+          nullable: true
+          description: Why the action was proposed; null on a decision opened through the API
+        evidence:
+          type: object
+          nullable: true
+          description: What supports the proposal
+        predicted_impact:
+          type: string
+          nullable: true
+          description: The expected effect of running the action
+        dedup_key:
+          type: string
+          nullable: true
+          description: >-
+            Shared by every decision on the same proposal: while one is
+            pending, the proposal gets that one rather than a second.
+        previous_decision_id:
+          x-naturali-engine-ref: deciders
+          type: string
+          nullable: true
+          description: The latest rejected decision with this `dedup_key`, when the proposal recurred after it
+          example: dec_V1StGXR8Z5jdHi6B
+        policy_version:
+          type: string
+          nullable: true
+          description: The `guardrail_id@version` that routed the call to approval
+        source:
+          nullable: true
+          description: >-
+            The work the decision holds; null on a decision opened through the
+            API.
+          allOf:
+            - $ref: '#/components/schemas/DecisionSource'
         created_at:
           type: string
           format: date-time

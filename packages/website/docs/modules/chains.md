@@ -13,7 +13,7 @@ descend from one root because each declared the previous one as its
 
 ## Overview
 
-Chains are how work outlives its request: an [approval](./approvals.md) decided days later resumes the proposing turn as a new generation, linked back; that resumption can propose another gated call, and so on. The chain is the whole tree.
+Chains are how work outlives its request: an [approval](./deciders.md#approvals) decided days later resumes the proposing turn as a new generation, linked back; that resumption can propose another gated call, and so on. The chain is the whole tree.
 
 This module is the record of that tree: size, liveness, why it stopped. **Read-only**, written by the continuation path, and created **lazily by the first continuation**, so a generation that never continues another has no record.
 

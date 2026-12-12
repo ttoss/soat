@@ -26,7 +26,7 @@ const isRefusal = (label: string): label is keyof typeof REFUSAL_CODES => {
 export const unhandledRefusal = (args: {
   nodeId: string;
   decision: string;
-  approvalId: string | null;
+  decisionId: string | null;
   edges: OrchestrationEdge[];
 }): DomainError | null => {
   if (!isRefusal(args.decision)) return null;
@@ -40,14 +40,14 @@ export const unhandledRefusal = (args: {
     return null;
   }
   log(
-    'unhandledRefusal: node=%s decision=%s approval=%s',
+    'unhandledRefusal: node=%s decision=%s decisionId=%s',
     args.nodeId,
     args.decision,
-    args.approvalId
+    args.decisionId
   );
   return new DomainError(
     REFUSAL_CODES[args.decision],
     `The approval for node '${args.nodeId}' was ${args.decision}, and no '${args.decision}' edge leaves the node.`,
-    { approval_id: args.approvalId, node_id: args.nodeId }
+    { decision_id: args.decisionId, node_id: args.nodeId }
   );
 };

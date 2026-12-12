@@ -328,7 +328,7 @@ describe('NDJSON exports', () => {
       const res = await exportNdjson({
         token: userToken,
         path: '/api/v1/activity/export',
-        query: { project_id: projectId, kind: 'approval_created' },
+        query: { project_id: projectId, kind: 'decision_created' },
       });
 
       expect(res.status).toBe(200);

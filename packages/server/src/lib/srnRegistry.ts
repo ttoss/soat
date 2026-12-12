@@ -117,7 +117,6 @@ export const BUILT_IN_SRN_TYPES: Readonly<Record<string, SrnTypeDefinition>> = {
   iam_token: flat('iam', { cardinality: 'collection_only' }),
   iam_principal: flat('iam', { cardinality: 'collection_only' }),
   actor_sign_in_code: def(PROJECT, { cardinality: 'collection_only' }),
-  approval: flat('approvals'),
   chain: flat('chains'),
   chat: flat('chats'),
   collection: flat('collections'),

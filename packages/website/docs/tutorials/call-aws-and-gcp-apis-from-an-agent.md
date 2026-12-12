@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 
 A static `Authorization` header on an HTTP [tool](/docs/modules/tools) does not cover AWS (Signature Version 4 HMAC per request over method, URL, headers and body) or Google Cloud (short-lived OAuth 2.0 access token minted from a signed service account assertion, expiring in about an hour).
 
-`execute.auth` is an authentication strategy on the `http` transport, so [guardrails](/docs/modules/guardrails), [approvals](/docs/modules/approvals), `body_mode` and `output_mapping` behave as usual. You build a SigV4-signed S3 tool and a GCP service-account BigQuery tool, hand one to an agent, and read the failure modes.
+`execute.auth` is an authentication strategy on the `http` transport, so [guardrails](/docs/modules/guardrails), [approvals](/docs/modules/deciders#approvals), `body_mode` and `output_mapping` behave as usual. You build a SigV4-signed S3 tool and a GCP service-account BigQuery tool, hand one to an agent, and read the failure modes.
 
 ## Prerequisites
 

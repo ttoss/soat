@@ -9,7 +9,7 @@ import {
   resolvedActionName,
   stripApprovalJustification,
 } from './agentToolApproval';
-import { emitApproval } from './approvals';
+import { openApprovalDecision } from './decisionApprovals';
 import { emitGuardrailTripwireEvent } from './exceptionAutoFile';
 import {
   type GenerationProvenance,
@@ -219,7 +219,7 @@ const evaluateAll = async (args: {
 };
 
 // The guardrail whose decision matched the composed (strictest) outcome — its
-// version stamps the approval item / provenance. First match wins, matching the
+// version stamps the approval decision / provenance. First match wins, matching the
 // left-to-right (project → agent → tool) collection order.
 export const governingResult = (
   evaluated: EvaluatedGuardrail[],
@@ -245,12 +245,12 @@ export const governingGuardrailVersion = (args: {
  * time it composes every applying guardrail's decision over the live context and
  * enacts the strictest: `execute` runs the tool; `blocked` (class D) returns a
  * refusal; `route_to_approval` (class C, or an escalating class-B guard failure)
- * files an approval item and returns `pending_approval` (M1 return-pending);
+ * opens an approval decision and returns `pending_approval` (return-pending);
  * `tripwire` (a class-B guard failure) aborts. Every evaluation is written to
  * the audit trail fire-and-forget, never blocking dispatch.
  */
 // Justification the model may attach to a proposed call, split off the executed
-// arguments and frozen onto the approval item.
+// arguments and frozen onto the approval decision.
 export type Justification = {
   reasoning: string | null;
   evidence: object | null;
@@ -258,7 +258,7 @@ export type Justification = {
 };
 
 /**
- * The route_to_approval branch: files the item (M1 return-pending / dedup),
+ * The route_to_approval branch: opens the decision (return-pending / dedup),
  * writes the audit records linked to it, and returns the `pending_approval` tool
  * result. Split out so the wrapped execute stays within its complexity budget.
  */
@@ -288,9 +288,10 @@ const routeToApproval = async (args: {
   const proposalToolId =
     gate.toolId ?? inlineProposalToolId({ toolName: gate.toolName });
   const emit = async () => {
-    return emitApproval({
+    return openApprovalDecision({
       projectId: gate.context.projectId,
-      origin: 'tool_call',
+      // Non-null on the agent path, the only caller of routeToApproval.
+      source: { type: 'generation', id: gate.context.generationId ?? '' },
       proposedAction: {
         toolId: proposalToolId,
         action: gate.action,
@@ -310,7 +311,6 @@ const routeToApproval = async (args: {
         arguments: args.effectiveArgs,
         runsAs: await toolCallRunsAs(gate.context.generationId),
       }),
-      generationId: gate.context.generationId,
       agentId: gate.context.agentId,
       sessionId: gate.context.sessionId ?? null,
       policyVersion: governing
@@ -330,8 +330,8 @@ const routeToApproval = async (args: {
 
   return {
     status: 'pending_approval',
-    approval_id: item.id,
-    expires_at: toIso(item.expires_at),
+    decision_id: item.id,
+    expires_at: toIso(item.expiresAt),
   };
 };
 

@@ -7,15 +7,13 @@ import {
   Table,
 } from '@ttoss/postgresdb';
 
-import { generatePublicId, PUBLIC_ID_PREFIXES } from '../utils/publicId';
 import { OrchestrationRun } from './OrchestrationRun';
 import { Project } from './Project';
 
 /**
- * A human-decision queue item. Created by the platform (an `approval`
- * orchestration node, or tool-call interception) — never via
- * a public create endpoint. Freezes the proposed action and its supporting
- * evidence at emit time and enforces a server-side expiry gate.
+ * Kept only for the previous release during a deploy: no code here reads or
+ * writes it, and the `2026-12-12-approvals-are-decisions` migration carries
+ * its pending rows into `decisions`.
  */
 @Table({
   tableName: 'approval_items',
@@ -47,13 +45,6 @@ import { Project } from './Project';
       fields: ['generation_id'],
     },
   ],
-  hooks: {
-    beforeValidate: (instance: ApprovalItem) => {
-      if (!instance.publicId) {
-        instance.publicId = generatePublicId(PUBLIC_ID_PREFIXES.approval);
-      }
-    },
-  },
 })
 export class ApprovalItem extends Model {
   @Column({

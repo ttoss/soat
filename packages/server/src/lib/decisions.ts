@@ -43,6 +43,7 @@ import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { resourceWorkAuthority } from './resourceWork';
 import { gateStart } from './startGate';
+import { timeRangeWhere } from './timeRange';
 import type { WorkAuthority } from './workAuthority';
 
 export {
@@ -50,6 +51,7 @@ export {
   decisions,
   mapDecision,
   type MappedDecision,
+  type WireProposedAction,
 } from './decisionRecord';
 
 const log = createDebug('naturali-engine:decisions');
@@ -406,6 +408,9 @@ export const listDecisions = async (args: {
   deciderId?: string;
   statuses?: readonly DecisionStatus[];
   answererTypes?: readonly string[];
+  sourceTypes?: readonly string[];
+  expiresFrom?: Date;
+  expiresTo?: Date;
   limit?: number;
   cursor?: string;
 }): Promise<Page<MappedDecision>> => {
@@ -415,6 +420,12 @@ export const listDecisions = async (args: {
   if (args.deciderId !== undefined) where.deciderId = args.deciderId;
   if (args.statuses?.length) where.status = args.statuses;
   if (args.answererTypes?.length) where.answererType = args.answererTypes;
+  if (args.sourceTypes?.length) where.sourceType = args.sourceTypes;
+  const expiresAt = timeRangeWhere({
+    from: args.expiresFrom,
+    to: args.expiresTo,
+  });
+  if (expiresAt) where.expiresAt = expiresAt;
 
   return paginatedList({
     limit: args.limit,
@@ -424,6 +435,9 @@ export const listDecisions = async (args: {
       deciderId: args.deciderId,
       statuses: args.statuses,
       answererTypes: args.answererTypes,
+      sourceTypes: args.sourceTypes,
+      expiresFrom: args.expiresFrom,
+      expiresTo: args.expiresTo,
     },
     where,
     order: [['createdAt', 'DESC']],

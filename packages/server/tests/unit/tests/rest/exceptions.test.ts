@@ -11,6 +11,10 @@ import {
 } from 'src/lib/naturaliEngineEvents';
 
 import { expectAdminListSpansProjects } from '../../fixtures/adminUnscopedList';
+import {
+  expireDueDecisions,
+  openApproval,
+} from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor } from '../../fixtures/poll';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
@@ -646,13 +650,14 @@ describe('Exceptions', () => {
       });
     };
 
-    test('approvals.expired with full data files an approval_expired exception', async () => {
-      emit('approvals.expired', 'approval', 'apr_full_1', {
-        id: 'apr_full_1',
-        proposed_action: { tool_id: 'tool_x' },
-        orchestration_run_id: 'run_exp_1',
-        agent_id: 'agent_exp_1',
+    test('an expired approval decision files an approval_expired exception', async () => {
+      const held = await openApproval({
+        projectId: projectInternalId,
+        source: { type: 'orchestration_run', id: 'run_exp_1', node: 'gate' },
+        agentId: 'agent_exp_1',
+        expiresInSeconds: -10,
       });
+      await expireDueDecisions();
       const match = await waitForException((e) => {
         return (
           e.kind === 'approval_expired' &&
@@ -662,6 +667,10 @@ describe('Exceptions', () => {
       expect(match).not.toBeNull();
       expect(match!.severity).toBe('warning');
       expect(match!.agent_id).toBe('agent_exp_1');
+      expect(match!.detail).toMatchObject({
+        decision_id: held.id,
+        tool_id: 'tool_seedtool00000',
+      });
     });
 
     test("generations.chain_limit files on the root generation's actor, one item per actor", async () => {

@@ -58,7 +58,7 @@ Composing agents into workflows and reacting to events.
 - [Workflows & Tasks](./workflows.md) — state-machine definitions and the durable, stateful work items that live in them (an entity that moves between states, including backward)
 - [Triggers](./triggers.md) — scheduled and on-demand flow execution
 - [Webhooks](./webhooks.md) — HMAC-signed event delivery to external systems
-- [Approvals](./approvals.md) — human-decision queue for agent-proposed actions
+- [Approvals](./deciders.md#approvals) — human-decision queue for agent-proposed actions
 - [Guardrails](./guardrails.md) — action-class policies that classify each agent tool call
 
 ## Declarative Deployment
@@ -71,7 +71,7 @@ How the system changes and what proves it improved; see [The Layers of an Agent 
 
 - [Evaluations](./evaluations.md) — datasets, scorers, and scored runs comparable against a baseline
 - [Agent versions](./agents.md#versioning-and-staged-rollout) — append-only config history with staged canary rollout
-- [Approvals recurrence view](./approvals.md#recurrence-view) — what human correction keeps coming back, and what to do with it
+- [Decision recurrences](./deciders.md#recurrences) — what human correction keeps coming back, and what to do with it
 
 ## Operations
 

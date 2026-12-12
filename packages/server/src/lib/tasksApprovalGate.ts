@@ -5,10 +5,10 @@ import { DomainError } from '../errors';
 import {
   type ApprovalResumeHandler,
   type DecisionOutput,
-  emitApproval,
-  type MappedApproval,
+  type HeldApproval,
+  openApprovalDecision,
   registerApprovalResumeHandler,
-} from './approvals';
+} from './decisionApprovals';
 import { emitTaskEvent } from './taskEvents';
 import { appendTaskHistory } from './taskHistory';
 import {
@@ -39,8 +39,8 @@ const REJECTION_CODES: ReadonlySet<string> = new Set([
   'TASK_TRANSITION_CONFLICT',
 ]);
 
-// Emits the gate's ApprovalItem, rolling the claim back on failure so the task
-// is never left parked with no item behind the gate.
+// Opens the gate's approval decision, rolling the claim back on failure so the
+// task is never left parked with nothing behind the gate.
 const emitGateApproval = async (args: {
   taskPublicId: string;
   projectId: number;
@@ -55,17 +55,19 @@ const emitGateApproval = async (args: {
   previousToolContext: Record<string, string> | null;
   idempotency?: TransitionIdempotency;
   payload?: Record<string, unknown>;
-}): Promise<MappedApproval> => {
+}): Promise<HeldApproval> => {
   const base = `Transition '${args.transition.name}' on task '${args.taskPublicId}' requires approval before it can move to '${args.transition.to}'.`;
   try {
-    return await emitApproval({
+    return await openApprovalDecision({
       projectId: args.projectId,
-      origin: 'task_transition',
+      source: {
+        type: 'task',
+        id: args.taskPublicId,
+        transition: args.transition.name,
+      },
       proposedAction: null,
       reasoning: args.note ? `${base} Requester note: ${args.note}` : base,
       expiresInSeconds: DEFAULT_APPROVAL_EXPIRES_IN_SECONDS,
-      taskId: args.taskPublicId,
-      taskTransition: args.transition.name,
       idempotencyKey: args.idempotency?.key ?? null,
       idempotencyDigest: args.idempotency?.digest ?? null,
       taskPayload: args.payload ?? null,
@@ -87,10 +89,10 @@ const emitGateApproval = async (args: {
 
 /**
  * Parks a `requires_approval` transition instead of applying it: claims the
- * task's single approval gate atomically, emits a `task_transition` ApprovalItem
- * (the sole producer of this origin), and links the item back to the task. The
- * task keeps its current state and exposes `pending_transition` until the item
- * resolves. Guards are **not** evaluated here — they re-run when the approved
+ * task's single approval gate atomically, opens a decision with a `task`
+ * source, and links it back to the task. The task keeps its current state and
+ * exposes `pending_transition` and `pending_decision_id` until it settles.
+ * Guards are **not** evaluated here — they re-run when the approved
  * transition fires at resolution time, so a gate can be filed before the payload
  * that satisfies its guard is set.
  */
@@ -116,11 +118,11 @@ export const parkTransitionForApproval = async (args: {
    * never half-applied.
    */
   toolContext?: Record<string, string> | null;
-  /** Held by the gate's item, since a park writes no history row. */
+  /** Held by the gate's decision, since a park writes no history row. */
   idempotency?: TransitionIdempotency;
   /**
-   * Held by the gate's item and merged when the approval fires the move, so a
-   * rejected or expired gate writes none of it.
+   * Held by the gate's decision and merged when an approval fires the move,
+   * so a rejected or expired gate writes none of it.
    */
   payload?: Record<string, unknown>;
   payloadSchema: unknown;
@@ -193,7 +195,7 @@ export const parkTransitionForApproval = async (args: {
     { where: { publicId: taskPublicId, pendingTransition: transition.name } }
   );
   log(
-    'parkTransitionForApproval: parked task=%s approval=%s',
+    'parkTransitionForApproval: parked task=%s decision=%s',
     taskPublicId,
     item.id
   );
@@ -202,19 +204,19 @@ export const parkTransitionForApproval = async (args: {
   return presentTask({ task: refreshed! });
 };
 
-// Clears the gate for exactly the approval that resolved (guarded on
+// Clears the gate for exactly the decision that settled (guarded on
 // `pendingApprovalId`), so a superseding gate is never clobbered and repeated
-// resolution callbacks (sweep-vs-resolve) are idempotent.
+// settlement callbacks are idempotent.
 const clearGate = async (args: {
   taskPublicId: string;
-  approvalId: string;
+  decisionId: string;
 }): Promise<void> => {
   await db.Task.update(
     { pendingTransition: null, pendingApprovalId: null },
     {
       where: {
         publicId: args.taskPublicId,
-        pendingApprovalId: args.approvalId,
+        pendingApprovalId: args.decisionId,
       },
     }
   );
@@ -253,61 +255,51 @@ const appendResolutionNote = async (args: {
   });
 };
 
-const parkedPayload = async (args: {
-  approvalId: string;
-}): Promise<Record<string, unknown> | undefined> => {
-  const item = await db.ApprovalItem.findOne({
-    where: { publicId: args.approvalId },
-    attributes: ['taskPayload'],
-  });
-  return item?.taskPayload ?? undefined;
-};
-
 // Guards re-run against the committed state, and a now-invalid move is
 // surfaced rather than leaving the task parked against a resolved approval.
 const applyApprovedTransition = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   decision: DecisionOutput;
 }): Promise<void> => {
   const { item, decision } = args;
-  if (!item.task_id || !item.task_transition) return;
+  if (!item.taskId || !item.taskTransition) return;
 
   // Only fire while this item is still the task's active gate (a superseding
   // move or a competing resolution may have cleared it first).
-  const task = await db.Task.findOne({ where: { publicId: item.task_id } });
+  const task = await db.Task.findOne({ where: { publicId: item.taskId } });
   if (!task || task.pendingApprovalId !== item.id) return;
 
-  const payload = await parkedPayload({ approvalId: item.id });
+  const payload = item.taskPayload ?? undefined;
 
   try {
     await transitionTask({
-      id: item.task_id,
-      transition: item.task_transition,
+      id: item.taskId,
+      transition: item.taskTransition,
       principal: {
         kind: 'approval',
         id: decision.resolvedByPrincipalId,
         actsFor: null,
       },
-      note: `Approved via approval ${item.id}.`,
+      note: `Approved via decision ${item.id}.`,
       payload,
     });
   } catch (error) {
     if (error instanceof DomainError && REJECTION_CODES.has(error.code)) {
       log(
         'applyApprovedTransition: transition=%s rejected (%s) task=%s',
-        item.task_transition,
+        item.taskTransition,
         error.code,
-        item.task_id
+        item.taskId
       );
-      await clearGate({ taskPublicId: item.task_id, approvalId: item.id });
-      const refreshed = await findTaskInstance({ id: item.task_id });
+      await clearGate({ taskPublicId: item.taskId, decisionId: item.id });
+      const refreshed = await findTaskInstance({ id: item.taskId });
       if (refreshed) {
         await emitTaskEvent({
           type: 'tasks.approval_failed',
           projectId: refreshed.projectId as number,
           task: await presentTask({ task: refreshed }),
           facts: {
-            transition: item.task_transition,
+            transition: item.taskTransition,
             error_code: error.code,
           },
         });
@@ -319,25 +311,25 @@ const applyApprovedTransition = async (args: {
 };
 
 /**
- * The task-transition producer's resumption callback (§1). Registered alongside
- * the orchestration `node` and tool-call handlers; each guards on `origin` so
- * only its own items are handled. On approval it fires the gated transition; on
+ * The task-transition producer's resumption callback. Registered alongside the
+ * orchestration and tool-call handlers; each guards on `sourceType` so only
+ * its own decisions are handled. On approval it fires the gated transition; on
  * rejection or expiry it clears the gate and records the outcome in history.
  */
 export const resumeTaskTransitionApproval: ApprovalResumeHandler = async ({
   item,
   decision,
 }) => {
-  if (item.origin !== 'task_transition' || !item.task_id) return;
+  if (item.sourceType !== 'task' || !item.taskId) return;
 
   if (decision.decision === 'approved') {
     await applyApprovedTransition({ item, decision });
     return;
   }
 
-  await clearGate({ taskPublicId: item.task_id, approvalId: item.id });
+  await clearGate({ taskPublicId: item.taskId, decisionId: item.id });
   await appendResolutionNote({
-    taskPublicId: item.task_id,
+    taskPublicId: item.taskId,
     decision: decision.decision,
     resolvedBy: decision.resolvedByPrincipalId,
     reason: decision.reason,

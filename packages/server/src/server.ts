@@ -5,7 +5,6 @@ import createDebug from 'debug';
 import pkg from '../package.json' with { type: 'json' };
 import { app } from './app';
 import { initializeDatabase, logDatabaseConnectionError } from './db';
-import { startApprovalScheduler } from './lib/approvalScheduler';
 import { startAuditRetentionScheduler } from './lib/auditScheduler';
 import { loadBootConfigOrExit } from './lib/bootConfig';
 import { startContentRetentionScheduler } from './lib/contentRetentionScheduler';
@@ -61,16 +60,14 @@ const startServer = async () => {
     // the scheduler and start-run enqueue. `ORCHESTRATION_WORKER_DISABLED`
     // turns it off for a dedicated worker fleet.
     startOrchestrationWorker();
-    // Start the approvals expiry sweeper so pending approval items past their
-    // expiry are flipped to `expired` and can never execute late.
-    startApprovalScheduler();
     // Start the trigger scheduler so due schedule triggers fire (including
     // occurrences whose next_fire_at elapsed while the server was down).
     startTriggerScheduler();
     // Start the task stall sweeper so tasks parked past their `stalled_after`
     // threshold emit `tasks.stalled` (once per episode, re-armed on transition).
     startTasksScheduler();
-    // Settles decisions a restart left unsettled.
+    // Settles decisions a restart left unsettled, and expires those past
+    // `expires_at`, resuming the work an approval held.
     startDecisionsScheduler();
     // Fails generations whose process stopped renewing their lease.
     startGenerationSweepScheduler();

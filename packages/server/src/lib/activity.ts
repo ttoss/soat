@@ -1,7 +1,7 @@
 import createDebug from 'debug';
 import { db } from 'src/db';
 
-import { APPROVAL_EVENT_TYPES } from './approvals';
+import { approvalOriginOf } from './decisionApprovals';
 import type { NaturaliEngineEvent } from './eventBus';
 import { onEvent, recordDroppedEvent } from './eventBus';
 import { EXCEPTION_EVENT_TYPES } from './exceptions';
@@ -22,8 +22,8 @@ export type ActivitySeverity = (typeof ACTIVITY_SEVERITIES)[number];
 
 export const ACTIVITY_KINDS = [
   'action_executed',
-  'approval_created',
-  'approval_resolved',
+  'decision_answered',
+  'decision_created',
   'exception_created',
   'schedule_fired',
   'share_cap_exceeded',
@@ -43,12 +43,12 @@ export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
  * to have, and a suspended or revoked share because something the project
  * accepted stopped being granted or refused a call over its cap, and an
  * unreadable price quantity because the call went unpriced; the other kinds are routine autonomous
- * operation, an approval waiting on a human included.
+ * operation, a decision waiting on a person included.
  */
 const DEFAULT_SEVERITY_BY_KIND: Record<ActivityKind, ActivitySeverity> = {
   action_executed: 'info',
-  approval_created: 'info',
-  approval_resolved: 'info',
+  decision_answered: 'info',
+  decision_created: 'info',
   exception_created: 'warning',
   schedule_fired: 'info',
   share_cap_exceeded: 'warning',
@@ -250,53 +250,64 @@ const asSeverityOrUndefined = (
     : undefined;
 };
 
-const fileApprovalActivity = async (args: {
+/**
+ * Records an approval decision the engine opened, and its answer, so a wait on
+ * a person is discoverable from the feed the way a filed exception is. A
+ * decision opened through the API carries no `source` and files nothing.
+ */
+const fileDecisionActivity = async (args: {
   event: NaturaliEngineEvent;
-  kind: 'approval_created' | 'approval_resolved';
-  summarize: (approvalId: string | null, status: string) => string;
+  kind: 'decision_created' | 'decision_answered';
+  summarize: (decisionId: string | null) => string;
 }): Promise<void> => {
   const record = args.event.data;
-  const approvalId = asStringOrNull(record.id);
-  const status =
-    asStringOrNull(record.status) ??
-    (args.kind === 'approval_created' ? 'pending' : 'resolved');
+  if (!asStringOrNull(asRecord(record.source).type)) return;
+  const decisionId = asStringOrNull(record.id);
+  const origin = decisionId
+    ? await approvalOriginOf({ decisionId })
+    : { orchestrationRunId: null, agentId: null };
+  const answer = asRecord(asRecord(record.answers_by_name).approval);
   await emitActivityEntry({
     projectId: args.event.projectId,
     kind: args.kind,
-    summary: args.summarize(approvalId, status),
+    summary: args.summarize(decisionId),
     detail: {
-      status,
+      status: record.status,
+      ...(typeof answer.approved === 'boolean'
+        ? { approved: answer.approved }
+        : {}),
       toolId: asRecord(record.proposed_action).tool_id,
       policyVersion: record.policy_version,
     },
-    orchestrationRunId: asStringOrNull(record.orchestration_run_id),
-    agentId: asStringOrNull(record.agent_id),
-    refId: approvalId,
+    orchestrationRunId: origin.orchestrationRunId,
+    agentId: origin.agentId,
+    refId: decisionId,
   });
 };
 
-// Filed on creation so a pending approval is discoverable from the feed the
-// way a created exception is.
-const fileApprovalCreatedActivity = async (
+const fileDecisionCreatedActivity = async (
   event: NaturaliEngineEvent
 ): Promise<void> => {
-  await fileApprovalActivity({
+  await fileDecisionActivity({
     event,
-    kind: 'approval_created',
-    summarize: (approvalId) => {
-      return `Approval ${approvalId ?? '(unknown)'} awaiting decision`;
+    kind: 'decision_created',
+    summarize: (decisionId) => {
+      return `Decision ${decisionId ?? '(unknown)'} awaiting an approval`;
     },
   });
 };
 
-const fileApprovalResolvedActivity = async (
+const fileDecisionAnsweredActivity = async (
   event: NaturaliEngineEvent
 ): Promise<void> => {
-  await fileApprovalActivity({
+  const approved = asRecord(
+    asRecord(event.data.answers_by_name).approval
+  ).approved;
+  await fileDecisionActivity({
     event,
-    kind: 'approval_resolved',
-    summarize: (approvalId, status) => {
-      return `Approval ${approvalId ?? '(unknown)'} ${status}`;
+    kind: 'decision_answered',
+    summarize: (decisionId) => {
+      return `Decision ${decisionId ?? '(unknown)'} ${approved === true ? 'approved' : 'rejected'}`;
     },
   });
 };
@@ -336,9 +347,8 @@ const ACTIVITY_HANDLERS = new Map<
   NaturaliEngineEventType,
   (event: NaturaliEngineEvent) => Promise<void>
 >([
-  [APPROVAL_EVENT_TYPES.created, fileApprovalCreatedActivity],
-  [APPROVAL_EVENT_TYPES.approved, fileApprovalResolvedActivity],
-  [APPROVAL_EVENT_TYPES.rejected, fileApprovalResolvedActivity],
+  ['decisions.pending', fileDecisionCreatedActivity],
+  ['decisions.completed', fileDecisionAnsweredActivity],
   [EXCEPTION_EVENT_TYPES.created, fileExceptionCreatedActivity],
 ]);
 
@@ -355,7 +365,7 @@ const handleEvent = (event: NaturaliEngineEvent): void => {
 
 /**
  * Subscribes the activity module to the platform event bus so approval
- * resolutions and exception filings auto-record. Wired once at startup from
+ * decisions and exception filings auto-record. Wired once at startup from
  * `app.ts`, mirroring the exceptions listener.
  */
 export const initializeActivityListener = (): void => {

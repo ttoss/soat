@@ -1,9 +1,10 @@
 import { flushTaskAutomations } from 'src/lib/tasks';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient } from '../../testClient';
 
-// Who may resolve an approval is `approvals:ResolveApproval` alone: no
+// Who may answer an approval is `deciders:AnswerDecision` alone: no
 // declaration narrows it by the caller's principal kind.
 
 const STATES = [
@@ -52,21 +53,15 @@ describe('Approval resolution by permission', () => {
       .post(`/api/v1/tasks/${taskRes.body.id}/transitions`)
       .send({ transition: 'publish' });
     expect(fireRes.status).toBe(200);
-    const listRes = await authenticatedTestClient(userToken).get(
-      `/api/v1/approvals?project_id=${projectId}&status=pending&limit=100`
-    );
-    const item = listRes.body.data.find((a: { task_id: string | null }) => {
-      return a.task_id === taskRes.body.id;
-    });
     return {
       taskId: taskRes.body.id as string,
-      approvalId: item.id as string,
+      approvalId: fireRes.body.pending_decision_id as string,
     };
   };
 
   const getApproval = async (approvalId: string) => {
     const res = await authenticatedTestClient(userToken).get(
-      `/api/v1/approvals/${approvalId}`
+      `/api/v1/decisions/${approvalId}`
     );
     expect(res.status).toBe(200);
     return res.body;
@@ -85,9 +80,9 @@ describe('Approval resolution by permission', () => {
         'guardrails:CreateGuardrail',
         'orchestrations:CreateOrchestration',
         'formations:CreateFormation',
-        'approvals:ListApprovals',
-        'approvals:GetApproval',
-        'approvals:ResolveApproval',
+        'deciders:ListDecisions',
+        'deciders:GetDecision',
+        'deciders:AnswerDecision',
         'iam:CreateToken',
       ],
     });
@@ -111,7 +106,7 @@ describe('Approval resolution by permission', () => {
           statement: [
             {
               effect: 'Allow',
-              action: ['approvals:ResolveApproval', 'tasks:TransitionTask'],
+              action: ['deciders:AnswerDecision', 'tasks:TransitionTask'],
             },
           ],
         },
@@ -123,7 +118,7 @@ describe('Approval resolution by permission', () => {
       .post('/api/v1/policies')
       .send({
         document: {
-          statement: [{ effect: 'Allow', action: ['approvals:GetApproval'] }],
+          statement: [{ effect: 'Allow', action: ['deciders:GetDecision'] }],
         },
       });
     expect(narrowPolicy.status).toBe(201);
@@ -154,13 +149,17 @@ describe('Approval resolution by permission', () => {
   });
 
   describe('resolving an item', () => {
-    test('the item carries no resolver_kinds', async () => {
-      const { approvalId } = await parkedGate();
+    test('the parked task names its pending decision', async () => {
+      const { taskId, approvalId } = await parkedGate();
 
       const item = await getApproval(approvalId);
 
       expect(item.status).toBe('pending');
-      expect(item).not.toHaveProperty('resolver_kinds');
+      expect(item.source).toEqual({
+        type: 'task',
+        id: taskId,
+        transition: 'publish',
+      });
     });
 
     test.each([
@@ -186,17 +185,17 @@ describe('Approval resolution by permission', () => {
         },
       ],
     ])(
-      '%s holding approvals:ResolveApproval approves',
+      '%s holding deciders:AnswerDecision approves',
       async (_, principalType, credential) => {
         const { taskId, approvalId } = await parkedGate();
 
         const res = await authenticatedTestClient(credential())
-          .post(`/api/v1/approvals/${approvalId}/approve`)
-          .send({});
+          .post(`/api/v1/decisions/${approvalId}/answer`)
+          .send(approvalAnswer({ approved: true }));
 
         expect(res.status).toBe(200);
-        expect(res.body.status).toBe('approved');
-        expect(res.body.resolved_by_principal_type).toBe(principalType);
+        expect(res.body.status).toBe('completed');
+        expect(res.body.answered_by.type).toBe(principalType);
         const taskRes = await authenticatedTestClient(userToken).get(
           `/api/v1/tasks/${taskId}`
         );
@@ -223,30 +222,27 @@ describe('Approval resolution by permission', () => {
           return iamToken;
         },
       ],
-    ])(
-      '%s holding approvals:ResolveApproval rejects',
-      async (_, credential) => {
-        const { approvalId } = await parkedGate();
+    ])('%s holding deciders:AnswerDecision rejects', async (_, credential) => {
+      const { approvalId } = await parkedGate();
 
-        const res = await authenticatedTestClient(credential())
-          .post(`/api/v1/approvals/${approvalId}/reject`)
-          .send({ reason: 'no' });
+      const res = await authenticatedTestClient(credential())
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: false, reason: 'no' }));
 
-        expect(res.status).toBe(200);
-        expect(res.body.status).toBe('rejected');
-      }
-    );
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('completed');
+    });
 
     test.each([
-      ['approve', {}],
-      ['reject', { reason: 'no' }],
+      ['approve', approvalAnswer({ approved: true })],
+      ['reject', approvalAnswer({ approved: false, reason: 'no' })],
     ])(
-      'a caller without approvals:ResolveApproval cannot %s: 403 FORBIDDEN',
-      async (verb, body) => {
+      'a caller without deciders:AnswerDecision cannot %s: 403 FORBIDDEN',
+      async (_verb, body) => {
         const { approvalId } = await parkedGate();
 
         const res = await authenticatedTestClient(noResolveToken)
-          .post(`/api/v1/approvals/${approvalId}/${verb}`)
+          .post(`/api/v1/decisions/${approvalId}/answer`)
           .send(body);
 
         expect(res.status).toBe(403);
@@ -259,8 +255,8 @@ describe('Approval resolution by permission', () => {
       const { approvalId } = await parkedGate();
 
       const res = await authenticatedTestClient('')
-        .post(`/api/v1/approvals/${approvalId}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: true }));
 
       expect(res.status).toBe(401);
     });

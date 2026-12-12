@@ -297,6 +297,25 @@ const missingIdOf = (args: {
   return args.missingId ?? args.resourceId ?? args.parent?.id ?? '';
 };
 
+/**
+ * The tags come off the same row the SRN names — `scope`, not a second
+ * lookup — so a `iam:ResourceTag/<key>` condition can never be evaluated
+ * against one resource while the SRN names another.
+ */
+const checkContext = (args: {
+  resourceType: string;
+  scope: ResourceScope;
+  actionContext?: Record<string, string>;
+}): Record<string, string> => {
+  return {
+    ...buildResourceTagContext({
+      resourceType: args.resourceType,
+      tags: args.scope.tags,
+    }),
+    ...args.actionContext,
+  };
+};
+
 export const authorizeResource = async (args: {
   ctx: Context;
   /**
@@ -337,6 +356,8 @@ export const authorizeResource = async (args: {
    * `errorShapeContract.test.ts` exists to prevent.
    */
   errorCode?: NotFoundCode;
+  /** The action keys the check carries, beside the resource's tags. */
+  actionContext?: Record<string, string>;
 }): Promise<ResourceAccess> => {
   const { ctx } = args;
   requireAuth(ctx);
@@ -376,13 +397,7 @@ export const authorizeResource = async (args: {
     parent: args.parent,
     id: args.resourceId,
   });
-  // The tags come off the same row the SRN names — `scope`, not a second
-  // lookup — so a `iam:ResourceTag/<key>` condition can never be evaluated
-  // against one resource while the SRN names another.
-  const context = buildResourceTagContext({
-    resourceType: args.resourceType,
-    tags: args.scope.tags,
-  });
+  const context = checkContext({ ...args, scope: args.scope });
   const allowed = await ctx.authUser.isAllowed({
     projectPublicId: args.scope.projectPublicId,
     action: args.action,
@@ -418,7 +433,11 @@ export const authorizeResource = async (args: {
 };
 
 /** What an item route hands {@link makeItemRouteAuthorizer} per call. */
-type ItemRouteArgs = { ctx: Context; action: string };
+type ItemRouteArgs = {
+  ctx: Context;
+  action: string;
+  actionContext?: Record<string, string>;
+};
 
 /**
  * The binding of {@link authorizeResource} to one module: where the scope comes
@@ -477,6 +496,7 @@ export const makeItemRouteAuthorizer = (config: {
       shownBy: config.shownBy,
       action: args.action,
       onDenied: args.onDenied,
+      actionContext: args.actionContext,
     });
   };
 

@@ -152,14 +152,31 @@ describe('Agent version claims — live evidence', () => {
     });
   };
 
-  const approval = async (generationId: string, status: string) => {
-    await db.ApprovalItem.create({
+  const approval = async (
+    generationId: string,
+    outcome: 'approved' | 'rejected' | 'pending' | 'expired'
+  ) => {
+    const answered = outcome === 'approved' || outcome === 'rejected';
+    await db.Decision.create({
       projectId: projectDbId,
-      origin: 'tool_call',
-      status,
-      proposedAction: { tool: 'noop' },
+      questions: [{ type: 'approval', name: 'approval', instructions: 'ok?' }],
+      answererType: 'person',
+      status: answered ? 'completed' : outcome,
+      answers: answered
+        ? [
+            {
+              type: 'approval',
+              name: 'approval',
+              approved: outcome === 'approved',
+              reason: outcome === 'rejected' ? 'no' : null,
+              arguments: null,
+            },
+          ]
+        : null,
+      proposedAction: { toolId: 'noop', arguments: {} },
       expiresAt: new Date(Date.now() + 60_000),
-      generationId,
+      sourceType: 'generation',
+      sourceId: generationId,
     });
   };
 

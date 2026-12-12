@@ -19,9 +19,9 @@ Investment order, per [_You Probably Don't Need a Graph_](https://ttoss.dev/blog
 | Layer       | The question it answers            | naturali engine modules                                                                                                                                                                                            |
 | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Harness** | What can this agent reach, and what is it forbidden? | [Tools](/docs/modules/tools), [Knowledge](/docs/modules/knowledge), [Documents](/docs/modules/documents), [Memories](/docs/modules/memories), [Sessions](/docs/modules/sessions), [IAM](/docs/modules/iam), [Secrets](/docs/modules/secrets), [Formations](/docs/modules/formations) |
-| **Loop**    | What proves it did the job, and when does it stop? | [Agents](/docs/modules/agents) (`output_schema`, `max_steps`, `stop_conditions`), [Guardrails](/docs/modules/guardrails), [Approvals](/docs/modules/approvals), [Quotas](/docs/modules/quotas), [Usage](/docs/modules/usage), [Traces](/docs/modules/traces), [Exceptions](/docs/modules/exceptions) |
+| **Loop**    | What proves it did the job, and when does it stop? | [Agents](/docs/modules/agents) (`output_schema`, `max_steps`, `stop_conditions`), [Guardrails](/docs/modules/guardrails), [Approvals](/docs/modules/deciders#approvals), [Quotas](/docs/modules/quotas), [Usage](/docs/modules/usage), [Traces](/docs/modules/traces), [Exceptions](/docs/modules/exceptions) |
 | **Graph**   | What is allowed to happen next?    | [Orchestrations](/docs/modules/orchestrations), [Workflows](/docs/modules/workflows), [Triggers](/docs/modules/triggers)                                       |
-| **Ratchet** | How does the system change, and what proves the change was an improvement? | [Evaluations](/docs/modules/evaluations), [agent versions](/docs/modules/agents#versioning-and-staged-rollout), the [approvals recurrence view](/docs/modules/approvals#recurrence-view), [Guardrails](/docs/modules/guardrails), [Formations](/docs/modules/formations) |
+| **Ratchet** | How does the system change, and what proves the change was an improvement? | [Evaluations](/docs/modules/evaluations), [agent versions](/docs/modules/agents#versioning-and-staged-rollout), the [decision recurrences](/docs/modules/deciders#recurrences), [Guardrails](/docs/modules/guardrails), [Formations](/docs/modules/formations) |
 
 ## Layer 1 — The harness
 
@@ -75,7 +75,7 @@ Every loop needs a success predicate, a budget, and an escalation path.
 | The claim is grounded          | [Knowledge](/docs/modules/knowledge) results carry a `source_type` and a link to the document or memory entry they came from       |
 | A branch condition holds       | A `condition` node in an [orchestration](/docs/modules/orchestrations), evaluated over JSON Logic                                  |
 
-Guardrails run after the model produces the call and before anything touches the outside world, composing stricter-wins across project, agent, and tool scope. A class-C action becomes an approval item instead of executing. See [Gate a Dangerous Tool with Guardrails](/docs/tutorials/gate-a-tool-with-guardrails).
+Guardrails run after the model produces the call and before anything touches the outside world, composing stricter-wins across project, agent, and tool scope. A class-C action becomes an approval decision instead of executing. See [Gate a Dangerous Tool with Guardrails](/docs/tutorials/gate-a-tool-with-guardrails).
 
 ### A budget — a loop with no ceiling is a cost leak
 
@@ -88,7 +88,7 @@ See [Metering and Budgets](/docs/tutorials/metering-and-budgets) and [Cap Spend 
 
 ### An escalation path — where the loop hands off
 
-[Approvals](/docs/modules/approvals) is the queue a risky action lands in: the action is frozen, evidence travels with it, a hard expiry bounds it. A human approves, edits-then-approves, or rejects. Exhausted retries, a guardrail tripwire, or expiry without a decision file an [Exception](/docs/modules/exceptions): a triageable item with severity and occurrence dedup.
+[Approvals](/docs/modules/deciders#approvals) is the queue a risky action lands in: the action is frozen, evidence travels with it, a hard expiry bounds it. A human approves, edits-then-approves, or rejects. Exhausted retries, a guardrail tripwire, or expiry without a decision file an [Exception](/docs/modules/exceptions): a triageable item with severity and occurrence dedup.
 
 ### Closing the loop needs to be observable
 
@@ -125,7 +125,7 @@ A verdict supports a claim, and the claim is written before the evidence. Each v
 
 | Step | Artifact | Where it lives |
 | --- | --- | --- |
-| 1. Capability | The pain observed: a correction that recurs, an exception, a turn that went wrong | [Approvals recurrence view](/docs/modules/approvals#recurrence-view), [Exceptions](/docs/modules/exceptions), [Replay a Bad Turn](/docs/tutorials/replay-a-bad-turn) |
+| 1. Capability | The pain observed: a correction that recurs, an exception, a turn that went wrong | [Decision recurrences](/docs/modules/deciders#recurrences), [Exceptions](/docs/modules/exceptions), [Replay a Bad Turn](/docs/tutorials/replay-a-bad-turn) |
 | 2. Construct | The observable property that stands for the capability | One [scorer](/docs/modules/evaluations#scorers) per property; a [decider](/docs/modules/evaluations#decider-scorers-decider) when production already asks the question |
 | 3. Claim | The sentence a passing run authorizes about the agent, over which inputs | Written before the dataset, stored as the eval's [`claim`](/docs/modules/evaluations#the-claim): [Eval Design](/docs/advanced/eval-design#the-claim) |
 | 4. Evidence required | The kinds of input that must be present and the pass rate the claim needs | `group_by` over the items' `metadata`, `pass_threshold`: [Eval Design](/docs/advanced/eval-design#the-evidence-the-claim-needs) |
@@ -147,7 +147,7 @@ The ratchet acts on the other three layers and needs no graph. Order in practice
 | **You changed an instruction, model, or tool** and cannot say whether it got better | An [evaluation](/docs/modules/evaluations) — a dataset of cases, scorers that produce a number, and a run compared against a named baseline                    |
 | **A regression is live** and nobody can name what changed        | Append-only [agent versions](/docs/modules/agents#versioning-and-staged-rollout), with the served version stamped on every generation as `agent_version`                         |
 | **Promotion is a judgment call made under deadline**             | A staged [release](/docs/modules/agents#staged-rollout) (stable/canary split) whose promotion is gated on an eval verdict                                    |
-| **A human keeps making the same correction**                     | The approvals [recurrence view](/docs/modules/approvals#recurrence-view) rolls up repeated rejections with their reasons — the prompt to encode a [guardrail](/docs/modules/guardrails) `deny` that stops the pattern upstream |
+| **A human keeps making the same correction**                     | The decision [recurrences](/docs/modules/deciders#recurrences) rolls up repeated rejections with their reasons — the prompt to encode a [guardrail](/docs/modules/guardrails) `deny` that stops the pattern upstream |
 | **Guidance was added to an agent and nobody knows if it works**   | Instructions are soft context, so efficacy is an eval question: run the regression set with and without the wording and compare against the baseline                  |
 
 ### A verdict, not an opinion
@@ -164,7 +164,7 @@ A [staged release](/docs/modules/agents#staged-rollout) splits traffic determini
 
 ### Corrections that outlive the conversation
 
-Every [approval](/docs/modules/approvals) rejection carries its reason, every edit-then-approve carries the argument diff, and re-proposals thread onto the item they recur from. The [recurrence view](/docs/modules/approvals#recurrence-view) rolls that up by exact key, with no LLM in the path; it reports that a correction recurs and leaves the judgment to a human.
+Every [approval](/docs/modules/deciders#approvals) rejection carries its reason, every edit-then-approve carries the argument diff, and re-proposals thread onto the item they recur from. The [recurrence view](/docs/modules/deciders#recurrences) rolls that up by exact key, with no LLM in the path; it reports that a correction recurs and leaves the judgment to a human.
 
 [Memories](/docs/modules/memories) are facts the agents learn about the world; a correction is doctrine about how the agent should act. Doctrine has two homes:
 
@@ -191,7 +191,7 @@ Pieces marked coming soon are designed but not built.
 | Piece                                                                  | State                                                                                          |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [Agent versions](/docs/modules/agents#versioning-and-staged-rollout) — history, restore, canary split, served-version stamping | Shipped — see [Agent Versioning and Canary Rollout](/docs/tutorials/agent-versioning-and-canary-rollout) |
-| [Approvals recurrence view](/docs/modules/approvals#recurrence-view)   | Shipped                                                                                        |
+| [Decision recurrences](/docs/modules/deciders#recurrences)   | Shipped                                                                                        |
 | [Evaluations](/docs/modules/evaluations) — datasets, scorers, runs, baselines | Shipped                                                                                  |
 | [Eval-gated promotion](/docs/modules/agents#eval-gated-promotion) of a canary release | Shipped                                                                         |
 | [Memories](/docs/modules/memories) forgetting — importance scoring, recency blending, compaction | Coming soon                                                                    |
@@ -208,7 +208,7 @@ Every agent system has all four layers. **Delegation** (maturity grades 0–4) i
 | --- | --- | --- |
 | **0 — Deterministic tooling** | Everything — no model in the path | [`pipeline`](/docs/modules/tools#pipeline) and [`http`](/docs/modules/tools#http) tools, tool-only [orchestrations](/docs/modules/orchestrations), [workflow](/docs/modules/workflows) guards, [triggers](/docs/modules/triggers) — all JSON Logic, no LLM |
 | **1 — Assistant** | Nothing — the model reads and proposes, the application executes | [Agents](/docs/modules/agents) with [`client` tools](/docs/modules/tools#client) (the run pauses on `requires_action`), `knowledge_config`, [sessions](/docs/modules/sessions) |
-| **2 — Supervised autonomy** | Each action a policy clears, per call | [Guardrail action classes](/docs/modules/guardrails#action-classes) A/B/C/D, [approvals](/docs/modules/approvals), [quotas](/docs/modules/quotas) |
+| **2 — Supervised autonomy** | Each action a policy clears, per call | [Guardrail action classes](/docs/modules/guardrails#action-classes) A/B/C/D, [approvals](/docs/modules/deciders#approvals), [quotas](/docs/modules/quotas) |
 | **3 — End-to-end automation** | Whole flows, agents invoking agents | [Orchestrations](/docs/modules/orchestrations), [workflows](/docs/modules/workflows), [nested agent calls](/docs/modules/agents#nested-agent-calls), [triggers](/docs/modules/triggers) |
 | **4 — Self-modification** | The system changes its own definitions | A composition, not a shipped mode — see [What the ratchet must never do](#what-the-ratchet-must-never-do) |
 
@@ -224,7 +224,7 @@ Attribute a failure to a layer before changing anything, in this order: harness 
 | It **almost works but is unreliable** — right sometimes, unverifiable, or runs away | Loop           | `output_schema`, `max_steps`, [Guardrails](/docs/modules/guardrails), [Quotas](/docs/modules/quotas) — read the [Trace](/docs/modules/traces) first |
 | It **did something it should not have been able to do**  | Harness        | [Policies](/docs/modules/policies), the agent's `policy_ids`, [Audit Log](/docs/modules/audit-log)                  |
 | **Each step is fine but the process is unmanageable** — no gate, no resume, no record of the path | Graph          | [Orchestrations](/docs/modules/orchestrations) or [Workflows](/docs/modules/workflows)                                     |
-| **It was fine last month** — a change made it worse, nobody can say which one, and the same correction keeps being applied by hand | Ratchet        | [Agent versions](/docs/modules/agents#versioning-and-staged-rollout) and the `agent_version` on the generation; [Evaluations](/docs/modules/evaluations); the [approvals recurrence view](/docs/modules/approvals#recurrence-view) |
+| **It was fine last month** — a change made it worse, nobody can say which one, and the same correction keeps being applied by hand | Ratchet        | [Agent versions](/docs/modules/agents#versioning-and-staged-rollout) and the `agent_version` on the generation; [Evaluations](/docs/modules/evaluations); the [decision recurrences](/docs/modules/deciders#recurrences) |
 
 ## Where to start
 

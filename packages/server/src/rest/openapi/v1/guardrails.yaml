@@ -551,7 +551,7 @@ paths:
       description: >
         Writes an archived version's `document` back as the guardrail's live
         policy, which archives it again as a **new** version rather than rewinding
-        the counter — so an approval item or exception citing any version in
+        the counter — so an approval decision or exception citing any version in
         between still resolves.
 
 
@@ -650,7 +650,7 @@ paths:
         the context tool per `context_mode`, live `runtime.*` resolution — against
         caller-supplied `args` and `guardrail_context`, and returns the exact
         `guardrail_evaluation` record a real call would produce. Nothing
-        executes, no approval item is filed, and no activity entry is written.
+        executes, no approval decision is opened, and no activity entry is written.
         This is the adoption path: preview a document's decisions against
         production-shaped calls before attaching it — or before editing a
         widely-attached one. Pass an optional `tool_id` to resolve `runtime.tools.*`.

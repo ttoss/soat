@@ -13,7 +13,7 @@ Standalone, reusable tool definitions that agents call during generation.
 
 A tool is one project-scoped record of type, input schema and execution config, shareable across agents and callable directly via the API. Types: `http` (external HTTP endpoint), `client` (executed locally by the calling application), `mcp` (proxies an MCP server), `builtin` (naturali engine platform action), `pipeline` (fixed sequence of other tools as one call). Any other `type` is `400 VALIDATION_FAILED` on create and update.
 
-A [Trigger](./triggers.md) with `target_type: tool` invokes a tool automatically. A [Guardrail](./guardrails.md) on the tool (every agent) or on the agent classifies calls and routes them to the [approval queue](./approvals.md).
+A [Trigger](./triggers.md) with `target_type: tool` invokes a tool automatically. A [Guardrail](./guardrails.md) on the tool (every agent) or on the agent classifies calls and routes them to the [approval decision](./deciders.md#approvals).
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -406,7 +406,7 @@ These actions are withheld from agents whatever the caller's credential allows; 
 
 | Actions                                                                                                                           | Why                                                                                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `approve-approval`, `reject-approval`                                                                                             | An [approval](./approvals.md) exists to put a person between an agent and an action; an agent that settles its own has removed them |
+| `answer-decision` on a decision holding an `approval` question (`403 DECISION_ANSWERED_BY_PERSON`; every other decision stays answerable) | An [approval](./deciders.md#approvals) exists to put a person between an agent and an action; an agent that settles its own has removed them |
 | `create-api-key`, `update-api-key`, `delete-api-key`, `get-api-key`, `login-user`, `bootstrap-user`                               | Mint or return a credential                                                                                                         |
 | `get-trigger-secret`, `rotate-trigger-secret`, `get-webhook-secret`, `rotate-webhook-secret`                                      | Return or replace signing secrets                                                                                                   |
 | `create-secret`, `update-secret`, `delete-secret`                                                                                 | Write [secret](./secrets.md) material. `get-secret` stays available: it answers `has_value`, never the value                        |
@@ -546,7 +546,7 @@ Every key the effective preset of an action the tool can run (in `actions`, not 
 
 **A preset is a pin, not a default: it wins.** A value the call supplies for a pinned key (a model naming the hidden field, or an `input` to [`POST /tools/{id}/call`](/docs/api/tools/call-tool)) is replaced by the preset; unpinned keys come from the call. No tool schema sets `additionalProperties: false`, so a hidden key is not rejected; merge order is the guarantee.
 
-Holds on every tool type (`builtin`, `http`, `mcp`, `client`, `pipeline`) and dispatch surface (agent tool loop, direct call, pipeline step, orchestration tool node, converter invocation). A guardrail evaluates the pinned arguments the call carries (`args.*` in a guard condition, `arguments` on an approval item) — on an `mcp` action, only the presets that action declares, on a `builtin` action, its own effective presets; a `client` tool receives them pinned at the `requires_action` boundary.
+Holds on every tool type (`builtin`, `http`, `mcp`, `client`, `pipeline`) and dispatch surface (agent tool loop, direct call, pipeline step, orchestration tool node, converter invocation). A guardrail evaluates the pinned arguments the call carries (`args.*` in a guard condition, `arguments` on an approval decision) — on an `mcp` action, only the presets that action declares, on a `builtin` action, its own effective presets; a `client` tool receives them pinned at the `requires_action` boundary.
 
 #### Pinning to a per-run value (`{{context:}}`)
 
@@ -629,7 +629,7 @@ A tool server that writes back into naturali engine with its project's API key, 
 - An assertion naming a `generation_id` is further capped by that generation's [execution identity](./agents.md#execution-identity): its caller (its `acted_as` principal) and the agent's `policy_ids`, `${iam:ActorId}` bound to the generation's actor. A [trigger](./triggers.md)-fired generation's caller is the trigger's `policy_ids`. A generation outside the key's project allows nothing.
 - What the request names as content is resolved under that cap: a `document` message, a `tool_output` message and the `builtin` action it runs.
 - A tool the request calls carries the cap on in its own assertion.
-- Work the request starts keeps the authority the assertion carried: a generation, a session or conversation turn, an orchestration run, a decision, a guardrail evaluation or a tool call runs its `builtin` calls and the assertions of its `mcp` calls on the key held to it, and a generation, task, orchestration run or playbook execution stores it beside its principal, so a later drive or [approved](./approvals.md#continuation-identity) continuation holds it too, as for an [IAM token](./iam.md#iam-tokens)'s bound.
+- Work the request starts keeps the authority the assertion carried: a generation, a session or conversation turn, an orchestration run, a decision, a guardrail evaluation or a tool call runs its `builtin` calls and the assertions of its `mcp` calls on the key held to it, and a generation, task, orchestration run or playbook execution stores it beside its principal, so a later drive or [approved](./deciders.md#continuation-identity) continuation holds it too, as for an [IAM token](./iam.md#iam-tokens)'s bound.
 - A generation the request starts is attributed to the assertion's `actor_id`, the end user the call served; the caller cannot name another.
 - Refusals are the route's own (`403`, `404` where the caller may not read the resource).
 - A playbook case refuses a write carrying the assertion of a call its own work made ([own work](./playbooks.md#writes-from-a-cases-own-work)).
@@ -703,7 +703,7 @@ therefore name the tools it covers:
 }
 ```
 
-This is the same check [approvals](./approvals.md) make for
+This is the same check an [approval](./deciders.md#approvals) edit makes for
 `tools:CallTool`, so a per-tool grant means the same thing whether the call
 arrives directly or through an approval.
 

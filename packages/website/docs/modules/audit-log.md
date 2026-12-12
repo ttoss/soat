@@ -101,7 +101,7 @@ Remaining checks are recorded under `detail.additional_checks` (`{ action, resou
 
 ### Principals
 
-Every record that names who acted uses one shape: a `<verb>_by_principal_type` / `<verb>_by_principal_id` pair (`created_by_…` on config versions, `resolved_by_…` on [approvals](./approvals.md), `started_by_…` on [generations](./generations.md)), or a bare `principal_type` / `principal_id` on a record about the principal itself — an audit entry, a [memory assertion](./memories.md), a [task transition](./workflows.md). The type is one vocabulary everywhere:
+Every record that names who acted uses one shape: a `<verb>_by_principal_type` / `<verb>_by_principal_id` pair (`created_by_…` on config versions, `resolved_by_…` on [exceptions](./exceptions.md), `started_by_…` on [generations](./generations.md)), or a bare `principal_type` / `principal_id` on a record about the principal itself — an audit entry, a [memory assertion](./memories.md), a [task transition](./workflows.md). The type is one vocabulary everywhere:
 
 | `principal_type` | `principal_id` |
 | --- | --- |
@@ -121,7 +121,7 @@ Beside every principal it names, a record serves whom that principal acted for: 
 Events no principal authorized leave `principal_type` and `principal_id` **null** and are identified by `action`. There is no null-principal filter; filter by `action` (`quotas:MonitorBreach`, `guardrails:Evaluate`). Producers:
 
 - **Quota monitoring** — a [monitor-mode quota](./quotas.md#monitor-mode) breach writes `action: quotas:MonitorBreach`, the quota as resource, `detail.kind: quota_monitor_breach` (metric, window, limit, observed value); once per window, mirroring the `quotas.exceeded` webhook. Its intent is stored before the window is marked fired; when it cannot be, the breach fires again on the next breaching request.
-- **Guardrail evaluations** — an [evaluation](./guardrails.md#evaluation-audit-record) that **changed the outcome** (`route_to_approval`, `blocked`, `tripwire`) writes `action: guardrails:Evaluate`, the guardrail as resource, `detail.kind: guardrail_evaluation` with the full record (governing version, resolved class, decision, guard outcome, context snapshot, provenance). Plain `execute` evaluations are not audited; they stay in the guardrails' own evaluation records. A `route_to_approval` result also carries `approval_id` in `detail`. The intent is stored before the decision takes effect (the approval item filed, the call refused); when it cannot be, the tool call fails with `AUDIT_UNAVAILABLE` and the decision is not enacted.
+- **Guardrail evaluations** — an [evaluation](./guardrails.md#evaluation-audit-record) that **changed the outcome** (`route_to_approval`, `blocked`, `tripwire`) writes `action: guardrails:Evaluate`, the guardrail as resource, `detail.kind: guardrail_evaluation` with the full record (governing version, resolved class, decision, guard outcome, context snapshot, provenance). Plain `execute` evaluations are not audited; they stay in the guardrails' own evaluation records. A `route_to_approval` result also carries `decision_id` in `detail`. The intent is stored before the decision takes effect (the approval decision opened, the call refused); when it cannot be, the tool call fails with `AUDIT_UNAVAILABLE` and the decision is not enacted.
 
 ### Read auditing
 

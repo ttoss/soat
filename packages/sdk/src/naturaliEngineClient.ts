@@ -10,7 +10,6 @@ import {
   AgentVersions as AgentVersionsSdk,
   AiProviders as AiProvidersSdk,
   ApiKeys as ApiKeysSdk,
-  Approvals as ApprovalsSdk,
   AuditLog as AuditLogSdk,
   Chains as ChainsSdk,
   Chats as ChatsSdk,
@@ -131,7 +130,6 @@ export class NaturaliEngineClient {
   readonly agentVersions: typeof AgentVersionsSdk;
   readonly aiProviders: typeof AiProvidersSdk;
   readonly apiKeys: typeof ApiKeysSdk;
-  readonly approvals: typeof ApprovalsSdk;
   readonly auditLog: typeof AuditLogSdk;
   readonly chains: typeof ChainsSdk;
   readonly chats: typeof ChatsSdk;
@@ -194,7 +192,6 @@ export class NaturaliEngineClient {
     this.agentVersions = bindResource(AgentVersionsSdk, httpClient);
     this.aiProviders = bindResource(AiProvidersSdk, httpClient);
     this.apiKeys = bindResource(ApiKeysSdk, httpClient);
-    this.approvals = bindResource(ApprovalsSdk, httpClient);
     this.auditLog = bindResource(AuditLogSdk, httpClient);
     this.chains = bindResource(ChainsSdk, httpClient);
     this.chats = bindResource(ChatsSdk, httpClient);

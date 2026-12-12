@@ -76,7 +76,7 @@ test('a formation guardrail with expires_in files approvals on that window', asy
   expect(run.body.status).toBe('awaiting_input');
 
   const approval = await client.get(
-    `/api/v1/approvals/${run.body.required_action.approval_id}`
+    `/api/v1/decisions/${run.body.required_action.decision_id}`
   );
   const windowSeconds =
     (new Date(approval.body.expires_at).getTime() -

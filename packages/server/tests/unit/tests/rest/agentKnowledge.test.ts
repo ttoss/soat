@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { agentRefusal } from '../../fixtures/agentRefusal';
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { testGrant } from '../../fixtures/bootstrap';
 import {
   type ChatRequest,
@@ -921,10 +922,10 @@ describe('Agent knowledge', () => {
         content: string;
       }) => {
         const { generationId, result } = await remember(args);
-        const approvalId = JSON.parse(result).approval_id as string;
+        const approvalId = JSON.parse(result).decision_id as string;
         const approved = await asAdmin()
-          .post(`/api/v1/approvals/${approvalId}/approve`)
-          .send({});
+          .post(`/api/v1/decisions/${approvalId}/answer`)
+          .send(approvalAnswer({ approved: true }));
         expect(approved.status).toBe(200);
         return { generationId, approvalId };
       };
@@ -939,7 +940,7 @@ describe('Agent knowledge', () => {
                 return JSON.stringify(request.messages);
               })
               .find((messages) => {
-                return messages.includes(`Approval ${approvalId} `);
+                return messages.includes(`Approval decision ${approvalId} `);
               });
           },
           done: (found) => {
@@ -961,11 +962,11 @@ describe('Agent knowledge', () => {
         expect(JSON.parse(result)).toEqual(
           expect.objectContaining({
             status: 'pending_approval',
-            approval_id: expect.stringMatching(/^apr_/),
+            decision_id: expect.stringMatching(/^dec_/),
           })
         );
         const approval = await asAdmin().get(
-          `/api/v1/approvals/${JSON.parse(result).approval_id}`
+          `/api/v1/decisions/${JSON.parse(result).decision_id}`
         );
         expect(approval.body.proposed_action).toEqual({
           tool_id: 'native:write_memory',
@@ -1029,11 +1030,11 @@ describe('Agent knowledge', () => {
           .put(`/api/v1/agents/${agentId}`)
           .send({ knowledge_config: null });
         expect(cleared.status).toBe(200);
-        const approvalId = JSON.parse(result).approval_id as string;
+        const approvalId = JSON.parse(result).decision_id as string;
 
         const approved = await asAdmin()
-          .post(`/api/v1/approvals/${approvalId}/approve`)
-          .send({});
+          .post(`/api/v1/decisions/${approvalId}/answer`)
+          .send(approvalAnswer({ approved: true }));
 
         expect(approved.status).toBe(200);
         expect(await continuationFor(approvalId)).toContain(
@@ -1048,15 +1049,15 @@ describe('Agent knowledge', () => {
           agentId,
           content: 'A fact the approver mangles.',
         });
-        const approvalId = JSON.parse(result).approval_id as string;
+        const approvalId = JSON.parse(result).decision_id as string;
 
         const approved = await asAdmin()
-          .post(`/api/v1/approvals/${approvalId}/approve`)
-          .send({ arguments: { content: 42 } });
+          .post(`/api/v1/decisions/${approvalId}/answer`)
+          .send(approvalAnswer({ approved: true, arguments: { content: 42 } }));
 
         expect(approved.status).toBe(400);
-        expect(approved.body.error.code).toBe('APPROVAL_INVALID_EDIT');
-        const after = await asAdmin().get(`/api/v1/approvals/${approvalId}`);
+        expect(approved.body.error.code).toBe('DECISION_INVALID_EDIT');
+        const after = await asAdmin().get(`/api/v1/decisions/${approvalId}`);
         expect(after.body.status).toBe('pending');
         expect(await contentsOf(writeStoreId)).toEqual([]);
       });

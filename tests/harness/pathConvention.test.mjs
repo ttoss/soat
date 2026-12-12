@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 /**
  * Every path segment is a kebab-case literal or a `{snake_case}` parameter:
  * a derived read is a noun under its collection (`/tasks/graph`), an action a
- * verb under its resource (`/approvals/{approval_id}/approve`), never a
+ * verb under its resource (`/decisions/{decision_id}/answer`), never a
  * `:verb` suffix (`.claude/rules/server.md` § Paths).
  */
 

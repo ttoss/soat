@@ -1,11 +1,11 @@
 import { db } from 'src/db';
 import { emitActivityEntry } from 'src/lib/activity';
-import { emitApproval as emitApprovalLib } from 'src/lib/approvals';
 import { droppedEventCount } from 'src/lib/eventBus';
 import { fileException } from 'src/lib/exceptions';
 import { fireDueTriggers } from 'src/lib/triggerScheduler';
 
 import { expectAdminListSpansProjects } from '../../fixtures/adminUnscopedList';
+import { approvalAnswer, openApproval } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor } from '../../fixtures/poll';
 import { authenticatedTestClient, testClient } from '../../testClient';
@@ -49,7 +49,7 @@ describe('Activity', () => {
       prefix: 'activity',
       policyActions: [
         'activity:ListActivity',
-        'approvals:ResolveApproval',
+        'deciders:AnswerDecision',
         'orchestrations:CreateOrchestration',
         'orchestrations:StartRun',
         'triggers:CreateTrigger',
@@ -417,8 +417,8 @@ describe('Activity', () => {
   });
 
   describe('producer wiring', () => {
-    test('approval_created is written when an approval is filed', async () => {
-      const seeded = await emitApprovalLib({
+    test('decision_created is written when the engine opens an approval', async () => {
+      const seeded = await openApproval({
         projectId: projectInternalId,
         proposedAction: {
           toolId: 'tool_activityseed1',
@@ -429,7 +429,7 @@ describe('Activity', () => {
       });
 
       const found = await waitForActivity((e) => {
-        return e.kind === 'approval_created' && e.ref_id === seeded.id;
+        return e.kind === 'decision_created' && e.ref_id === seeded.id;
       });
       expect(found).toBeTruthy();
       expect(found.project_id).toBe(projectId);
@@ -440,8 +440,8 @@ describe('Activity', () => {
       });
     });
 
-    test('approval_resolved is written when an approval is approved', async () => {
-      const seeded = await emitApprovalLib({
+    test('decision_answered is written when an approval is answered', async () => {
+      const seeded = await openApproval({
         projectId: projectInternalId,
         proposedAction: {
           toolId: 'tool_activityseed0',
@@ -452,15 +452,16 @@ describe('Activity', () => {
       });
 
       const approveRes = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${seeded.id}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${seeded.id}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approveRes.status).toBe(200);
 
       const found = await waitForActivity((e) => {
-        return e.kind === 'approval_resolved' && e.ref_id === seeded.id;
+        return e.kind === 'decision_answered' && e.ref_id === seeded.id;
       });
       expect(found).toBeTruthy();
       expect(found.project_id).toBe(projectId);
+      expect(found.detail).toMatchObject({ approved: true });
     });
 
     test('exception_created is written when an exception is filed', async () => {

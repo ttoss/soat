@@ -35,7 +35,6 @@ const RESOURCE_OPERATIONS = {
     { operation: 'getAiProviderPrices', at: 'prices' },
   ],
   usage_threshold: ['listUsageThresholds'],
-  approval: ['getApproval', 'listApprovals'],
   chain: ['getChain', 'listChains'],
   chat: ['getChat', 'listChats'],
   collection: ['getCollection', 'listCollections'],

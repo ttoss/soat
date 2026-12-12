@@ -59,7 +59,7 @@
     "human-in-loop": {
       "rating": "native",
       "note": "Approvals are a first-class human-decision queue with frozen evidence, and guardrails classify each tool call so risky actions pause for a decision.",
-      "evidence": "https://naturali.ai/engine/docs/modules/approvals"
+      "evidence": "https://naturali.ai/engine/docs/modules/deciders#approvals"
     },
     "multi-tenancy": {
       "rating": "native",

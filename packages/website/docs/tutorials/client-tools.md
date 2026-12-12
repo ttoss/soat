@@ -396,7 +396,7 @@ Response:
 `"status": "completed"` with `required_action: null` on local Ollama is the ignored `tool_choice` from Step 5. Re-run, or use a provider that honors forcing.
 :::
 
-The generation is suspended server-side; this is also where a human can review the call ([Approvals](/docs/modules/approvals)).
+The generation is suspended server-side; this is also where a human can review the call ([Approvals](/docs/modules/deciders#approvals)).
 
 ---
 
@@ -523,6 +523,6 @@ Two steps: the call that proposed `get_order_status`, and the resumed call that 
 ## Where to go next
 
 - [Sessions](/docs/modules/sessions) — `generate-session-response --wait true` returns `requires_action`; `submit-session-tool-outputs` resumes it.
-- Gate the call with a [guardrail](/docs/modules/guardrails) or [approvals](/docs/modules/approvals): [Gate a Dangerous Tool with Guardrails](/docs/tutorials/gate-a-tool-with-guardrails).
+- Gate the call with a [guardrail](/docs/modules/guardrails) or [approvals](/docs/modules/deciders#approvals): [Gate a Dangerous Tool with Guardrails](/docs/tutorials/gate-a-tool-with-guardrails).
 - [`output_mapping`](/docs/modules/tools#output-mapping) — JSON Logic transform on the submitted output before the model sees it.
 - Attribute generations to an [actor](/docs/modules/actors): [Cap Spend Per End User](/docs/tutorials/cap-spend-per-end-user).

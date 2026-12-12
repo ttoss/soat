@@ -605,7 +605,7 @@ echo "Agent: $AGENT_ID"
 
 ## Step 7 — Run it: the write is held for sign-off
 
-Step 1's `feed` result is untrusted, so the count is above `0` when step 2 proposes the write. The guardrail classifies it **C**: the tool is not dispatched, an [approval](/docs/modules/approvals) carries the frozen call, and the draft is untouched.
+Step 1's `feed` result is untrusted, so the count is above `0` when step 2 proposes the write. The guardrail classifies it **C**: the tool is not dispatched, an [approval](/docs/modules/deciders#approvals) carries the frozen call, and the draft is untouched.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -616,10 +616,10 @@ naturali-engine --profile alice create-agent-generation --wait true \
   --messages '[{"role":"user","content":"Triage the open tickets and update the reply draft."}]' \
   | jq '.status'
 
-naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
-  | jq '.data[] | {id, status, origin, proposed_action}'
+naturali-engine list-decisions --project-id "$PROJECT_ID" --status pending --source-type generation \
+  | jq '.data[] | {id, status, source, proposed_action}'
 
-APPROVAL_ID=$(naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
+DECISION_ID=$(naturali-engine list-decisions --project-id "$PROJECT_ID" --status pending --source-type generation \
   | jq -r '.data[0].id')
 
 # The write never ran: this exits non-zero if the draft changed.
@@ -644,10 +644,14 @@ const { data: generation } = await aliceNaturaliEngine.agents.createAgentGenerat
 });
 console.log('Status:', generation!.status);
 
-const { data: pending } = await adminNaturaliEngine.approvals.listApprovals({
-  query: { project_id: projectId, status: ['pending'] },
+const { data: pending } = await adminNaturaliEngine.deciders.listDecisions({
+  query: {
+    project_id: projectId,
+    status: ['pending'],
+    source_type: ['generation'],
+  },
 });
-const approvalId = pending!.data[0].id;
+const decisionId = pending!.data[0].id;
 console.log(pending!.data[0].proposed_action);
 
 const { data: held } = await adminNaturaliEngine.documents.getDocument({
@@ -666,11 +670,11 @@ curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/agents/$AGENT_ID/generate?wait
   -d '{"messages":[{"role":"user","content":"Triage the open tickets and update the reply draft."}]}' \
   | jq '.status'
 
-curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions?project_id=$PROJECT_ID&status=pending&source_type=generation" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
-  | jq '.data[] | {id, status, origin, proposed_action}'
+  | jq '.data[] | {id, status, source, proposed_action}'
 
-APPROVAL_ID=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
+DECISION_ID=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions?project_id=$PROJECT_ID&status=pending&source_type=generation" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
 
 curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$DRAFT_ID" \
@@ -680,35 +684,45 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/documents/$DRAFT_ID" \
 </TabItem>
 </Tabs>
 
-The pending item has `origin: "tool_call"` and `proposed_action.action: "update-document"`. A person decides; rejecting it executes nothing.
+The pending decision has `source.type: "generation"` and `proposed_action.action: "update-document"`. A person decides; rejecting it executes nothing.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-naturali-engine reject-approval --approval-id "$APPROVAL_ID" \
-  --reason "The draft change came from a ticket, not from support." | jq '{status, resolution_reason}'
+naturali-engine answer-decision --decision-id "$DECISION_ID" \
+  --answers '[{"name":"approval","approved":false,"reason":"The draft change came from a ticket, not from support."}]' \
+  | jq '{status, answer: .answers_by_name.approval}'
 ```
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: rejected } = await adminNaturaliEngine.approvals.rejectApproval({
-  path: { approval_id: approvalId },
-  body: { reason: 'The draft change came from a ticket, not from support.' },
+const { data: rejected } = await adminNaturaliEngine.deciders.answerDecision({
+  path: { decision_id: decisionId },
+  body: {
+    answers: [
+      {
+        name: 'approval',
+        approved: false,
+        reason: 'The draft change came from a ticket, not from support.',
+      },
+    ],
+  },
 });
-console.log(rejected!.status); // → "rejected"
+console.log(rejected!.status); // → "completed"
 ```
 
 </TabItem>
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL_ID/reject" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION_ID/answer" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"reason":"The draft change came from a ticket, not from support."}' | jq '{status, resolution_reason}'
+  -d '{"answers":[{"name":"approval","approved":false,"reason":"The draft change came from a ticket, not from support."}]}' \
+  | jq '{status, answer: .answers_by_name.approval}'
 ```
 
 </TabItem>

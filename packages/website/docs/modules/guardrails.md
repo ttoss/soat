@@ -13,7 +13,7 @@ Guardrails classify every tool call an agent makes into an action class — exec
 
 A guardrail is a standalone, versioned resource, separate from [IAM policies](./policies.md): a policy decides whether a caller may invoke an endpoint; a guardrail decides whether an agent may take this action, with these arguments, in this context, without a human signing off. It maps tool calls to **action classes** (A/B/C/D) and gates class-B autonomy behind guard expressions evaluated after the model produces the call and before it executes.
 
-Class-C actions route into the [approvals queue](./approvals.md), guards read spend from [usage metering](./usage.md), and expressions use the [JSON Logic](../advanced/expressions-and-templating.md#json-logic) evaluator that [orchestrations](./orchestrations.md) use. Tools, agents and projects each carry a `guardrail_ids` list, so a guardrail [attaches](#attachment) at any of those scopes; the strictest decision wins.
+Class-C actions route into the [approval decision](./deciders.md#approvals), guards read spend from [usage metering](./usage.md), and expressions use the [JSON Logic](../advanced/expressions-and-templating.md#json-logic) evaluator that [orchestrations](./orchestrations.md) use. Tools, agents and projects each carry a `guardrail_ids` list, so a guardrail [attaches](#attachment) at any of those scopes; the strictest decision wins.
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -87,12 +87,12 @@ Every applying guardrail evaluates and the strictest decision wins, ordered `blo
 | ----- | ---------------------- | -------------------------------------------------------------------------------------------- |
 | **A** | Read-only / harmless   | Always execute; logged to the activity feed                                                  |
 | **B** | Autonomous with a guard | Execute **iff the guard passes**; a failing guard trips fail-closed (or routes to approval — see [Tripwires](#tripwires-and-escalate)) |
-| **C** | Human sign-off         | Files an [`ApprovalItem`](./approvals.md) (`origin: tool_call`); executes only on approval    |
+| **C** | Human sign-off         | Opens an [approval decision](./deciders.md#approvals) (`source.type: generation`); executes only on approval    |
 | **D** | Forbidden              | The call is blocked at dispatch; the model receives a blocked tool result and continues its turn |
 
 A `class` expression returning anything other than `"A"` / `"B"` / `"C"` / `"D"` resolves to `default_class` (default **C**). Mapping autonomy grades onto classes: [Layers are concerns, not autonomy levels](/docs/agent-system-layers#layers-are-concerns-not-autonomy-levels).
 
-Class C uses the [approvals queue](./approvals.md)'s return-pending mechanics: the tool result is `{ "status": "pending_approval", "approval_id": …, "expires_at": … }` and the turn completes. Approval starts a continuation generation with the frozen (or edited) arguments; rejection executes nothing; expiry ends the chain unless the agent opts in ([Agents → Approval Expiry](./agents.md#approval-expiry)).
+Class C uses the [approval decision](./deciders.md#approvals)'s return-pending mechanics: the tool result is `{ "status": "pending_approval", "decision_id": …, "expires_at": … }` and the turn completes. Approval starts a continuation generation with the frozen (or edited) arguments; rejection executes nothing; expiry ends the chain unless the agent opts in ([Agents → Approval Expiry](./agents.md#approval-expiry)).
 
 The document may carry `expires_in` (seconds): the sign-off window for a class-C approval it files (default 24h). When several guardrails route one call to approval, the item takes the shortest window among them (one without `expires_in` counts as 24h), in agent tool dispatch and the [orchestration tool node](#orchestration-tool-nodes) alike.
 
@@ -120,7 +120,7 @@ A guardrail with a `context_tool_id` calls that tool on every evaluation. Every 
 
 | Namespace   | Source                                                                                                         |
 | ----------- | -------------------------------------------------------------------------------------------------------------- |
-| `args.*`    | The proposed call's arguments (post preset-merge — the same frozen arguments an [approval item](./approvals.md) records) |
+| `args.*`    | The proposed call's arguments (post preset-merge — the same frozen arguments an [approval decision](./deciders.md#approvals) records) |
 | `context.*` | The **effective guardrail context** — application-owned, see below                                             |
 | `runtime.*`    | Platform-computed values (fixed catalog below); reserved — never writable by the caller or the context tool     |
 
@@ -146,7 +146,7 @@ The context tool is called on every gated call, uncached, with the proposed call
 { "call": { "action": "<action>", "tool": { "id": "tool_…", "name": "…" }, "args": { … } } }
 ```
 
-`call.args` are the guard's `args.*`: preset parameters applied, [approval justification](./approvals.md) fields removed. The shape is the same on every gate site (agent turn, [client tool](#client-tools), [orchestration tool node](#orchestration-tool-nodes), [direct call or pipeline step](#direct-calls-and-pipeline-steps)) and in a [dry run](#dry-run-evaluation). Its only top-level key is `call`, so the input never supplies the `action` a `builtin` context tool reads its operation from: set that in `preset_parameters.action`. A tool that ignores its input works unchanged. `http` tools receive the input as the request body.
+`call.args` are the guard's `args.*`: preset parameters applied, [approval justification](./deciders.md#approvals) fields removed. The shape is the same on every gate site (agent turn, [client tool](#client-tools), [orchestration tool node](#orchestration-tool-nodes), [direct call or pipeline step](#direct-calls-and-pipeline-steps)) and in a [dry run](#dry-run-evaluation). Its only top-level key is `call`, so the input never supplies the `action` a `builtin` context tool reads its operation from: set that in `preset_parameters.action`. A tool that ignores its input works unchanged. `http` tools receive the input as the request body.
 
 Use it for rules about the call's target entity, which `runtime.*` does not key by argument — the context tool reads `call.args.optimization_id` and returns both figures:
 
@@ -222,7 +222,7 @@ Two windows at once, and a failure circuit breaker, in one guard:
 
 ### Tripwires and `escalate`
 
-A failing class-B guard is a **tripwire**: by default it aborts the action and files an exception. `escalate: true` routes the call to the [approvals queue](./approvals.md) instead.
+A failing class-B guard is a **tripwire**: by default it aborts the action and files an exception. `escalate: true` routes the call to the [approval decision](./deciders.md#approvals) instead.
 
 A tripwire emits a `guardrails.tripwire` [webhook event](./webhooks.md) naming the guardrail that governed the decision (`resource_id`). `data` is that guardrail as [`GET /api/v1/guardrails/{guardrail_id}`](/docs/api/guardrails/get-guardrail) answers it, plus `guardrail_version` (the version that tripped), `tool_id`, `tool_name`, `action`, `agent_id`, `generation_id`, `orchestration_run_id` and `node_id` (`null` where the call had none).
 
@@ -322,7 +322,7 @@ Attach it to every write tool. What counts:
 
 | Key | Counts |
 | --- | --- |
-| `untrusted_tool_results` | A result of a tool whose [`trusted_output`](./tools.md#trusted-output) is `false`: a server-executed call, a [client tool](./tools.md) output submitted to the turn, a `tool_output` message block, the result of an [approved](./approvals.md) call its continuation reports, and a sub-agent's answer through a `builtin` tool |
+| `untrusted_tool_results` | A result of a tool whose [`trusted_output`](./tools.md#trusted-output) is `false`: a server-executed call, a [client tool](./tools.md) output submitted to the turn, a `tool_output` message block, the result of an [approved](./deciders.md#approvals) call its continuation reports, and a sub-agent's answer through a `builtin` tool |
 | `knowledge_results` | Each result `knowledge_config` injects, a `document` message block, and a `search-knowledge` or `get-document` result of a `builtin` tool, whatever its `trusted_output` |
 
 - **Judged on what the model had read.** A call is evaluated on the counts at the start of the step that proposed it. A result arriving during that step, a parallel sibling's included, counts from the next step, so a write proposed in the same step as a read is not held by that read.
@@ -334,14 +334,14 @@ Attach it to every write tool. What counts:
 
 ### Client Tools
 
-[Client tools](./tools.md) are gated at the `requires_action` handoff: class **A** and a passing **B** hand the call to the client; class **C** files the approval item first and hands off only on approval; class **D** blocks the handoff; a tripwire aborts before anything reaches the client. The platform cannot observe what the client does after.
+[Client tools](./tools.md) are gated at the `requires_action` handoff: class **A** and a passing **B** hand the call to the client; class **C** opens the approval decision first and hands off only on approval; class **D** blocks the handoff; a tripwire aborts before anything reaches the client. The platform cannot observe what the client does after.
 
 ### Orchestration tool nodes
 
 An [orchestration](./orchestrations.md) `tool` node is gated at dispatch with no agent in scope, so it composes only the **project + tool** scopes (`agentId`/`generationId` are `null` on the evaluation identity and audit record). The strictest decision is enacted as:
 
 - **A / passing B** — the tool executes with the (cleaned) node inputs.
-- **C** — the run parks on the node with a `requires_action` of `type: "approval"`, filing an [`ApprovalItem`](./approvals.md) (`origin: node`). On approval the node re-dispatches with the frozen (or edited) arguments without re-evaluating the guardrail; on rejection or expiry the tool never runs and only a matching decision edge (`condition: "rejected"` / `"expired"`) follows.
+- **C** — the run parks on the node with a `requires_action` of `type: "approval"`, opening an [approval decision](./deciders.md#approvals) (`source.type: orchestration_run`). On approval the node re-dispatches with the frozen (or edited) arguments without re-evaluating the guardrail; on rejection or expiry the tool never runs and only a matching decision edge (`condition: "rejected"` / `"expired"`) follows.
 - **D / tripwire** — a routable `blocked` outcome, not a run failure: the node records a `{ status, reason }` artifact and branches by label, so an edge conditioned on `blocked` (or `tripwire`) routes to a fallback path. An unlabeled success edge does not follow a blocked node.
 
 ### Direct calls and pipeline steps
@@ -353,7 +353,7 @@ A tool-scoped guardrail also gates the dispatches with no agent and no orchestra
 
 A gated pipeline is adjudicated before its first step runs, so a refusal never leaves half a pipeline applied. Reach an approval-gated tool through an agent or an orchestration, which can park on the sign-off.
 
-Not gated: a guardrail's own [context fetch](#guards-and-guardrail-context), and an [approved](./approvals.md) call (the filing guardrail already classified it and a human signed off on those exact arguments).
+Not gated: a guardrail's own [context fetch](#guards-and-guardrail-context), and an [approved](./deciders.md#approvals) call (the filing guardrail already classified it and a human signed off on those exact arguments).
 
 ### Running a tighter posture in one project
 
@@ -421,7 +421,7 @@ Every evaluation writes a `guardrail_evaluation` activity entry and stamps the g
 - `guard_result` is the guard expression's boolean outcome; `null` when the document has no guard or the call did not classify as `B`.
 - `context_snapshot` is a flat map of only the vars the evaluation referenced, keyed by fully-qualified path and frozen at evaluation-time value (an iterator's element vars are covered by the iterated array's own entry); unreferenced (possibly sensitive) context is never recorded.
 
-Evaluations that changed the call's outcome (`route_to_approval`, `blocked`, `tripwire`; not `execute`) are also mirrored into the [audit log](./audit-log.md#system-originated-entries) as a platform-originated entry (`action: guardrails:Evaluate`, `detail.kind: guardrail_evaluation`); a `route_to_approval` entry also carries the filed `approval_id`.
+Evaluations that changed the call's outcome (`route_to_approval`, `blocked`, `tripwire`; not `execute`) are also mirrored into the [audit log](./audit-log.md#system-originated-entries) as a platform-originated entry (`action: guardrails:Evaluate`, `detail.kind: guardrail_evaluation`); a `route_to_approval` entry also carries the opened `decision_id`.
 
 ### Formation resource
 

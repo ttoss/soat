@@ -297,7 +297,7 @@ export const mapRequiredAction = (raw: unknown): object | null => {
     reason: action.reason,
     options: action.options,
     approval_spec: field('approvalSpec', 'approval_spec'),
-    approval_id: field('approvalId', 'approval_id'),
+    decision_id: field('approvalId', 'approval_id'),
     expires_at: field('expiresAt', 'expires_at'),
   }).filter(([, value]) => {
     return value !== undefined;

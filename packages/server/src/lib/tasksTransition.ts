@@ -276,7 +276,7 @@ const applyTransition = async (input: {
     secretRefs: 'verbatim',
   });
 
-  // A `requires_approval` transition parks as an ApprovalItem unless fired by
+  // A `requires_approval` transition parks on a decision unless fired by
   // the `approval` principal, i.e. the resolution re-firing it — so guards are
   // re-evaluated against the state committed at resolution time.
   if (

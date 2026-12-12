@@ -2553,12 +2553,10 @@ describe('Tools', () => {
 
     // An agent's builtin tool runs under the caller's bearer with an LLM
     // choosing the arguments, so an action that mints a credential, rewrites
-    // authorization, settles an approval or labels an eval result is one the
+    // authorization or labels an eval result is one the
     // agent surface must not carry — whatever that bearer would allow a human
     // to do directly.
     test.each([
-      ['approve-approval'],
-      ['reject-approval'],
       ['label-eval-result'],
       ['clear-eval-result-label'],
       ['create-api-key'],
@@ -2587,11 +2585,11 @@ describe('Tools', () => {
     test('updating a builtin tool onto an excluded action returns 400', async () => {
       const updateRes = await authenticatedTestClient(adminToken)
         .patch(`/api/v1/tools/${naturaliEngineToolId}`)
-        .send({ actions: ['approve-approval'] });
+        .send({ actions: ['create-api-key'] });
 
       expect(updateRes.status).toBe(400);
       expect(updateRes.body.error.code).toBe('VALIDATION_FAILED');
-      expect(updateRes.body.error.message).toMatch(/approve-approval/);
+      expect(updateRes.body.error.message).toMatch(/create-api-key/);
     });
 
     // The refusal names the reason rather than reusing the unknown-action
@@ -2604,7 +2602,7 @@ describe('Tools', () => {
           project_id: projectId,
           name: 'excluded-reason-tool',
           type: 'builtin',
-          actions: ['approve-approval'],
+          actions: ['create-api-key'],
         });
 
       expect(excluded.body.error.message).not.toMatch(/[Uu]nknown/);

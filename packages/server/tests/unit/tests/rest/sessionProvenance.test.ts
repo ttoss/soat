@@ -4,6 +4,7 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { pollUntil } from '../../fixtures/poll';
 import type { ScriptedCall } from '../../fixtures/scriptedModel';
 
@@ -144,14 +145,14 @@ describe('session turns count what the messages they are sent carry', () => {
     const sessionId = await openSession({ agentId });
     await runTurn({ sessionId, calls: [call(read)] });
     const held = await runTurn({ sessionId, calls: [call(write)] });
-    const { approval_id: approvalId } = held.results[0] as {
-      approval_id: string;
+    const { decision_id: approvalId } = held.results[0] as {
+      decision_id: string;
     };
 
     const approved = await turn
       .api()
-      .post(`/api/v1/approvals/${approvalId}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: true }));
     expect(approved.status).toBe(200);
 
     const continuation = await pollUntil({

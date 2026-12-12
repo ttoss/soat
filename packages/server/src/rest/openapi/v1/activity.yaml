@@ -8,7 +8,7 @@ info:
     principal-centric (who did what to the platform); this feed is
     agent/run-centric (what an agent did during a run). There is no public
     create endpoint — entries are platform-written by producers (approval
-    resolution, exception filing, schedule firing, tool execution). Paged by
+    decisions, exception filing, schedule firing, tool execution). Paged by
     cursor, like every list.
   contact:
     name: naturali engine Team
@@ -61,8 +61,8 @@ paths:
             enum:
               [
                 action_executed,
-                approval_created,
-                approval_resolved,
+                decision_answered,
+                decision_created,
                 exception_created,
                 schedule_fired,
                 share_cap_exceeded,
@@ -186,8 +186,8 @@ paths:
             enum:
               [
                 action_executed,
-                approval_created,
-                approval_resolved,
+                decision_answered,
+                decision_created,
                 exception_created,
                 schedule_fired,
                 share_cap_exceeded,
@@ -276,8 +276,8 @@ components:
           enum:
             [
               action_executed,
-              approval_created,
-              approval_resolved,
+              decision_answered,
+              decision_created,
               exception_created,
               schedule_fired,
               share_cap_exceeded,
@@ -288,7 +288,10 @@ components:
               usage_quantity_invalid,
             ]
           description: >-
-            How the entry was produced. `tool_resolution_failed` means a tool
+            How the entry was produced. `decision_created` and
+            `decision_answered` land when the engine opens a decision holding
+            an `approval` question, and when a person answers it; `ref_id` is
+            the decision. `tool_resolution_failed` means a tool
             binding contributed no tool to the turn — its source could not be
             reached or refused the listing, or the listing was read and left
             nothing to attach — so the turn ran without it. The generation
@@ -334,7 +337,7 @@ components:
           type: string
           nullable: true
           description: >-
-            Producer-specific reference (the approval, exception, or trigger
+            Producer-specific reference (the decision, exception, or trigger
             firing id the entry came from, or the executed tool's id)
         created_at:
           type: string

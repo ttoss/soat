@@ -15,8 +15,8 @@ import type { OrchestrationNode } from './orchestrations';
  */
 
 /**
- * The frozen proposal an `approval` node hands to the engine, which emits it as
- * an ApprovalItem (linked to the parked run) when the run settles.
+ * The frozen proposal an `approval` node hands to the engine, which opens a
+ * decision on it (its source the parked run) when the run settles.
  */
 export type ApprovalNodeSpec = {
   toolId: string;
@@ -29,7 +29,7 @@ export type ApprovalNodeSpec = {
   // approval, or null for an explicit (non-guardrail) `approval` node.
   policyVersion: string | null;
   // The guardrail_evaluation records for this proposal, persisted by the
-  // engine once the ApprovalItem exists so they can be cross-linked via
+  // engine once the decision exists so they can be cross-linked via
   // `approvalId`. Absent for an explicit `approval` node (no evaluations ran).
   guardrailEvaluationRecords?: GuardrailEvaluationRecord[];
 };
@@ -75,7 +75,7 @@ export type NodeExecutionResult =
       context: Record<string, unknown>;
       options?: string[];
       // Present only for `approval` requires_action: the frozen proposal the
-      // engine emits as an ApprovalItem when the run parks (§5b of the PRD).
+      // engine opens a decision on when the run parks.
       approvalSpec?: ApprovalNodeSpec;
     }
   | {
@@ -93,9 +93,8 @@ export type RequiredAction = {
   prompt: string;
   context: Record<string, unknown>;
   options?: string[];
-  // `approvalSpec` is the frozen proposal emitted as an ApprovalItem at settle
-  // time; the ids are stamped back on so the persisted `required_action`
-  // exposes the created item to callers.
+  // `approvalSpec` is the frozen proposal a decision is opened on at settle
+  // time; `approvalId` is that decision's id, served as `decision_id`.
   approvalSpec?: ApprovalNodeSpec;
   approvalId?: string;
   expiresAt?: string;

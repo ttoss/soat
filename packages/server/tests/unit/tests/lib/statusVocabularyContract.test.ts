@@ -39,7 +39,7 @@ const MODULE_WORDS: Record<string, string> = {
 
 /**
  * Words that spell a run state the vocabulary already names. `pending` is not
- * among them: an approval or a document is pending a verdict or an ingestion,
+ * among them: a decision or a document is pending a verdict or an ingestion,
  * and outside those lifecycles the vocabulary test already refuses it.
  */
 const SYNONYMS = new Set(['succeeded', 'success', 'canceled', 'in_progress']);
@@ -49,14 +49,13 @@ const SYNONYMS = new Set(['succeeded', 'success', 'canceled', 'in_progress']);
  * Keyed `<file>#<schema or operation>.<property>`.
  */
 const DOMAIN_LIFECYCLES: Record<string, string> = {
-  'approvals.yaml#ApprovalItem.status': 'a verdict on a request',
-  'approvals.yaml#ApprovalRecurrenceGroup.status': 'a verdict on a request',
-  'approvals.yaml#GET /api/v1/approvals.status': 'a verdict on a request',
-  'approvals.yaml#GET /api/v1/approvals/recurrences.status':
-    'a verdict on a request',
   'deciders.yaml#Decision.status':
     'a verdict on a request, a machine or a person answering it',
   'deciders.yaml#GET /api/v1/decisions.status':
+    'a verdict on a request, a machine or a person answering it',
+  'deciders.yaml#DecisionRecurrenceGroup.status':
+    'a verdict on a request, a machine or a person answering it',
+  'deciders.yaml#GET /api/v1/decisions/recurrences.status':
     'a verdict on a request, a machine or a person answering it',
   'documents.yaml#DocumentRecord.status':
     'a document stays readable through ingestion and after it',
@@ -137,7 +136,7 @@ const enumOf = (args: {
   return enumOf({ node: node.items, schemas });
 };
 
-/** `ApprovalItem` for a component, `GET /api/v1/approvals` for an operation. */
+/** `Decision` for a component, `GET /api/v1/decisions` for an operation. */
 const ownerOf = (trail: string[]): string => {
   if (trail[0] === 'components') return trail[2];
   return `${trail[2].toUpperCase()} ${trail[1]}`;

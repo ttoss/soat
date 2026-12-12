@@ -72,10 +72,13 @@ export const USE_CASES: UseCase[] = [
   },
   {
     job: 'Put a human in the loop without stopping the run',
-    how: 'Approval nodes and exceptions pause a run, record who decided what, and resume from the same point. `POST /api/v1/approvals/{approval_id}/approve`.',
+    how: 'Approval nodes and exceptions pause a run, record who decided what, and resume from the same point. `POST /api/v1/decisions/{decision_id}/answer`.',
     description:
       'Approval nodes and exceptions pause a run, record who decided what, and resume from the same point.',
-    moduleLink: { href: '/docs/modules/approvals', label: 'Approvals' },
+    moduleLink: {
+      href: '/docs/modules/deciders#approvals',
+      label: 'Approvals',
+    },
   },
   {
     job: 'Prove after the fact what an agent did and what it cost',

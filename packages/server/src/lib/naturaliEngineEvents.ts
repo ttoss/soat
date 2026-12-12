@@ -30,12 +30,6 @@ export const NATURALI_ENGINE_EVENTS = {
     'agents.updated': 'An agent was updated.',
     'agents.deleted': 'An agent was deleted.',
   },
-  approval: {
-    'approvals.created': 'An approval request was raised and is pending.',
-    'approvals.approved': 'A pending approval was approved.',
-    'approvals.rejected': 'A pending approval was rejected.',
-    'approvals.expired': 'A pending approval passed its deadline unanswered.',
-  },
   audit: {
     'audit_entries.created': 'An audit entry was recorded.',
   },

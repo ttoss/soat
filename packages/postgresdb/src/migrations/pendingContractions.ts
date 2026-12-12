@@ -12,4 +12,14 @@ export type PendingContraction = {
   shims: string[];
 };
 
-export const PENDING_CONTRACTIONS: PendingContraction[] = [];
+export const PENDING_CONTRACTIONS: PendingContraction[] = [
+  {
+    expand: '2026-12-12-approvals-are-decisions',
+    oldShape:
+      'approval_items and the ApprovalItem model; approvals: actions in stored statements; the approval_created and approval_resolved activity kinds',
+    shims: [
+      'packages/postgresdb/src/models/ActivityEntry.ts',
+      'packages/server/src/lib/projectDependents.ts',
+    ],
+  },
+];

@@ -2,8 +2,12 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { notFound } from '../errors';
-import type { DecisionOutput, MappedApproval } from './approvals';
-import { emitApproval, registerApprovalResumeHandler } from './approvals';
+import {
+  type DecisionOutput,
+  type HeldApproval,
+  openApprovalDecision,
+  registerApprovalResumeHandler,
+} from './decisionApprovals';
 import { enactAuditedGuardrailDecision } from './guardrailEvaluationRecord';
 import { claimIdempotencyKey } from './idempotencyClaim';
 import { loggableError } from './loggableError';
@@ -105,11 +109,11 @@ const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
 // present, otherwise the frozen proposal. Ignored unless the parked node is a
 // guardrail-gated tool node approved via class-C.
 const resolveApprovedArguments = (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   decision: DecisionOutput;
 }): Record<string, unknown> | null => {
   if (isPlainRecord(args.decision.editedArgs)) return args.decision.editedArgs;
-  const proposedArgs = args.item.proposed_action?.arguments;
+  const proposedArgs = args.item.proposedAction?.arguments;
   return isPlainRecord(proposedArgs) ? proposedArgs : null;
 };
 
@@ -199,9 +203,9 @@ const buildResumeEntry = async (args: {
 };
 
 /**
- * Files the ApprovalItem an `approval` park froze, stamping its id back on the
- * `required_action`. Emitted at settle because the run record is in scope; the
- * bulky frozen spec is dropped after emit — the ApprovalItem is its durable home.
+ * Opens the decision an `approval` park froze, stamping its id back on the
+ * `required_action`. Opened at settle because the run record is in scope; the
+ * bulky frozen spec is dropped after — the decision is its durable home.
  */
 const emitParkedApproval = async (args: {
   runRecord: InstanceType<typeof db.OrchestrationRun>;
@@ -221,16 +225,18 @@ const emitParkedApproval = async (args: {
       toolId: spec.toolId,
       records: spec.guardrailEvaluationRecords ?? [],
       enact: () => {
-        return emitApproval({
+        return openApprovalDecision({
           projectId: runRecord.projectId as number,
-          origin: 'node',
+          source: {
+            type: 'orchestration_run',
+            id: runRecord.publicId as string,
+            node: requiredAction.nodeId,
+          },
           proposedAction: { toolId: spec.toolId, arguments: spec.arguments },
           reasoning: spec.reasoning,
           evidence: spec.evidence,
           predictedImpact: spec.predictedImpact,
           expiresInSeconds: spec.expiresInSeconds,
-          orchestrationRunId: runRecord.id as number,
-          nodeId: requiredAction.nodeId,
           policyVersion: spec.policyVersion,
         });
       },
@@ -239,10 +245,7 @@ const emitParkedApproval = async (args: {
       },
     });
     requiredAction.approvalId = item.id;
-    requiredAction.expiresAt =
-      item.expires_at instanceof Date
-        ? item.expires_at.toISOString()
-        : String(item.expires_at);
+    requiredAction.expiresAt = item.expiresAt?.toISOString();
     requiredAction.approvalSpec = undefined;
   }
 };
@@ -1081,11 +1084,11 @@ const refusalOfDecision = (args: {
 }) => {
   if (!args.humanNodeId || !args.decisionLabel) return null;
   if (!buildResumeDecisionNodeIds(args).has(args.humanNodeId)) return null;
-  const approvalId = args.humanOutput?.approvalId;
+  const decisionId = args.humanOutput?.decisionId;
   return unhandledRefusal({
     nodeId: args.humanNodeId,
     decision: args.decisionLabel,
-    approvalId: typeof approvalId === 'string' ? approvalId : null,
+    decisionId: typeof decisionId === 'string' ? decisionId : null,
     edges: args.edges,
   });
 };
@@ -1168,7 +1171,7 @@ const applyResumeNodeOutcome = async (args: {
  * here, and a class-C-approved `tool` node re-dispatches its tool here
  * (e.g. an HTTP call that can return a non-2xx); on the normal run path such a
  * throw is caught by the run loop and fails the run, but this code runs inside
- * the approvals resume callback (`resumeRunForApproval` → `notifyResume`), which
+ * the approval resume handler (`resumeRunForApproval`), which
  * swallows handler errors — so an unguarded throw would leave the run hung in
  * `awaiting_input` forever with the error lost. Settling as `failed` mirrors the
  * loop's failure handling and surfaces the error on the run record. Returns
@@ -1487,23 +1490,20 @@ export const redriveRun = async (args: {
 };
 
 /**
- * Resumes an orchestration run parked on an `approval` node once its item is
- * resolved (approved/rejected/expired). Registered as the approvals module's
- * `node`-origin resumption callback (§1 of the PRD) so the approvals module
- * never imports the engine — the dependency points one way (engine → approvals).
- * A no-op when the item did not come from an orchestration run, the run is no
- * longer awaiting this node, or the run has moved on.
+ * Resumes an orchestration run parked on an `approval` node once its decision
+ * settles (approved/rejected/expired). Registered as a resume handler so the
+ * decisions module never imports the engine. A no-op when the decision holds
+ * no run, the run is no longer awaiting this node, or it has moved on.
  */
 const resumeRunForApproval = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   decision: DecisionOutput;
 }): Promise<void> => {
   const { item, decision } = args;
-  if (item.origin !== 'node' || !item.orchestration_run_id || !item.node_id)
-    return;
+  if (!item.orchestrationRunId || !item.nodeId) return;
 
   const run = await db.OrchestrationRun.findOne({
-    where: { publicId: item.orchestration_run_id },
+    where: { publicId: item.orchestrationRunId },
     include: [
       { model: db.Project, as: 'project' },
       { model: db.Orchestration, as: 'orchestration' },
@@ -1511,7 +1511,7 @@ const resumeRunForApproval = async (args: {
   });
   if (!run || run.status !== 'awaiting_input') return;
   // An operator pause outranks the decision: resolving an approval would drive
-  // the run the pause exists to stop. The item stays resolved and `resume`
+  // the run the pause exists to stop. The decision stays settled and `resume`
   // re-drives the parked node, which files a fresh proposal.
   if (await isRunPausedForDrive({ run })) {
     log('resumeRunForApproval: run %s is paused, not resuming', run.publicId);
@@ -1519,17 +1519,17 @@ const resumeRunForApproval = async (args: {
   }
 
   const activeNodes = run.activeNodes as string[];
-  if (!activeNodes.includes(item.node_id)) return;
+  if (!activeNodes.includes(item.nodeId)) return;
 
   log('resumeRunForApproval %o', {
     orchestrationRunId: run.id,
-    nodeId: item.node_id,
+    nodeId: item.nodeId,
     decision: decision.decision,
   });
 
   await resumeOrchestrationRunExecution({
     run,
-    humanNodeId: item.node_id,
+    humanNodeId: item.nodeId,
     humanOutput: { ...decision },
     decisionLabel: decision.decision,
     approvedArguments: resolveApprovedArguments({ item, decision }),

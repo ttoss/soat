@@ -7,9 +7,10 @@ import {
   PUBLIC_ID_PREFIXES,
 } from '@naturali/engine-postgresdb';
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 import { createGenerationRecord } from 'src/lib/generations';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor, pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient, workAuthorityOf } from '../../testClient';
@@ -26,7 +27,7 @@ import { authenticatedTestClient, workAuthorityOf } from '../../testClient';
  * Approvals have no public create endpoint, so items are seeded through
  * `emitApproval` and resolved through REST as a real client would.
  */
-describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
+describe('POST /api/v1/decisions/{decision_id}/answer, approving — tool_context', () => {
   let adminToken: string;
   let noPermToken: string;
   let projectId: string;
@@ -100,7 +101,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
   beforeAll(async () => {
     const setup = await setupProjectWithUsers({
       prefix: 'approvalctx',
-      policyActions: ['approvals:ResolveApproval'],
+      policyActions: ['deciders:AnswerDecision'],
     });
     adminToken = setup.adminToken;
     noPermToken = setup.noPermToken as string;
@@ -226,13 +227,12 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
   });
 
   const seed = async () => {
-    return emitApproval({
+    return openApprovalDecision({
       projectId: projectInternalId,
-      origin: 'tool_call',
+      source: { type: 'generation', id: proposingGenerationId },
       proposedAction: { toolId: httpToolId, arguments: { amount: 5 } },
       expiresInSeconds: 3600,
       agentId,
-      generationId: proposingGenerationId,
     });
   };
 
@@ -257,10 +257,15 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     const item = await seed();
 
     const res = await authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${item.id}/approve`)
-      .send({ tool_context: { turn_token: 'fresh-123' } });
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          tool_context: { turn_token: 'fresh-123' },
+        })
+      );
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('approved');
+    expect(res.body.status).toBe('completed');
 
     const [approved, continued] = await waitForToolRequests(2);
     expect(approved?.['x-naturali-engine-context-turn_token']).toBe(
@@ -275,14 +280,17 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     const item = await seed();
 
     const res = await authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${item.id}/approve`)
-      .send({
-        tool_context: {
-          turn_token: 'fresh-789',
-          session_id: 'sess_forged',
-          actor_id: 'act_forged',
-        },
-      });
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          tool_context: {
+            turn_token: 'fresh-789',
+            session_id: 'sess_forged',
+            actor_id: 'act_forged',
+          },
+        })
+      );
     expect(res.status).toBe(200);
 
     const [approved] = await waitForToolRequests(2);
@@ -297,11 +305,16 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     const item = await seed();
 
     await authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${item.id}/approve`)
-      .send({ tool_context: { turn_token: 'secret-value' } });
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          tool_context: { turn_token: 'secret-value' },
+        })
+      );
     await waitForToolRequests(2);
 
-    const row = await db.ApprovalItem.findOne({
+    const row = await db.Decision.findOne({
       where: { publicId: item.id },
     });
     expect(JSON.stringify(row!.toJSON())).not.toContain('secret-value');
@@ -310,9 +323,9 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
   test('without a bag, nothing is forwarded', async () => {
     const item = await seed();
 
-    const res = await authenticatedTestClient(adminToken).post(
-      `/api/v1/approvals/${item.id}/approve`
-    );
+    const res = await authenticatedTestClient(adminToken)
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(approvalAnswer({ approved: true }));
     expect(res.status).toBe(200);
 
     const [approved] = await waitForToolRequests(2);
@@ -323,12 +336,17 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     const item = await seed();
 
     const res = await authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${item.id}/approve`)
-      .send({ tool_context: { 'not a header': 'x' } });
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer({
+          approved: true,
+          tool_context: { 'not a header': 'x' },
+        })
+      );
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_TOOL_CONTEXT_KEY');
 
-    const row = await db.ApprovalItem.findOne({
+    const row = await db.Decision.findOne({
       where: { publicId: item.id },
     });
     expect(row!.status).toBe('pending');
@@ -342,8 +360,13 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     process.env.NATURALI_ENGINE_RESERVED_TOOL_CONTEXT_PREFIX = 'plat_';
     try {
       const res = await authenticatedTestClient(adminToken)
-        .post(`/api/v1/approvals/${item.id}/approve`)
-        .send({ tool_context: { plat_tenant: 'forged' } });
+        .post(`/api/v1/decisions/${item.id}/answer`)
+        .send(
+          approvalAnswer({
+            approved: true,
+            tool_context: { plat_tenant: 'forged' },
+          })
+        );
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('INVALID_TOOL_CONTEXT_KEY');
     } finally {
@@ -355,7 +378,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
       }
     }
 
-    const row = await db.ApprovalItem.findOne({
+    const row = await db.Decision.findOne({
       where: { publicId: item.id },
     });
     expect(row!.status).toBe('pending');
@@ -364,16 +387,15 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
 
   describe('a preset the proposal resolved', () => {
     const seedCharge = () => {
-      return emitApproval({
+      return openApprovalDecision({
         projectId: projectInternalId,
-        origin: 'tool_call',
+        source: { type: 'generation', id: proposingGenerationId },
         proposedAction: {
           toolId: presetToolId,
           arguments: { amount: 5, account: 'acct-proposer' },
         },
         expiresInSeconds: 3600,
         agentId,
-        generationId: proposingGenerationId,
       });
     };
 
@@ -392,8 +414,13 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
       const item = await seedCharge();
 
       const res = await authenticatedTestClient(adminToken)
-        .post(`/api/v1/approvals/${item.id}/approve`)
-        .send({ tool_context: { account: 'acct-approver' } });
+        .post(`/api/v1/decisions/${item.id}/answer`)
+        .send(
+          approvalAnswer({
+            approved: true,
+            tool_context: { account: 'acct-approver' },
+          })
+        );
       expect(res.status).toBe(200);
 
       expect(await waitForCharge()).toEqual({
@@ -406,8 +433,13 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
       const item = await seedCharge();
 
       const res = await authenticatedTestClient(adminToken)
-        .post(`/api/v1/approvals/${item.id}/approve`)
-        .send({ arguments: { amount: 7, account: 'acct-edited' } });
+        .post(`/api/v1/decisions/${item.id}/answer`)
+        .send(
+          approvalAnswer({
+            approved: true,
+            arguments: { amount: 7, account: 'acct-edited' },
+          })
+        );
       expect(res.status).toBe(200);
 
       expect(await waitForCharge()).toEqual({
@@ -421,8 +453,10 @@ describe('POST /api/v1/approvals/:approval_id/approve — tool_context', () => {
     const item = await seed();
 
     const res = await authenticatedTestClient(noPermToken)
-      .post(`/api/v1/approvals/${item.id}/approve`)
-      .send({ tool_context: { turn_token: 'x' } });
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer({ approved: true, tool_context: { turn_token: 'x' } })
+      );
     expect(res.status).toBe(404);
   });
 });

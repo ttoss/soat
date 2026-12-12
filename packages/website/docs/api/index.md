@@ -200,7 +200,7 @@ The server enforces no per-project or per-API-key request-rate limits or throttl
 Every list filter takes one shape:
 
 - **Status** — a `status` (or `*_status`) filter repeats, and its values are ORed. One value is the common case; a value outside the enum, empty string included, is `400 VALIDATION_FAILED`.
-- **Time range** — `from` / `to`, ISO 8601, on the record's natural timestamp (`created_at` unless the module doc says otherwise). A range over another timestamp prefixes the field: `expires_from` / `expires_to` on [approvals](../modules/approvals.md) bound `expires_at`. Both ends are inclusive and either may be omitted; an unparseable or repeated bound is `400 VALIDATION_FAILED`.
+- **Time range** — `from` / `to`, ISO 8601, on the record's natural timestamp (`created_at` unless the module doc says otherwise). A range over another timestamp prefixes the field: `expires_from` / `expires_to` on [decisions](../modules/deciders.md#requesting-a-decision) bound `expires_at`. Both ends are inclusive and either may be omitted; an unparseable or repeated bound is `400 VALIDATION_FAILED`.
 
 ```bash
 curl 'https://your-naturali-engine-server.com/api/v1/generations?status=failed&status=requires_action' \

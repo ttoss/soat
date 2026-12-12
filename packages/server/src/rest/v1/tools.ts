@@ -45,10 +45,9 @@ export const toolsRouter = new Router<Context>();
 /**
  * Every `/tools/:tool_id` route authorizes against the tool's own SRN.
  *
- * `tools:CallTool` is why this module went first: the route *executes*, and
- * `approvals.ts` has always checked `CallTool` against the tool's SRN. Until
- * this, the same per-tool grant was honored on the approval path and ignored on
- * the direct route.
+ * `tools:CallTool` is checked against the tool's SRN here as an approval edit
+ * checks it (`decisionApprovalAccess.ts`), so one per-tool grant reads the same
+ * on both paths.
  */
 const toolAccess = makeItemRouteAuthorizer({
   findScope: tools.findScope,

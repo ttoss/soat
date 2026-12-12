@@ -3,10 +3,11 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 import { drainQueueOnce } from 'src/lib/orchestrationWorker';
 import { flushTaskAutomations } from 'src/lib/tasks';
 
+import { approveDecision } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor } from '../../fixtures/poll';
 import { authenticatedTestClient } from '../../testClient';
@@ -1141,19 +1142,17 @@ describe('naturali engine self-call', () => {
       generationId: string;
       sessionId?: string;
     }): Promise<unknown> => {
-      const item = await emitApproval({
+      const item = await openApprovalDecision({
         projectId: projectInternalId,
-        origin: 'tool_call',
+        source: { type: 'generation', id: args.generationId },
         proposedAction: { toolId: '', arguments: {} },
         expiresInSeconds: 3600,
-        generationId: args.generationId,
         agentId: continuationAgentId,
         sessionId: args.sessionId,
       });
 
       completionBodies = [];
-      const approveUrl = `/api/v1/approvals/${item.id}/approve`;
-      const res = await authenticatedTestClient(adminToken).post(approveUrl);
+      const res = await approveDecision({ token: adminToken, id: item.id });
       expect(res.status).toBe(200);
 
       return pollFor({

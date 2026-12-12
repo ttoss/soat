@@ -648,13 +648,13 @@ describe('Guardrails', () => {
 
     test('files no approval item and writes no audit row', async () => {
       const before = await authenticatedTestClient(userToken).get(
-        '/api/v1/approvals?status=pending'
+        '/api/v1/decisions?status=pending'
       );
       await authenticatedTestClient(userToken)
         .post(`/api/v1/guardrails/${evalGuardrailId}/evaluate`)
         .send({ args: { amount: 999 } });
       const after = await authenticatedTestClient(userToken).get(
-        '/api/v1/approvals?status=pending'
+        '/api/v1/decisions?status=pending'
       );
       expect(after.body.data.length).toBe(before.body.data.length);
     });

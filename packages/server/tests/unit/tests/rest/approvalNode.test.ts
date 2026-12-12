@@ -1,6 +1,9 @@
 import { db } from 'src/db';
-import { expireDueApprovals } from 'src/lib/approvalScheduler';
 
+import {
+  approvalAnswer,
+  expireDueDecisions,
+} from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient } from '../../testClient';
@@ -75,7 +78,7 @@ describe('Approval node (orchestration producer)', () => {
     expect(runRes.body.required_action.node_id).toBe('gate');
     return {
       orchestrationRunId: runRes.body.id,
-      approvalId: runRes.body.required_action.approval_id,
+      approvalId: runRes.body.required_action.decision_id,
     };
   };
 
@@ -110,9 +113,9 @@ describe('Approval node (orchestration producer)', () => {
         'orchestrations:CreateOrchestration',
         'orchestrations:StartRun',
         'orchestrations:GetRun',
-        'approvals:ListApprovals',
-        'approvals:GetApproval',
-        'approvals:ResolveApproval',
+        'deciders:ListDecisions',
+        'deciders:GetDecision',
+        'deciders:AnswerDecision',
       ],
     });
     userToken = setup.userToken;
@@ -140,19 +143,21 @@ describe('Approval node (orchestration producer)', () => {
 
   test('starting a run parks on the node and files an approval item', async () => {
     const { orchestrationRunId, approvalId } = await startRun();
-    expect(approvalId).toMatch(/^apr_/);
+    expect(approvalId).toMatch(/^dec_/);
 
     const listRes = await authenticatedTestClient(userToken).get(
-      `/api/v1/approvals?project_id=${projectId}&status=pending`
+      `/api/v1/decisions?project_id=${projectId}&status=pending`
     );
     expect(listRes.status).toBe(200);
     const item = listRes.body.data.find((a: { id: string }) => {
       return a.id === approvalId;
     });
     expect(item).toBeDefined();
-    expect(item.origin).toBe('node');
-    expect(item.orchestration_run_id).toBe(orchestrationRunId);
-    expect(item.node_id).toBe('gate');
+    expect(item.source).toEqual({
+      type: 'orchestration_run',
+      id: orchestrationRunId,
+      node: 'gate',
+    });
     expect(item.proposed_action.tool_id).toBe(refundToolId);
     expect(item.proposed_action.arguments).toEqual({ amount: 500 });
     expect(item.reasoning).toBe('Refund exceeds the auto-approve threshold.');
@@ -162,10 +167,10 @@ describe('Approval node (orchestration producer)', () => {
     const { orchestrationRunId, approvalId } = await startRun();
 
     const approveRes = await authenticatedTestClient(userToken)
-      .post(`/api/v1/approvals/${approvalId}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: true }));
     expect(approveRes.status).toBe(200);
-    expect(approveRes.body.status).toBe('approved');
+    expect(approveRes.body.status).toBe('completed');
 
     const run = await getRun(orchestrationRunId);
     expect(run.status).toBe('completed');
@@ -176,10 +181,10 @@ describe('Approval node (orchestration producer)', () => {
     const { orchestrationRunId, approvalId } = await startRun();
 
     const rejectRes = await authenticatedTestClient(userToken)
-      .post(`/api/v1/approvals/${approvalId}/reject`)
-      .send({ reason: 'Over budget' });
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: false, reason: 'Over budget' }));
     expect(rejectRes.status).toBe(200);
-    expect(rejectRes.body.status).toBe('rejected');
+    expect(rejectRes.body.status).toBe('completed');
 
     const run = await getRun(orchestrationRunId);
     expect(run.status).toBe('completed');
@@ -191,11 +196,11 @@ describe('Approval node (orchestration producer)', () => {
 
     // Force the item past its expiry, then run the sweeper as the scheduler
     // would. The sweep flips it to expired and resumes the parked run.
-    await db.ApprovalItem.update(
+    await db.Decision.update(
       { expiresAt: new Date(Date.now() - 1000) },
       { where: { publicId: approvalId } }
     );
-    const claimed = await expireDueApprovals();
+    const claimed = await expireDueDecisions();
     expect(claimed).toBeGreaterThanOrEqual(1);
 
     const run = await waitForRunSettled(orchestrationRunId);
@@ -206,13 +211,13 @@ describe('Approval node (orchestration producer)', () => {
   test('an approved run cannot be resolved twice', async () => {
     const { approvalId } = await startRun();
     await authenticatedTestClient(userToken)
-      .post(`/api/v1/approvals/${approvalId}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: true }));
     const secondRes = await authenticatedTestClient(userToken)
-      .post(`/api/v1/approvals/${approvalId}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: true }));
     expect(secondRes.status).toBe(409);
-    expect(secondRes.body.error.code).toBe('APPROVAL_ALREADY_RESOLVED');
+    expect(secondRes.body.error.code).toBe('DECISION_NOT_PENDING');
   });
 
   // A refusal no edge handles fails the run, so it never settles as success.
@@ -248,7 +253,7 @@ describe('Approval node (orchestration producer)', () => {
       expect(runRes.body.status).toBe('awaiting_input');
       return {
         orchestrationRunId: runRes.body.id as string,
-        approvalId: runRes.body.required_action.approval_id as string,
+        approvalId: runRes.body.required_action.decision_id as string,
       };
     };
 
@@ -256,15 +261,15 @@ describe('Approval node (orchestration producer)', () => {
       const { orchestrationRunId, approvalId } = await startApprovedOnlyRun();
 
       const rejectRes = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approvalId}/reject`)
-        .send({ reason: 'Over budget' });
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: false, reason: 'Over budget' }));
       expect(rejectRes.status).toBe(200);
 
       const run = await getRun(orchestrationRunId);
       expect(run.status).toBe('failed');
       expect(run.error.code).toBe('ORCHESTRATION_APPROVAL_REJECTED');
       expect(run.error.meta).toMatchObject({
-        approval_id: approvalId,
+        decision_id: approvalId,
         node_id: 'gate',
       });
       expect(run.state.result).toBeUndefined();
@@ -273,17 +278,17 @@ describe('Approval node (orchestration producer)', () => {
     test('expiry fails the run with ORCHESTRATION_APPROVAL_EXPIRED', async () => {
       const { orchestrationRunId, approvalId } = await startApprovedOnlyRun();
 
-      await db.ApprovalItem.update(
+      await db.Decision.update(
         { expiresAt: new Date(Date.now() - 1000) },
         { where: { publicId: approvalId } }
       );
-      expect(await expireDueApprovals()).toBeGreaterThanOrEqual(1);
+      expect(await expireDueDecisions()).toBeGreaterThanOrEqual(1);
 
       const run = await waitForRunSettled(orchestrationRunId);
       expect(run.status).toBe('failed');
       expect(run.error.code).toBe('ORCHESTRATION_APPROVAL_EXPIRED');
       expect(run.error.meta).toMatchObject({
-        approval_id: approvalId,
+        decision_id: approvalId,
         node_id: 'gate',
       });
     });
@@ -292,8 +297,8 @@ describe('Approval node (orchestration producer)', () => {
       const { orchestrationRunId, approvalId } = await startApprovedOnlyRun();
 
       const approveRes = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approvalId}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approveRes.status).toBe(200);
 
       const run = await getRun(orchestrationRunId);
@@ -329,7 +334,7 @@ describe('Approval node (orchestration producer)', () => {
       expect(runRes.status).toBe(201);
       expect(runRes.body.status).toBe('awaiting_input');
       const itemRes = await authenticatedTestClient(userToken).get(
-        `/api/v1/approvals/${runRes.body.required_action.approval_id}`
+        `/api/v1/decisions/${runRes.body.required_action.decision_id}`
       );
       expect(itemRes.status).toBe(200);
       return { run: runRes.body, item: itemRes.body };

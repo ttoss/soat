@@ -95,6 +95,7 @@ Only defined transitions fire; an any-state transition lists every state in `fro
 | `pause_reason`           | string \| null     | The reason supplied with the pause, when one was                                                                                                                                                                                                                                 |
 | `automation_chain_depth` | integer            | Server-owned, read-only: how many machine-driven transitions have run back-to-back with no outside intervention. Reset to `0` by any move a person, a plain API key, or an approval resolution makes. See [The automation chain budget](#the-automation-chain-budget)            |
 | `pending_transition`     | string \| null     | Name of a `requires_approval` transition parked awaiting a human decision; null otherwise                                                                                                                                                                                        |
+| `pending_decision_id`    | string \| null     | The [decision](./deciders.md#approvals) holding that transition's `approval` question; null otherwise |
 | `readiness`              | object             | Server-owned, computed on every read: `{ blocked, blocked_by, blocked_by_count, blocked_by_kinds, unblocks, dependent_states }`. See [Task dependencies](#task-dependencies)                                                                                                                                         |
 | `tool_context`           | object             | **Write-only.** Caller context for the task's automation dispatches, accepted on `create-task` and `transition-task` and never returned by a read. See [Dispatch tool context](#dispatch-tool-context)                                                                           |
 | `entered_state_at`       | string             | When the task entered its current state                                                                                                                                                                                                                                          |
@@ -664,11 +665,11 @@ Archive nothing: a metadata-only edit (`name`, `description`); re-writing the de
 
 ### Approval-gated transitions
 
-Firing a `requires_approval: true` transition (user, API key or automation outcome) does **not** move the task: it parks a pending [ApprovalItem](./approvals.md) (`origin: task_transition`, carrying `task_id` and `task_transition`) and returns the task with `pending_transition` set. No other transition fires while the gate is open (`TASK_TRANSITION_CONFLICT`, 409); one gate per task. Resolve it through the [approvals](./approvals.md) endpoints:
+Firing a `requires_approval: true` transition (user, API key or automation outcome) does **not** move the task: it opens a pending [approval decision](./deciders.md#approvals) (`source: { type: "task", id, transition }`) and returns the task with `pending_transition` and `pending_decision_id` set. No other transition fires while the gate is open (`TASK_TRANSITION_CONFLICT`, 409); one gate per task. Answer it with [`POST /api/v1/decisions/{decision_id}/answer`](/docs/api/deciders/answer-decision):
 
 - **Approve** → the transition fires **as the `approval` principal** through the single transition path, guard **re-evaluated at resolution time**; if no longer valid, the gate clears and `tasks.approval_failed` fires with `transition` and `error_code`. The approver needs what firing it needs, `tasks:TransitionTask` with its `tasks:Transition`, or the approve is `403 FORBIDDEN` and the gate stays open.
 - **Reject** → the gate clears; history gets a note (`principal_type: approval`, `transition: null`). The task never moved.
-- **Expire** → the approvals expiry sweeper clears the gate and appends an expiry note.
+- **Expire** → the decisions expiry sweep clears the gate and appends an expiry note.
 
 ### Finding a task by its text
 
@@ -993,11 +994,11 @@ See [Approval-gated transitions](#approval-gated-transitions).
 # Parks instead of moving: the task now shows pending_transition.
 naturali-engine transition-task --task-id "$TASK_ID" --transition publish
 
-APPROVAL_ID=$(naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
-  | jq -r --arg t "$TASK_ID" '.[] | select(.task_id == $t) | .id' | head -n1)
+DECISION_ID=$(naturali-engine get-task --task-id "$TASK_ID" | jq -r '.pending_decision_id')
 
 # Approving fires the gated transition as the `approval` principal.
-naturali-engine approve-approval --approval-id "$APPROVAL_ID"
+naturali-engine answer-decision --decision-id "$DECISION_ID" \
+  --answers '[{ "name": "approval", "approved": true }]'
 ```
 
 </TabItem>
@@ -1010,13 +1011,11 @@ const { data: parked } = await naturaliEngine.tasks.transitionTask({
   body: { transition: 'publish' },
 });
 
-const { data: pending } = await naturaliEngine.approvals.listApprovals({
-  query: { project_id: PROJECT_ID, status: ['pending'] },
-});
-const gate = pending.find((a) => a.task_id === TASK_ID)!;
-
 // Approving fires the gated transition as the `approval` principal.
-await naturaliEngine.approvals.approveApproval({ path: { approval_id: gate.id } });
+await naturaliEngine.deciders.answerDecision({
+  path: { decision_id: parked!.pending_decision_id! },
+  body: { answers: [{ name: 'approval', approved: true }] },
+});
 ```
 
 </TabItem>
@@ -1027,12 +1026,12 @@ curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"transition":"publish"}'
 
-APPROVAL_ID=$(curl -s "$NATURALI_ENGINE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
-  -H "Authorization: Bearer $TOKEN" \
-  | jq -r --arg t "$TASK_ID" '.[] | select(.task_id == $t) | .id' | head -n1)
+DECISION_ID=$(curl -s "$NATURALI_ENGINE_URL/api/v1/tasks/$TASK_ID" \
+  -H "Authorization: Bearer $TOKEN" | jq -r '.pending_decision_id')
 
-curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/approvals/$APPROVAL_ID/approve" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}'
+curl -s -X POST "$NATURALI_ENGINE_URL/api/v1/decisions/$DECISION_ID/answer" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"answers":[{"name":"approval","approved":true}]}'
 ```
 
 </TabItem>

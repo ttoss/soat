@@ -109,7 +109,7 @@ A preset is a **pin**: it wins over whatever the model (or a direct caller) supp
 | Type | Context values are strings; a resolved value is retyped to what the target's schema declares for that parameter (`integer`, `number`, `boolean`), so the same account can be `adAccountId: "act_…"` on one action and `metaAdAccountId: 123` on another. A value the declared type cannot accept is left as the string it is, for the target to reject. |
 | Nesting | Tokens are resolved at any depth — inside a nested object or an array element. |
 | `{{secret:...}}` | **Not** resolved in a preset, and not an error: the token stays literal. A preset value travels into the request body, into guardrail evaluation and into the activity record, so secrets stay in headers. |
-| Guardrails | A guard sees the resolved value in `args.*`, and an approval item records it — the arguments the call will actually carry. |
+| Guardrails | A guard sees the resolved value in `args.*`, and an approval decision records it — the arguments the call will actually carry. |
 
 ## Calling a context-dependent tool directly
 

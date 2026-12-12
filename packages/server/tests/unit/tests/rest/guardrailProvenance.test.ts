@@ -6,6 +6,7 @@ import {
   type GenerationBody,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { pollUntil } from '../../fixtures/poll';
 import { proposeSteps, type ScriptedCall } from '../../fixtures/scriptedModel';
 
@@ -427,12 +428,12 @@ describe('runtime.generations.* — what the turn has read', () => {
         agentId,
         steps: [[call(read)], [call(write)]],
       });
-      const approvalId = (results[1] as { approval_id: string }).approval_id;
+      const approvalId = (results[1] as { decision_id: string }).decision_id;
 
       const approved = await turn
         .api()
-        .post(`/api/v1/approvals/${approvalId}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approved.status).toBe(200);
 
       const continuation = await pollUntil({

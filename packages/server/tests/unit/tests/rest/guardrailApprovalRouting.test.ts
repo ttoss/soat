@@ -4,8 +4,8 @@ import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
 import { DEFAULT_TOOL_APPROVAL_EXPIRES_IN_SECONDS } from 'src/lib/agentToolApproval';
-import { expireDueApprovals } from 'src/lib/approvalScheduler';
 
+import { expireDueDecisions } from '../../fixtures/approvalDecisions';
 import { holdsThroughout, pollFor, pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
@@ -251,8 +251,7 @@ describe('Guardrail-routed tool approvals', () => {
   type Approval = {
     id: string;
     status: string;
-    generation_id: string | null;
-    agent_id: string | null;
+    source: { type: string; id: string };
     proposed_action: {
       tool_id: string;
       action: string;
@@ -270,7 +269,7 @@ describe('Guardrail-routed tool approvals', () => {
     status?: string;
   }): Promise<Approval[]> => {
     const res = await authenticatedTestClient(adminToken)
-      .get('/api/v1/approvals')
+      .get('/api/v1/decisions')
       .query({
         project_id: args.fixture.projectId,
         ...(args.status ? { status: args.status } : {}),
@@ -326,13 +325,13 @@ describe('Guardrail-routed tool approvals', () => {
    * the ~24h a held call waits, without waiting it.
    */
   const expireHeldCalls = async (fixture: Fixture): Promise<void> => {
-    await db.ApprovalItem.update(
+    await db.Decision.update(
       { expiresAt: new Date(Date.now() - 1000) },
       { where: { projectId: fixture.projectInternalId, status: 'pending' } }
     );
     let claimed: number;
     do {
-      claimed = await expireDueApprovals();
+      claimed = await expireDueDecisions();
     } while (claimed > 0);
   };
 
@@ -419,8 +418,7 @@ describe('Guardrail-routed tool approvals', () => {
       const pending = await approvalsOf({ fixture, status: 'pending' });
       expect(pending).toHaveLength(MAX_STEPS);
       for (const item of pending) {
-        expect(item.generation_id).toBe(result.id);
-        expect(item.agent_id).toBe(fixture.agentId);
+        expect(item.source.id).toBe(result.id);
         expect(item.proposed_action).toMatchObject({
           tool_id: fixture.refundToolId,
           action: REFUND_TOOL,
@@ -437,7 +435,7 @@ describe('Guardrail-routed tool approvals', () => {
       expect(toolResultsIn(modelRequests[1])).toEqual([
         expect.objectContaining({
           status: 'pending_approval',
-          approval_id: expect.stringMatching(/^apr_/),
+          decision_id: expect.stringMatching(/^dec_/),
         }),
       ]);
       const settled = await pollUntil({
@@ -603,7 +601,7 @@ describe('Guardrail-routed tool approvals', () => {
       const pending = await approvalsOf({ fixture, status: 'pending' });
       expect(pending).toHaveLength(1);
       expect(toolResultsIn(modelRequests[1])).toEqual([
-        expect.objectContaining({ approval_id: pending[0].id }),
+        expect.objectContaining({ decision_id: pending[0].id }),
       ]);
     });
 
@@ -618,13 +616,8 @@ describe('Guardrail-routed tool approvals', () => {
       await generate(otherAgentId);
 
       const pending = await approvalsOf({ fixture, status: 'pending' });
-      expect(
-        pending
-          .map((item) => {
-            return item.agent_id;
-          })
-          .sort()
-      ).toEqual([fixture.agentId, otherAgentId].sort());
+      expect(pending).toHaveLength(2);
+      expect(pending[0].source.id).not.toBe(pending[1].source.id);
     });
   });
 

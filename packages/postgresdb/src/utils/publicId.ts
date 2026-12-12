@@ -55,7 +55,6 @@ export const PUBLIC_ID_PREFIXES = {
   usageComponent: 'uc_',
   usageThreshold: 'uthr_',
   price: 'price_',
-  approval: 'apr_',
   workflow: 'wfl_',
   workflowVersion: 'wfl_ver_',
   workflowMigration: 'wfl_mig_',

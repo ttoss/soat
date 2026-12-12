@@ -16,7 +16,7 @@ import TabItem from '@theme/TabItem';
 
 A [guardrail](/docs/modules/guardrails) classifies every gated tool call into an action class with deterministic JSON Logic: **A** (always execute), **B** (execute if a guard passes), **C** (human sign-off), **D** (forbidden).
 
-Build one guardrail over a budget-update tool, dry-run it, drive it from an [orchestration](/docs/modules/orchestrations) tool node through all three outcomes (execute, park for sign-off, tripwire), read the governance trail ([approvals](/docs/modules/approvals), [exceptions](/docs/modules/exceptions), [audit log](/docs/modules/audit-log)), then tighten the whole project with a second guardrail. No AI provider is required.
+Build one guardrail over a budget-update tool, dry-run it, drive it from an [orchestration](/docs/modules/orchestrations) tool node through all three outcomes (execute, park for sign-off, tripwire), read the governance trail ([approvals](/docs/modules/deciders#approvals), [exceptions](/docs/modules/exceptions), [audit log](/docs/modules/audit-log)), then tighten the whole project with a second guardrail. No AI provider is required.
 
 ## Prerequisites
 
@@ -498,7 +498,7 @@ printf '%s\n' "$RUN1" | jq '{status, required_action}'
 
 ## Step 9 — Class C: the run parks for sign-off
 
-`amount: 900` classifies **C**: the tool is not dispatched, the run parks as `awaiting_input`, and an [approval item](/docs/modules/approvals#data-model) carries the frozen arguments.
+`amount: 900` classifies **C**: the tool is not dispatched, the run parks as `awaiting_input`, and an [approval decision](/docs/modules/deciders#approvals) carries the frozen arguments.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -507,7 +507,7 @@ printf '%s\n' "$RUN1" | jq '{status, required_action}'
 RUN2=$(naturali-engine start-orchestration-run --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"amount":900}' --wait true)
 RUN2_ID=$(printf '%s\n' "$RUN2" | jq -r '.id')
-APPROVAL_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.approval_id')
+DECISION_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.decision_id')
 printf '%s\n' "$RUN2" | jq '{status, required_action}'
 ```
 
@@ -521,25 +521,23 @@ Expected output:
     "node_id": "apply",
     "prompt": "Approval required for tool call.",
     "context": { "amount": 900 },
-    "approval_id": "apr_...",
+    "decision_id": "dec_...",
     "expires_at": "..."
   }
 }
 ```
 
-The item records which guardrail and which version sent the call:
+The decision records which guardrail and which version sent the call:
 
 ```bash
-naturali-engine get-approval --approval-id "$APPROVAL_ID" \
-  | jq '{status, origin, orchestration_run_id, node_id, proposed_action, policy_version}'
+naturali-engine get-decision --decision-id "$DECISION_ID" \
+  | jq '{status, source, proposed_action, policy_version}'
 ```
 
 ```json
 {
   "status": "pending",
-  "origin": "node",
-  "orchestration_run_id": "orch_run_...",
-  "node_id": "apply",
+  "source": { "type": "orchestration_run", "id": "orch_run_...", "node": "apply" },
   "proposed_action": { "tool_id": "tool_...", "arguments": { "amount": 900 } },
   "policy_version": "guard_...@1"
 }
@@ -548,7 +546,8 @@ naturali-engine get-approval --approval-id "$APPROVAL_ID" \
 Approve, and the node re-dispatches the tool with the frozen arguments:
 
 ```bash
-naturali-engine approve-approval --approval-id "$APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+naturali-engine answer-decision --decision-id "$DECISION_ID" \
+  --answers '[{"name":"approval","approved":true}]' | jq '{status, answered_by}'
 naturali-engine get-orchestration-run --orchestration-run-id "$RUN2_ID" | jq '{status, outcome: .state.outcome}'
 ```
 
@@ -568,16 +567,16 @@ const { data: run2 } = await adminNaturaliEngine.orchestrations.startOrchestrati
   },
 });
 console.log(run2.status); // awaiting_input
-const APPROVAL_ID = run2.required_action.approval_id;
+const DECISION_ID = run2.required_action.decision_id;
 
-const { data: item } = await adminNaturaliEngine.approvals.getApproval({
-  path: { approval_id: APPROVAL_ID },
+const { data: decision } = await adminNaturaliEngine.deciders.getDecision({
+  path: { decision_id: DECISION_ID },
 });
-console.log(item.proposed_action, item.policy_version);
+console.log(decision.proposed_action, decision.policy_version);
 
-await adminNaturaliEngine.approvals.approveApproval({
-  path: { approval_id: APPROVAL_ID },
-  body: {},
+await adminNaturaliEngine.deciders.answerDecision({
+  path: { decision_id: DECISION_ID },
+  body: { answers: [{ name: 'approval', approved: true }] },
 });
 
 const { data: resumed } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
@@ -595,14 +594,15 @@ RUN2=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{\"amount\":900},\"wait\":true}")
 RUN2_ID=$(printf '%s\n' "$RUN2" | jq -r '.id')
-APPROVAL_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.approval_id')
+DECISION_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.decision_id')
 
-curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL_ID" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{proposed_action, policy_version}'
 
-curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL_ID/approve" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION_ID/answer" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" -d '{}' | jq '{status}'
+  -H "Content-Type: application/json" \
+  -d '{"answers":[{"name":"approval","approved":true}]}' | jq '{status}'
 
 curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN2_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{status, outcome: .state.outcome}'
@@ -706,7 +706,7 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/exceptions?project_id=$PROJECT_ID&kind
 </Tabs>
 
 :::tip
-`"escalate": true` in the document routes a failing guard to the approvals queue instead of aborting. It is per-guardrail; a tripwire from another applying guardrail still wins.
+`"escalate": true` in the document routes a failing guard to an approval decision instead of aborting. It is per-guardrail; a tripwire from another applying guardrail still wins.
 :::
 
 ---
@@ -720,7 +720,7 @@ Every evaluation writes a `guardrail_evaluation` record. Those that changed the 
 
 ```bash
 naturali-engine list-audit-entries --project-id "$PROJECT_ID" --action "guardrails:Evaluate" \
-  | jq '[.data[] | {resource_srn, class: .detail.class, decision: .detail.decision, approval_id: .detail.approval_id}]'
+  | jq '[.data[] | {resource_srn, class: .detail.class, decision: .detail.decision, decision_id: .detail.decision_id}]'
 ```
 
 Expected output (the class-C route and the tripwire; the class-B `execute` from Step 8 stays only in the guardrail's own evaluation records):
@@ -731,13 +731,13 @@ Expected output (the class-C route and the tripwire; the class-B `execute` from 
     "resource_srn": "srn:project/proj_.../guardrail/guard_...",
     "class": "B",
     "decision": "tripwire",
-    "approval_id": null
+    "decision_id": null
   },
   {
     "resource_srn": "srn:project/proj_.../guardrail/guard_...",
     "class": "C",
     "decision": "route_to_approval",
-    "approval_id": "apr_..."
+    "decision_id": "dec_..."
   }
 ]
 ```
@@ -789,7 +789,7 @@ naturali-engine update-project --project-id "$PROJECT_ID" \
 RUN4=$(naturali-engine start-orchestration-run --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"amount":150}' --wait true)
 printf '%s\n' "$RUN4" | jq '{status, node_id: .required_action.node_id}'
-naturali-engine get-approval --approval-id "$(printf '%s\n' "$RUN4" | jq -r '.required_action.approval_id')" \
+naturali-engine get-decision --decision-id "$(printf '%s\n' "$RUN4" | jq -r '.required_action.decision_id')" \
   | jq '{policy_version}'
 ```
 
@@ -858,7 +858,7 @@ Other projects are untouched. A tenant can raise the floor, never lower it.
 
 ## Step 13 — Edits are versioned, detach is gated
 
-Every write that changes `document` increments `version` and archives it, so an approval item's `policy_version` resolves to the exact governing text. A version's `config` holds `{ document }`. Metadata-only edits and unchanged documents archive nothing. See [Versioning](/docs/modules/guardrails#versioning).
+Every write that changes `document` increments `version` and archives it, so an approval decision's `policy_version` resolves to the exact governing text. A version's `config` holds `{ document }`. Metadata-only edits and unchanged documents archive nothing. See [Versioning](/docs/modules/guardrails#versioning).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>

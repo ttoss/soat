@@ -44,6 +44,7 @@ const collectIds = (rows: { id?: number }[]): number[] => {
 export const PROJECT_CASCADE_ORDER = [
   // Records of things that happened, and the queues that produced them: they
   // reference the resources below and nothing references them.
+  // expand-contract: 2026-12-12-approvals-are-decisions
   'ApprovalItem',
   'ExceptionItem',
   'ActivityEntry',
@@ -162,6 +163,7 @@ export const PROJECT_COUNTED_MODELS = [
   'Actor',
   'Agent',
   'AiProvider',
+  // expand-contract: 2026-12-12-approvals-are-decisions
   'ApprovalItem',
   'Chat',
   'Collection',

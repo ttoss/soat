@@ -28,9 +28,6 @@ describe('actions withheld from the agent tool surface', () => {
   // that a rule over names would not capture, and a rule would quietly admit
   // whatever a later spec happens to call something.
   test.each([
-    // Settling an approval is what the gate exists to put a person in front of.
-    ['approve-approval'],
-    ['reject-approval'],
     // A human label is what a judge's calibration is measured against, and
     // calibration can hold a promotion.
     ['label-eval-result'],
@@ -81,7 +78,10 @@ describe('actions withheld from the agent tool surface', () => {
     ['search-knowledge'],
     ['create-agent-generation'],
     ['get-secret'],
-    ['list-approvals'],
+    ['list-decisions'],
+    // Refused per decision instead: one holding an approval is never answered
+    // by a builtin call (`DECISION_ANSWERED_BY_PERSON`).
+    ['answer-decision'],
     ['get-ai-provider-prices'],
   ])('%s stays available', (action) => {
     expect(isAgentExcludedAction(action)).toBe(false);
@@ -101,7 +101,7 @@ describe('actions withheld from the agent tool surface', () => {
     test('drops excluded actions and keeps the rest', () => {
       expect(
         withoutAgentExcludedActions({
-          actions: ['search-knowledge', 'approve-approval', 'list-agents'],
+          actions: ['search-knowledge', 'create-api-key', 'list-agents'],
           toolName: 'mixed',
         })
       ).toEqual(['search-knowledge', 'list-agents']);
@@ -124,7 +124,7 @@ describe('actions withheld from the agent tool surface', () => {
       typedTool: {
         name: 'legacy',
         description: null,
-        actions: ['approve-approval', 'list-approvals'],
+        actions: ['create-api-key', 'list-decisions'],
       },
       buildContextHeaders: () => {
         return {};
@@ -132,6 +132,6 @@ describe('actions withheld from the agent tool surface', () => {
       logToolCallingError: () => {},
     });
 
-    expect(Object.keys(resolved)).toEqual(['legacy_list-approvals']);
+    expect(Object.keys(resolved)).toEqual(['legacy_list-decisions']);
   });
 });

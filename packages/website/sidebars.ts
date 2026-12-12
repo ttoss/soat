@@ -114,7 +114,6 @@ const sidebars: SidebarsConfig = {
             'modules/playbooks',
             'modules/triggers',
             'modules/webhooks',
-            'modules/approvals',
             'modules/guardrails',
           ],
         },
