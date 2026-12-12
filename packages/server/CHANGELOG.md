@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.170.0](https://github.com/naturali-ai/engine/compare/v0.169.0...v0.170.0) (2026-12-12)
+
+* feat(server)!: a decision is answered by an agent, a tool or a person, and can escalate (#2488) ([bd13ddb](https://github.com/naturali-ai/engine/commit/bd13ddb2c684988b66cf7cab23fa5031b3d3d177)), closes [#2488](https://github.com/naturali-ai/engine/issues/2488)
+
+### BREAKING CHANGES
+
+* deciders and inline decisions take `answerer` instead of
+  `agent_id` and `tool_id`, which are no longer accepted or returned.
+
 # [0.169.0](https://github.com/naturali-ai/engine/compare/v0.168.0...v0.169.0) (2026-12-12)
 
 ### Features
