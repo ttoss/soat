@@ -87,7 +87,12 @@ describe('POST /api/v1/formations/plan — a property at its server default', ()
             title: 'Quote',
             kind: 'collect',
             inputs: [
-              { name: 'amount', schema: { type: 'number' }, source: 'manual' },
+              {
+                name: 'amount',
+                schema: { type: 'number' },
+                required: true,
+                source: 'manual',
+              },
             ],
             ...node,
           },
