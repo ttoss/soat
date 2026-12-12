@@ -61,7 +61,7 @@ describe('Resource grants', () => {
         return {
           project_id: projectId,
           name: unique('rg-decider'),
-          agent_id: agentId,
+          answerer: { type: 'agent', id: agentId },
           questions: [
             { type: 'predicate', name: 'urgent', instructions: 'Urgent?' },
           ],

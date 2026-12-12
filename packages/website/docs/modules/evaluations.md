@@ -46,90 +46,90 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Dataset
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | string | Public identifier (e.g. `dset_…`) |
-| `project_id` | string | ID of the owning project |
-| `name` | string | Unique within the project |
-| `description` | string | Optional free text |
-| `created_at` / `updated_at` | string | ISO 8601 timestamps |
+| Field                       | Type   | Description                       |
+| --------------------------- | ------ | --------------------------------- |
+| `id`                        | string | Public identifier (e.g. `dset_…`) |
+| `project_id`                | string | ID of the owning project          |
+| `name`                      | string | Unique within the project         |
+| `description`               | string | Optional free text                |
+| `created_at` / `updated_at` | string | ISO 8601 timestamps               |
 
 Deleting a dataset deletes its items **and** the evals bound to it.
 
 ### Dataset item
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | string | Public identifier (e.g. `dsit_…`) |
-| `dataset_id` | string | ID of the owning dataset |
-| `input` | array | `{ role, content }` messages, replayed verbatim as the generation's input |
-| `expected_output` | string | Reference answer for `exact_match` and `llm_judge`; may be `null` |
-| `metadata` | object | Annotations on the item (e.g. `{"topic": "billing"}`), stored as written and readable from a `json_logic` scorer — see [Tags and metadata](iam.md#tags-and-metadata) |
-| `source_generation_id` | string | The generation this item was curated from (see [Curating items from production](#curating-items-from-production)); `null` for a hand-authored item, and `null` again once that generation is deleted |
-| `created_at` / `updated_at` | string | ISO 8601 timestamps |
+| Field                       | Type   | Description                                                                                                                                                                                          |
+| --------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | string | Public identifier (e.g. `dsit_…`)                                                                                                                                                                    |
+| `dataset_id`                | string | ID of the owning dataset                                                                                                                                                                             |
+| `input`                     | array  | `{ role, content }` messages, replayed verbatim as the generation's input                                                                                                                            |
+| `expected_output`           | string | Reference answer for `exact_match` and `llm_judge`; may be `null`                                                                                                                                    |
+| `metadata`                  | object | Annotations on the item (e.g. `{"topic": "billing"}`), stored as written and readable from a `json_logic` scorer — see [Tags and metadata](iam.md#tags-and-metadata)                                 |
+| `source_generation_id`      | string | The generation this item was curated from (see [Curating items from production](#curating-items-from-production)); `null` for a hand-authored item, and `null` again once that generation is deleted |
+| `created_at` / `updated_at` | string | ISO 8601 timestamps                                                                                                                                                                                  |
 
 ### Eval
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | string | Public identifier (e.g. `eval_…`) |
-| `project_id` | string | ID of the owning project |
-| `name` | string | Unique within the project |
-| `agent_id` | string | The agent under test — must be in the same project |
-| `dataset_id` | string | The dataset to run it against — must be in the same project |
-| `scorers` | array | Scorer configs; see [Scorers](#scorers) |
-| `pass_threshold` | number | 0–1, or `null` to report without gating; see [Pass semantics](#pass-semantics) |
-| `group_by` | string | A key of the items' `metadata` a run rolls its scores up by, or `null`; see [Grouped aggregates](#grouped-aggregates) |
-| `policy_ids` | string[] | Required on create. The policies every run acts under; see [Run authority](#run-authority) |
-| `evidence` | object \| null | The rules beyond the threshold, read by the run's verdict or its claim's; see [Evidence](#evidence) |
-| `claim` | object \| null | `{ statement, population, limits }`, what a run of the eval tests; see [The claim](#the-claim) |
-| `criteria` | array \| null | `[{ name, description, scorers, probes }]`, the properties the claim is made of; every scorer sits in exactly one. See [Criteria](#criteria) |
-| `created_at` / `updated_at` | string | ISO 8601 timestamps |
+| Field                       | Type           | Description                                                                                                                                  |
+| --------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | string         | Public identifier (e.g. `eval_…`)                                                                                                            |
+| `project_id`                | string         | ID of the owning project                                                                                                                     |
+| `name`                      | string         | Unique within the project                                                                                                                    |
+| `agent_id`                  | string         | The agent under test — must be in the same project                                                                                           |
+| `dataset_id`                | string         | The dataset to run it against — must be in the same project                                                                                  |
+| `scorers`                   | array          | Scorer configs; see [Scorers](#scorers)                                                                                                      |
+| `pass_threshold`            | number         | 0–1, or `null` to report without gating; see [Pass semantics](#pass-semantics)                                                               |
+| `group_by`                  | string         | A key of the items' `metadata` a run rolls its scores up by, or `null`; see [Grouped aggregates](#grouped-aggregates)                        |
+| `policy_ids`                | string[]       | Required on create. The policies every run acts under; see [Run authority](#run-authority)                                                   |
+| `evidence`                  | object \| null | The rules beyond the threshold, read by the run's verdict or its claim's; see [Evidence](#evidence)                                          |
+| `claim`                     | object \| null | `{ statement, population, limits }`, what a run of the eval tests; see [The claim](#the-claim)                                               |
+| `criteria`                  | array \| null  | `[{ name, description, scorers, probes }]`, the properties the claim is made of; every scorer sits in exactly one. See [Criteria](#criteria) |
+| `created_at` / `updated_at` | string         | ISO 8601 timestamps                                                                                                                          |
 
 An `agent_id` or `dataset_id` naming a resource in another project is rejected with `400`.
 
 ### Eval run
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | string | Public identifier (e.g. `evrun_…`) |
-| `eval_id` | string | ID of the eval this run belongs to |
-| `agent_id` | string \| null | The agent every item ran against, resolved when the run was created; kept after that agent is deleted. `null` on a run that recorded none; see [Version pinning](#version-pinning) |
-| `agent_version` | integer | The one agent version every item ran against; see [Version pinning](#version-pinning) |
-| `definition` | object \| null | The eval's `scorers`, `pass_threshold`, `group_by`, `evidence` and `criteria` as they were when the run was created, which every item is scored and the run settled by; see [Version pinning](#version-pinning). `null` on a run that recorded none |
-| `claim` | object \| null | The eval's `claim` as it was when the run was created: what this run tested; see [The claim](#the-claim). `null` when the eval stated none |
-| `decider_versions` | object \| null | Scorer name → the decider version each [`decider` scorer](#decider-scorers-decider) grades under, resolved when the run started; `null` when the eval has none |
-| `scorer_models` | object \| null | Scorer name → the model each `llm_judge` and `embedding_similarity` scorer grades under, resolved when the run started: `{ ai_provider_id, model }` or `{ model_route_id }` for a judge, `{ embedding_provider, model }` for an embedding scorer; `null` when the run pins none |
-| `status` | string | `queued` \| `running` \| `completed` \| `failed` \| `cancelled` |
-| `baseline_run_id` | string | A terminal run of the same eval, or `null` |
-| `trigger_id` | string | The [trigger](./triggers.md) that started this run, or `null` for a run started through the API. Kept even after that trigger is deleted |
-| `aggregate_scores` | object | Per-scorer `mean` / `pass_rate`, the run `pass_rate` and its [`pass_rate_interval`](#uncertainty), `scored_item_count`, a `grouping` per value of the eval's [`group_by`](#grouped-aggregates) key, and — when the run named a baseline — a `baseline` [comparison](#baseline-deltas). `null` until the run is terminal, and on a cancelled run |
-| `verdict` | string \| null | `supported` \| `refuted` \| `insufficient`; see [Pass semantics](#pass-semantics). `null` when the run has no threshold, until it completes, and on a cancelled or failed run |
-| `verdict_reasons` | array \| null | `[{ scope, verdict, reason }]`, one per judged scope, the run first; `scope` is `{ kind: "run" }`, `{ kind: "group", name }` or `{ kind: "criterion", name }` (a claim's reasons add `live` and `age` scopes, see [Evidence](#evidence)). `null` when `verdict` is |
-| `item_count` / `completed_count` / `errored_count` | integer | Items attempted, scored, and errored. On a [cancelled](#canceling-a-run) run the last two count what actually ran |
-| `error` | object \| null | Why a `failed` run failed, as a [recorded failure](/docs/api#recorded-failures): `PROBE_FAILED` or a scorer's own code (see [Criteria](#criteria)), `AGENT_NOT_FOUND` (`meta.agent_id`) for a queued run whose agent was deleted, `EVAL_RUN_DEFINITION_MISSING` for a run that recorded no definition, `EVAL_RUN_ABANDONED` (`meta.result_count`, `meta.item_count`) for a run the reaper settled, or the code of the failure that stopped a synchronous run. `null` on any other status |
-| `metadata` | object | Caller-owned annotations supplied when the run was started (see [Run metadata](#run-metadata) and [Tags and metadata](iam.md#tags-and-metadata)) |
-| `started_at` / `finished_at` | string | ISO 8601 timestamps, `null` until set |
-| `created_at` | string | ISO 8601 creation timestamp |
+| Field                                              | Type           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                               | string         | Public identifier (e.g. `evrun_…`)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `eval_id`                                          | string         | ID of the eval this run belongs to                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `agent_id`                                         | string \| null | The agent every item ran against, resolved when the run was created; kept after that agent is deleted. `null` on a run that recorded none; see [Version pinning](#version-pinning)                                                                                                                                                                                                                                                                                                       |
+| `agent_version`                                    | integer        | The one agent version every item ran against; see [Version pinning](#version-pinning)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `definition`                                       | object \| null | The eval's `scorers`, `pass_threshold`, `group_by`, `evidence` and `criteria` as they were when the run was created, which every item is scored and the run settled by; see [Version pinning](#version-pinning). `null` on a run that recorded none                                                                                                                                                                                                                                      |
+| `claim`                                            | object \| null | The eval's `claim` as it was when the run was created: what this run tested; see [The claim](#the-claim). `null` when the eval stated none                                                                                                                                                                                                                                                                                                                                               |
+| `decider_versions`                                 | object \| null | Scorer name → the decider version each [`decider` scorer](#decider-scorers-decider) grades under, resolved when the run started; `null` when the eval has none                                                                                                                                                                                                                                                                                                                           |
+| `scorer_models`                                    | object \| null | Scorer name → the model each `llm_judge` and `embedding_similarity` scorer grades under, resolved when the run started: `{ ai_provider_id, model }` or `{ model_route_id }` for a judge, `{ embedding_provider, model }` for an embedding scorer; `null` when the run pins none                                                                                                                                                                                                          |
+| `status`                                           | string         | `queued` \| `running` \| `completed` \| `failed` \| `cancelled`                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `baseline_run_id`                                  | string         | A terminal run of the same eval, or `null`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `trigger_id`                                       | string         | The [trigger](./triggers.md) that started this run, or `null` for a run started through the API. Kept even after that trigger is deleted                                                                                                                                                                                                                                                                                                                                                 |
+| `aggregate_scores`                                 | object         | Per-scorer `mean` / `pass_rate`, the run `pass_rate` and its [`pass_rate_interval`](#uncertainty), `scored_item_count`, a `grouping` per value of the eval's [`group_by`](#grouped-aggregates) key, and — when the run named a baseline — a `baseline` [comparison](#baseline-deltas). `null` until the run is terminal, and on a cancelled run                                                                                                                                          |
+| `verdict`                                          | string \| null | `supported` \| `refuted` \| `insufficient`; see [Pass semantics](#pass-semantics). `null` when the run has no threshold, until it completes, and on a cancelled or failed run                                                                                                                                                                                                                                                                                                            |
+| `verdict_reasons`                                  | array \| null  | `[{ scope, verdict, reason }]`, one per judged scope, the run first; `scope` is `{ kind: "run" }`, `{ kind: "group", name }` or `{ kind: "criterion", name }` (a claim's reasons add `live` and `age` scopes, see [Evidence](#evidence)). `null` when `verdict` is                                                                                                                                                                                                                       |
+| `item_count` / `completed_count` / `errored_count` | integer        | Items attempted, scored, and errored. On a [cancelled](#canceling-a-run) run the last two count what actually ran                                                                                                                                                                                                                                                                                                                                                                        |
+| `error`                                            | object \| null | Why a `failed` run failed, as a [recorded failure](/docs/api#recorded-failures): `PROBE_FAILED` or a scorer's own code (see [Criteria](#criteria)), `AGENT_NOT_FOUND` (`meta.agent_id`) for a queued run whose agent was deleted, `EVAL_RUN_DEFINITION_MISSING` for a run that recorded no definition, `EVAL_RUN_ABANDONED` (`meta.result_count`, `meta.item_count`) for a run the reaper settled, or the code of the failure that stopped a synchronous run. `null` on any other status |
+| `metadata`                                         | object         | Caller-owned annotations supplied when the run was started (see [Run metadata](#run-metadata) and [Tags and metadata](iam.md#tags-and-metadata))                                                                                                                                                                                                                                                                                                                                         |
+| `started_at` / `finished_at`                       | string         | ISO 8601 timestamps, `null` until set                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `created_at`                                       | string         | ISO 8601 creation timestamp                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### Eval result
 
 One row per dataset item per run.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | string | Public identifier (e.g. `evres_…`) |
-| `eval_run_id` | string | ID of the run |
-| `dataset_item_id` | string | The item this scored; `null` once that item is deleted |
-| `input` | array | **Frozen copy** of the item's input at run time |
-| `expected_output` | string | **Frozen copy** of the item's expected output at run time |
-| `generation_id` | string | The generation that produced the output, or `null` |
-| `output` | string | The agent's final output text. `null` only when there is none — the generation failed or never completed — or once the linked generation's content is [purged](#retention-and-erasure). An item errored by a **scorer** keeps the output it was graded on |
-| `scores` | array | `[{ scorer, score, passed, reasoning?, decision_id? }]`, one entry per scorer in the order the eval declares them. `scorer` is the type — or the scorer's `name` for a [`tool`](#custom-scorers-tool) or [`decider`](#decider-scorers-decider) scorer. `reasoning` is present for `llm_judge`, and for `tool` scorers whose tool returned one; `decision_id` for `decider` scorers |
-| `passed` | boolean | AND over the per-scorer `passed` flags |
-| `human_label` | object | `{ passed, note, labeled_by_principal_type, labeled_by_principal_id, labeled_by_acts_for, labeled_at }`: a user's or API key's verdict on the item ([Human labels and calibration](#human-labels-and-calibration)); `null` when nobody labeled it |
-| `error` | object | Item-level failure reason as a [recorded failure](/docs/api#recorded-failures) — `GENERATION_NOT_COMPLETED`, `GENERATION_FAILED`, or a scorer's own code (`EVAL_SCORING_FAILED` when it has none) with a message starting `Scoring failed:`; set instead of scoring, never alongside it |
-| `created_at` | string | ISO 8601 creation timestamp |
+| Field             | Type    | Description                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | string  | Public identifier (e.g. `evres_…`)                                                                                                                                                                                                                                                                                                                                                 |
+| `eval_run_id`     | string  | ID of the run                                                                                                                                                                                                                                                                                                                                                                      |
+| `dataset_item_id` | string  | The item this scored; `null` once that item is deleted                                                                                                                                                                                                                                                                                                                             |
+| `input`           | array   | **Frozen copy** of the item's input at run time                                                                                                                                                                                                                                                                                                                                    |
+| `expected_output` | string  | **Frozen copy** of the item's expected output at run time                                                                                                                                                                                                                                                                                                                          |
+| `generation_id`   | string  | The generation that produced the output, or `null`                                                                                                                                                                                                                                                                                                                                 |
+| `output`          | string  | The agent's final output text. `null` only when there is none — the generation failed or never completed — or once the linked generation's content is [purged](#retention-and-erasure). An item errored by a **scorer** keeps the output it was graded on                                                                                                                          |
+| `scores`          | array   | `[{ scorer, score, passed, reasoning?, decision_id? }]`, one entry per scorer in the order the eval declares them. `scorer` is the type — or the scorer's `name` for a [`tool`](#custom-scorers-tool) or [`decider`](#decider-scorers-decider) scorer. `reasoning` is present for `llm_judge`, and for `tool` scorers whose tool returned one; `decision_id` for `decider` scorers |
+| `passed`          | boolean | AND over the per-scorer `passed` flags                                                                                                                                                                                                                                                                                                                                             |
+| `human_label`     | object  | `{ passed, note, labeled_by_principal_type, labeled_by_principal_id, labeled_by_acts_for, labeled_at }`: a user's or API key's verdict on the item ([Human labels and calibration](#human-labels-and-calibration)); `null` when nobody labeled it                                                                                                                                  |
+| `error`           | object  | Item-level failure reason as a [recorded failure](/docs/api#recorded-failures) — `GENERATION_NOT_COMPLETED`, `GENERATION_FAILED`, or a scorer's own code (`EVAL_SCORING_FAILED` when it has none) with a message starting `Scoring failed:`; set instead of scoring, never alongside it                                                                                            |
+| `created_at`      | string  | ISO 8601 creation timestamp                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Key Concepts
 
@@ -139,11 +139,11 @@ An eval run is `srn:project/<project_id>/eval/<eval_id>/eval_run/<eval_run_id>` 
 
 ### The engine and the scorers
 
-| Layer | What it covers here | Where it is documented |
-| --- | --- | --- |
-| **The engine** — mechanics, not configurable, no opinions | Executing every item against the real agent, [freezing inputs](#frozen-inputs), [version pinning](#version-pinning), [pass semantics](#pass-semantics) and aggregation, [error handling](#errors-are-not-zeros), [sync/queued execution](#synchronous-and-queued-runs), [cancelation](#canceling-a-run), [scheduling](#scheduled-runs), [baseline deltas](#baseline-deltas), [webhooks](#lifecycle-webhooks), [metering](#eval-spend-is-separable-from-production-spend), [retention](#retention-and-erasure) | The sections named at left |
-| **The algorithms** — opinionated, swappable | The [scorers](#scorers): what "good output" means for an item | [Scorers](#scorers), [LLM judge](#llm-judge) |
-| **Bring your own** | A scorer whose grading logic is your code | [Custom scorers](#custom-scorers-tool) |
+| Layer                                                     | What it covers here                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Where it is documented                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **The engine** — mechanics, not configurable, no opinions | Executing every item against the real agent, [freezing inputs](#frozen-inputs), [version pinning](#version-pinning), [pass semantics](#pass-semantics) and aggregation, [error handling](#errors-are-not-zeros), [sync/queued execution](#synchronous-and-queued-runs), [cancelation](#canceling-a-run), [scheduling](#scheduled-runs), [baseline deltas](#baseline-deltas), [webhooks](#lifecycle-webhooks), [metering](#eval-spend-is-separable-from-production-spend), [retention](#retention-and-erasure) | The sections named at left                   |
+| **The algorithms** — opinionated, swappable               | The [scorers](#scorers): what "good output" means for an item                                                                                                                                                                                                                                                                                                                                                                                                                                                 | [Scorers](#scorers), [LLM judge](#llm-judge) |
+| **Bring your own**                                        | A scorer whose grading logic is your code                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | [Custom scorers](#custom-scorers-tool)       |
 
 The engine's guarantees hold identically for built-in and custom scorers.
 
@@ -160,28 +160,28 @@ eval, that its outcomes (`scores[].scorer`), aggregate scores and calibration ke
 scorer without one is `400 VALIDATION_FAILED`. Several scorers of one type coexist under
 distinct names.
 
-| `type` | Config | Scores |
-| --- | --- | --- |
-| `exact_match` | — | 1 when the trimmed output text equals `expected_output`; an item with no reference answer cannot pass |
-| `contains` | `value`, `case_sensitive` (default `false`) | 1 when `value` occurs in the output text |
-| `json_logic` | `expression` | 1 when the [JSON Logic](https://jsonlogic.com) expression evaluates truthy |
-| `output_schema` | `schema` (optional) | 1 when the structured output validates against the schema |
-| `embedding_similarity` | `pass_threshold` | The cosine similarity between the embeddings of the output text and `expected_output`, clamped to 0–1; see [Embedding similarity](#embedding-similarity) |
-| `llm_judge` | `prompt`, `pass_threshold`, `ai_provider_id` (optional), `model` (optional) | The judge's 0–1 score; see [LLM judge](#llm-judge) |
-| `tool` | `name`, `tool_id`, `action` (builtin/mcp tools), `preset_parameters` (optional), `pass_threshold` (optional) | Whatever your algorithm answers; see [Custom scorers](#custom-scorers-tool) |
-| `decider` | `name`, `decider_id`, `score`, `pass_threshold`, `input` (optional) | `score` evaluated over the answers of a [decision](./deciders.md); see [Decider scorers](#decider-scorers-decider) |
+| `type`                 | Config                                                                                                       | Scores                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exact_match`          | —                                                                                                            | 1 when the trimmed output text equals `expected_output`; an item with no reference answer cannot pass                                                    |
+| `contains`             | `value`, `case_sensitive` (default `false`)                                                                  | 1 when `value` occurs in the output text                                                                                                                 |
+| `json_logic`           | `expression`                                                                                                 | 1 when the [JSON Logic](https://jsonlogic.com) expression evaluates truthy                                                                               |
+| `output_schema`        | `schema` (optional)                                                                                          | 1 when the structured output validates against the schema                                                                                                |
+| `embedding_similarity` | `pass_threshold`                                                                                             | The cosine similarity between the embeddings of the output text and `expected_output`, clamped to 0–1; see [Embedding similarity](#embedding-similarity) |
+| `llm_judge`            | `prompt`, `pass_threshold`, `ai_provider_id` (optional), `model` (optional)                                  | The judge's 0–1 score; see [LLM judge](#llm-judge)                                                                                                       |
+| `tool`                 | `name`, `tool_id`, `action` (builtin/mcp tools), `preset_parameters` (optional), `pass_threshold` (optional) | Whatever your algorithm answers; see [Custom scorers](#custom-scorers-tool)                                                                              |
+| `decider`              | `name`, `decider_id`, `score`, `pass_threshold`, `input` (optional)                                          | `score` evaluated over the answers of a [decision](./deciders.md); see [Decider scorers](#decider-scorers-decider)                                       |
 
 `exact_match`, `contains`, `embedding_similarity` and `llm_judge` read the final **text**;
 `output_schema` validates the **structured object** the platform parsed. `json_logic` sees
 both, through these variables:
 
-| Var | Value |
-| --- | --- |
-| `input` | The item's input messages |
-| `output` | The final output text |
-| `object` | The structured output. **Absent** when the agent has no `output_schema` — an expression over it evaluates falsy rather than erroring |
-| `expected` | The item's `expected_output` |
-| `item.metadata` | The item's metadata bag |
+| Var             | Value                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `input`         | The item's input messages                                                                                                            |
+| `output`        | The final output text                                                                                                                |
+| `object`        | The structured output. **Absent** when the agent has no `output_schema` — an expression over it evaluates falsy rather than erroring |
+| `expected`      | The item's `expected_output`                                                                                                         |
+| `item.metadata` | The item's metadata bag                                                                                                              |
 
 An `output_schema` scorer is rejected with `400` unless the **agent under test** carries an
 `output_schema`, even when the scorer supplies its own `schema`: structured output is only
@@ -201,7 +201,7 @@ and its meaning differs per embedding model, so calibrate it against your own da
 
 - An item with **no `expected_output`** scores 0 and cannot pass (as for `exact_match`).
   The embedding backend is not called for such an item.
-- An **embedding backend failure** marks the *item* errored — never the run failed, never
+- An **embedding backend failure** marks the _item_ errored — never the run failed, never
   a score of 0.
 
 The run pins the embedding model in `scorer_models` when it starts and grades every item
@@ -219,11 +219,11 @@ default cannot be cleared while such an eval inherits it. The `prompt` carries t
 value containing `{{output}}` is never re-expanded; an unrecognised `{{…}}` is left as
 written):
 
-| Slot | Filled with |
-| --- | --- |
-| `{{input}}` | The item's input messages (JSON when not a plain string) |
-| `{{output}}` | The agent's final output text |
-| `{{expected}}` | The item's `expected_output`, or empty when it has none |
+| Slot           | Filled with                                              |
+| -------------- | -------------------------------------------------------- |
+| `{{input}}`    | The item's input messages (JSON when not a plain string) |
+| `{{output}}`   | The agent's final output text                            |
+| `{{expected}}` | The item's `expected_output`, or empty when it has none  |
 
 The judge must answer with a JSON object carrying a numeric `score` between 0 and 1 and an
 optional `reasoning` string (stored on the result). Prose or a code fence around it is
@@ -239,13 +239,13 @@ The [bring-your-own-algorithm seam](../advanced/engines-and-algorithms.md): the 
 invokes a [tool](./tools.md) you own once per item; it answers with the same
 `{ score, passed }` shape as every built-in scorer.
 
-| Config field | Required | Meaning |
-| --- | --- | --- |
-| `name` | yes | Keys this scorer's outcomes and aggregate buckets ([Scorers](#scorers)) |
-| `tool_id` | yes | The tool that grades each item. Must belong to the eval's project and be server-callable — `http`, `mcp`, `builtin`, or `pipeline`. A `client` tool is rejected with `400`: it pauses for a calling client, and an eval run scores server-side |
-| `action` | `mcp`; `builtin` unless a `preset_parameters` (the scorer's or the tool's) names `action` | The operation to invoke on a multi-action tool |
-| `preset_parameters` | no | Fixed values merged into every call's input at the top level. The engine-injected keys below are reserved and rejected |
-| `pass_threshold` | no | Fallback verdict cutoff; see below |
+| Config field        | Required                                                                                  | Meaning                                                                                                                                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`              | yes                                                                                       | Keys this scorer's outcomes and aggregate buckets ([Scorers](#scorers))                                                                                                                                                                        |
+| `tool_id`           | yes                                                                                       | The tool that grades each item. Must belong to the eval's project and be server-callable — `http`, `mcp`, `builtin`, or `pipeline`. A `client` tool is rejected with `400`: it pauses for a calling client, and an eval run scores server-side |
+| `action`            | `mcp`; `builtin` unless a `preset_parameters` (the scorer's or the tool's) names `action` | The operation to invoke on a multi-action tool                                                                                                                                                                                                 |
+| `preset_parameters` | no                                                                                        | Fixed values merged into every call's input at the top level. The engine-injected keys below are reserved and rejected                                                                                                                         |
+| `pass_threshold`    | no                                                                                        | Fallback verdict cutoff; see below                                                                                                                                                                                                             |
 
 **Input** — the engine calls the tool with the same variables a `json_logic` expression
 reads:
@@ -253,10 +253,10 @@ reads:
 ```jsonc
 {
   "input": [{ "role": "user", "content": "Is this friendly?" }], // the item's input messages
-  "output": "Absolutely, very friendly!",  // the agent's final output text
-  "object": { "category": "other" },       // structured output; absent when the agent has no output_schema
-  "expected": "yes",                        // the item's expected_output, or null
-  "item": { "metadata": { "topic": "tone" } }
+  "output": "Absolutely, very friendly!", // the agent's final output text
+  "object": { "category": "other" }, // structured output; absent when the agent has no output_schema
+  "expected": "yes", // the item's expected_output, or null
+  "item": { "metadata": { "topic": "tone" } },
   // preset_parameters are merged in at the top level
 }
 ```
@@ -266,9 +266,9 @@ reads:
 
 ```jsonc
 {
-  "score": 0.9,               // required, 0–1
-  "passed": true,             // optional — your algorithm's own verdict
-  "reasoning": "Warm phrasing." // optional, stored on the result
+  "score": 0.9, // required, 0–1
+  "passed": true, // optional — your algorithm's own verdict
+  "reasoning": "Warm phrasing.", // optional, stored on the result
 }
 ```
 
@@ -309,7 +309,9 @@ const { data, error } = await naturaliEngine.evaluations.createEval({
     agent_id: agentId,
     dataset_id: datasetId,
     policy_ids: [policyId],
-    scorers: [{ type: 'tool', name: 'tone', tool_id: toolId, pass_threshold: 0.5 }],
+    scorers: [
+      { type: 'tool', name: 'tone', tool_id: toolId, pass_threshold: 0.5 },
+    ],
     pass_threshold: 0.8,
   },
 });
@@ -346,16 +348,16 @@ A `decider` scorer grades each item with a decision of a project [decider](./dec
 the questions are the decider's, versioned and shared with every other caller of it, so
 the eval grades exactly what production asks the same decider.
 
-| Config field | Required | Meaning |
-| --- | --- | --- |
-| `name` | yes | Keys this scorer's outcomes and aggregate buckets, as for a `tool` scorer |
-| `decider_id` | yes | A decider in the eval's project; checked at eval create, update and run start |
-| `score` | yes | [JSON Logic](https://jsonlogic.com) over `{ answers, answers_by_name }`, the decision's answers in question order and keyed by question `name`, yielding the item's 0–1 score |
-| `pass_threshold` | yes | The item passes when `score >= pass_threshold`. No default, as on `llm_judge` |
-| `input` | no | JSON Logic over the item context (`input`, `output`, `object`, `expected`, `item`) building the decision's `input`. Omitted, the input is that context itself |
+| Config field     | Required | Meaning                                                                                                                                                                       |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | yes      | Keys this scorer's outcomes and aggregate buckets, as for a `tool` scorer                                                                                                     |
+| `decider_id`     | yes      | A decider in the eval's project, answered by an agent or a tool; checked at eval create, update and run start, and a person answerer is `400 DECIDER_WAITS_ON_PERSON`         |
+| `score`          | yes      | [JSON Logic](https://jsonlogic.com) over `{ answers, answers_by_name }`, the decision's answers in question order and keyed by question `name`, yielding the item's 0–1 score |
+| `pass_threshold` | yes      | The item passes when `score >= pass_threshold`. No default, as on `llm_judge`                                                                                                 |
+| `input`          | no       | JSON Logic over the item context (`input`, `output`, `object`, `expected`, `item`) building the decision's `input`. Omitted, the input is that context itself                 |
 
-A predicate's `probability` is the natural score: a tool backend returns the model's
-certainty, which a bare true/false drops (an agent backend records 1 or 0). A score
+A predicate's `probability` is the natural score: a tool answerer returns the model's
+certainty, which a bare true/false drops (an agent answerer records 1 or 0). A score
 answer's `score` is a level index; divide it by the top index (`tone` below has three
 levels) to read it as 0–1:
 
@@ -364,7 +366,10 @@ levels) to read it as 0–1:
   "type": "decider",
   "name": "reply_review",
   "decider_id": "dcd_…",
-  "input": { "customer": { "var": "input.0.content" }, "reply": { "var": "output" } },
+  "input": {
+    "customer": { "var": "input.0.content" },
+    "reply": { "var": "output" }
+  },
   "score": {
     "*": [
       { "var": "answers_by_name.resolves_issue.probability" },
@@ -381,12 +386,14 @@ levels) to read it as 0–1:
   landing mid-run cannot grade half the items under other criteria. A baseline graded
   under another version is still compared: read `decider_versions` on both runs.
 - **One decision per item attempt**, requested as the run with `metadata` `{ eval_id,
-  eval_run_id, dataset_item_id }` and read back through `decision_id`. Its spend is the
+eval_run_id, dataset_item_id }` and read back through `decision_id`. Its spend is the
   decision's own (`source: decider` in [usage](./usage.md)).
 - **The run's authority.** Like every scorer and every item's generation, the decision
   runs under the authority the run stores ([Run authority](#run-authority)), so the eval's
-  `policy_ids` must allow `deciders:CreateDecision` and the decider backend's own start
+  `policy_ids` must allow `deciders:CreateDecision` and the decider answerer's own start
   action.
+- **The machine's answer.** A scorer decision never escalates: under a decider's
+  `escalation`, the item is graded on the agent's or tool's answers.
 - **Errors are not zeros.** A failed decision, or a `score` that is not a number in 0–1,
   errors the item with the decision's id and code in `error`.
 
@@ -472,10 +479,11 @@ naturali-engine create-dataset-item-from-generation \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await naturaliEngine.evaluations.createDatasetItemFromGeneration({
-  path: { dataset_id: datasetId },
-  body: { generation_id: generationId },
-});
+const { data, error } =
+  await naturaliEngine.evaluations.createDatasetItemFromGeneration({
+    path: { dataset_id: datasetId },
+    body: { generation_id: generationId },
+  });
 if (error) throw new Error(JSON.stringify(error));
 ```
 
@@ -542,7 +550,9 @@ queued run.
   "agent_id": "agent_V1StGXR8Z5jdHi6B",
   "agent_version": 7,
   "definition": {
-    "scorers": [{ "type": "contains", "name": "mentions_refund", "value": "refund" }],
+    "scorers": [
+      { "type": "contains", "name": "mentions_refund", "value": "refund" }
+    ],
     "pass_threshold": 0.8,
     "group_by": "kind",
     "evidence": { "required_groups": ["refund"] }
@@ -568,10 +578,10 @@ its `verdict` is `supported`.
    is; otherwise it reads the [95% interval](#uncertainty) of the **pass rate** (passed
    items over non-errored items) against the threshold:
 
-   | Condition | `verdict` |
-   | --- | --- |
-   | `pass_rate_interval.low` at or above the threshold | `supported` |
-   | `pass_rate_interval.high` below the threshold | `refuted` |
+   | Condition                                            | `verdict`      |
+   | ---------------------------------------------------- | -------------- |
+   | `pass_rate_interval.low` at or above the threshold   | `supported`    |
+   | `pass_rate_interval.high` below the threshold        | `refuted`      |
    | The threshold inside the interval, or nothing scored | `insufficient` |
 
 4. **Per required group** — each group [`evidence.required_groups`](#evidence) names is
@@ -593,15 +603,18 @@ the run's verdict, `live`, `max_run_age_days` and `min_calibration` only by its 
 verdict](./agents.md#claims-a-version-holds). The run copies it onto `definition`. `null` declares none; on update, `null` clears it and
 omitting it keeps it.
 
-| Key | Rule |
-| --- | --- |
-| `required_groups` | Values of `group_by`, each judged on its own interval ([Pass semantics](#pass-semantics)). Needs `group_by`; names are non-empty and unique. Other groups stay report-only |
-| `live` | Rules over the agent version's production traffic, read by the [claim's verdict](./agents.md#claims-a-version-holds), never by the run's (below) |
-| `max_run_age_days` | A claim whose speaking run finished longer ago than this is `insufficient` (`scope: { kind: "age" }`) |
-| `min_calibration` | `{ labeled, agreement }`: each externally graded scorer must agree with at least `agreement` of at least `labeled` human labels, or the claim is `insufficient` ([Human labels and calibration](#human-labels-and-calibration)) |
+| Key                | Rule                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `required_groups`  | Values of `group_by`, each judged on its own interval ([Pass semantics](#pass-semantics)). Needs `group_by`; names are non-empty and unique. Other groups stay report-only                                                      |
+| `live`             | Rules over the agent version's production traffic, read by the [claim's verdict](./agents.md#claims-a-version-holds), never by the run's (below)                                                                                |
+| `max_run_age_days` | A claim whose speaking run finished longer ago than this is `insufficient` (`scope: { kind: "age" }`)                                                                                                                           |
+| `min_calibration`  | `{ labeled, agreement }`: each externally graded scorer must agree with at least `agreement` of at least `labeled` human labels, or the claim is `insufficient` ([Human labels and calibration](#human-labels-and-calibration)) |
 
 ```json
-{ "group_by": "payment_method", "evidence": { "required_groups": ["pix", "card", "boleto"] } }
+{
+  "group_by": "payment_method",
+  "evidence": { "required_groups": ["pix", "card", "boleto"] }
+}
 ```
 
 An unknown key, `required_groups` without `group_by`, an empty or repeated name, and
@@ -613,12 +626,12 @@ name; not `total`) and finished (`completed` or `failed`), excluding those an ev
 approvals linked to them by `generation_id`. A row with no generation link is not read. Each
 declared rule adds a reason with `scope: { kind: "live", name: <rule> }`:
 
-| Rule | `refuted` when | `insufficient` when |
-| --- | --- | --- |
-| `min_served_generations` | never | fewer served generations than the minimum |
-| `guardrail_tripwires: { max }` | more tripwires than `max` | nothing served |
-| `approval_rejections: { max_rate, min_decided }` | rejected over decided (`approved` or `rejected`) above `max_rate` | fewer than `min_decided` decided |
-| `generation_failures: { max_rate }` | failed over served above `max_rate` | nothing served |
+| Rule                                             | `refuted` when                                                    | `insufficient` when                       |
+| ------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------- |
+| `min_served_generations`                         | never                                                             | fewer served generations than the minimum |
+| `guardrail_tripwires: { max }`                   | more tripwires than `max`                                         | nothing served                            |
+| `approval_rejections: { max_rate, min_decided }` | rejected over decided (`approved` or `rejected`) above `max_rate` | fewer than `min_decided` decided          |
+| `generation_failures: { max_rate }`              | failed over served above `max_rate`                               | nothing served                            |
 
 ```json
 {
@@ -696,11 +709,11 @@ to the one it measures:
 }
 ```
 
-| Rule | Refusal |
-| --- | --- |
-| Every scorer sits in exactly one criterion | a scorer in none or in two, or an unknown scorer name: `400 VALIDATION_FAILED` |
-| `name` is unique within the eval; `description` is a sentence a reviewer reads | `400 VALIDATION_FAILED` |
-| `probes` holds at least one probe that passes and one that fails; each is `{ output, passed, object?, metadata?, note?, input?, expected_output? }` | `400 VALIDATION_FAILED` |
+| Rule                                                                                                                                                | Refusal                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Every scorer sits in exactly one criterion                                                                                                          | a scorer in none or in two, or an unknown scorer name: `400 VALIDATION_FAILED` |
+| `name` is unique within the eval; `description` is a sentence a reviewer reads                                                                      | `400 VALIDATION_FAILED`                                                        |
+| `probes` holds at least one probe that passes and one that fails; each is `{ output, passed, object?, metadata?, note?, input?, expected_output? }` | `400 VALIDATION_FAILED`                                                        |
 
 An item passes a criterion when every scorer the criterion binds passed it. A run copies
 `criteria` into its `definition`, reports each criterion in `aggregate_scores.criteria`
@@ -717,9 +730,9 @@ is the `passed` it declares. The scorers grade `output` as the text, `object` as
 structured output (`output_schema`, and `object` in `json_logic`) and `metadata` as
 `item.metadata`. Every run grades its probes before its first item:
 
-| Run | Probe that does not hold | Scorer that cannot grade a probe |
-| --- | --- | --- |
-| `wait: true` | the run settles `failed`; `400 PROBE_FAILED`, `meta` naming the run (`eval_run_id`) and each probe in `failed` (`criterion`, `index`, `expected`, `passed`) | the run settles `failed`; the scorer's own error |
+| Run           | Probe that does not hold                                                                                                                                                                                      | Scorer that cannot grade a probe                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `wait: true`  | the run settles `failed`; `400 PROBE_FAILED`, `meta` naming the run (`eval_run_id`) and each probe in `failed` (`criterion`, `index`, `expected`, `passed`)                                                   | the run settles `failed`; the scorer's own error                            |
 | `wait: false` | answers `201 queued`; its first task grades the probes in the worker while the other items wait, then the run settles `failed` (`eval_runs.failed`), its `error` the `PROBE_FAILED` a synchronous run answers | the run settles `failed` (`eval_runs.failed`), its `error` the scorer's own |
 
 [`POST /api/v1/evals/{eval_id}/probes`](/docs/api/evaluations/check-eval-probes)
@@ -735,11 +748,11 @@ eval write never runs them.
 run reports the claim it tested, never the eval's current wording. `null` states none; on
 update, a claim replaces the stored one whole, `null` clears it and omitting it keeps it.
 
-| Key | Content |
-| --- | --- |
-| `statement` | Required. The sentence a `supported` verdict backs |
+| Key          | Content                                                   |
+| ------------ | --------------------------------------------------------- |
+| `statement`  | Required. The sentence a `supported` verdict backs        |
 | `population` | Who or what the dataset's items are drawn from, or `null` |
-| `limits` | Conditions the verdict does not cover, or `null` |
+| `limits`     | Conditions the verdict does not cover, or `null`          |
 
 ```json
 {
@@ -770,10 +783,10 @@ alongside the `error`. The generation stays linked either way.
 `wait` selects how a run executes (see [sync vs async](../advanced/sync-and-async.md)).
 Both modes share one execution and finalize path.
 
-| `wait` | Behavior |
-| --- | --- |
-| `true` | Executes items sequentially in-process and returns the run **terminal**, with its scores. Capped at **25 items** — a larger dataset is rejected with `400`. |
-| `false` (default) | Enqueues one task per item and returns immediately with `status: "queued"`. No item cap. |
+| `wait`            | Behavior                                                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `true`            | Executes items sequentially in-process and returns the run **terminal**, with its scores. Capped at **25 items** — a larger dataset is rejected with `400`. |
+| `false` (default) | Enqueues one task per item and returns immediately with `status: "queued"`. No item cap.                                                                    |
 
 An **empty** dataset is rejected in both modes.
 
@@ -791,7 +804,7 @@ that still has queued tasks is left alone.
 
 ### Run metadata
 
-`start-eval-run` accepts a `metadata` bag: caller-owned key/value annotations, stored on the run and returned verbatim by every read of it, the list included. Use it to record what the run measured — the commit or release candidate, the CI job, the experiment. `trigger_id` records a *scheduled* origin; `metadata` records the caller's own.
+`start-eval-run` accepts a `metadata` bag: caller-owned key/value annotations, stored on the run and returned verbatim by every read of it, the list included. Use it to record what the run measured — the commit or release candidate, the CI job, the experiment. `trigger_id` records a _scheduled_ origin; `metadata` records the caller's own.
 
 Nothing in the scoring path reads it, and no key is reserved: `status`, `agent_version`, `aggregate_scores`, `verdict` and the counts are fields of their own and cannot be written from here. A non-object `metadata` is rejected with `400 VALIDATION_FAILED` and no run is created.
 
@@ -970,11 +983,11 @@ curl -X POST https://api.example.com/api/v1/triggers \
 
 Datasets, their items, and evals are declarable in a [Formation](./formations.md) template:
 
-| Resource type | Properties |
-| --- | --- |
-| `dataset` | `name`, `description` |
-| `dataset_item` | `dataset_id`, `input`, `expected_output`, `metadata` |
-| `eval` | `name`, `agent_id`, `dataset_id`, `policy_ids`, `scorers`, `pass_threshold`, `group_by` |
+| Resource type  | Properties                                                                              |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `dataset`      | `name`, `description`                                                                   |
+| `dataset_item` | `dataset_id`, `input`, `expected_output`, `metadata`                                    |
+| `eval`         | `name`, `agent_id`, `dataset_id`, `policy_ids`, `scorers`, `pass_threshold`, `group_by` |
 
 Items are their own resource, so an item curated through the API is never collateral of a
 formation apply. `dataset_id` is immutable on a `dataset_item`. Running the suite gives
@@ -988,16 +1001,16 @@ or declare it with `deletion_policy: retain`.
 Pass `baseline_run_id` (a terminal run of the **same** eval; a run of another eval is a
 `400`) and the finished run's `aggregate_scores.baseline` reports how it moved:
 
-| Field | Meaning |
-| --- | --- |
-| `run_id` | The baseline compared against |
-| `compared_item_count` | Items present and scorable in **both** runs — the basis of every delta |
-| `added_item_count` | Scorable here but not in the baseline (added since, or errored there) |
-| `removed_item_count` | Scorable in the baseline but not here (removed since, or errored here) |
-| `pass_rate_delta` | Run-level pass-rate delta over the intersection; `null` when the two runs share no comparable item |
-| `flipped` | `improved` (passed here, failed in the baseline) and `regressed` (the reverse) among the compared items |
-| `p_value` | Exact McNemar p-value of the `flipped` split; see [Uncertainty](#uncertainty) |
-| `scorers` | Per scorer name, `mean_delta` and `pass_rate_delta` |
+| Field                 | Meaning                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `run_id`              | The baseline compared against                                                                           |
+| `compared_item_count` | Items present and scorable in **both** runs — the basis of every delta                                  |
+| `added_item_count`    | Scorable here but not in the baseline (added since, or errored there)                                   |
+| `removed_item_count`  | Scorable in the baseline but not here (removed since, or errored here)                                  |
+| `pass_rate_delta`     | Run-level pass-rate delta over the intersection; `null` when the two runs share no comparable item      |
+| `flipped`             | `improved` (passed here, failed in the baseline) and `regressed` (the reverse) among the compared items |
+| `p_value`             | Exact McNemar p-value of the `flipped` split; see [Uncertainty](#uncertainty)                           |
+| `scorers`             | Per scorer name, `mean_delta` and `pass_rate_delta`                                                     |
 
 Positive deltas mean this run scored **higher**. Every number is computed over the
 **item intersection**, recomputing both sides, so dataset drift shows up in the counts. A
@@ -1037,11 +1050,11 @@ the run-level figures:
 }
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `grouping.group_by` | The key the groups were read from |
-| `grouping.groups` | Group value → its `pass_rate`, `pass_rate_interval`, `scored_item_count` and per-scorer `mean` / `pass_rate`, computed as the run's own are |
-| `grouping.ungrouped_item_count` | Scored items that name no group |
+| Field                           | Meaning                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `grouping.group_by`             | The key the groups were read from                                                                                                           |
+| `grouping.groups`               | Group value → its `pass_rate`, `pass_rate_interval`, `scored_item_count` and per-scorer `mean` / `pass_rate`, computed as the run's own are |
+| `grouping.ungrouped_item_count` | Scored items that name no group                                                                                                             |
 
 - **Only a string names a group.** An item whose `metadata` lacks the key, holds a
   non-string under it (`7`, `true`, an object), or whose dataset item was deleted counts in
@@ -1083,11 +1096,11 @@ its figures can be trusted, with no extra call:
 }
 ```
 
-| Figure | Reads |
-| --- | --- |
-| `pass_rate_interval` | The 95% [Wilson score interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval) around `pass_rate`: where the pass rate of this agent over items like these plausibly lies, given how many were scored. It stays inside 0–1 and keeps its coverage on a handful of items. `null` exactly when `pass_rate` is |
-| `baseline.flipped` | The compared items that changed verdict; `pass_rate_delta` is `(improved − regressed) / compared_item_count` |
-| `baseline.p_value` | The exact two-sided [McNemar](https://en.wikipedia.org/wiki/McNemar%27s_test) p-value of that split: how likely a split at least this uneven is when an item is equally likely to flip either way, which is what an unchanged agent produces, whether the flips come from the model's randomness or from borderline items. `1` when nothing flipped; `null` when the runs share no compared item |
+| Figure               | Reads                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pass_rate_interval` | The 95% [Wilson score interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval) around `pass_rate`: where the pass rate of this agent over items like these plausibly lies, given how many were scored. It stays inside 0–1 and keeps its coverage on a handful of items. `null` exactly when `pass_rate` is                                        |
+| `baseline.flipped`   | The compared items that changed verdict; `pass_rate_delta` is `(improved − regressed) / compared_item_count`                                                                                                                                                                                                                                                                                     |
+| `baseline.p_value`   | The exact two-sided [McNemar](https://en.wikipedia.org/wiki/McNemar%27s_test) p-value of that split: how likely a split at least this uneven is when an item is equally likely to flip either way, which is what an unchanged agent produces, whether the flips come from the model's randomness or from borderline items. `1` when nothing flipped; `null` when the runs share no compared item |
 
 - **A small `p_value` says the change is real, not that it is large.** `9` improved against
   `6` regressed is `p = 0.61`: indistinguishable from noise. `6` against `0` is
@@ -1106,10 +1119,10 @@ its figures can be trusted, with no extra call:
 
 Two [webhook](./webhooks.md) events carry a run's outcome:
 
-| Event | Fires when |
-| --- | --- |
-| `eval_runs.completed` | A run reached a terminal status with its items scored |
-| `eval_runs.failed` | A run could not be executed to completion; its `error` says why |
+| Event                 | Fires when                                                      |
+| --------------------- | --------------------------------------------------------------- |
+| `eval_runs.completed` | A run reached a terminal status with its items scored           |
+| `eval_runs.failed`    | A run could not be executed to completion; its `error` says why |
 
 Both carry the [eval run](#eval-run) in `data`, `claim`, `verdict`, `verdict_reasons`, `aggregate_scores` and `error` included,
 so a promotion gate needs no second call. Exactly one event fires per terminal run.
@@ -1163,7 +1176,9 @@ therefore name the datasets and evals it covers:
     {
       "effect": "Allow",
       "action": ["evaluations:GetEval", "evaluations:RunEval"],
-      "resource": ["srn:project/proj_V1StGXR8Z5jdHi6B/eval/eval_V1StGXR8Z5jdHi6B"]
+      "resource": [
+        "srn:project/proj_V1StGXR8Z5jdHi6B/eval/eval_V1StGXR8Z5jdHi6B"
+      ]
     }
   ]
 }
@@ -1174,14 +1189,14 @@ statement on the eval or the dataset reaches them, but each operation on them ha
 an action of its own: the statement above reads and runs the eval, and reads none
 of its runs.
 
-| Operation | Action |
-|---|---|
-| Update a dataset or an eval | `evaluations:UpdateDataset`, `evaluations:UpdateEval` |
+| Operation                               | Action                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Update a dataset or an eval             | `evaluations:UpdateDataset`, `evaluations:UpdateEval`                                                                             |
 | List, add, update, delete dataset items | `evaluations:ListDatasetItems`, `evaluations:CreateDatasetItem`, `evaluations:UpdateDatasetItem`, `evaluations:DeleteDatasetItem` |
-| List an eval's runs | `evaluations:ListEvalRuns` |
-| Read a run and its calibration | `evaluations:GetEvalRun` |
-| List a run's results | `evaluations:ListEvalResults` |
-| Label a result, cancel a run | `evaluations:LabelEvalResult`, `evaluations:CancelEvalRun` |
+| List an eval's runs                     | `evaluations:ListEvalRuns`                                                                                                        |
+| Read a run and its calibration          | `evaluations:GetEvalRun`                                                                                                          |
+| List a run's results                    | `evaluations:ListEvalResults`                                                                                                     |
+| Label a result, cancel a run            | `evaluations:LabelEvalResult`, `evaluations:CancelEvalRun`                                                                        |
 
 Curating an item from a generation ([`POST /api/v1/datasets/{dataset_id}/items/from-generation`](/docs/api/evaluations/create-dataset-item-from-generation)) checks both halves: `evaluations:CreateDatasetItem` against the dataset, and `generations:GetGeneration` against the generation being copied — so it can never become a way to read a turn the caller could not fetch directly.
 
@@ -1272,7 +1287,13 @@ const { data, error } = await naturaliEngine.evaluations.createEval({
     agent_id: agentId,
     dataset_id: datasetId,
     policy_ids: [policyId],
-    scorers: [{ type: 'contains', name: 'names_schedule', value: 'first of each month' }],
+    scorers: [
+      {
+        type: 'contains',
+        name: 'names_schedule',
+        value: 'first of each month',
+      },
+    ],
     pass_threshold: 0.8,
   },
 });

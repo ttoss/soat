@@ -56,6 +56,27 @@ const findDueRootTraces = async (args: {
   });
 };
 
+/**
+ * Clears the stored `input` of the project's decisions past the window,
+ * pending ones included: what a person was asked about is trace content.
+ */
+const purgeDecisionInputs = async (args: {
+  projectDbId: number;
+  cutoff: Date;
+}): Promise<number> => {
+  const [purged] = await db.Decision.update(
+    { input: null },
+    {
+      where: {
+        projectId: args.projectDbId,
+        input: { [Op.ne]: null },
+        createdAt: { [Op.lt]: args.cutoff },
+      },
+    }
+  );
+  return purged;
+};
+
 const sweepProject = async (args: {
   projectDbId: number;
   retentionDays: number;
@@ -64,6 +85,17 @@ const sweepProject = async (args: {
 }): Promise<number> => {
   const cutoff = new Date(args.now.getTime() - args.retentionDays * DAY_MS);
   let purged = 0;
+  const decisionInputs = await purgeDecisionInputs({
+    projectDbId: args.projectDbId,
+    cutoff,
+  });
+  if (decisionInputs > 0) {
+    log(
+      'sweepProject: projectId=%d purged decision inputs=%d',
+      args.projectDbId,
+      decisionInputs
+    );
+  }
 
   for (;;) {
     const due = await findDueRootTraces({

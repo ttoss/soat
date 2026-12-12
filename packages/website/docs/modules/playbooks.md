@@ -23,18 +23,18 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Playbook
 
-| Field          | Type           | Description                                                                                                                         |
-| -------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | string         | Public identifier (`pbk_…`)                                                                                                         |
-| `project_id`   | string         | Owning project                                                                                                                      |
-| `name`         | string         | Human-readable name, unique per project                                                                                             |
-| `description`  | string \| null | Optional                                                                                                                            |
-| `version`      | integer        | The definition's version; see [Versions](#versions)                                                                                 |
-| `definition`   | object         | `{ subject?, instructions?, knowledge?, upstreams?, nodes }`: the [subject](#declared-subject) every case is about, the [instructions](#instructions) of the agent working a case, the [knowledge](#knowledge) every agent node retrieves, up to 20 [upstreams](#upstream) and 1 to 200 [nodes](#node)                                                |
-| `policy_ids`   | string[]       | Required on create. The policies every node of a case acts under; see [Who a node runs as](#who-a-node-runs-as)                     |
-| `auto_upgrade` | boolean        | Default `false`. Whether each new version moves the playbook's cases to it; see [Upgrading automatically](#upgrading-automatically) |
-| `created_at`   | string         | ISO 8601 creation timestamp                                                                                                         |
-| `updated_at`   | string         | ISO 8601 last-update timestamp                                                                                                      |
+| Field          | Type           | Description                                                                                                                                                                                                                                                                                            |
+| -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`           | string         | Public identifier (`pbk_…`)                                                                                                                                                                                                                                                                            |
+| `project_id`   | string         | Owning project                                                                                                                                                                                                                                                                                         |
+| `name`         | string         | Human-readable name, unique per project                                                                                                                                                                                                                                                                |
+| `description`  | string \| null | Optional                                                                                                                                                                                                                                                                                               |
+| `version`      | integer        | The definition's version; see [Versions](#versions)                                                                                                                                                                                                                                                    |
+| `definition`   | object         | `{ subject?, instructions?, knowledge?, upstreams?, nodes }`: the [subject](#declared-subject) every case is about, the [instructions](#instructions) of the agent working a case, the [knowledge](#knowledge) every agent node retrieves, up to 20 [upstreams](#upstream) and 1 to 200 [nodes](#node) |
+| `policy_ids`   | string[]       | Required on create. The policies every node of a case acts under; see [Who a node runs as](#who-a-node-runs-as)                                                                                                                                                                                        |
+| `auto_upgrade` | boolean        | Default `false`. Whether each new version moves the playbook's cases to it; see [Upgrading automatically](#upgrading-automatically)                                                                                                                                                                    |
+| `created_at`   | string         | ISO 8601 creation timestamp                                                                                                                                                                                                                                                                            |
+| `updated_at`   | string         | ISO 8601 last-update timestamp                                                                                                                                                                                                                                                                         |
 
 ### Node
 
@@ -54,12 +54,12 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Input
 
-| Field         | Type              | Description                                                                                                 |
-| ------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| `name`        | string            | Unique in its node; same character rules as `id`                                                            |
-| `schema`      | object            | The JSON Schema a value must satisfy                                                                        |
-| `required`    | boolean \| object | The node cannot be reached while a required input is unset; an object is a [condition](#conditional-inputs) |
-| `description` | string            | What to ask for; returned with the input when it is [missing](#what-a-node-still-needs)                     |
+| Field         | Type              | Description                                                                                                                                                                       |
+| ------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | string            | Unique in its node; same character rules as `id`                                                                                                                                  |
+| `schema`      | object            | The JSON Schema a value must satisfy                                                                                                                                              |
+| `required`    | boolean \| object | The node cannot be reached while a required input is unset; an object is a [condition](#conditional-inputs)                                                                       |
+| `description` | string            | What to ask for; returned with the input when it is [missing](#what-a-node-still-needs)                                                                                           |
 | `source`      | string \| object  | `manual`; `{ node_id, field }` with `field` `output[.path]` or `input.<name>[.path]` of an earlier node; or `{ case: subject }`, the case's [declared subject](#declared-subject) |
 
 ### Upstream
@@ -88,63 +88,63 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 ### Entry
 
-| Field                                                   | Type           | Description                                                                                    |
-| ------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| `id`                                                    | string         | Public identifier (`pbk_ent_…`)                                                                |
-| `revision`                                              | integer        | The case revision it took                                                                      |
-| `node_id`                                               | string         | The node's ID                                                                                  |
-| `kind`                                                  | string         | `input`, `output`, `confirmation` or `rejection`                                               |
-| `input`                                                 | string \| null | The input written, on an `input` entry                                                         |
-| `value`                                                 | any            | The value written                                                                              |
-| `basis`                                                 | object \| null | The revision of each input an output, confirmation or rejection was decided on                 |
-| `playbook_version`                                      | integer        | The version the case was on when it was written                                                |
-| `created_by_principal_type` / `created_by_principal_id` | string \| null | Who wrote it: `user` or `api_key` and its id; null for an output the case wrote                |
-| `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
-| `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
-| `generation_id`                                         | string \| null | The [generation](./generations.md) whose tool call wrote it; null outside a generation         |
-| `session_id`                                            | string \| null | That generation's [session](./sessions.md); null when it ran in none                           |
+| Field                                                   | Type           | Description                                                                                       |
+| ------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `id`                                                    | string         | Public identifier (`pbk_ent_…`)                                                                   |
+| `revision`                                              | integer        | The case revision it took                                                                         |
+| `node_id`                                               | string         | The node's ID                                                                                     |
+| `kind`                                                  | string         | `input`, `output`, `confirmation` or `rejection`                                                  |
+| `input`                                                 | string \| null | The input written, on an `input` entry                                                            |
+| `value`                                                 | any            | The value written                                                                                 |
+| `basis`                                                 | object \| null | The revision of each input an output, confirmation or rejection was decided on                    |
+| `playbook_version`                                      | integer        | The version the case was on when it was written                                                   |
+| `created_by_principal_type` / `created_by_principal_id` | string \| null | Who wrote it: `user` or `api_key` and its id; null for an output the case wrote                   |
+| `created_by_acts_for`                                   | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
+| `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call))    |
+| `generation_id`                                         | string \| null | The [generation](./generations.md) whose tool call wrote it; null outside a generation            |
+| `session_id`                                            | string \| null | That generation's [session](./sessions.md); null when it ran in none                              |
 
 ### Execution
 
-| Field                                                   | Type            | Description                                                                                    |
-| ------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
-| `id`                                                    | string          | Public identifier (`pbk_exe_…`)                                                                |
-| `case_id`                                               | string          | The case                                                                                       |
-| `node_id`                                               | string          | The node that ran                                                                              |
-| `playbook_version`                                      | integer         | The version the case runs on                                                                   |
-| `executor`                                              | object \| null  | `{ type, id }`; null for a `collect` node                                                      |
-| `status`                                                | string          | `queued` until a worker claims it, `running`, then `completed` or `failed`                     |
-| `result`                                                | string \| null  | Once settled: `current`, or `superseded` when the node's inputs changed while it ran           |
-| `run_id`                                                | string \| null  | The generation, decision, task or orchestration run it started                                 |
-| `input`                                                 | any             | What the executor was given                                                                    |
-| `output`                                                | any             | What the executor answered; null until it succeeds                                             |
-| `output_revision`                                       | integer \| null | The revision of the output entry it wrote; null when it wrote none                             |
-| `error`                                                 | object \| null  | Why it failed                                                                                  |
-| `created_by_principal_type` / `created_by_principal_id` | string \| null  | Who asked for the run; null when the case started it                                           |
-| `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
-| `on_behalf_of`                                          | object \| null  | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
-| `finished_at`                                           | string \| null  | ISO 8601 settle timestamp                                                                      |
+| Field                                                   | Type            | Description                                                                                       |
+| ------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------- |
+| `id`                                                    | string          | Public identifier (`pbk_exe_…`)                                                                   |
+| `case_id`                                               | string          | The case                                                                                          |
+| `node_id`                                               | string          | The node that ran                                                                                 |
+| `playbook_version`                                      | integer         | The version the case runs on                                                                      |
+| `executor`                                              | object \| null  | `{ type, id }`; null for a `collect` node                                                         |
+| `status`                                                | string          | `queued` until a worker claims it, `running`, then `completed` or `failed`                        |
+| `result`                                                | string \| null  | Once settled: `current`, or `superseded` when the node's inputs changed while it ran              |
+| `run_id`                                                | string \| null  | The generation, decision, task or orchestration run it started                                    |
+| `input`                                                 | any             | What the executor was given                                                                       |
+| `output`                                                | any             | What the executor answered; null until it succeeds                                                |
+| `output_revision`                                       | integer \| null | The revision of the output entry it wrote; null when it wrote none                                |
+| `error`                                                 | object \| null  | Why it failed                                                                                     |
+| `created_by_principal_type` / `created_by_principal_id` | string \| null  | Who asked for the run; null when the case started it                                              |
+| `created_by_acts_for`                                   | object \| null  | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
+| `on_behalf_of`                                          | object \| null  | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call))    |
+| `finished_at`                                           | string \| null  | ISO 8601 settle timestamp                                                                         |
 
 ### Export
 
-| Field                                                   | Type           | Description                                                                                    |
-| ------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| `id`                                                    | string         | Public identifier (`pbk_exp_…`)                                                                |
-| `case_id`                                               | string         | The case                                                                                       |
-| `node_id`                                               | string         | The final node rendered                                                                        |
-| `revision`                                              | integer        | The output or confirmation entry rendered                                                      |
-| `playbook_version`                                      | integer        | The version whose transformation rendered it                                                   |
-| `transformation`                                        | string         | The transformation's `name`                                                                    |
-| `format`                                                | string         | The transformation's `format`                                                                  |
-| `tool_id`                                               | string         | The tool called                                                                                |
-| `status`                                                | string         | `running`, then `completed` or `failed`                                                        |
-| `stale`                                                 | boolean        | `revision` is no longer the node's current output, or the node is no longer `done`             |
-| `file_id`                                               | string \| null | The [file](./files.md); null until it succeeds, and once the file is deleted                   |
-| `error`                                                 | object \| null | Why it failed                                                                                  |
-| `created_by_principal_type` / `created_by_principal_id` | string \| null | Who asked for the export                                                                       |
-| `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
-| `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call)) |
-| `finished_at`                                           | string \| null | ISO 8601 settle timestamp                                                                      |
+| Field                                                   | Type           | Description                                                                                       |
+| ------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `id`                                                    | string         | Public identifier (`pbk_exp_…`)                                                                   |
+| `case_id`                                               | string         | The case                                                                                          |
+| `node_id`                                               | string         | The final node rendered                                                                           |
+| `revision`                                              | integer        | The output or confirmation entry rendered                                                         |
+| `playbook_version`                                      | integer        | The version whose transformation rendered it                                                      |
+| `transformation`                                        | string         | The transformation's `name`                                                                       |
+| `format`                                                | string         | The transformation's `format`                                                                     |
+| `tool_id`                                               | string         | The tool called                                                                                   |
+| `status`                                                | string         | `running`, then `completed` or `failed`                                                           |
+| `stale`                                                 | boolean        | `revision` is no longer the node's current output, or the node is no longer `done`                |
+| `file_id`                                               | string \| null | The [file](./files.md); null until it succeeds, and once the file is deleted                      |
+| `error`                                                 | object \| null | Why it failed                                                                                     |
+| `created_by_principal_type` / `created_by_principal_id` | string \| null | Who asked for the export                                                                          |
+| `created_by_acts_for`                                   | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
+| `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call))    |
+| `finished_at`                                           | string \| null | ISO 8601 settle timestamp                                                                         |
 
 ### Upgrade
 
@@ -156,7 +156,7 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `to_version`                                            | integer        | The version it moved to                                                                                                                                                                                        |
 | `diff`                                                  | object         | `{ added, removed, changed }`: node IDs added and removed, and each node, by `node_id`, whose `executor` or inputs changed, every input with its `change` (`added`, `removed`, `source`, `schema`, `required`) |
 | `created_by_principal_type` / `created_by_principal_id` | string \| null | Who upgraded the case                                                                                                                                                                                          |
-| `created_by_acts_for` | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none |
+| `created_by_acts_for`                                   | object \| null | `{ type, id }` that principal [acts for](./audit-log.md#acting-for-a-principal); `null` when none                                                                                                              |
 | `on_behalf_of`                                          | object \| null | The tool call it was written for ([On-behalf-of](./tools.md#writing-on-behalf-of-a-tool-call))                                                                                                                 |
 
 ## Key Concepts
@@ -167,7 +167,7 @@ A case is named under its playbook, `srn:project/<project_id>/playbook/<playbook
 
 ### Definition checks
 
-A create or update is refused with `400 PLAYBOOK_VALIDATION_FAILED` when the definition holds a duplicate node or input, an input reading a missing node or a field that node does not declare, an `execute` node without an executor or another kind with one, transformations on a non-final node, two transformations of one name on a node, or a cycle. `meta.problems` lists every one as a [validation problem](/docs/api#validation-problems) `{ code, path, message }`: `DUPLICATE_NODE`, `DUPLICATE_INPUT`, `MISSING_NODE`, `UNKNOWN_FIELD`, `EXECUTOR_REQUIRED`, `EXECUTOR_FORBIDDEN`, `TRANSFORMATIONS_NOT_FINAL`, `DUPLICATE_TRANSFORMATION`, `CYCLE`, `UNDECLARED_SUBJECT` (an input reading `{ case: subject }` on a definition without `subject`), `DUPLICATE_UPSTREAM`, `UNKNOWN_UPSTREAM` (an upstream naming no playbook of the project, or an `upstream` node naming an undeclared upstream) `UPSTREAM_CYCLE` (an upstream that reads the playbook back through its own upstreams), `EXECUTOR_NOT_FOUND` (an executor or transformation tool that does not exist, checked with the writer's permissions below), `EXECUTOR_ACTION_REQUIRED` (a `tool` executor on an `mcp` tool without `operation_id`) or `EXECUTOR_ACTION_UNAVAILABLE` (an `operation_id` outside the `mcp` tool's `actions`, or in its `denied_actions`), `EXECUTOR_TOOL_UNSUPPORTED` (a `client` tool as a `tool` executor: it runs only in the calling client), `TRANSFORMATION_TOOL_UNSUPPORTED` (a `client` tool, or an `mcp` tool, which needs an action a transformation does not name, as a transformation's `tool`), `EXECUTOR_NOT_GRANTED` (an executor or transformation tool the playbook's `policy_ids` do not allow starting), with `path` naming the node, input or transformation (`definition.nodes[0].inputs[1].source.node_id`). A transformation `format` outside the [export formats](#exports) is `400 VALIDATION_FAILED`. An `upstream` node's `node_id`, and every field read from that node, are checked against the upstream playbook's current version (`MISSING_NODE`, `UNKNOWN_FIELD`). [`POST /api/v1/playbooks/validate`](/docs/api/playbooks/validate-playbook) answers the same check without writing. The checks against the project — its other playbooks, and the executors below (`EXECUTOR_NOT_FOUND`, `EXECUTOR_ACTION_REQUIRED`, `EXECUTOR_ACTION_UNAVAILABLE`, `EXECUTOR_TOOL_UNSUPPORTED`, `TRANSFORMATION_TOOL_UNSUPPORTED`, `EXECUTOR_NOT_GRANTED`) — run only when it names a `project_id`, which needs both `playbooks:ValidatePlaybook` and `playbooks:ListPlaybooks` on the project; `UPSTREAM_CYCLE` also needs the `playbook_id` an update would rewrite, and `EXECUTOR_NOT_GRANTED` the `policy_ids` the write would carry, or that `playbook_id`, whose own it then reads. A `playbook_id` or `policy_ids` without `project_id` is `400 VALIDATION_FAILED`, and one the project does not hold is `404 RESOURCE_NOT_FOUND`.
+A create or update is refused with `400 PLAYBOOK_VALIDATION_FAILED` when the definition holds a duplicate node or input, an input reading a missing node or a field that node does not declare, an `execute` node without an executor or another kind with one, transformations on a non-final node, two transformations of one name on a node, or a cycle. `meta.problems` lists every one as a [validation problem](/docs/api#validation-problems) `{ code, path, message }`: `DUPLICATE_NODE`, `DUPLICATE_INPUT`, `MISSING_NODE`, `UNKNOWN_FIELD`, `EXECUTOR_REQUIRED`, `EXECUTOR_FORBIDDEN`, `TRANSFORMATIONS_NOT_FINAL`, `DUPLICATE_TRANSFORMATION`, `CYCLE`, `UNDECLARED_SUBJECT` (an input reading `{ case: subject }` on a definition without `subject`), `DUPLICATE_UPSTREAM`, `UNKNOWN_UPSTREAM` (an upstream naming no playbook of the project, or an `upstream` node naming an undeclared upstream) `UPSTREAM_CYCLE` (an upstream that reads the playbook back through its own upstreams), `EXECUTOR_NOT_FOUND` (an executor or transformation tool that does not exist, checked with the writer's permissions below), `EXECUTOR_ACTION_REQUIRED` (a `tool` executor on an `mcp` tool without `operation_id`) or `EXECUTOR_ACTION_UNAVAILABLE` (an `operation_id` outside the `mcp` tool's `actions`, or in its `denied_actions`), `EXECUTOR_TOOL_UNSUPPORTED` (a `client` tool as a `tool` executor: it runs only in the calling client), `TRANSFORMATION_TOOL_UNSUPPORTED` (a `client` tool, or an `mcp` tool, which needs an action a transformation does not name, as a transformation's `tool`), `EXECUTOR_NOT_GRANTED` (an executor or transformation tool the playbook's `policy_ids` do not allow starting), `DECIDER_WAITS_ON_PERSON` (a `decider` executor whose decider can leave a decision `pending`: answered by a person, or declaring `escalation`), with `path` naming the node, input or transformation (`definition.nodes[0].inputs[1].source.node_id`). A transformation `format` outside the [export formats](#exports) is `400 VALIDATION_FAILED`. An `upstream` node's `node_id`, and every field read from that node, are checked against the upstream playbook's current version (`MISSING_NODE`, `UNKNOWN_FIELD`). [`POST /api/v1/playbooks/validate`](/docs/api/playbooks/validate-playbook) answers the same check without writing. The checks against the project — its other playbooks, and the executors below (`EXECUTOR_NOT_FOUND`, `EXECUTOR_ACTION_REQUIRED`, `EXECUTOR_ACTION_UNAVAILABLE`, `EXECUTOR_TOOL_UNSUPPORTED`, `TRANSFORMATION_TOOL_UNSUPPORTED`, `EXECUTOR_NOT_GRANTED`, `DECIDER_WAITS_ON_PERSON`) — run only when it names a `project_id`, which needs both `playbooks:ValidatePlaybook` and `playbooks:ListPlaybooks` on the project; `UPSTREAM_CYCLE` also needs the `playbook_id` an update would rewrite, and `EXECUTOR_NOT_GRANTED` the `policy_ids` the write would carry, or that `playbook_id`, whose own it then reads. A `playbook_id` or `policy_ids` without `project_id` is `400 VALIDATION_FAILED`, and one the project does not hold is `404 RESOURCE_NOT_FOUND`.
 
 ### Versions
 
@@ -231,11 +231,11 @@ A caller acts on a case only if the values it decided on are unchanged by sendin
 
 The batch is written all or none. After it commits, the [cascade](#the-cascade) queues the node reading the intent, which runs its executor.
 
-| Limit | Rule |
-| --- | --- |
-| Inputs | Only `manual` inputs are re-sent; a field that reads another node is `400 PLAYBOOK_INPUT_INVALID` |
+| Limit    | Rule                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| Inputs   | Only `manual` inputs are re-sent; a field that reads another node is `400 PLAYBOOK_INPUT_INVALID`    |
 | Dispatch | The check holds at the commit; a write between the commit and the executor's dispatch is not refused |
-| Own work | A write under the case's [own work](#writes-from-a-cases-own-work) is `403 PLAYBOOK_SELF_WRITE` |
+| Own work | A write under the case's [own work](#writes-from-a-cases-own-work) is `403 PLAYBOOK_SELF_WRITE`      |
 
 The decision read `revenue.amount` at revision 3; `pricing.margin` records the intent:
 
@@ -259,8 +259,18 @@ const { data, error } = await naturaliEngine.playbooks.writePlaybookCaseInputs({
   path: { case_id: 'pbk_case_…' },
   body: {
     inputs: [
-      { node_id: 'revenue', name: 'amount', value: 4000000, expected_revision: 3 },
-      { node_id: 'pricing', name: 'margin', value: 0.3, expected_revision: null },
+      {
+        node_id: 'revenue',
+        name: 'amount',
+        value: 4000000,
+        expected_revision: 3,
+      },
+      {
+        node_id: 'pricing',
+        name: 'margin',
+        value: 0.3,
+        expected_revision: null,
+      },
     ],
   },
 });
@@ -309,7 +319,7 @@ A `collect` node's output is its input values. Any other node starts its executo
 | --------------- | ------------------------------------------- | ----------------------------------------------------- |
 | `agent`         | A generation with the input as JSON         | The object its output schema asked for, else its text |
 | `tool`          | A call, under the project's tool guardrails | The tool's result                                     |
-| `decider`       | A decision                                  | `answers_by_name`                                     |
+| `decider`       | A decision, settled by its agent or tool    | `answers_by_name`                                     |
 | `workflow`      | A task whose `payload` is the input         | The task's `payload` when it closes                   |
 | `orchestration` | A run whose `input` is the input            | The run's `output` when it succeeds                   |
 
@@ -318,6 +328,7 @@ When an execution settles, its output is written as an `output` entry and the no
 - a value equal to the node's current output writes no revision, so nothing reading it goes `stale` and the cascade stops there;
 - an execution whose node's inputs changed while it was queued or running settles as `superseded`, writes nothing, and the node runs again on the new inputs;
 - a failed executor, a failed decision or orchestration run, or an agent that answers with neither text nor an object fails the execution with its cause in `error`. The node is `failed` and is not run again until [run by hand](#running-a-node);
+- a decider that can leave its decision `pending` (answered by a person, or declaring `escalation`, since the definition was written) fails the execution with `DECIDER_WAITS_ON_PERSON` and starts nothing;
 - an agent, tool or decider whose server stopped while running it fails as `PLAYBOOK_EXECUTION_INTERRUPTED` and is never re-run on its own, so a call with side effects runs at most once.
 
 A workflow task or an orchestration run settles its node when the task closes or the run ends. One that ends without an event — a run `cancelled` or `expired` — is read again every few minutes and settles the node then.
@@ -380,12 +391,12 @@ The pin reaches the create, the listing and every case operation alike, and the 
 
 A request that [serves an actor](./actors.md#work-an-actors-turn-starts) is confined to that actor's cases by the server, with or without the pin:
 
-| Operation | Served actor X |
-| --- | --- |
-| Listing | X's cases only; an `actor_id` naming another actor is `400 ACTOR_MISMATCH` |
-| Create | `actor_id` must be X; absent or another actor is `400 ACTOR_MISMATCH`. `reuse_existing` returns only X's case |
-| Any operation on one case | another actor's case, or one with no actor, is `404` |
-| An [upstream](#upstream-cases) binding | another actor's case is refused as one that does not exist |
+| Operation                              | Served actor X                                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Listing                                | X's cases only; an `actor_id` naming another actor is `400 ACTOR_MISMATCH`                                    |
+| Create                                 | `actor_id` must be X; absent or another actor is `400 ACTOR_MISMATCH`. `reuse_existing` returns only X's case |
+| Any operation on one case              | another actor's case, or one with no actor, is `404`                                                          |
+| An [upstream](#upstream-cases) binding | another actor's case is refused as one that does not exist                                                    |
 
 A request serving no actor is confined only by the `actor_id` it names.
 
@@ -444,13 +455,13 @@ A change to `knowledge` is a change to `definition`, so it archives a new [versi
 
 [`POST /api/v1/playbook-cases/{case_id}/knowledge/search`](/docs/api/playbooks/search-playbook-case-knowledge) retrieves from the knowledge of the case's version: the definition's, and with `node_id` that node's merged over it. It is how an agent working a case reads what a node's domain holds before asking its inputs; an `upstream` node's knowledge is searched on its bound case. [`POST /api/v1/playbooks/{playbook_id}/knowledge/search`](/docs/api/playbooks/search-playbook-knowledge) runs the same search on a `version` of the playbook, or the current one, before any case exists.
 
-| Field       | Description                                                       |
-| ----------- | ----------------------------------------------------------------- |
+| Field       | Description                                                                             |
+| ----------- | --------------------------------------------------------------------------------------- |
 | `node_id`   | The node whose `knowledge` merges over the definition's; omitted, the definition's only |
-| `query`     | Ranks the results; omitted, the declared sources are listed       |
-| `limit`     | Overrides the declared `limit`                                    |
-| `min_score` | Overrides the declared `min_score`                                |
-| `version`   | Playbook route only: the version to search                        |
+| `query`     | Ranks the results; omitted, the declared sources are listed                             |
+| `limit`     | Overrides the declared `limit`                                                          |
+| `min_score` | Overrides the declared `min_score`                                                      |
+| `version`   | Playbook route only: the version to search                                              |
 
 - The declared sources are the scope: a source field in the body is `400 VALIDATION_FAILED`.
 - The case route reads the sources under the `policy_ids` of the case's version, the authority its [executors run under](#who-a-node-runs-as): one their `knowledge:SearchKnowledge` denies is left out of `results`, which hold [knowledge results](./knowledge.md). The caller needs only `playbooks:SearchPlaybookCaseKnowledge` on the case; its own policies neither widen nor narrow what is read.
@@ -792,10 +803,11 @@ naturali-engine search-playbook-case-knowledge --case-id pbk_case_… \
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data, error } = await naturaliEngine.playbooks.searchPlaybookCaseKnowledge({
-  path: { case_id: 'pbk_case_…' },
-  body: { node_id: 'regime', query: 'Simples Nacional with 4M revenue' },
-});
+const { data, error } =
+  await naturaliEngine.playbooks.searchPlaybookCaseKnowledge({
+    path: { case_id: 'pbk_case_…' },
+    body: { node_id: 'regime', query: 'Simples Nacional with 4M revenue' },
+  });
 if (error) throw new Error(JSON.stringify(error));
 ```
 
@@ -1061,8 +1073,12 @@ naturali-engine resume-playbook-case --case-id pbk_case_…
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await naturaliEngine.playbooks.pausePlaybookCase({ path: { case_id: 'pbk_case_…' } });
-await naturaliEngine.playbooks.resumePlaybookCase({ path: { case_id: 'pbk_case_…' } });
+await naturaliEngine.playbooks.pausePlaybookCase({
+  path: { case_id: 'pbk_case_…' },
+});
+await naturaliEngine.playbooks.resumePlaybookCase({
+  path: { case_id: 'pbk_case_…' },
+});
 ```
 
 </TabItem>
@@ -1080,28 +1096,29 @@ curl -X POST https://api.example.com/api/v1/playbook-cases/pbk_case_…/resume \
 
 ## Errors
 
-| Code                              | Status | When                                                                                                                                                                                                                                        |
-| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`               | 400    | The definition's shape cannot be read, a missing `subject`, or an unknown `node_id` on `missing` or `node` on a run; on an export, a node without transformations, an undeclared transformation or a revision that is no output of the node |
-| `ACTOR_NOT_FOUND`                 | 400    | An `actor_id` on a case create that names no actor of the playbook's project                                                                                                                                                                |
-| `PLAYBOOK_VALIDATION_FAILED`      | 400    | The definition has graph problems; `meta.problems` lists them                                                                                                                                                                               |
-| `PLAYBOOK_INPUT_INVALID`          | 400    | An input write names an undeclared or non-manual input, or a value its schema refuses                                                                                                                                                       |
-| `NAME_CONFLICT`                   | 409    | Another playbook in the project has the name                                                                                                                                                                                                |
-| `VERSION_CONFLICT`                | 409    | `expected_version` is stale                                                                                                                                                                                                                 |
-| `PLAYBOOK_HAS_CASES`              | 409    | A delete of a playbook that has cases                                                                                                                                                                                                       |
-| `PLAYBOOK_HAS_DEPENDENTS`         | 409    | A delete of a playbook another playbook declares as an upstream                                                                                                                                                                             |
+| Code                              | Status | When                                                                                                                                                                                                                                                                                                             |
+| --------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`               | 400    | The definition's shape cannot be read, a missing `subject`, or an unknown `node_id` on `missing` or `node` on a run; on an export, a node without transformations, an undeclared transformation or a revision that is no output of the node                                                                      |
+| `ACTOR_NOT_FOUND`                 | 400    | An `actor_id` on a case create that names no actor of the playbook's project                                                                                                                                                                                                                                     |
+| `PLAYBOOK_VALIDATION_FAILED`      | 400    | The definition has graph problems; `meta.problems` lists them                                                                                                                                                                                                                                                    |
+| `PLAYBOOK_INPUT_INVALID`          | 400    | An input write names an undeclared or non-manual input, or a value its schema refuses                                                                                                                                                                                                                            |
+| `NAME_CONFLICT`                   | 409    | Another playbook in the project has the name                                                                                                                                                                                                                                                                     |
+| `VERSION_CONFLICT`                | 409    | `expected_version` is stale                                                                                                                                                                                                                                                                                      |
+| `PLAYBOOK_HAS_CASES`              | 409    | A delete of a playbook that has cases                                                                                                                                                                                                                                                                            |
+| `PLAYBOOK_HAS_DEPENDENTS`         | 409    | A delete of a playbook another playbook declares as an upstream                                                                                                                                                                                                                                                  |
 | `PLAYBOOK_CASE_UPSTREAM_INVALID`  | 400    | A case create or upgrade whose `upstreams` leaves a declared upstream unbound, names an undeclared or already bound one, or binds a case of another playbook, project or actor, or one the caller may not read; with `reuse_existing`, an upstream left out for which the actor has no case (`meta.playbook_id`) |
-| `PLAYBOOK_CASE_HAS_DEPENDENTS`    | 409    | A delete of a case other cases are bound to as their upstream                                                                                                                                                                               |
-| `PLAYBOOK_INPUT_CONFLICT`         | 409    | An input write's `expected_revision` is not the field's current one                                                                                                                                                                         |
-| `ACTION_NOT_HELD`                 | 403    | A definition write names an executor or transformation tool the writer may not start                                                                                                                                                        |
-| `PLAYBOOK_NODE_NOT_RUNNABLE`      | 409    | The node is a `confirm` node, blocked, `running` or `waiting`                                                                                                                                                                               |
-| `PLAYBOOK_CASE_PAUSED`            | 409    | A run of a node in a paused case                                                                                                                                                                                                            |
-| `PLAYBOOK_CASE_NOT_PAUSED`        | 409    | A resume of a case that is not paused                                                                                                                                                                                                       |
-| `PROJECT_PAUSED`                  | 409    | A run, an export or a case resume while the case's [project](./projects.md) is paused                                                                                                                                                       |
-| `PLAYBOOK_NODE_NOT_CONFIRMABLE`   | 409    | A confirmation of a node that is not a `confirm` node, or is blocked                                                                                                                                                                        |
-| `PLAYBOOK_SELF_WRITE`             | 403    | An input write, confirmation or upgrade from the case's own work, or from that of a case reading it as an upstream                                                                                                                          |
-| `PLAYBOOK_NODE_NOT_EXPORTABLE`    | 409    | An export of the latest revision of a node that is not `done`                                                                                                                                                                               |
-| `PLAYBOOK_EXPORT_FAILED`          | 422    | On an export's `error`: its tool failed or answered no file                                                                                                                                                                                 |
-| `PLAYBOOK_EXPORT_FORMAT_MISMATCH` | 422    | On an export's `error`: its file is not of the transformation's `format`                                                                                                                                                                    |
-| `PLAYBOOK_EXPORT_INTERRUPTED`     | 500    | On an export's `error`: the server stopped while rendering it                                                                                                                                                                               |
-| `PLAYBOOK_CASE_BUSY`              | 409    | An upgrade while one of the case's executions is running                                                                                                                                                                                    |
+| `PLAYBOOK_CASE_HAS_DEPENDENTS`    | 409    | A delete of a case other cases are bound to as their upstream                                                                                                                                                                                                                                                    |
+| `PLAYBOOK_INPUT_CONFLICT`         | 409    | An input write's `expected_revision` is not the field's current one                                                                                                                                                                                                                                              |
+| `ACTION_NOT_HELD`                 | 403    | A definition write names an executor or transformation tool the writer may not start                                                                                                                                                                                                                             |
+| `PLAYBOOK_NODE_NOT_RUNNABLE`      | 409    | The node is a `confirm` node, blocked, `running` or `waiting`                                                                                                                                                                                                                                                    |
+| `PLAYBOOK_CASE_PAUSED`            | 409    | A run of a node in a paused case                                                                                                                                                                                                                                                                                 |
+| `PLAYBOOK_CASE_NOT_PAUSED`        | 409    | A resume of a case that is not paused                                                                                                                                                                                                                                                                            |
+| `PROJECT_PAUSED`                  | 409    | A run, an export or a case resume while the case's [project](./projects.md) is paused                                                                                                                                                                                                                            |
+| `PLAYBOOK_NODE_NOT_CONFIRMABLE`   | 409    | A confirmation of a node that is not a `confirm` node, or is blocked                                                                                                                                                                                                                                             |
+| `PLAYBOOK_SELF_WRITE`             | 403    | An input write, confirmation or upgrade from the case's own work, or from that of a case reading it as an upstream                                                                                                                                                                                               |
+| `PLAYBOOK_NODE_NOT_EXPORTABLE`    | 409    | An export of the latest revision of a node that is not `done`                                                                                                                                                                                                                                                    |
+| `PLAYBOOK_EXPORT_FAILED`          | 422    | On an export's `error`: its tool failed or answered no file                                                                                                                                                                                                                                                      |
+| `PLAYBOOK_EXPORT_FORMAT_MISMATCH` | 422    | On an export's `error`: its file is not of the transformation's `format`                                                                                                                                                                                                                                         |
+| `PLAYBOOK_EXPORT_INTERRUPTED`     | 500    | On an export's `error`: the server stopped while rendering it                                                                                                                                                                                                                                                    |
+| `PLAYBOOK_CASE_BUSY`              | 409    | An upgrade while one of the case's executions is running                                                                                                                                                                                                                                                         |
+| `DECIDER_WAITS_ON_PERSON`         | 400    | On an execution's `error`: its `decider` executor can leave the decision `pending` (a person answerer or an `escalation`)                                                                                                                                                                                        |

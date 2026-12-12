@@ -2,36 +2,34 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
+import type { DeciderAgentRow } from './deciderAgent';
 import {
-  assertDeciderAgentToolLess,
-  type DeciderAgentRow,
-  findDeciderAgent,
-} from './deciderAgent';
+  answererOf,
+  answererStarts,
+  resolveAnswerer,
+  type ResolvedAnswerer,
+} from './deciderAnswerer';
+import {
+  type DeciderEscalation,
+  parseDeciderEscalation,
+} from './deciderEscalation';
 import {
   type DeciderQuestions,
   parseDeciderQuestions,
 } from './deciderQuestions';
-import {
-  assertDeciderToolCallable,
-  type DeciderToolRow,
-  findDeciderTool,
-} from './deciderTool';
+import type { DeciderToolRow } from './deciderTool';
 import {
   buildDeciderConfigSnapshot,
   deciderVersionStore,
 } from './deciderVersionSnapshot';
+import { announceDecision, expireDeciderPending } from './decisionRecord';
 import { type Page, paginatedList } from './pagination';
 import { projectScopeWhere } from './projectScope';
 import { makeResourceAccessor } from './resourceAccessor';
 import { toResourceRef } from './resourceVersions';
 import { rowSrn } from './srnNames';
 import type { VersionedWrite } from './writePrecondition';
-import {
-  assertWriterHolds,
-  type CarriedAction,
-  startOf,
-  type Writer,
-} from './writerRule';
+import { assertWriterHolds, type Writer } from './writerRule';
 
 const log = createDebug('naturali-engine:deciders');
 
@@ -69,10 +67,10 @@ export const mapDecider = (row: DeciderRow) => {
     project_id: row.project.publicId,
     name: row.name,
     description: row.description,
-    agent_id: row.agent?.publicId ?? null,
-    tool_id: row.tool?.publicId ?? null,
+    answerer: answererOf(row),
     version: row.version,
     questions: row.questions,
+    escalation: row.escalation,
     policy_ids: row.policyIds ?? [],
     created_at: row.createdAt,
     updated_at: row.updatedAt,
@@ -116,87 +114,20 @@ const assertNameAvailable = async (args: {
   );
 };
 
-type DeciderBackend =
-  | { agent: DeciderAgentRow; tool: null }
-  | { agent: null; tool: DeciderToolRow };
-
-/**
- * Why a write's backend fields are unusable, or null. Naming both is always
- * refused; naming neither only on a create, since an update that names no
- * backend keeps the current one. Shared by the route and the formation module.
- */
-export const deciderBackendNamingError = (args: {
-  namesAgent: boolean;
-  namesTool: boolean;
-  forUpdate: boolean;
-}): string | null => {
-  if (args.namesAgent && args.namesTool) {
-    return 'Name exactly one of agent_id and tool_id, not both.';
-  }
-  if (!args.namesAgent && !args.namesTool && !args.forUpdate) {
-    return 'Name exactly one of agent_id and tool_id.';
-  }
-  return null;
-};
-
-/**
- * The one backend a decider write or an inline decision names: a tool-less
- * agent or a callable tool, in the project.
- */
-export const resolveDeciderBackend = async (args: {
-  projectId: number;
-  agentId?: unknown;
-  toolId?: unknown;
-}): Promise<DeciderBackend> => {
-  // `null` names nothing: a write clearing one backend names the other.
-  const namesAgent = args.agentId != null;
-  const namingError = deciderBackendNamingError({
-    namesAgent,
-    namesTool: args.toolId != null,
-    forUpdate: false,
-  });
-  if (namingError) throw new DomainError('VALIDATION_FAILED', namingError);
-  if (namesAgent) {
-    const agent = await findDeciderAgent({
-      projectId: args.projectId,
-      agentPublicId: args.agentId,
-    });
-    assertDeciderAgentToolLess(agent);
-    return { agent, tool: null };
-  }
-  const tool = await findDeciderTool({
-    projectId: args.projectId,
-    toolPublicId: args.toolId,
-  });
-  assertDeciderToolCallable(tool);
-  return { agent: null, tool };
-};
-
-/** What answering through the backend starts. */
-export const deciderStarts = (args: {
-  agent: { publicId: string } | null;
-  tool: { publicId: string } | null;
-}): CarriedAction[] => {
-  return args.agent
-    ? [startOf({ type: 'agent', id: args.agent.publicId })]
-    : [startOf({ type: 'tool', id: args.tool!.publicId })];
-};
-
-/** Holds the writer to the backend the decider starts and the grant it runs under. */
-const assertWriterStartsBackend = (args: {
+/** Holds the writer to the answerer the decider starts and the grant it runs under. */
+const assertWriterStartsAnswerer = (args: {
   writer: Writer;
   projectId: number;
-  backend: { agent: DeciderAgentRow | null; tool: DeciderToolRow | null };
+  answerer: { agent: DeciderAgentRow | null; tool: DeciderToolRow | null };
   policyIds: string[] | null | undefined;
 }): Promise<unknown> => {
-  const { agent, tool } = args.backend;
   return assertWriterHolds({
     carrier: 'deciders',
     writer: args.writer,
     projectId: args.projectId,
     carried: {
       policyIds: args.policyIds,
-      actions: deciderStarts({ agent, tool }),
+      actions: answererStarts(args.answerer),
     },
   });
 };
@@ -206,8 +137,8 @@ export const createDecider = async (
     projectId: number;
     name: unknown;
     description?: unknown;
-    agentId?: unknown;
-    toolId?: unknown;
+    answerer: unknown;
+    escalation?: unknown;
     questions: unknown;
     policyIds: string[] | null | undefined;
     writer: Writer;
@@ -218,11 +149,15 @@ export const createDecider = async (
   const name = validateName(args.name);
   const description = validateDescription(args.description);
   const questions = parseDeciderQuestions(args.questions);
-  const backend = await resolveDeciderBackend(args);
-  await assertWriterStartsBackend({
+  const answerer = await resolveAnswerer(args);
+  const escalation = parseDeciderEscalation({
+    escalation: args.escalation,
+    answererType: answerer.type,
+  });
+  await assertWriterStartsAnswerer({
     writer: args.writer,
     projectId: args.projectId,
-    backend,
+    answerer,
     policyIds: args.policyIds,
   });
   await assertNameAvailable({ projectId: args.projectId, name });
@@ -231,10 +166,11 @@ export const createDecider = async (
     projectId: args.projectId,
     name,
     description,
-    agentId: backend.agent?.id ?? null,
-    toolId: backend.tool?.id ?? null,
+    agentId: answerer.agent?.id ?? null,
+    toolId: answerer.tool?.id ?? null,
     version: 1,
     questions,
+    escalation,
     policyIds: args.policyIds,
   });
   const mapped = mapDecider(await deciders.reload(decider));
@@ -292,13 +228,34 @@ export const getDecider = async (args: {
   return mapDecider(await deciders.getByPublicId(args));
 };
 
+const applyAnswerer = (decider: DeciderRow, answerer: ResolvedAnswerer) => {
+  decider.agentId = (answerer.agent?.id as number | undefined) ?? null;
+  decider.agent = answerer.agent;
+  decider.toolId = (answerer.tool?.id as number | undefined) ?? null;
+  decider.tool = answerer.tool;
+};
+
+/**
+ * The escalation an update leaves: the one it sends, else the current one,
+ * checked against the answerer the update leaves.
+ */
+const escalationAfter = (args: {
+  decider: DeciderRow;
+  escalation: unknown;
+}): DeciderEscalation | null => {
+  return parseDeciderEscalation({
+    escalation:
+      args.escalation === undefined ? args.decider.escalation : args.escalation,
+    answererType: answererOf(args.decider).type,
+  });
+};
+
 /** Applies the metadata fields of an update to the row, validating each. */
 const applyMetadata = async (args: {
   decider: DeciderRow;
   name?: unknown;
   description?: unknown;
-  agentId?: unknown;
-  toolId?: unknown;
+  answerer?: unknown;
 }): Promise<void> => {
   const { decider } = args;
   if (args.name !== undefined) {
@@ -313,17 +270,14 @@ const applyMetadata = async (args: {
   if (args.description !== undefined) {
     decider.description = validateDescription(args.description);
   }
-  if (args.agentId !== undefined || args.toolId !== undefined) {
-    // Naming one backend replaces the other.
-    const backend = await resolveDeciderBackend({
-      projectId: decider.projectId,
-      agentId: args.agentId,
-      toolId: args.toolId,
-    });
-    decider.agentId = (backend.agent?.id as number | undefined) ?? null;
-    decider.agent = backend.agent;
-    decider.toolId = (backend.tool?.id as number | undefined) ?? null;
-    decider.tool = backend.tool;
+  if (args.answerer !== undefined) {
+    applyAnswerer(
+      decider,
+      await resolveAnswerer({
+        projectId: decider.projectId,
+        answerer: args.answerer,
+      })
+    );
   }
 };
 
@@ -333,8 +287,8 @@ export const updateDecider = async (
     id: string;
     name?: unknown;
     description?: unknown;
-    agentId?: unknown;
-    toolId?: unknown;
+    answerer?: unknown;
+    escalation?: unknown;
     questions?: unknown;
     policyIds?: string[] | null;
     writer: Writer;
@@ -355,18 +309,21 @@ export const updateDecider = async (
   // pre- and post-write question set.
   const before = buildDeciderConfigSnapshot(mapDecider(decider));
   await applyMetadata({ decider, ...args });
-  await assertWriterStartsBackend({
+  const policyIds =
+    args.policyIds === undefined ? decider.policyIds : args.policyIds;
+  const escalation = escalationAfter({ decider, escalation: args.escalation });
+  await assertWriterStartsAnswerer({
     writer: args.writer,
     projectId: decider.projectId,
-    backend: decider,
-    policyIds:
-      args.policyIds === undefined ? decider.policyIds : args.policyIds,
+    answerer: decider,
+    policyIds,
   });
   if (questions !== undefined) decider.questions = questions;
+  decider.escalation = escalation;
   if (args.policyIds !== undefined) decider.policyIds = args.policyIds;
 
-  // Only a changed question set bumps the version; a rename, a repoint or an
-  // identical rewrite leaves it where it is.
+  // Only a changed question set or escalation bumps the version; a rename, a
+  // repoint or an identical rewrite leaves it where it is.
   await deciderVersionStore.commitConfigChange({
     resource: toResourceRef(decider),
     expectedVersion: args.expectedVersion,
@@ -392,12 +349,21 @@ export const deleteDecider = async (args: {
   log('deleteDecider: id=%s', args.id);
   const decider = await deciders.getByPublicId(args);
 
-  // Decisions name the decider by public id and outlive it.
-  await db.sequelize.transaction(async (transaction) => {
+  // Decisions name the decider by public id and outlive it; a pending one
+  // loses the questions it would be answered against, so it expires.
+  const expired = await db.sequelize.transaction(async (transaction) => {
+    const settled = await expireDeciderPending({
+      deciderPublicId: decider.publicId,
+      transaction,
+    });
     await deciderVersionStore.deleteVersions({
       resourceDbId: decider.id as number,
       transaction,
     });
     await decider.destroy({ transaction });
+    return settled;
   });
+  for (const decisionDbId of expired) {
+    await announceDecision({ decisionDbId });
+  }
 };

@@ -19,7 +19,7 @@ type CarrierDeclaration = {
   /** The field its policies are named in. */
   field: string;
   /** Whether a write must name at least one policy: each module's choice. */
-  required: 'required' | 'optional' | 'per holder';
+  required: 'required' | 'required to start' | 'optional' | 'per holder';
   /**
    * Set only on a carrier holding no `policy_ids` list of its own, which the
    * chokepoint never reads: what it allows holding nothing.
@@ -87,7 +87,8 @@ export const POLICY_CARRIER_ROLES = {
     label: 'Decider',
     role: 'grant',
     field: 'policy_ids',
-    required: 'required',
+    // A decider a person answers starts nothing (`policiesRequiredToStart`).
+    required: 'required to start',
   },
   ingestionRules: {
     label: 'Ingestion rule',

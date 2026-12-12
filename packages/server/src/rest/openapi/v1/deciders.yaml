@@ -84,17 +84,20 @@ paths:
         - Deciders
       summary: Create a decider
       description: >-
-        Creates a decider at version 1: a named question set and the backend
-        that answers it, exactly one of `agent_id` and `tool_id`. Every question
-        declares a finite answer space, validated here. The backend must be in
-        the decider's project. An agent must carry no tool surface — no tool
+        Creates a decider at version 1: a named question set and its
+        `answerer`, a tool-less agent, a tool or a person. Every question
+        declares a finite answer space, validated here. An agent or tool must
+        be in the decider's project, and the decider must carry `policy_ids`
+        for it to act under. An agent must carry no tool surface — no tool
         binding left active by `active_tool_ids` and no
         `knowledge_config.write_memory_store_id` — or the create is refused with
         `400 DECIDER_AGENT_NOT_TOOL_LESS`. A tool must run server-side with no
         `action` (not `client` or `mcp`; a `builtin` tool names its `action` in
         `preset_parameters`) and must not pin `input` or `questions` there, or
-        the create is refused with `400 DECIDER_TOOL_NOT_CALLABLE`. A duplicate
-        `name` in the project is `409 NAME_CONFLICT`.
+        the create is refused with `400 DECIDER_TOOL_NOT_CALLABLE`. An agent or
+        tool answerer may declare `escalation`, which hands a decision to a
+        person when its answers meet `when`; a person answerer takes none. A
+        duplicate `name` in the project is `409 NAME_CONFLICT`.
       operationId: createDecider
       x-raises:
         - ACTION_NOT_HELD
@@ -128,7 +131,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Decider'
         '400':
-          description: Bad request — invalid questions, an unknown or tool-bearing agent
+          description: Bad request — invalid questions or escalation, an unknown or tool-bearing agent, an uncallable tool
           content:
             application/json:
               schema:
@@ -217,12 +220,14 @@ paths:
         - Deciders
       summary: Update a decider
       description: >-
-        Updates any of `name`, `description`, the backend and `questions`. Naming
-        `agent_id` or `tool_id` replaces the current backend; naming both is
-        `400`. Only a change to `questions` archives a new version; a rename, a
-        new backend or a rewrite of the questions the decider already holds
-        leaves `version` where it is. A new backend is held to the same rules as
-        on create.
+        Updates any of `name`, `description`, `answerer`, `escalation` and
+        `questions`. `answerer` replaces the current one, held to the same rules
+        as on create; `escalation: null` removes it. Only a change to
+        `questions` or `escalation` archives a new version; a rename, a new
+        answerer or a rewrite of what the decider already holds leaves
+        `version` where it is. The decider as the update leaves it is checked:
+        an escalation on a person answerer, or an agent or tool answerer
+        without `policy_ids`, is `400 VALIDATION_FAILED`.
       operationId: updateDecider
       x-raises:
         - ACTION_NOT_HELD
@@ -260,7 +265,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Decider'
         '400':
-          description: Bad request — invalid questions, an unknown or tool-bearing agent
+          description: Bad request — invalid questions or escalation, an unknown or tool-bearing agent, an uncallable tool
           content:
             application/json:
               schema:
@@ -580,10 +585,17 @@ paths:
         - Deciders
       summary: Request a decision
       description: >-
-        Evaluates the decider against `input` and records the decision. The
+        Asks the decider's answerer about `input` and records the decision. The
         questions come from the decider, never from the request, so a call site
         can only supply what is judged. To send the questions with the request,
         use `POST /api/v1/decisions`.
+
+
+        A decider answered by a person writes the decision `pending`, with
+        `input` stored and `expires_at` `expires_in` seconds ahead, and runs
+        nothing; `201` answers it whatever `wait` says. A person answers it with
+        `POST /api/v1/decisions/{decision_id}/answer`, or it settles `expired`.
+        `expires_in` is refused for an agent or tool answerer.
 
 
         Everything that can refuse the request is checked before the decision
@@ -594,6 +606,14 @@ paths:
         (`429 QUOTA_EXCEEDED`).
 
 
+        Under the decider's `escalation`, the machine's decision stores
+        `input`, and becomes `pending` for a person when `when` holds over its
+        answers, cannot be evaluated, or the machine fails: `answers` stays
+        null, `escalated_from` keeps what the machine left, and `expires_at` is
+        `escalation.expires_in` ahead. When `when` does not hold, the decision
+        completes with the machine's answers.
+
+
         A tool backend is called with `{ input, questions }` and must answer
         `{ answers: [{ name, probability | choice | score, probabilities?, confidence? }] }`,
         the request and response of OpenAI's Decisions API; an answer outside
@@ -602,8 +622,8 @@ paths:
 
         With `wait: false`, the default, the answer is `201` with the decision
         `queued`; poll `GET /api/v1/decisions/{decision_id}` or subscribe to
-        `decisions.completed` and `decisions.failed`. With `wait: true` it is
-        `201` with the decision settled.
+        `decisions.completed`, `decisions.failed` and `decisions.pending`. With
+        `wait: true` it is `201` with the decision settled or `pending`.
       operationId: createDecision
       x-raises:
         - ACTION_NOT_HELD
@@ -623,6 +643,7 @@ paths:
         - CONVERSION_TIMEOUT
         - DECIDER_AGENT_NOT_TOOL_LESS
         - DECIDER_TOOL_NOT_CALLABLE
+        - DECIDER_WAITS_ON_PERSON
         - DECISION_ANSWER_INVALID
         - EMBEDDING_NOT_CONFIGURED
         - EXPRESSION_FAILED
@@ -696,7 +717,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Decision'
         '400':
-          description: Bad request — a missing or malformed input, a non-object metadata bag, or a tool-bearing agent
+          description: Bad request — a missing or malformed input, a non-object metadata bag, `expires_in` out of range or for a machine answerer, or a tool-bearing agent
           content:
             application/json:
               schema:
@@ -748,17 +769,18 @@ paths:
         - Deciders
       summary: Request a decision with inline questions
       description: >-
-        Evaluates `questions` sent with the request against `input`, answered
-        by the agent or tool the request names (exactly one of `agent_id` and
-        `tool_id`, held to the same rules as a decider's backend), and records
-        the decision with its questions. The request and answers are those of
-        OpenAI's Decisions API, with the backend in place of `model`.
+        Asks `questions` sent with the request about `input`, answered by the
+        `answerer` the request names (held to the same rules as a decider's),
+        and records the decision with its questions. The request and answers
+        are those of OpenAI's Decisions API, with the answerer in place of
+        `model`.
 
 
         No decider names the questions, so the decision carries them in
         `questions` and has no `decider_id` or `decider_version`. Admission,
-        `wait` and the tool contract are those of
-        `POST /api/v1/deciders/{decider_id}/decisions`.
+        `wait`, `expires_in`, a person answerer and the tool contract are those
+        of `POST /api/v1/deciders/{decider_id}/decisions`. An inline decision
+        never escalates.
       operationId: createInlineDecision
       x-raises:
         - ACTOR_ISSUER_NOT_CONFIGURED
@@ -848,7 +870,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Decision'
         '400':
-          description: Bad request — invalid questions or input, no backend or both, or a backend that cannot answer
+          description: Bad request — invalid questions or input, no answerer, `expires_in` out of range or for a machine answerer, or an answerer that cannot answer
           content:
             application/json:
               schema:
@@ -924,7 +946,21 @@ paths:
             type: array
             items:
               type: string
-              enum: [queued, running, completed, failed]
+              enum: [queued, running, pending, completed, failed, expired]
+          style: form
+          explode: true
+        - name: answerer_type
+          in: query
+          required: false
+          description: >-
+            Only decisions opened for these answerers; `person` lists the ones
+            asked of a person, not those a machine escalated. Repeat the
+            parameter to OR values. A value outside the enum is a `400`.
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [agent, tool, person]
           style: form
           explode: true
         - $ref: './pagination.yaml#/components/parameters/Limit'
@@ -970,7 +1006,8 @@ paths:
       summary: Get a decision
       description: >-
         Returns a decision. Poll it after a `wait: false` request until
-        `status` is `completed` or `failed`.
+        `status` is `completed`, `failed`, `expired`, or `pending` on a
+        person.
       operationId: getDecision
       x-raises:
         - AGENT_NOT_FOUND
@@ -1017,6 +1054,99 @@ paths:
           $ref: './errors.yaml#/components/responses/TooManyRequests'
         '500':
           $ref: './errors.yaml#/components/responses/InternalError'
+        '503':
+          $ref: './errors.yaml#/components/responses/AuditUnavailable'
+  /api/v1/decisions/{decision_id}/answer:
+    post:
+      tags:
+        - Deciders
+      summary: Answer a pending decision
+      description: >-
+        Answers a `pending` decision as a person: exactly one entry per
+        question, each inside its answer space — a `predicate` with
+        `probability` 0 or 1, a `choice` with one of its `value`s, a `score`
+        with a level index. The answers are stored in `answers` and
+        `answers_by_name` in the shape a machine's have, `answered_by` names
+        the caller, and the decision completes; `decisions.completed` fires.
+
+
+        Holding `deciders:AnswerDecision` on the decision is what lets a caller
+        answer, whatever kind of principal it is. An answer outside the space,
+        a missing one or one naming no question is `400 VALIDATION_FAILED`
+        naming the path, and nothing is written. A decision not `pending` is
+        `409 DECISION_NOT_PENDING`; one past `expires_at` is
+        `409 DECISION_EXPIRED`.
+      operationId: answerDecision
+      x-raises:
+        - AGENT_NOT_FOUND
+        - AI_PROVIDER_NOT_FOUND
+        - API_KEY_PROJECT_SCOPE
+        - DECISION_EXPIRED
+        - DECISION_NOT_PENDING
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - TOOL_NOT_FOUND
+        - UNAUTHORIZED
+        - VALIDATION_FAILED
+      x-iam-action: deciders:AnswerDecision
+      x-iam-resource-type: decision
+      parameters:
+        - name: decision_id
+          in: path
+          required: true
+          description: The decision ID
+          schema:
+            type: string
+            example: dec_V1StGXR8Z5jdHi6B
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerDecisionRequest'
+      responses:
+        '200':
+          description: The decision, completed with the answers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '400':
+          description: Bad request — an answer outside its question's space, missing, repeated or naming no question
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '403':
+          $ref: './errors.yaml#/components/responses/Forbidden'
+        '404':
+          description: Decision not found
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '409':
+          description: The decision is not pending, or expired unanswered
+          content:
+            application/json:
+              schema:
+                $ref: './errors.yaml#/components/schemas/ErrorResponse'
+        '413':
+          $ref: './errors.yaml#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: './errors.yaml#/components/responses/TooManyRequests'
+        '500':
+          $ref: './errors.yaml#/components/responses/InternalError'
+        '4XX':
+          $ref: './errors.yaml#/components/responses/AdmissionRefused'
+        '502':
+          $ref: './errors.yaml#/components/responses/AdmissionUnavailable'
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
@@ -1130,12 +1260,100 @@ components:
           instructions: Must a person read this before any automated reply?
     DecisionInput:
       description: >-
-        What is judged, not stored: a string; a list of `user` messages whose
-        `content` is a string or `input_text` and `input_image` parts (an image
-        as a base64 data URL); or any other JSON value, which an agent is shown
-        as indented JSON. An array of objects carrying `role` is read as
-        messages.
+        What is judged: a string; a list of `user` messages whose `content` is
+        a string or `input_text` and `input_image` parts (an image as a base64
+        data URL); or any other JSON value, which an agent is shown as indented
+        JSON. An array of objects carrying `role` is read as messages. Stored
+        only on a decision a person may answer.
       example: I was charged twice for the same order.
+    DeciderAnswerer:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+      description: >-
+        Who answers: a tool-less `agent`, a `tool` run with no action, or a
+        `person` through `POST /api/v1/decisions/{decision_id}/answer`. `id`
+        names the agent or tool, and is refused for a person.
+      properties:
+        type:
+          type: string
+          enum: [agent, tool, person]
+          example: agent
+        id:
+          type: string
+          description: The agent's or tool's ID; absent for a person
+          example: agent_V1StGXR8Z5jdHi6B
+    ExpiresIn:
+      type: integer
+      minimum: 60
+      maximum: 2592000
+      default: 86400
+      description: Seconds a person has to answer before the decision expires
+      example: 86400
+    DeciderEscalation:
+      type: object
+      additionalProperties: false
+      required:
+        - when
+      description: >-
+        Hands a machine's decision to a person: when `when` holds over the
+        machine's `answers` and `answers_by_name`, cannot be evaluated, or the
+        machine fails, the decision becomes `pending` for `expires_in` seconds.
+      properties:
+        when:
+          type: object
+          description: A JSON Logic expression, validated when written
+          example:
+            '>':
+              - var: answers_by_name.needs_human.probability
+              - 0.5
+        expires_in:
+          $ref: '#/components/schemas/ExpiresIn'
+    AnsweredBy:
+      type: object
+      description: >-
+        Who answered: the `agent` or `tool` with its ID, or for a person the
+        principal that answered (`user`, `api_key`, …) and whom it acted for.
+      required:
+        - type
+        - id
+      properties:
+        type:
+          type: string
+          example: user
+        id:
+          type: string
+          example: user_V1StGXR8Z5jdHi6B
+        acts_for:
+          $ref: './principals.yaml#/components/schemas/ActsFor'
+    EscalatedFrom:
+      type: object
+      description: >-
+        What the machine left when its decider escalated the decision to a
+        person: its answers, or the error it failed with.
+      properties:
+        answerer:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DeciderAnswerer'
+        answers:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/DecisionAnswer'
+        error:
+          allOf:
+            - $ref: './errors.yaml#/components/schemas/StoredError'
+          nullable: true
+          description: >-
+            Why the machine gave no answers, or why `when` could not be
+            evaluated over them.
+        generation_id:
+          x-naturali-engine-ref: generations
+          type: string
+          nullable: true
+          example: gen_V1StGXR8Z5jdHi6B
     Decider:
       type: object
       required:
@@ -1143,7 +1361,7 @@ components:
       properties:
         policy_ids:
           description: >-
-            The policies every decision's backend acts under. Empty
+            The policies an agent or tool answerer acts under. Empty
             for one written without any, which does not run until a
             write gives it one.
           type: array
@@ -1166,26 +1384,21 @@ components:
         description:
           type: string
           nullable: true
-        agent_id:
-          x-naturali-engine-ref: agents
-          type: string
-          nullable: true
-          description: The tool-less agent that answers; null when a tool does
-          example: agent_V1StGXR8Z5jdHi6B
-        tool_id:
-          x-naturali-engine-ref: tools
-          type: string
-          nullable: true
-          description: The tool that answers, run with no action; null when an agent does
-          example: tool_V1StGXR8Z5jdHi6B
+        answerer:
+          $ref: '#/components/schemas/DeciderAnswerer'
         version:
           type: integer
           description: >-
-            The question set's version. Bumped only by a write that changes
-            `questions`.
+            The version of the question set and escalation. Bumped only by a
+            write that changes `questions` or `escalation`.
           example: 1
         questions:
           $ref: '#/components/schemas/DeciderQuestions'
+        escalation:
+          nullable: true
+          description: Null when the decider never escalates.
+          allOf:
+            - $ref: '#/components/schemas/DeciderEscalation'
         created_at:
           type: string
           format: date-time
@@ -1195,14 +1408,15 @@ components:
     CreateDeciderRequest:
       type: object
       additionalProperties: false
-      description: Names exactly one of `agent_id` and `tool_id`.
       required:
         - name
+        - answerer
         - questions
-        - policy_ids
       properties:
         policy_ids:
-          description: The policies every decision's backend acts under.
+          description: >-
+            The policies an agent or tool answerer acts under; required for
+            one.
           allOf:
             - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
         project_id:
@@ -1217,18 +1431,14 @@ components:
         description:
           type: string
           nullable: true
-        agent_id:
-          x-naturali-engine-ref: agents
-          type: string
-          description: A tool-less agent that answers
-          example: agent_V1StGXR8Z5jdHi6B
-        tool_id:
-          x-naturali-engine-ref: tools
-          type: string
-          description: A tool that answers, run with no action
-          example: tool_V1StGXR8Z5jdHi6B
+        answerer:
+          $ref: '#/components/schemas/DeciderAnswerer'
         questions:
           $ref: '#/components/schemas/DeciderQuestions'
+        escalation:
+          description: Refused when the answerer is a person.
+          allOf:
+            - $ref: '#/components/schemas/DeciderEscalation'
         version_label:
           type: string
           description: Optional tag for version 1, e.g. `initial`
@@ -1238,7 +1448,7 @@ components:
       additionalProperties: false
       properties:
         policy_ids:
-          description: Replaces the policies every decision's backend acts under.
+          description: Replaces the policies an agent or tool answerer acts under.
           allOf:
             - $ref: './event-subscriptions.yaml#/components/schemas/AttachedPolicyIds'
         name:
@@ -1246,16 +1456,17 @@ components:
         description:
           type: string
           nullable: true
-        agent_id:
-          x-naturali-engine-ref: agents
-          type: string
-          description: Replaces the backend with this agent
-        tool_id:
-          x-naturali-engine-ref: tools
-          type: string
-          description: Replaces the backend with this tool
+        answerer:
+          description: Replaces the answerer
+          allOf:
+            - $ref: '#/components/schemas/DeciderAnswerer'
         questions:
           $ref: '#/components/schemas/DeciderQuestions'
+        escalation:
+          nullable: true
+          description: Replaces the escalation; `null` removes it.
+          allOf:
+            - $ref: '#/components/schemas/DeciderEscalation'
         version_label:
           type: string
           description: >-
@@ -1268,7 +1479,7 @@ components:
             - $ref: './concurrency.yaml#/components/schemas/ExpectedVersion'
     DeciderVersion:
       type: object
-      description: An immutable archive of a decider's question set at one version.
+      description: An immutable archive of a decider's question set and escalation at one version.
       properties:
         id:
           type: string
@@ -1287,6 +1498,10 @@ components:
           properties:
             questions:
               $ref: '#/components/schemas/DeciderQuestions'
+            escalation:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/DeciderEscalation'
         label:
           type: string
           nullable: true
@@ -1332,8 +1547,8 @@ components:
         metadata:
           description: >-
             Caller-owned annotations stored on the decision and returned on
-            every read — typically the id of what was judged, since the input
-            itself is not stored. Written once, with the decision. A non-object
+            every read — typically the id of what was judged, since a machine's
+            input is not stored. Written once, with the decision. A non-object
             is rejected with `400 VALIDATION_FAILED` and no decision is written.
           example:
             ticket_id: ZD-48213
@@ -1346,15 +1561,22 @@ components:
           # and an orchestration node reading a queued decision finds none.
           x-naturali-engine-tool-forced: true
           description: >-
-            True evaluates before answering and returns the settled decision.
-            False — the default — returns the `queued` decision at once. A tool
-            call, `builtin` or MCP, always waits.
+            True evaluates before answering and returns the decision settled,
+            or `pending` on a person. False — the default — returns the
+            `queued` decision at once. A tool call, `builtin` or MCP, always
+            waits. A decision asked of a person is `pending` either way.
           example: true
+        expires_in:
+          description: >-
+            For a decider answered by a person: seconds until the decision
+            expires unanswered. Refused for an agent or tool answerer.
+          allOf:
+            - $ref: '#/components/schemas/ExpiresIn'
     CreateInlineDecisionRequest:
       type: object
       additionalProperties: false
-      description: Names exactly one of `agent_id` and `tool_id`.
       required:
+        - answerer
         - questions
         - input
       properties:
@@ -1363,16 +1585,8 @@ components:
           type: string
           description: Project ID (required if not using project key auth)
           example: proj_V1StGXR8Z5jdHi6B
-        agent_id:
-          x-naturali-engine-ref: agents
-          type: string
-          description: A tool-less agent that answers
-          example: agent_V1StGXR8Z5jdHi6B
-        tool_id:
-          x-naturali-engine-ref: tools
-          type: string
-          description: A tool that answers, run with no action
-          example: tool_V1StGXR8Z5jdHi6B
+        answerer:
+          $ref: '#/components/schemas/DeciderAnswerer'
         questions:
           $ref: '#/components/schemas/DeciderQuestions'
         input:
@@ -1393,8 +1607,52 @@ components:
           description: >-
             True evaluates before answering and returns the settled decision.
             False — the default — returns the `queued` decision at once. A tool
-            call, `builtin` or MCP, always waits.
+            call, `builtin` or MCP, always waits. A decision asked of a person
+            is `pending` either way.
           example: true
+        expires_in:
+          description: >-
+            For a person answerer: seconds until the decision expires
+            unanswered. Refused for an agent or tool answerer.
+          allOf:
+            - $ref: '#/components/schemas/ExpiresIn'
+    AnswerDecisionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - answers
+      properties:
+        answers:
+          type: array
+          description: One entry per question, in any order.
+          items:
+            $ref: '#/components/schemas/PersonAnswer'
+          example:
+            - name: route
+              choice: billing
+    PersonAnswer:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      description: >-
+        One question's answer, named after it, carrying the field of its type:
+        `probability` (0 or 1) for a `predicate`, `choice` for a `choice`,
+        `score` (a level index) for a `score`.
+      properties:
+        name:
+          type: string
+          example: route
+        probability:
+          type: integer
+          enum: [0, 1]
+        choice:
+          type: string
+          example: billing
+        score:
+          type: integer
+          minimum: 0
+          example: 1
     AnswerProbability:
       type: object
       additionalProperties: false
@@ -1486,9 +1744,27 @@ components:
             `decider_version`.
           items:
             $ref: '#/components/schemas/DeciderQuestion'
+        answerer:
+          nullable: true
+          description: >-
+            The answerer the decision was opened for; null on a decision that
+            records none.
+          allOf:
+            - $ref: '#/components/schemas/DeciderAnswerer'
         status:
           type: string
-          enum: [queued, running, completed, failed]
+          enum: [queued, running, pending, completed, failed, expired]
+          description: >-
+            `queued` and `running` while an agent or tool evaluates; `pending`
+            while it waits on a person; `completed`, `failed` and `expired` are
+            settled.
+        input:
+          nullable: true
+          description: >-
+            What is judged, on a decision a person may answer; null otherwise,
+            and once the project's trace content retention purges it.
+          allOf:
+            - $ref: '#/components/schemas/DecisionInput'
         answers:
           type: array
           nullable: true
@@ -1506,6 +1782,25 @@ components:
             position.
           additionalProperties:
             $ref: '#/components/schemas/DecisionAnswer'
+        answered_by:
+          nullable: true
+          description: Who answered; null until the decision completes.
+          allOf:
+            - $ref: '#/components/schemas/AnsweredBy'
+        escalated_from:
+          nullable: true
+          description: >-
+            What the machine left when its decider escalated the decision to a
+            person; null when it did not.
+          allOf:
+            - $ref: '#/components/schemas/EscalatedFrom'
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            Until when a person can answer; null on a decision that never
+            waited on one.
         error:
           allOf:
             - $ref: './errors.yaml#/components/schemas/StoredError'

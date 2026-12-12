@@ -49,7 +49,7 @@ export const createPlaybookDecider = async (args: {
         policy_ids: await testGrant({ token: args.token }),
         project_id: args.projectId,
         name: args.name,
-        tool_id: args.toolId,
+        answerer: { type: 'tool', id: args.toolId },
         questions: [
           { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
         ],

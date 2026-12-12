@@ -139,6 +139,31 @@ export const toolCallProblem = async (args: {
   return unboundActionProblem({ tool, executor });
 };
 
+/**
+ * Why a node could not wait for its decider's decision within the run, or
+ * null: a decider answered by a person, or one that escalates, can leave the
+ * decision `pending`.
+ */
+export const deciderWaitProblem = async (args: {
+  executor: PlaybookExecutor;
+  projectId: number;
+}): Promise<string | null> => {
+  const { executor, projectId } = args;
+  if (executor.type !== 'decider') return null;
+  const decider = await db.Decider.findOne({
+    where: { publicId: executor.id, projectId },
+    attributes: ['agentId', 'toolId', 'escalation'],
+  });
+  if (!decider) return null;
+  if (decider.agentId === null && decider.toolId === null) {
+    return `decider '${executor.id}' is answered by a person, and a run cannot wait for one.`;
+  }
+  if (decider.escalation !== null) {
+    return `decider '${executor.id}' escalates to a person, and a run cannot wait for one.`;
+  }
+  return null;
+};
+
 /** Whether `executor` names something a run in `projectId` could start. */
 export const executorResolves = async (args: {
   executor: PlaybookExecutor;

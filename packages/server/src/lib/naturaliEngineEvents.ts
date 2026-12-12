@@ -54,9 +54,13 @@ export const NATURALI_ENGINE_EVENTS = {
   },
   decision: {
     'decisions.completed':
-      'A decision settled with its answers; the payload carries the decision, answers included.',
+      "A decision settled with its answers, a machine's or a person's; the payload carries the decision, `answers` and `answered_by` included.",
     'decisions.failed':
       'A decision settled without answers; the payload carries the decision and its `error`.',
+    'decisions.pending':
+      'A decision started waiting on a person: it was asked of one, or its decider escalated the machine answer; the payload carries the decision, `expires_at` and `escalated_from` included.',
+    'decisions.expired':
+      'A pending decision passed its `expires_at` unanswered, or its decider was deleted; the payload carries the decision.',
   },
   document: {
     'documents.created': 'A document was created.',

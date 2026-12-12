@@ -244,7 +244,7 @@ describe('Agent version claims — calibration evidence', () => {
         policy_ids: [userPolicyId],
         project_id: projectId,
         name: 'reply-review',
-        tool_id: tool.body.id,
+        answerer: { type: 'tool', id: tool.body.id },
         questions: QUESTIONS,
       });
     expect(decider.status).toBe(201);

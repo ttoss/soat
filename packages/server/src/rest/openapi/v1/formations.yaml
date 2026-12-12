@@ -2369,20 +2369,21 @@ components:
     DeciderResourceProperties:
       description: >-
         Creates a decider — a versioned question set answered against a
-        caller's input. Names exactly one backend: `agent_id` (a tool-less
-        agent) or `tool_id` (a tool run with no action), either a `{ "ref":
-        … }` to a resource in the same template. Only a change to `questions`
+        caller's input by its `answerer`: a tool-less agent or a tool run with
+        no action, whose `id` may be a `{ "ref": … }` to a resource in the same
+        template, or a person. Only a change to `questions` or `escalation`
         archives a new version. Mirrors the deciders REST contract.
       type: object
       additionalProperties: false
       required:
         - name
+        - answerer
         - questions
-        - policy_ids
       properties:
         policy_ids:
           description: >-
-            The policies every decision's backend acts under. Use { "ref": "LogicalId" } for a policy in the
+            The policies an agent or tool answerer acts under; required for
+            one. Use { "ref": "LogicalId" } for a policy in the
             template. The deploying caller must hold every grant they carry
             inside the project, else the resource fails with
             `POLICY_GRANT_NOT_HELD`.
@@ -2395,18 +2396,15 @@ components:
           type: string
           nullable: true
           description: Optional description
-        agent_id:
-          x-naturali-engine-ref: agents
-          type: string
-          nullable: true
-          description: The tool-less agent that answers
-        tool_id:
-          x-naturali-engine-ref: tools
-          type: string
-          nullable: true
-          description: The tool that answers, run with no action
+        answerer:
+          $ref: './deciders.yaml#/components/schemas/DeciderAnswerer'
         questions:
           $ref: './deciders.yaml#/components/schemas/DeciderQuestions'
+        escalation:
+          nullable: true
+          description: Refused when the answerer is a person; `null` removes it.
+          allOf:
+            - $ref: './deciders.yaml#/components/schemas/DeciderEscalation'
 
     PlaybookResourceProperties:
       description: >-

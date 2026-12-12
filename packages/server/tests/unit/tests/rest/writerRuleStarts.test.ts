@@ -162,35 +162,29 @@ describe('Writer rule: what a resource starts', () => {
         ],
       },
     ];
-    const body = (backend: Record<string, string>) => {
+    const body = (toolId: string) => {
       return {
         policy_ids: [userPolicyId],
         project_id: projectId,
         name: unique('wrs-decider'),
         questions: QUESTIONS,
-        ...backend,
+        answerer: { type: 'tool', id: toolId },
       };
     };
 
     test('refuses a tool the writer may not call', async () => {
-      const res = await user()
-        .post('/api/v1/deciders')
-        .send(body({ tool_id: otherToolId }));
+      const res = await user().post('/api/v1/deciders').send(body(otherToolId));
       expectNotHeld(res, { type: 'tool', id: otherToolId });
     });
 
     test('creates one with a tool the writer may call', async () => {
-      const res = await user()
-        .post('/api/v1/deciders')
-        .send(body({ tool_id: heldToolId }));
+      const res = await user().post('/api/v1/deciders').send(body(heldToolId));
       expect(res.status).toBe(201);
     });
 
     test('refuses an edit that leaves the target untouched', async () => {
       const id = await createdId(
-        admin()
-          .post('/api/v1/deciders')
-          .send(body({ tool_id: otherToolId }))
+        admin().post('/api/v1/deciders').send(body(otherToolId))
       );
       const res = await user()
         .patch(`/api/v1/deciders/${id}`)
@@ -200,9 +194,7 @@ describe('Writer rule: what a resource starts', () => {
 
     test('refuses a version restore', async () => {
       const id = await createdId(
-        admin()
-          .post('/api/v1/deciders')
-          .send(body({ tool_id: otherToolId }))
+        admin().post('/api/v1/deciders').send(body(otherToolId))
       );
       const res = await user()
         .post(`/api/v1/deciders/${id}/versions/1/restore`)
@@ -223,7 +215,7 @@ describe('Writer rule: what a resource starts', () => {
                 properties: {
                   policy_ids: [userPolicyId],
                   name: unique('wrs-formation-decider'),
-                  tool_id: otherToolId,
+                  answerer: { type: 'tool', id: otherToolId },
                   questions: QUESTIONS,
                 },
               },

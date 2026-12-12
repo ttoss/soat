@@ -1,12 +1,13 @@
 import { DomainError } from '../../errors';
+import { parseDeciderEscalation } from '../deciderEscalation';
 import { parseDeciderQuestions } from '../deciderQuestions';
 import {
   createDecider,
-  deciderBackendNamingError,
   deleteDecider,
   getDecider,
   updateDecider,
 } from '../deciders';
+import { isPlainObject } from '../plainObject';
 import {
   toNullableArray,
   toNullableString,
@@ -23,22 +24,31 @@ export const decidersFormationModule = defineFormationModule({
     delete: 'deciders:DeleteDecider',
   },
 
-  // The questions are checked by the validator the route uses.
-  extraChecks: ({ properties, basePath, forUpdate, errors }) => {
-    const namingError = deciderBackendNamingError({
-      namesAgent: properties.agent_id != null,
-      namesTool: properties.tool_id != null,
-      forUpdate,
-    });
-    if (namingError) errors.push({ path: basePath, message: namingError });
-
-    if (properties.questions === undefined) return;
-    try {
-      parseDeciderQuestions(properties.questions);
-    } catch (error) {
-      errors.push({
-        path: `${basePath}.questions`,
-        message: error instanceof DomainError ? error.message : String(error),
+  // The questions and the escalation are checked by the validators the route
+  // uses; the answerer resolves only at apply.
+  extraChecks: ({ properties, basePath, errors }) => {
+    const check = (path: string, validate: () => unknown) => {
+      try {
+        validate();
+      } catch (error) {
+        errors.push({
+          path: `${basePath}.${path}`,
+          message: error instanceof DomainError ? error.message : String(error),
+        });
+      }
+    };
+    if (properties.questions !== undefined) {
+      check('questions', () => {
+        return parseDeciderQuestions(properties.questions);
+      });
+    }
+    const { answerer } = properties;
+    if (properties.escalation != null && isPlainObject(answerer)) {
+      check('escalation', () => {
+        return parseDeciderEscalation({
+          escalation: properties.escalation,
+          answererType: String(answerer.type),
+        });
       });
     }
   },
@@ -50,8 +60,8 @@ export const decidersFormationModule = defineFormationModule({
       writer: actor,
       name: properties.name,
       description: toNullableString(properties.description),
-      agentId: properties.agent_id,
-      toolId: properties.tool_id,
+      answerer: properties.answerer,
+      escalation: properties.escalation,
       questions: properties.questions,
       policyIds: toNullableArray<string>(properties.policy_ids),
     });
@@ -64,8 +74,8 @@ export const decidersFormationModule = defineFormationModule({
       writer: actor,
       name: toOptionalString(properties.name),
       description: toNullableString(properties.description),
-      agentId: properties.agent_id,
-      toolId: properties.tool_id,
+      answerer: properties.answerer,
+      escalation: properties.escalation,
       questions: properties.questions,
       policyIds: toNullableArray<string>(properties.policy_ids),
     });

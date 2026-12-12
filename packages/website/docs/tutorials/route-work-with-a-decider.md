@@ -325,7 +325,7 @@ The `get-actor-tags` step runs as whoever requested the decision, so it reads on
 
 ## Step 5 — Create the decider
 
-The decider holds one `choice` [question](/docs/modules/deciders#questions) and names the pipeline as its backend with `tool_id`. Every decision runs the pipeline under the decider's `policy_ids`, capped by whoever requests it ([Deciders — Decision authority](/docs/modules/deciders#decision-authority)): the policy below allows calling the pipeline and reading actor tags, nothing else.
+The decider holds one `choice` [question](/docs/modules/deciders#questions) and names the pipeline as its `answerer`, `{ type: tool, id }`. Every decision runs the pipeline under the decider's `policy_ids`, capped by whoever requests it ([Deciders — Decision authority](/docs/modules/deciders#decision-authority)): the policy below allows calling the pipeline and reading actor tags, nothing else.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -339,7 +339,7 @@ DECIDER_ID=$(naturali-engine create-decider \
   --project-id "$PROJECT_ID" \
   --name refund-route \
   --policy-ids '["'"$POLICY_ID"'"]' \
-  --tool-id "$RULES_ID" \
+  --answerer '{"type":"tool","id":"'"$RULES_ID"'"}' \
   --questions '[
     {
       "type": "choice",
@@ -372,7 +372,7 @@ const { data: decider } = await adminNaturaliEngine.deciders.createDecider({
     project_id: PROJECT_ID,
     name: 'refund-route',
     policy_ids: [policy!.id],
-    tool_id: RULES_ID,
+    answerer: { type: 'tool', id: RULES_ID },
     questions: [
       {
         type: 'choice',
@@ -405,7 +405,7 @@ DECIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/deciders" \
     "project_id": "'"$PROJECT_ID"'",
     "name": "refund-route",
     "policy_ids": ["'"$POLICY_ID"'"],
-    "tool_id": "'"$RULES_ID"'",
+    "answerer": {"type": "tool", "id": "'"$RULES_ID"'"},
     "questions": [
       {
         "type": "choice",
@@ -737,5 +737,5 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION_ID" \
 
 ## Next Steps
 
-- Answer the same question with judgment instead of rules: point the decider at an agent with `agent_id` ([Backends](/docs/modules/deciders#backends)).
+- Answer the same question with judgment instead of rules: point the decider at an agent with `answerer` `{ type: agent, id }` ([Backends](/docs/modules/deciders#answerers)). Send the `review` cases to a person: a second decider whose `answerer` is `{ type: person }` writes each decision `pending` until someone answers it with [`POST /api/v1/decisions/{decision_id}/answer`](/docs/api/deciders/answer-decision).
 - Put a person on the `review` branch: [Approval Gate](/docs/tutorials/approval-gate).

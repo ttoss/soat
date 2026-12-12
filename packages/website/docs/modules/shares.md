@@ -112,7 +112,7 @@ Accepting a suspended share records the acceptance, which grants nothing until t
 | `model_route`    | a target                                                                                              |
 | `tool`           | a `pipeline` step, `preset_parameters`, `guardrail_ids`                                               |
 | `guardrail`      | `context_tool_id`                                                                                     |
-| `decider`        | `agent_id`, `tool_id`                                                                                 |
+| `decider`        | `answerer.id`                                                                                         |
 | `ingestion_rule` | `agent_id`, `tool_id`                                                                                 |
 | `orchestration`  | a node                                                                                                |
 | `workflow`       | a state's `dispatch`                                                                                  |
@@ -152,7 +152,7 @@ Once a project accepts a share of a tool, it names that tool by id like one of i
 - a trigger's tool target;
 - an ingestion rule's `tool_id`, including one declared in a [formation](./formations.md) template.
 
-Every other reference to a tool — a decider, inline decision or eval scorer backend, a memory rule, a workflow dispatch, a guardrail's `context_tool_id` — names one of the project's own tools only.
+Every other reference to a tool — a decider's or inline decision's `answerer`, an eval scorer, a memory rule, a workflow dispatch, a guardrail's `context_tool_id` — names one of the project's own tools only.
 
 A key or OAuth token scoped to the grantee project also reaches the shared tool on its own routes, when its policies allow the action in that project ([Policies on a shared resource](#policies-on-a-shared-resource)):
 
@@ -186,7 +186,7 @@ Once a project accepts a share of an agent, the agent runs in that project from:
 - an orchestration `agent` node;
 - an ingestion rule's `agent_id`, as its converter, including one declared in a [formation](./formations.md) template.
 
-Every other reference to an agent — a decider, an inline decision, an eval, a memory rule, a workflow dispatch — names one of the project's own agents only.
+Every other reference to an agent — a decider's or inline decision's `answerer`, an eval, a memory rule, a workflow dispatch — names one of the project's own agents only.
 
 A turn through a share:
 

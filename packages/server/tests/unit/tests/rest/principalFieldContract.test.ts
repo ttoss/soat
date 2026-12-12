@@ -23,6 +23,16 @@ const NOT_A_PRINCIPAL: Record<string, string> = {
   blocked_by: 'the playbook nodes a node waits on',
 };
 
+/**
+ * `*_by` fields that are a `{ type, id, acts_for }` object, typed and never a
+ * bare id, because the party is not always a principal. Keyed
+ * `<file>: <location>`.
+ */
+const OBJECT_PARTIES: Record<string, string> = {
+  'deciders.yaml: components.schemas.Decision.properties.answered_by':
+    "a decision's answerer is an agent, a tool, or the principal a person answered as",
+};
+
 const ACTS_FOR_REF = './principals.yaml#/components/schemas/ActsFor';
 
 /** A principal whose `acts_for` field drops its prefix, with the reason. */
@@ -122,6 +132,7 @@ describe('who did it is one shape', () => {
     const bare = fields.filter((field) => {
       if (!field.name.endsWith('_by')) return false;
       if (NOT_A_PRINCIPAL[field.name]) return false;
+      if (OBJECT_PARTIES[located(field)]) return false;
       // A closed set names a party (`publisher`), never a principal's id.
       return !(isRecord(field.schema) && Array.isArray(field.schema.enum));
     });

@@ -15,8 +15,8 @@ import { Project } from './Project';
  * one sent with the request (`questions`, null for a decider's decision).
  *
  * `answers` is written once, when the decision settles; the row's other
- * columns move as it does. The evaluated input is not a column: it is
- * arbitrary caller content, and this table has no retention or purge path.
+ * columns move as it does. `input` is stored only when a person may answer,
+ * and the project's trace content retention purges it.
  *
  * `deciderId` and `generationId` are public ids rather than foreign keys, so a
  * decision outlives the decider that asked and the generation that answered.
@@ -41,6 +41,11 @@ import { Project } from './Project';
     {
       name: 'decisions_status_lease_expires_at_idx',
       fields: ['status', 'lease_expires_at'],
+    },
+    // The expiry sweep's due set: pending rows past their deadline.
+    {
+      name: 'decisions_status_expires_at_idx',
+      fields: ['status', 'expires_at'],
     },
   ],
   hooks: {
@@ -79,7 +84,7 @@ export class Decision extends Model {
   @Column({ type: DataType.JSON, allowNull: true })
   declare questions: object | null;
 
-  /** `queued` | `running` | `completed` | `failed`. */
+  /** `queued` | `running` | `pending` | `completed` | `failed` | `expired`. */
   @Column({ type: DataType.STRING, allowNull: false })
   declare status: string;
 
@@ -95,6 +100,34 @@ export class Decision extends Model {
 
   @Column({ type: DataType.JSON, allowNull: true, defaultValue: null })
   declare metadata: Record<string, unknown> | null;
+
+  /** `agent` | `tool` | `person`: whom the decision was opened for. */
+  @Column({ type: DataType.STRING(16), allowNull: true })
+  declare answererType: string | null;
+
+  /** The agent's or tool's public id; null for a person. */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare answererId: string | null;
+
+  /** What is judged, kept while a person may answer. */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare input: unknown;
+
+  /** `{ type, id, acts_for }`, in the wire shape, once answered. */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare answeredBy: object | null;
+
+  /** `{ answerer, answers, error, generation_id }` when a machine escalated. */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare escalatedFrom: object | null;
+
+  /** Seconds a person has once the machine escalates; null when it cannot. */
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  declare escalationExpiresIn: number | null;
+
+  /** Until when a `pending` decision can be answered. */
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare expiresAt: Date | null;
 
   /** Until when the evaluating process owns an unsettled decision. */
   @Column({ type: DataType.DATE, allowNull: true })

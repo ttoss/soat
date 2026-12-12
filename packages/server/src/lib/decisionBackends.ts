@@ -26,16 +26,24 @@ import { type StoredError, toStoredError } from './storedError';
 import type { WorkAuthority } from './workAuthority';
 
 /**
- * The two backends a decision is answered by — a tool-less agent over the
- * frame, or a tool over `{ input, questions }` — and the admission each runs
- * before the decision is written, so a refusal is a `4xx`.
+ * The two machine answerers — a tool-less agent over the frame, or a tool
+ * over `{ input, questions }` — and the admission each runs before the
+ * decision is written, so a refusal is a `4xx`.
  */
+
+/** Who answered: the agent or tool, or for a person the principal that did. */
+export type AnsweredBy = {
+  type: string;
+  id: string;
+  acts_for: { type: string; id: string } | null;
+};
 
 export type DecisionOutcome =
   | {
       status: 'completed';
       answers: DecisionAnswer[];
       generationId: string | null;
+      answeredBy: AnsweredBy;
     }
   | { status: 'failed'; error: StoredError };
 
@@ -73,6 +81,7 @@ const answerOf = (
 const outcomeOf = (args: {
   result: GenerationResult | ReadableStream;
   questions: DeciderQuestions;
+  agentPublicId: string;
 }): DecisionOutcome => {
   const { result } = args;
   const answer = answerOf(result);
@@ -84,6 +93,7 @@ const outcomeOf = (args: {
     status: 'completed',
     answers: toDecisionAnswers({ questions: args.questions, answer }),
     generationId: result.id,
+    answeredBy: { type: 'agent', id: args.agentPublicId, acts_for: null },
   };
 };
 
@@ -127,7 +137,11 @@ const answerWithAgent = async (args: {
     source: args.source,
     outputSchemaOverride: compileAnswerSchema(args.questions),
   });
-  return outcomeOf({ result, questions: args.questions });
+  return outcomeOf({
+    result,
+    questions: args.questions,
+    agentPublicId: args.agentPublicId,
+  });
 };
 
 export type DecisionEvaluation = {
@@ -172,6 +186,7 @@ export const admitDecisionBackend = async (args: {
             source: args.source,
           }),
           generationId: null,
+          answeredBy: { type: 'tool', id: tool.publicId, acts_for: null },
         };
       },
       opaqueFailure: TOOL_FAILURE,

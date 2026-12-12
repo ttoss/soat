@@ -9,7 +9,7 @@
     {
       "operationId": "createDecider",
       "action": "deciders:CreateDecider",
-      "description": "Create a decider: a versioned question set answered by a tool-less agent or a tool"
+      "description": "Create a decider: a versioned question set answered by a tool-less agent, a tool or a person"
     },
     {
       "operationId": "getDecider",
@@ -19,7 +19,7 @@
     {
       "operationId": "updateDecider",
       "action": "deciders:UpdateDecider",
-      "description": "Update a decider's name, description, agent or questions"
+      "description": "Update a decider's name, description, answerer, escalation or questions"
     },
     {
       "operationId": "deleteDecider",
@@ -29,27 +29,27 @@
     {
       "operationId": "listDeciderVersions",
       "action": "deciders:ListDeciderVersions",
-      "description": "List the archived question sets of a decider"
+      "description": "List the archived question sets and escalations of a decider"
     },
     {
       "operationId": "getDeciderVersion",
       "action": "deciders:GetDeciderVersion",
-      "description": "Get one archived question set of a decider"
+      "description": "Get one archived question set and escalation of a decider"
     },
     {
       "operationId": "restoreDeciderVersion",
       "action": "deciders:RestoreDeciderVersion",
-      "description": "Restore an archived question set as a new version"
+      "description": "Restore an archived question set and escalation as a new version"
     },
     {
       "operationId": "createDecision",
       "action": "deciders:CreateDecision",
-      "description": "Evaluate a decider against an input, recording the decision"
+      "description": "Ask a decider about an input, recording the decision"
     },
     {
       "operationId": "createInlineDecision",
       "action": "deciders:CreateInlineDecision",
-      "description": "Evaluate questions sent with the request against an input, answered by a named agent or tool"
+      "description": "Ask questions sent with the request about an input, answered by a named agent, tool or person"
     },
     {
       "operationId": "listDecisions",
@@ -60,6 +60,11 @@
       "operationId": "getDecision",
       "action": "deciders:GetDecision",
       "description": "Get a decision by ID"
+    },
+    {
+      "operationId": "answerDecision",
+      "action": "deciders:AnswerDecision",
+      "description": "Answer a pending decision as a person"
     }
   ]
 }

@@ -79,12 +79,12 @@ Use the cheapest scorer that decides the item.
 | It paraphrases a reference answer | `embedding_similarity` | embeddings | per embedding model |
 | Quality has no reference string (tone, helpfulness, faithfulness) | `llm_judge` | one completion | no |
 | A business rule needs code or data (totals add up, an id exists) | `tool` | one tool call | as your code |
-| Production already asks the question (a decider reviews live output) | `decider` | one decision | as its backend |
+| Production already asks the question (a decider reviews live output) | `decider` | one decision | as its agent or tool answerer |
 
 - **Decompose before you judge.** "Mentions the 30-day refund window" is a `contains`, not a judge. Keep `llm_judge` for criteria no rule decides.
 - **Every scorer narrows.** An item's verdict is the AND of its scorers, so a judge bound alongside a `contains` only ever fails items the `contains` passed.
 - **`output_schema` needs the agent's own `output_schema`**; without it the scorer is refused ([Scorers](../modules/evaluations.md#scorers)).
-- **Reuse the decider production asks.** A `decider` scorer grades with the same versioned questions as every other caller of that decider, so the eval cannot drift from what is enforced ([Decider scorers](../modules/evaluations.md#decider-scorers-decider)).
+- **Reuse the decider production asks.** A `decider` scorer grades with the same versioned questions as every other caller of that decider, so the eval cannot drift from what is enforced; a decider answered by a person cannot be one ([Decider scorers](../modules/evaluations.md#decider-scorers-decider)).
 
 [Grade Structured Output with Your Own Scorer](/docs/tutorials/grade-structured-output-with-your-own-scorer) binds `output_schema`, `json_logic` and `tool` on one eval; [Grade an Eval with a Decider](/docs/tutorials/grade-an-eval-with-a-decider) binds a `decider`.
 

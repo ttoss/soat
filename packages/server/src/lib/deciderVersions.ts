@@ -5,6 +5,7 @@ import { deciderVersionStore } from './deciderVersionSnapshot';
 import type { RequestPrincipal } from './principals';
 import {
   type ArchivedVersionRow,
+  configObject,
   makeVersionArchive,
   mapArchivedVersionFields,
   toResourceRef,
@@ -14,7 +15,7 @@ import type { Writer } from './writerRule';
 const log = createDebug('naturali-engine:deciders');
 
 /**
- * A decider's question-set history. Versions are archived by the write path in
+ * A decider's history of question sets and escalations. Versions are archived by the write path in
  * `deciders.ts`, never from here; a restore is an ordinary update carrying an
  * archived question set, so it is validated and versioned like any other.
  */
@@ -40,6 +41,8 @@ const deciderVersionArchive = makeVersionArchive({
       projectIds: args.projectIds,
       id: args.id,
       questions: args.config.questions,
+      // An archived set with no escalation clears the live one.
+      escalation: configObject(args.config.escalation),
       versionLabel: args.label,
       createdBy: args.createdBy,
       writer: args.writer,

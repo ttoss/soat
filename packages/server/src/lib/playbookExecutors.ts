@@ -132,6 +132,7 @@ const startDecider = async (args: StartArgs): Promise<ExecutorOutcome> => {
     wait: true,
     authority: args.runAs.authority,
     source: DECIDER_USAGE_SOURCE,
+    personAnswers: 'settled_only',
   });
   if (decision.status !== 'completed') {
     throw failed('The decision failed.', {

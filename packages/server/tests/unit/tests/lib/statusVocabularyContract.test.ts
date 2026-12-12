@@ -54,6 +54,10 @@ const DOMAIN_LIFECYCLES: Record<string, string> = {
   'approvals.yaml#GET /api/v1/approvals.status': 'a verdict on a request',
   'approvals.yaml#GET /api/v1/approvals/recurrences.status':
     'a verdict on a request',
+  'deciders.yaml#Decision.status':
+    'a verdict on a request, a machine or a person answering it',
+  'deciders.yaml#GET /api/v1/decisions.status':
+    'a verdict on a request, a machine or a person answering it',
   'documents.yaml#DocumentRecord.status':
     'a document stays readable through ingestion and after it',
   'documents.yaml#DocumentStatusRecord.status':

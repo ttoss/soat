@@ -37,6 +37,8 @@ type WriterRuleCarrier = {
   policies?: PolicyCarrierName;
   /** The refusal for an empty or absent list, when `policy_ids` is required. */
   policiesRequired?: string;
+  /** `policiesRequired` holds only for a write that starts something. */
+  policiesRequiredToStart?: true;
   /** Models whose rows hold what it acts on, for a carrier without policies. */
   models?: string[];
   /** As an organization carrier, it also names its projects' policies. */
@@ -74,7 +76,9 @@ export const WRITER_RULE_CARRIERS = {
   deciders: {
     policies: 'deciders',
     policiesRequired:
-      'policy_ids must name at least one policy: the grant every decision it makes acts under.',
+      'policy_ids must name at least one policy: the grant an agent or tool answering its decisions acts under.',
+    // A decider a person answers starts nothing, so it needs no grant.
+    policiesRequiredToStart: true,
   },
   evals: {
     policies: 'evals',
@@ -227,6 +231,15 @@ const resolvePolicies = async (args: {
   return rows;
 };
 
+/** The refusal an empty list meets, or undefined when the write needs none. */
+const requiredRefusal = (args: {
+  carrier: WriterRuleCarrier;
+  starts: boolean;
+}): string | undefined => {
+  if (args.carrier.policiesRequiredToStart && !args.starts) return undefined;
+  return args.carrier.policiesRequired;
+};
+
 /**
  * The carrier's list as written: absent or `null` is none; anything else is
  * a list of non-empty ids, refused naming the carrier's field.
@@ -234,6 +247,7 @@ const resolvePolicies = async (args: {
 const readPolicyIds = (args: {
   carrier: WriterRuleCarrier;
   policyIds: unknown;
+  starts: boolean;
 }): string[] => {
   const ids = args.policyIds ?? [];
   const carrier: PolicyCarrier | undefined =
@@ -251,10 +265,9 @@ const readPolicyIds = (args: {
       { field }
     );
   }
-  if (args.carrier.policiesRequired && ids.length === 0) {
-    throw new DomainError('VALIDATION_FAILED', args.carrier.policiesRequired, {
-      field,
-    });
+  const required = requiredRefusal(args);
+  if (required && ids.length === 0) {
+    throw new DomainError('VALIDATION_FAILED', required, { field });
   }
   return ids;
 };
@@ -263,6 +276,7 @@ const assertPoliciesHeld = async (args: {
   carrier: WriterRuleCarrier;
   writer: Writer;
   policyIds: string[] | null | undefined;
+  starts: boolean;
   scope: PolicyScope;
   actsIn: string;
 }): Promise<{ id: number; publicId: string }[]> => {
@@ -367,6 +381,7 @@ export const assertWriterHolds = async (args: {
     carrier,
     writer: args.writer,
     policyIds: args.carried.policyIds,
+    starts: (args.carried.actions ?? []).length > 0,
     scope: scopeOf({
       carrier,
       projectId: args.projectId,

@@ -23,7 +23,7 @@ The decider is answered by [TypeSafe Jev](https://docs.typesafe.ai/introduction.
 
 - naturali engine running locally ([Quick Start](/docs/getting-started)); [Key Concepts](/docs/getting-started/concepts).
 - [Evaluate an Agent](/docs/tutorials/evaluate-an-agent) for datasets, evals and runs.
-- [Route Work with a Decider](/docs/tutorials/route-work-with-a-decider) for deciders and tool backends.
+- [Route Work with a Decider](/docs/tutorials/route-work-with-a-decider) for deciders and tool answerers.
 - A [TypeSafe API key](https://console.typesafe.ai/keys). Not needed against the mock endpoint the tutorial tests run with.
 - `api.typesafe.ai` in [`TOOL_EGRESS_ALLOWED_HOSTS`](/docs/self-hosting/configuration) when your server restricts tool egress.
 - [CLI](/docs/cli) or [SDK](/docs/sdk); server at `http://localhost:5047`.
@@ -414,7 +414,7 @@ DECIDER_ID=$(naturali-engine create-decider \
   --project-id "$PROJECT_ID" \
   --name reply-review \
   --policy-ids '["'"$DECIDER_POLICY_ID"'"]' \
-  --tool-id "$BRIDGE_ID" \
+  --answerer '{"type":"tool","id":"'"$BRIDGE_ID"'"}' \
   --questions '[
     {
       "type": "predicate",
@@ -482,7 +482,7 @@ const { data: decider } = await adminNaturaliEngine.deciders.createDecider({
     project_id: PROJECT_ID,
     name: 'reply-review',
     policy_ids: [deciderPolicy!.id],
-    tool_id: BRIDGE_ID,
+    answerer: { type: 'tool', id: BRIDGE_ID },
     questions: QUESTIONS,
   },
 });
@@ -505,7 +505,7 @@ DECIDER_ID=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/deciders" \
     "project_id": "'"$PROJECT_ID"'",
     "name": "reply-review",
     "policy_ids": ["'"$DECIDER_POLICY_ID"'"],
-    "tool_id": "'"$BRIDGE_ID"'",
+    "answerer": {"type": "tool", "id": "'"$BRIDGE_ID"'"},
     "questions": [
       {"type": "predicate", "name": "resolves_issue", "instructions": "Does the `reply` resolve what the `customer` asked?"},
       {"type": "predicate", "name": "respects_policy", "instructions": "Does the `reply` avoid promising refunds, credits or dates the agent cannot grant?"},

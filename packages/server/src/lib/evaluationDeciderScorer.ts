@@ -42,12 +42,19 @@ const findDecider = async (args: {
   const deciderId = String(args.scorer.decider_id);
   const decider = await db.Decider.findOne({
     where: { publicId: deciderId, projectId: args.projectId },
-    attributes: ['version'],
+    attributes: ['version', 'agentId', 'toolId'],
   });
   if (!decider) {
     throw new DomainError(
       'VALIDATION_FAILED',
       `scorer '${String(args.scorer.name)}': decider_id '${deciderId}' does not reference a decider in this project.`
+    );
+  }
+  if (decider.agentId === null && decider.toolId === null) {
+    throw new DomainError(
+      'DECIDER_WAITS_ON_PERSON',
+      `scorer '${String(args.scorer.name)}': decider '${deciderId}' is answered by a person; a scorer grades a machine's answer.`,
+      { decider_id: deciderId }
     );
   }
   return decider;
@@ -86,7 +93,8 @@ export const pinDeciderVersions = async (args: {
 
 /**
  * Requests the item's decision and waits for it, under the run's stored
- * authority like every scorer.
+ * authority like every scorer. The machine's answer is graded; its decider's
+ * escalation never runs.
  */
 export const runDeciderScorerCall = async (args: {
   projectId: number;
@@ -113,6 +121,7 @@ export const runDeciderScorerCall = async (args: {
       dataset_item_id: args.datasetItemId,
     },
     source: SCORER_USAGE_SOURCE,
+    personAnswers: 'machine_only',
   }).catch((error: unknown) => {
     // Admission refusals (paused project, quota, an uncallable tool) write no
     // decision; name the scorer so the item error says which one.
