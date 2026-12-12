@@ -614,7 +614,7 @@ export const ERROR_CODES = {
   ORCHESTRATION_APPROVAL_REJECTED: {
     httpStatus: 422,
     description:
-      'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) was rejected, and no `condition: "rejected"` edge leaves the node, so the run failed. The error `meta` names the `approval_id` and `node_id`. A `rejected` edge routes the refusal instead.',
+      'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) was rejected, and no `condition: "rejected"` edge leaves the node, so the run failed. The error `meta` names the `decision_id` and `node_id`. A `rejected` edge routes the refusal instead.',
   },
   ORCHESTRATION_NODE_OUTCOME_UNKNOWN: {
     httpStatus: 422,
@@ -624,7 +624,7 @@ export const ERROR_CODES = {
   ORCHESTRATION_APPROVAL_EXPIRED: {
     httpStatus: 422,
     description:
-      'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) expired undecided, and no `condition: "expired"` edge leaves the node, so the run failed. The error `meta` names the `approval_id` and `node_id`. An `expired` edge routes the expiry instead.',
+      'An approval-gated orchestration node (an `approval` node, or a `tool` node a class-C guardrail held) expired undecided, and no `condition: "expired"` edge leaves the node, so the run failed. The error `meta` names the `decision_id` and `node_id`. An `expired` edge routes the expiry instead.',
   },
   ORCHESTRATION_DISPATCH_FAILED: {
     httpStatus: 422,
@@ -931,24 +931,6 @@ export const ERROR_CODES = {
     description:
       'The inbound hook already accepted a delivery with this timestamped signature. A new delivery is signed at its own timestamp.',
   },
-  APPROVAL_NOT_FOUND: {
-    httpStatus: 404,
-    description: 'The approval item does not exist or is not accessible.',
-  },
-  APPROVAL_ALREADY_RESOLVED: {
-    httpStatus: 409,
-    description:
-      'The approval item has already been resolved (approved, rejected, or expired) and cannot be resolved again.',
-  },
-  APPROVAL_EXPIRED: {
-    httpStatus: 409,
-    description:
-      'The approval item has expired and can never execute. Its supporting evidence is stale; a fresh proposal is required.',
-  },
-  APPROVAL_REASON_REQUIRED: {
-    httpStatus: 400,
-    description: 'A reason is required when rejecting an approval item.',
-  },
   CHAIN_NOT_FOUND: {
     httpStatus: 404,
     description: 'The continuation chain does not exist or is not accessible.',
@@ -962,10 +944,15 @@ export const ERROR_CODES = {
     description:
       'The exception item has already been resolved and cannot be acknowledged or resolved again.',
   },
-  APPROVAL_INVALID_EDIT: {
+  DECISION_ANSWERED_BY_PERSON: {
+    httpStatus: 403,
+    description:
+      'The decision holds an `approval` question, which only a request of its own answers: a `builtin` tool call, or any other work running in process, cannot approve or reject the action an agent or run proposed. `meta.decision_id` names the decision.',
+  },
+  DECISION_INVALID_EDIT: {
     httpStatus: 400,
     description:
-      "The edited arguments supplied on edit-then-approve must be a JSON object, must satisfy the tool's own `parameters` schema (a native tool's own input rules), and are accepted only on an approval that proposes an action.",
+      "The `arguments` of an approved `approval` answer must be a JSON object, must satisfy the tool's own `parameters` schema (a native tool's own input rules), and are accepted only on a decision that proposes an action.",
   },
   INVALID_CURSOR: {
     httpStatus: 400,

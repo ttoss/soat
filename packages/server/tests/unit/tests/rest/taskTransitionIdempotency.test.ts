@@ -29,7 +29,7 @@ describe('Task transition idempotency', () => {
         'tasks:CreateTask',
         'tasks:GetTask',
         'tasks:TransitionTask',
-        'approvals:ListApprovals',
+        'deciders:ListDecisions',
       ],
       createNoPermUser: true,
     });
@@ -160,11 +160,11 @@ describe('Task transition idempotency', () => {
       expect(replay.body.pending_transition).toBe('ship');
 
       const approvals = await authenticatedTestClient(userToken)
-        .get('/api/v1/approvals')
+        .get('/api/v1/decisions')
         .query({ project_id: projectId, status: 'pending' });
       expect(
-        approvals.body.data.filter((a: { task_id: string | null }) => {
-          return a.task_id === taskId;
+        approvals.body.data.filter((a: { source: { id: string } | null }) => {
+          return a.source?.id === taskId;
         })
       ).toHaveLength(1);
     });

@@ -82,8 +82,12 @@ export class ActivityEntry extends Model {
   @Column({
     type: DataType.ENUM(
       'action_executed',
+      // expand-contract: 2026-12-12-approvals-are-decisions — the previous
+      // release writes these two while this one deploys.
       'approval_created',
       'approval_resolved',
+      'decision_answered',
+      'decision_created',
       'exception_created',
       'schedule_fired',
       'share_cap_exceeded',
@@ -97,8 +101,8 @@ export class ActivityEntry extends Model {
   })
   declare kind:
     | 'action_executed'
-    | 'approval_created'
-    | 'approval_resolved'
+    | 'decision_answered'
+    | 'decision_created'
     | 'exception_created'
     | 'schedule_fired'
     | 'share_cap_exceeded'

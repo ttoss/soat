@@ -1,3 +1,9 @@
+// Side-effect imports registering the approval resume handlers, so a decision
+// this sweep expires resumes its producer in a scheduler-only process too.
+import 'src/lib/agentToolApprovalContinuation';
+import 'src/lib/tasksApprovalGate';
+import 'src/lib/orchestrationEngine';
+
 import { Op } from '@ttoss/postgresdb';
 import createDebug from 'debug';
 
@@ -109,7 +115,8 @@ export const sweepExpiredDecisions = createSweep<DecisionInstance>({
 
 const scheduler = createScheduler({
   log,
-  defaultIntervalMs: 60_000,
+  // Short, so a lapsed approval resumes its work soon after `expires_at`.
+  defaultIntervalMs: 5000,
   envVar: 'DECISIONS_SCHEDULER_INTERVAL_MS',
   sweeps: [sweepInterruptedDecisions, sweepExpiredDecisions],
 });

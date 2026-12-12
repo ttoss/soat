@@ -2,7 +2,7 @@
  * What a chain does when a held tool call expires un-approved.
  *
  * Terminating is the default because the expiry is *already* fully recorded
- * without a turn: the approval row reads `expired`, `approvals.expired` is
+ * without a turn: the decision reads `expired`, `decisions.expired` is
  * emitted to webhooks, and the exceptions listener files `approval_expired`.
  * A continuation adds no record — it only tells the agent, which is worth
  * paying for solely when the agent acts on staleness. An expiry nobody watched

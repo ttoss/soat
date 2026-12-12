@@ -1807,22 +1807,22 @@ components:
           description: >
             For approval nodes — input-mapping-style object (JSON Logic values)
             resolved against run state into the proposed tool call's arguments,
-            frozen onto the created approval item.
+            frozen onto the approval decision it opens.
         expires_in:
           type: integer
           description: >
-            For approval nodes — seconds until the created approval item expires.
-            Defaults to 86400 (24h) when omitted. An expired item can never
+            For approval nodes — seconds until the approval decision expires.
+            Defaults to 86400 (24h) when omitted. An expired decision can never
             execute; the run routes down its `on_expired` edge.
         instructions:
           type: string
           description: For approval nodes — optional guidance shown to the approver.
         reasoning:
-          description: For approval nodes — JSON Logic (any JSON value) resolved into the item's reasoning.
+          description: For approval nodes — JSON Logic (any JSON value) resolved into the decision's reasoning.
         evidence:
-          description: For approval nodes — JSON Logic (any JSON value) resolved into the item's evidence.
+          description: For approval nodes — JSON Logic (any JSON value) resolved into the decision's evidence.
         predicted_impact:
-          description: For approval nodes — JSON Logic (any JSON value) resolved into the item's predicted impact.
+          description: For approval nodes — JSON Logic (any JSON value) resolved into the decision's predicted impact.
         input_mapping:
           type: object
           additionalProperties: true
@@ -2623,17 +2623,20 @@ components:
         approval_spec:
           type: object
           description: >-
-            Present only for `approval` pauses — the frozen tool proposal the
-            engine emits as an ApprovalItem when the run parks. Copied as a
-            value; inner keys stay exactly as authored.
-        approval_id:
-          x-naturali-engine-ref: approvals
+            Present only for `approval` pauses — the frozen tool proposal a
+            decision is opened on when the run parks. Copied as a value; inner
+            keys stay exactly as authored.
+        decision_id:
+          x-naturali-engine-ref: deciders
           type: string
-          description: Present once the approval item is emitted.
+          description: >-
+            Present for `approval` pauses once the decision is opened: the
+            decision whose `approval` answer resumes the run.
+          example: dec_V1StGXR8Z5jdHi6B
         expires_at:
           type: string
           format: date-time
-          description: Present for `approval` pauses — when the item expires.
+          description: Present for `approval` pauses — when the decision expires.
 
     PauseOrchestrationRunRequest:
       type: object

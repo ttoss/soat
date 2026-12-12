@@ -1592,8 +1592,7 @@ export const resolveAgentToolBindings = async (args: {
   // Per-generation guardrail-gate context. Each binding declares its gate;
   // `gateAndMergeBindings` applies it.
   guardrail: ResolverGuardrailContext;
-  // Identity a successful tool call is attributed to on the activity feed
-  // (approvals PRD Phase 4).
+  // Identity a successful tool call is attributed to on the activity feed.
   activity: ActivityCallContext;
   // Reports each binding that contributed nothing, so the turn can be told the
   // tool exists and could not be reached.

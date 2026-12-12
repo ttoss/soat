@@ -2343,7 +2343,7 @@ components:
         escalate:
           type: boolean
           nullable: true
-          description: When true, a passing guard still files an approval item.
+          description: When true, a passing guard still opens an approval decision.
         expires_in:
           type: integer
           minimum: 1

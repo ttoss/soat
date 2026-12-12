@@ -42,7 +42,7 @@ const assertSameRequest = (args: {
 
 /**
  * Whether the key already names a move on this task: the history row an
- * applied move wrote, or the approval item a parked one wrote instead. A
+ * applied move wrote, or the approval decision a parked one opened instead. A
  * different request under the key throws `IDEMPOTENCY_KEY_REUSED`.
  */
 export const findTransitionClaim = async (args: {
@@ -63,8 +63,12 @@ export const findTransitionClaim = async (args: {
     });
     return true;
   }
-  const parked = await db.ApprovalItem.findOne({
-    where: { taskId: args.taskPublicId, idempotencyKey: args.claim.key },
+  const parked = await db.Decision.findOne({
+    where: {
+      sourceType: 'task',
+      sourceId: args.taskPublicId,
+      idempotencyKey: args.claim.key,
+    },
     attributes: ['idempotencyDigest'],
     transaction: args.transaction,
   });

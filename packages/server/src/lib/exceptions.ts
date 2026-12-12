@@ -94,7 +94,7 @@ const exceptionItems = makeResourceAccessor<ExceptionInstance>({
  * without recursing into nested values. Producers (fileApprovalExpiredException,
  * fileGuardrailTripwireException, quotaEvents, guardrailEvaluationRecord's
  * `route_to_approval` detail) build `detail` entirely from server-owned
- * fields (`approvalId`, `toolId`, `toolName`, `guardrailVersion`, `quotaId`,
+ * fields (`decisionId`, `toolId`, `toolName`, `guardrailVersion`, `quotaId`,
  * ...), so the top level is always safe to rename. A *nested* bag like
  * `contextSnapshot` (spread in verbatim from a guardrail evaluation record)
  * is itself an author-authored value one level down — its own inner keys

@@ -3,7 +3,6 @@ import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
 import { DomainError } from 'src/errors';
-import { expireDueApprovals } from 'src/lib/approvalScheduler';
 import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import * as orchestrationEngineModule from 'src/lib/orchestrationEngine';
 import { wakeDueRuns } from 'src/lib/orchestrationScheduler';
@@ -15,6 +14,10 @@ import {
 } from 'src/lib/tasksScheduler';
 
 import { expectAdminListSpansProjects } from '../../fixtures/adminUnscopedList';
+import {
+  approvalAnswer,
+  expireDueDecisions,
+} from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { asWire, captureEvents } from '../../fixtures/eventCapture';
 import { pollGet, pollUntil } from '../../fixtures/poll';
@@ -104,9 +107,9 @@ describe('Tasks', () => {
         'tasks:PauseTask',
         'tasks:ResumeTask',
         'tasks:DeleteTask',
-        'approvals:ListApprovals',
-        'approvals:GetApproval',
-        'approvals:ResolveApproval',
+        'deciders:ListDecisions',
+        'deciders:GetDecision',
+        'deciders:AnswerDecision',
         'ai-providers:CreateAiProvider',
         'agents:CreateAgent',
         'orchestrations:CreateOrchestration',
@@ -3894,11 +3897,11 @@ describe('Tasks', () => {
 
     const pendingApprovalFor = async (taskId: string) => {
       const res = await authenticatedTestClient(userToken).get(
-        `/api/v1/approvals?project_id=${projectId}&status=pending`
+        `/api/v1/decisions?project_id=${projectId}&status=pending`
       );
       expect(res.status).toBe(200);
-      return res.body.data.find((a: { task_id: string }) => {
-        return a.task_id === taskId;
+      return res.body.data.find((a: { source: { id: string } | null }) => {
+        return a.source?.id === taskId;
       });
     };
 
@@ -3918,9 +3921,11 @@ describe('Tasks', () => {
       // The approval item is filed with task-transition provenance.
       const approval = await pendingApprovalFor(taskId);
       expect(approval).toBeDefined();
-      expect(approval.origin).toBe('task_transition');
-      expect(approval.task_id).toBe(taskId);
-      expect(approval.task_transition).toBe('publish');
+      expect(approval.source).toEqual({
+        type: 'task',
+        id: taskId,
+        transition: 'publish',
+      });
       expect(approval.proposed_action).toBeNull();
 
       // No other transition may fire while the gate is open.
@@ -3935,10 +3940,10 @@ describe('Tasks', () => {
       const approval = await pendingApprovalFor(taskId);
 
       const approved = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approval.id}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approval.id}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approved.status).toBe(200);
-      expect(approved.body.status).toBe('approved');
+      expect(approved.body.status).toBe('completed');
 
       // The task moved to the terminal state and the gate cleared.
       const after = (
@@ -3967,10 +3972,10 @@ describe('Tasks', () => {
       const approval = await pendingApprovalFor(taskId);
 
       const rejected = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approval.id}/reject`)
-        .send({ reason: 'not ready' });
+        .post(`/api/v1/decisions/${approval.id}/answer`)
+        .send(approvalAnswer({ approved: false, reason: 'not ready' }));
       expect(rejected.status).toBe(200);
-      expect(rejected.body.status).toBe('rejected');
+      expect(rejected.body.status).toBe('completed');
 
       const after = (
         await authenticatedTestClient(userToken).get(`/api/v1/tasks/${taskId}`)
@@ -3998,11 +4003,11 @@ describe('Tasks', () => {
       // Force the item due, then run the approvals expiry sweeper (server-side
       // enforcement) — the task-transition resume handler clears the gate. The
       // sweeper dispatches its handler detached, so poll for the side effect.
-      await db.ApprovalItem.update(
+      await db.Decision.update(
         { expiresAt: new Date(Date.now() - 1000) },
         { where: { publicId: approval.id } }
       );
-      const claimed = await expireDueApprovals();
+      const claimed = await expireDueDecisions();
       expect(claimed).toBeGreaterThanOrEqual(1);
 
       const after = await pollTask({
@@ -4041,8 +4046,8 @@ describe('Tasks', () => {
         const approval = await pendingApprovalFor(taskId);
 
         const approved = await authenticatedTestClient(userToken)
-          .post(`/api/v1/approvals/${approval.id}/approve`)
-          .send({});
+          .post(`/api/v1/decisions/${approval.id}/answer`)
+          .send(approvalAnswer({ approved: true }));
         expect(approved.status).toBe(200);
 
         const after = (
@@ -4077,8 +4082,8 @@ describe('Tasks', () => {
       const approval = await pendingApprovalFor(taskId);
 
       await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approval.id}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approval.id}/answer`)
+        .send(approvalAnswer({ approved: true }));
 
       const after = (
         await authenticatedTestClient(userToken).get(`/api/v1/tasks/${taskId}`)
@@ -4107,8 +4112,8 @@ describe('Tasks', () => {
       await transition(taskId, 'publish');
       const approval = await pendingApprovalFor(taskId);
       await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approval.id}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approval.id}/answer`)
+        .send(approvalAnswer({ approved: true }));
       // The task is now closed (published). A gated transition is rejected.
       const res = await transition(taskId, 'publish');
       expect(res.status).toBe(409);
@@ -4837,16 +4842,18 @@ describe('Tasks', () => {
       expect(mockCreateGeneration).not.toHaveBeenCalled();
 
       const approvals = await authenticatedTestClient(userToken).get(
-        `/api/v1/approvals?project_id=${projectId}&status=pending`
+        `/api/v1/decisions?project_id=${projectId}&status=pending`
       );
-      const approval = approvals.body.data.find((a: { task_id: string }) => {
-        return a.task_id === taskId;
-      });
+      const approval = approvals.body.data.find(
+        (a: { source: { id: string } | null }) => {
+          return a.source?.id === taskId;
+        }
+      );
       expect(approval).toBeDefined();
 
       const approved = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approval.id}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approval.id}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approved.status).toBe(200);
 
       await awaitDispatch(taskId);

@@ -10,7 +10,6 @@ export const EVENT_READ_ACTIONS: Readonly<
   Record<NaturaliEngineResourceType, string>
 > = {
   agent: 'agents:GetAgent',
-  approval: 'approvals:GetApproval',
   audit: 'audit:GetAuditEntry',
   conversation: 'conversations:GetConversation',
   conversation_message: 'conversations:GetConversation',

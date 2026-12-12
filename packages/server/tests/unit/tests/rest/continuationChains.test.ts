@@ -3,9 +3,12 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
-import { expireDueApprovals } from 'src/lib/approvalScheduler';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 
+import {
+  approvalAnswer,
+  expireDueDecisions,
+} from '../../fixtures/approvalDecisions';
 import { holdsThroughout, pollFor, pollUntil } from '../../fixtures/poll';
 import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
 
@@ -151,15 +154,17 @@ describe('Continuation chains', () => {
     generationId: string;
     expiresInSeconds?: number;
   }) => {
-    return emitApproval({
+    return openApprovalDecision({
       projectId: args.fixture.projectInternalId,
-      origin: 'tool_call',
+      source: {
+        type: 'generation',
+        id: args.generationId ?? 'gen_seedgeneration0',
+      },
       proposedAction: {
         toolId: 'tool_chainsheld0000000',
         arguments: { nonce: Math.random() },
       },
       expiresInSeconds: args.expiresInSeconds ?? 3600,
-      generationId: args.generationId,
       agentId: args.fixture.agentId,
     });
   };
@@ -172,8 +177,10 @@ describe('Continuation chains', () => {
   }): Promise<void> => {
     const item = await holdCallOn(args);
     const res = await authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${item.id}/reject`)
-      .send({ reason: args.reason ?? 'continue' });
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer({ approved: false, reason: args.reason ?? 'continue' })
+      );
     expect(res.status).toBe(200);
   };
 
@@ -706,7 +713,7 @@ describe('Continuation chains', () => {
       const chainId = await chainIdOf(first);
       await holdCallOn({ fixture, generationId: first, expiresInSeconds: -10 });
 
-      await expireDueApprovals();
+      await expireDueDecisions();
 
       const chain = await chainReaches({ chainId, status: 'expired' });
       // Nothing resumed the lapsed call, so the population is unchanged.
@@ -725,10 +732,10 @@ describe('Continuation chains', () => {
         expiresInSeconds: -10,
       });
 
-      await expireDueApprovals();
+      await expireDueDecisions();
 
       const approval = await authenticatedTestClient(adminToken).get(
-        `/api/v1/approvals/${held.id}`
+        `/api/v1/decisions/${held.id}`
       );
       expect(approval.body.status).toBe('expired');
       // The resume is fire-and-forget and writes nothing on this path, so the

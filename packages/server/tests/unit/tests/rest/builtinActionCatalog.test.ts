@@ -1,16 +1,17 @@
 import crypto from 'node:crypto';
 
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
 import {
   registerBuiltinActionCatalog,
   resetBuiltinActionCatalog,
 } from 'src/lib/builtinActionCatalog';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 
 import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { createScopedPrincipal } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
@@ -386,14 +387,19 @@ describe('POST /api/v1/agents/:agent_id/generate — added action unreachable', 
   });
 });
 
-describe('POST /api/v1/approvals/:approval_id/approve — added action', () => {
+describe('POST /api/v1/decisions/{decision_id}/answer, approving — added action', () => {
   let approverToken: string;
   let toolId: string;
   let projectInternalId: number;
 
   const seedProposal = async () => {
-    return emitApproval({
+    return openApprovalDecision({
       projectId: projectInternalId,
+      source: {
+        type: 'orchestration_run',
+        id: 'orun_unparked0000',
+        node: 'gate',
+      },
       proposedAction: {
         toolId,
         action: 'send-note',
@@ -409,7 +415,7 @@ describe('POST /api/v1/approvals/:approval_id/approve — added action', () => {
       adminToken: turn.adminToken,
       projectId: turn.projectId,
       username: 'catalogapprover',
-      actions: ['approvals:ResolveApproval', 'tools:CallTool'],
+      actions: ['deciders:AnswerDecision', 'tools:CallTool'],
     });
     const tool = await createTool({
       token: turn.adminToken,
@@ -428,8 +434,8 @@ describe('POST /api/v1/approvals/:approval_id/approve — added action', () => {
     const seeded = await seedProposal();
 
     const res = await authenticatedTestClient(approverToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({ arguments: { text: 'edited' } });
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(approvalAnswer({ approved: true, arguments: { text: 'edited' } }));
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
@@ -439,8 +445,8 @@ describe('POST /api/v1/approvals/:approval_id/approve — added action', () => {
     const seeded = await seedProposal();
 
     const res = await authenticatedTestClient(turn.adminToken)
-      .post(`/api/v1/approvals/${seeded.id}/approve`)
-      .send({ arguments: { text: 'edited' } });
+      .post(`/api/v1/decisions/${seeded.id}/answer`)
+      .send(approvalAnswer({ approved: true, arguments: { text: 'edited' } }));
 
     expect(res.status).toBe(200);
   });

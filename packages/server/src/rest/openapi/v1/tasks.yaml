@@ -563,9 +563,10 @@ paths:
         Fires a named transition on a task. The transition must exist in the
         workflow and be valid from the task's current state; its guard must pass.
         This is the single path every state change routes through. A transition
-        declaring `requires_approval` does not move the task — it parks a pending
-        ApprovalItem and returns the task with `pending_transition` set; the move
-        applies only when the approval is approved. The check of
+        declaring `requires_approval` does not move the task — it opens a pending
+        decision holding an `approval` question and returns the task with
+        `pending_transition` and `pending_decision_id` set; the move applies
+        only when the decision is answered `approved: true`. The check of
         `tasks:TransitionTask` carries the transition as `tasks:Transition`, so
         a body naming no transition is `400` before any `403`.
       tags:
@@ -2058,10 +2059,19 @@ components:
           type: string
           nullable: true
           description: >-
-            The name of a `requires_approval` transition parked awaiting a human
-            decision. Non-null while an ApprovalItem gates the move; the task
-            stays in its current state and no other transition may fire until the
-            approval resolves.
+            The name of a `requires_approval` transition parked awaiting a
+            person's approval. Non-null while a decision gates the move; the
+            task stays in its current state and no other transition may fire
+            until the decision settles.
+        pending_decision_id:
+          x-naturali-engine-ref: deciders
+          type: string
+          nullable: true
+          description: >-
+            The decision holding the parked transition's `approval` question,
+            answered with `POST /decisions/{decision_id}/answer`; null when no
+            transition is parked.
+          example: dec_V1StGXR8Z5jdHi6B
         readiness:
           $ref: '#/components/schemas/TaskReadiness'
         entered_state_at:

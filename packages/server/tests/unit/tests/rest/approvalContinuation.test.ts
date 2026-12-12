@@ -3,11 +3,14 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
-import { expireDueApprovals } from 'src/lib/approvalScheduler';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 import { eventBus, type NaturaliEngineEvent } from 'src/lib/eventBus';
 import { storedAuthority } from 'src/lib/workAuthority';
 
+import {
+  approvalAnswer,
+  expireDueDecisions,
+} from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor } from '../../fixtures/poll';
 import { authenticatedTestClient, workAuthorityOf } from '../../testClient';
@@ -160,7 +163,7 @@ describe('Tool-call approval continuation', () => {
       },
       pick: (texts) => {
         return texts.find((text) => {
-          return text.includes(`Approval ${approvalId} `);
+          return text.includes(`Approval decision ${approvalId} `);
         });
       },
     });
@@ -231,16 +234,18 @@ describe('Tool-call approval continuation', () => {
     agentId?: string | null;
     expiresInSeconds?: number;
   }) => {
-    return emitApproval({
+    return openApprovalDecision({
       projectId: projectInternalId,
-      origin: 'tool_call',
+      source: {
+        type: 'generation',
+        id: args.generationId ?? 'gen_seedgeneration0',
+      },
       proposedAction: {
         toolId: args.toolId,
         action: args.action ?? 'refund',
         arguments: args.arguments ?? { amount: args.amount ?? 0 },
       },
       expiresInSeconds: args.expiresInSeconds ?? 3600,
-      generationId: args.generationId,
       sessionId: args.sessionId,
       agentId: args.agentId === undefined ? agentId : args.agentId,
     });
@@ -248,15 +253,15 @@ describe('Tool-call approval continuation', () => {
 
   const approve = (approvalId: string, body: Record<string, unknown> = {}) => {
     return authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${approvalId}/approve`)
-      .send(body);
+      .post(`/api/v1/decisions/${approvalId}/answer`)
+      .send(approvalAnswer({ approved: true, ...body }));
   };
 
   /** Drains every due item, the way the scheduler's tick does. */
   const sweep = async (): Promise<void> => {
     let claimed: number;
     do {
-      claimed = await expireDueApprovals();
+      claimed = await expireDueDecisions();
     } while (claimed > 0);
   };
 
@@ -389,7 +394,7 @@ describe('Tool-call approval continuation', () => {
     await close(modelServer);
   });
 
-  describe('POST /api/v1/approvals/{approval_id}/approve', () => {
+  describe('POST /api/v1/decisions/{decision_id}/answer, approving', () => {
     test('runs the approved action and continues the proposing generation', async () => {
       const root = await rootGeneration(agentId);
       const item = await seed({
@@ -400,12 +405,12 @@ describe('Tool-call approval continuation', () => {
 
       const res = await approve(item.id);
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('approved');
+      expect(res.body.status).toBe('completed');
 
       expect(await toolRequestWith(25)).toEqual({ amount: 25 });
       const message = await continuationMessageFor(item.id);
       expect(message).toContain(
-        `Approval ${item.id} for your proposed call to tool ${refundToolId} (refund) was approved.`
+        `Approval decision ${item.id} for your proposed call to tool ${refundToolId} (refund) was approved.`
       );
       expect(message).toContain(
         'The action has been executed. Result: {"ok":true}.'
@@ -537,7 +542,7 @@ describe('Tool-call approval continuation', () => {
       const res = await approve(item.id);
 
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('approved');
+      expect(res.body.status).toBe('completed');
       expect(
         toolRequests.some((body) => {
           return body.amount === 28;
@@ -556,7 +561,7 @@ describe('Tool-call approval continuation', () => {
       const res = await approve(item.id);
 
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('approved');
+      expect(res.body.status).toBe('completed');
       expect(
         toolRequests.some((body) => {
           return body.amount === 29;
@@ -587,7 +592,7 @@ describe('Tool-call approval continuation', () => {
     });
   });
 
-  describe('POST /api/v1/approvals/{approval_id}/reject', () => {
+  describe('POST /api/v1/decisions/{decision_id}/answer, rejecting', () => {
     test('continues without running the action, carrying the reason', async () => {
       const root = await rootGeneration(agentId);
       const item = await seed({
@@ -597,10 +602,10 @@ describe('Tool-call approval continuation', () => {
       });
 
       const res = await authenticatedTestClient(adminToken)
-        .post(`/api/v1/approvals/${item.id}/reject`)
-        .send({ reason: 'over budget' });
+        .post(`/api/v1/decisions/${item.id}/answer`)
+        .send(approvalAnswer({ approved: false, reason: 'over budget' }));
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('rejected');
+      expect(res.body.status).toBe('completed');
 
       expect(await continuationMessageFor(item.id)).toContain(
         'was rejected. Nothing was executed. Reason: over budget.'
@@ -650,7 +655,7 @@ describe('Tool-call approval continuation', () => {
       await sweep();
 
       const res = await authenticatedTestClient(adminToken).get(
-        `/api/v1/approvals/${item.id}`
+        `/api/v1/decisions/${item.id}`
       );
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('expired');
@@ -666,14 +671,14 @@ describe('Tool-call approval continuation', () => {
       await sweep();
 
       const res = await authenticatedTestClient(adminToken).get(
-        `/api/v1/approvals/${item.id}`
+        `/api/v1/decisions/${item.id}`
       );
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('expired');
     });
   });
 
-  describe('POST /api/v1/approvals/{approval_id}/approve — client tools', () => {
+  describe('POST /api/v1/decisions/{decision_id}/answer, approving — client tools', () => {
     type ReleasedCall = {
       generationId: string;
       toolCallId: string;
@@ -712,7 +717,7 @@ describe('Tool-call approval continuation', () => {
       try {
         const res = await approve(args.approvalId, args.body);
         expect(res.status).toBe(200);
-        expect(res.body.status).toBe('approved');
+        expect(res.body.status).toBe('completed');
         return await pollFor({
           read: () => {
             return released;
@@ -785,7 +790,7 @@ describe('Tool-call approval continuation', () => {
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('completed');
       const resumed = modelRequests.map(userTextOf).find((text) => {
-        return text.includes(`(approval ${item.id})`);
+        return text.includes(`(decision ${item.id})`);
       });
       expect(resumed).toContain(
         `Your proposed call to the client tool \`${CLIENT_TOOL}\` was approved`

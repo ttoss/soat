@@ -122,7 +122,7 @@ export const buildEvaluationRecord = (args: {
 /**
  * Stores one row per evaluation record in `guardrail_evaluations`. Never
  * throws: the row is telemetry and must not fail the call it describes. The
- * `approvalId` links a class-C record to the item it filed.
+ * `approvalId` links a class-C record to the approval decision it opened.
  */
 const persistGuardrailEvaluationRows = async (args: {
   projectId: number;
@@ -185,8 +185,8 @@ const auditEntryOf = (args: {
     resourceId: record.guardrailId,
     detail: {
       ...record,
-      // Only the routed record filed an approval item; the others did not.
-      approvalId:
+      // Only the routed record opened an approval decision; the others did not.
+      decisionId:
         record.decision === 'route_to_approval' ? args.approvalId : null,
     },
   };
@@ -233,7 +233,7 @@ const completeAll = async (args: {
 };
 
 /**
- * Runs `enact`, the effect of a guardrail decision (filing the approval item,
+ * Runs `enact`, the effect of a guardrail decision (opening the approval decision,
  * refusing the call, firing the tripwire), between the audit intent and result
  * of each decision-changing record. When an intent cannot be stored the
  * decision is not enacted and `AUDIT_UNAVAILABLE` is thrown. Every record is

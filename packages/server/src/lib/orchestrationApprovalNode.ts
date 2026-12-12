@@ -29,8 +29,8 @@ const resolveExpiresIn = (expiresIn: number | undefined): number => {
 /**
  * Resolves an `approval` node's mappings against run state and returns a
  * `requires_action` carrying the frozen proposal. The node parks the run
- * (like `human`); the engine emits the ApprovalItem at settle time and
- * resolution resumes the run with the decision (§4.1 of the PRD).
+ * (like `human`); the engine opens its decision at settle time and the answer
+ * or expiry resumes the run.
  */
 export const executeApprovalNode = (args: {
   node: OrchestrationNode;

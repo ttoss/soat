@@ -16,13 +16,13 @@ import {
   writeMemoryInputError,
 } from './agentKnowledge';
 import { isInlineProposal, isNativeProposal } from './agentToolApproval';
+import { outliveCaller } from './callerSignal';
 import {
   type ApprovalResumeHandler,
   type DecisionOutput,
-  type MappedApproval,
+  type HeldApproval,
   registerApprovalResumeHandler,
-} from './approvals';
-import { outliveCaller } from './callerSignal';
+} from './decisionApprovals';
 import { expireChainIfSettled } from './generationChains';
 import { countStoredToolResult } from './generationProvenance';
 import { loggableError } from './loggableError';
@@ -38,7 +38,7 @@ import {
   type WorkAuthority,
 } from './workAuthority';
 
-const log = createDebug('naturali-engine:approvals');
+const log = createDebug('naturali-engine:decisions');
 
 const errorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : String(error);
@@ -51,11 +51,11 @@ const errorMessage = (error: unknown): string => {
  * action happens, not *as whom*. Null when there is no proposing generation.
  */
 const resolveContinuationAuthority = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
 }): Promise<WorkAuthority | null> => {
-  if (!args.item.generation_id) return null;
+  if (!args.item.generationId) return null;
   const proposing = await db.Generation.findOne({
-    where: { publicId: args.item.generation_id },
+    where: { publicId: args.item.generationId },
     attributes: ['authority'],
   });
   const authority = parseWorkAuthority(proposing?.authority);
@@ -74,30 +74,29 @@ const proposingActorId = async (
  * own calls are held to.
  */
 const proposingAgentAuthority = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   projectInternalId: number;
 }): Promise<AgentAuthority> => {
-  const agent = args.item.agent_id
+  const agent = args.item.agentId
     ? await agentReferences.find({
-        id: args.item.agent_id,
+        id: args.item.agentId,
         projectId: args.projectInternalId,
         reach: 'project',
       })
     : null;
-  if (!agent) return unresolvedAgentAuthority(args.item.agent_id ?? null);
+  if (!agent) return unresolvedAgentAuthority(args.item.agentId ?? null);
   return resolveAgentAuthority({
     agentId: agent.publicId,
     runAs: agent.runAs,
     policyIds: agent.policyIds,
     ownerProjectId: agent.projectId as number,
-    actorId: await proposingActorId(args.item.generation_id),
-    // An approval with no project row left pins the grant to no project.
-    projectPublicId: args.item.project_id ?? '',
+    actorId: await proposingActorId(args.item.generationId),
+    projectPublicId: args.item.projectPublicId,
   });
 };
 
 type NativeExecuteArgs = {
-  item: MappedApproval;
+  item: HeldApproval;
   projectInternalId: number;
   input: Record<string, unknown>;
   authority: WorkAuthority | null;
@@ -108,17 +107,17 @@ type NativeExecuteArgs = {
 const executeApprovedWriteMemory = async (
   args: NativeExecuteArgs
 ): Promise<object> => {
-  const agent = args.item.agent_id
+  const agent = args.item.agentId
     ? await agentReferences.find({
-        id: args.item.agent_id,
+        id: args.item.agentId,
         projectId: args.projectInternalId,
         reach: 'project',
       })
     : null;
-  const actorId = await proposingActorId(args.item.generation_id);
+  const actorId = await proposingActorId(args.item.generationId);
   return runApprovedWriteMemory({
     agent,
-    generationId: args.item.generation_id ?? null,
+    generationId: args.item.generationId ?? null,
     projectId: args.projectInternalId,
     authority: args.authority,
     agentAuthority: await proposingAgentAuthority({
@@ -194,7 +193,7 @@ export const nativeProposalEditError = (args: {
 
 const executeApprovedNativeAction = async (args: {
   toolId: string;
-  item: MappedApproval;
+  item: HeldApproval;
   projectInternalId: number;
   input: Record<string, unknown>;
   authority: WorkAuthority | null;
@@ -211,7 +210,7 @@ const executeApprovedNativeAction = async (args: {
     meter: {
       projectId: args.projectInternalId,
       toolId: args.toolId,
-      attribution: { generationId: args.item.generation_id },
+      attribution: { generationId: args.item.generationId },
     },
     run: (markExecuted) => {
       return nativeTool.execute({
@@ -233,25 +232,27 @@ const executeApprovedNativeAction = async (args: {
  * execute against, so it carries a structured note instead of a result.
  */
 const executeApprovedAction = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
+  editedArgs: object | null;
   projectInternalId: number;
   authority: WorkAuthority | null;
   toolContext?: Record<string, string>;
 }): Promise<object | null> => {
-  const proposed = args.item.proposed_action;
-  if (!proposed?.tool_id || isInlineProposal(proposed.tool_id)) {
+  const proposed = args.item.proposedAction;
+  if (!proposed?.toolId || isInlineProposal(proposed.toolId)) {
     return {
       error:
         'The approved action targets an inline tool and cannot be executed at resolution time.',
     };
   }
-  const input = (args.item.edited_arguments ??
-    proposed.arguments ??
-    {}) as Record<string, unknown>;
+  const input = (args.editedArgs ?? proposed.arguments ?? {}) as Record<
+    string,
+    unknown
+  >;
 
-  if (isNativeProposal(proposed.tool_id)) {
+  if (isNativeProposal(proposed.toolId)) {
     return executeApprovedNativeAction({
-      toolId: proposed.tool_id,
+      toolId: proposed.toolId,
       item: args.item,
       projectInternalId: args.projectInternalId,
       input,
@@ -262,7 +263,7 @@ const executeApprovedAction = async (args: {
   log(
     'executeApprovedAction: id=%s toolId=%s action=%s',
     args.item.id,
-    proposed.tool_id,
+    proposed.toolId,
     proposed.action ?? '(none)'
   );
 
@@ -274,7 +275,7 @@ const executeApprovedAction = async (args: {
     // The agent's binding may name a tool another project shares with it.
     projectId: args.projectInternalId,
     reach: 'shares',
-    id: proposed.tool_id,
+    id: proposed.toolId,
     action: proposed.action,
     input,
     // The approved action runs as the chain's principal too, not just the
@@ -282,7 +283,7 @@ const executeApprovedAction = async (args: {
     // and without the credential it reaches the loopback unauthenticated.
     authority: args.authority,
     toolContext: args.toolContext,
-    attribution: { generationId: args.item.generation_id },
+    attribution: { generationId: args.item.generationId },
     signedOff: {
       frozenArguments: isPlainObject(proposed.arguments)
         ? proposed.arguments
@@ -296,8 +297,8 @@ const executeApprovedAction = async (args: {
 
   // The result enters the continuation, which starts from the proposing row.
   await countStoredToolResult({
-    generationId: args.item.generation_id,
-    toolId: proposed.tool_id,
+    generationId: args.item.generationId,
+    toolId: proposed.toolId,
     action: proposed.action,
   });
 
@@ -307,22 +308,22 @@ const executeApprovedAction = async (args: {
 /**
  * A single natural-language summary of the decision, fed back to the agent as
  * the continuation's opening message so it can finish what it proposed. The
- * structured decision (approval id, executed result, rejection reason) is
+ * structured decision (decision id, executed result, rejection reason) is
  * embedded for the model to reason over.
  */
 const buildContinuationMessage = (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   decision: DecisionOutput;
 }): string => {
   const { item, decision } = args;
   // Always a tool-call item here (guarded upstream), so proposedAction is set;
   // fall back defensively rather than asserting.
-  const proposed = item.proposed_action;
+  const proposed = item.proposedAction;
   const toolRef = proposed?.action
-    ? `${proposed.tool_id} (${proposed.action})`
-    : (proposed?.tool_id ?? 'the requested tool');
+    ? `${proposed.toolId} (${proposed.action})`
+    : (proposed?.toolId ?? 'the requested tool');
   const parts = [
-    `Approval ${decision.approvalId} for your proposed call to tool ${toolRef} was ${decision.decision}.`,
+    `Approval decision ${decision.decisionId} for your proposed call to tool ${toolRef} was ${decision.decision}.`,
   ];
   if (decision.editedArgs) {
     parts.push(
@@ -355,12 +356,12 @@ const buildContinuationMessage = (args: {
  * so a missing row terminates.
  */
 const reportsExpiryToAgent = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   projectInternalId: number;
 }): Promise<boolean> => {
-  if (!args.item.agent_id) return false;
+  if (!args.item.agentId) return false;
   const agent = await agentReferences.find({
-    id: args.item.agent_id,
+    id: args.item.agentId,
     projectId: args.projectInternalId,
     reach: 'project',
   });
@@ -374,10 +375,10 @@ const reportsExpiryToAgent = async (args: {
  * already grown, which is exactly the case where "it ended on a deadline" is
  * worth distinguishing from "it finished".
  */
-const recordChainExpiry = async (item: MappedApproval): Promise<void> => {
-  if (!item.generation_id) return;
+const recordChainExpiry = async (item: HeldApproval): Promise<void> => {
+  if (!item.generationId) return;
   const generation = await db.Generation.findOne({
-    where: { publicId: item.generation_id },
+    where: { publicId: item.generationId },
     attributes: ['rootGenerationId'],
   });
   if (!generation?.rootGenerationId) return;
@@ -391,20 +392,20 @@ const recordChainExpiry = async (item: MappedApproval): Promise<void> => {
  * the decision back into the agent's context (`fireAgentContinuation`).
  */
 const fireContinuation = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   decision: DecisionOutput;
   projectInternalId: number;
   authority: WorkAuthority | null;
   toolContext?: Record<string, string>;
 }): Promise<void> => {
   const { item } = args;
-  if (!item.agent_id) return;
-  log('fireContinuation: id=%s session=%s', item.id, item.session_id);
+  if (!item.agentId) return;
+  log('fireContinuation: id=%s session=%s', item.id, item.sessionId);
   await fireAgentContinuation({
-    agentPublicId: item.agent_id,
+    agentPublicId: item.agentId,
     projectInternalId: args.projectInternalId,
-    sessionPublicId: item.session_id ?? null,
-    initiatorGenerationId: item.generation_id ?? null,
+    sessionPublicId: item.sessionId ?? null,
+    initiatorGenerationId: item.generationId ?? null,
     message: buildContinuationMessage({ item, decision: args.decision }),
     authority: args.authority,
     toolContext: args.toolContext,
@@ -418,20 +419,13 @@ const fireContinuation = async (args: {
  * handler can fire it and forget it without an unhandled rejection.
  */
 const runToolCallContinuation = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
   decision: DecisionOutput;
   toolContext?: Record<string, string>;
 }): Promise<void> => {
   const { item } = args;
-  if (!item.project_id) return;
-
   try {
-    // The item's own project; a row deleted mid-resume lands in the catch below.
-    const project = await db.Project.findOne({
-      where: { publicId: item.project_id },
-      rejectOnEmpty: true,
-    });
-    const projectInternalId = project.id as number;
+    const projectInternalId = item.projectId;
 
     const authority = await resolveContinuationAuthority({ item });
 
@@ -442,6 +436,7 @@ const runToolCallContinuation = async (args: {
       // continuation — the client resumes the loop itself.
       const reHandedOff = await emitClientToolReHandoff({
         item,
+        editedArgs: args.decision.editedArgs,
         projectInternalId,
         authority,
         toolContext: args.toolContext,
@@ -450,6 +445,7 @@ const runToolCallContinuation = async (args: {
 
       result = await executeApprovedAction({
         item,
+        editedArgs: args.decision.editedArgs,
         projectInternalId,
         authority,
         toolContext: args.toolContext,
@@ -467,7 +463,7 @@ const runToolCallContinuation = async (args: {
 
     // An expiry means nobody was at the wheel, so by default there is nobody to
     // report to and nothing a turn would add: the `expired` row, the
-    // `approvals.expired` event and the auto-filed exception are already the
+    // `decisions.expired` event and the auto-filed exception are already the
     // whole record. Continuing instead compounds a runaway chain — under a
     // forcing `tool_choice` the reported-to turn can only propose more gated
     // calls, which expire, which continue again.
@@ -500,9 +496,9 @@ const runToolCallContinuation = async (args: {
 };
 
 /**
- * The tool-call producer's resumption callback (§1). Registered alongside the
- * `approval` node's handler; each guards on `origin` so only its own items are
- * handled. Kicks the continuation off fire-and-forget so the resolve request
+ * The tool-call producer's resumption callback. Registered alongside the
+ * `approval` node's handler; each guards on `sourceType` so only its own
+ * decisions are handled. Kicks the continuation off fire-and-forget so the resolve request
  * (approve/reject) returns promptly — the decision is already persisted and its
  * lifecycle webhook already emitted, matching the manage-by-exception model
  * ("the agent proposed; you'll be notified when it executes"). Safe without a
@@ -513,7 +509,7 @@ export const resumeToolCallApproval: ApprovalResumeHandler = async ({
   decision,
   toolContext,
 }) => {
-  if (item.origin !== 'tool_call') return;
+  if (item.sourceType !== 'generation') return;
   outliveCaller(() => {
     void runToolCallContinuation({ item, decision, toolContext });
   });

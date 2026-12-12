@@ -3330,8 +3330,8 @@ $NATURALI_ENGINE_CLI delete-tool --tool-id "$PROJECT_DETAIL_TOOL_ID"
 echo "Project-detail tool deleted."
 
 # 22g. Guardrail-gated tool call (manage-by-exception). A class-C guardrail
-# attached at the agent scope routes the tool call into the approvals queue
-# (origin: tool_call) instead of executing; approving it resolves the flow.
+# attached at the agent scope opens an approval decision (source type
+# generation) instead of executing; answering it approved resolves the flow.
 # Guardrails are the single tool-call gating mechanism.
 echo "--- Creating guardrail-gated tool ---"
 GATED_TOOL_RESP=$($NATURALI_ENGINE_CLI create-tool \
@@ -3375,7 +3375,7 @@ fi
 echo "guardrail attach: OK"
 
 # Force the gated tool call; tool_choice=required makes the model call it, so the
-# class-C guardrail files a pending item and the turn completes normally
+# class-C guardrail opens a pending decision and the turn completes normally
 # (return-pending).
 echo "--- Running generation against the guardrail-gated tool ---"
 set +e
@@ -3384,21 +3384,23 @@ $NATURALI_ENGINE_CLI create-agent-generation --wait true --agent-id "$GATED_AGEN
 set -e
 
 echo "--- Listing pending tool-call approvals ---"
-GATED_APPROVAL_ID=$($NATURALI_ENGINE_CLI list-approvals \
-  --project-id "$PROJECT_PUBLIC_ID" --status pending --origin tool_call \
+GATED_APPROVAL_ID=$($NATURALI_ENGINE_CLI list-decisions \
+  --project-id "$PROJECT_PUBLIC_ID" --status pending --source-type generation \
   | sanitize_json | jq -r '[.data[] | select(.proposed_action.tool_id == "'"$GATED_TOOL_ID"'")][0].id // empty')
 
 if [ -n "$GATED_APPROVAL_ID" ]; then
-  echo "Filed tool-call approval id: $GATED_APPROVAL_ID"
-  APPROVE_RESP=$($NATURALI_ENGINE_CLI approve-approval --approval-id "$GATED_APPROVAL_ID" | sanitize_json)
+  echo "Opened tool-call approval decision id: $GATED_APPROVAL_ID"
+  APPROVE_RESP=$($NATURALI_ENGINE_CLI answer-decision --decision-id "$GATED_APPROVAL_ID" \
+    --answers '[{"name":"approval","approved":true}]' | sanitize_json)
   APPROVE_STATUS=$(printf '%s\n' "$APPROVE_RESP" | jq -r '.status')
-  if [ "$APPROVE_STATUS" != "approved" ]; then
-    echo "ERROR: Expected approval status 'approved', got '$APPROVE_STATUS'" >&2
+  APPROVE_ANSWER=$(printf '%s\n' "$APPROVE_RESP" | jq -r '.answers_by_name.approval.approved')
+  if [ "$APPROVE_STATUS" != "completed" ] || [ "$APPROVE_ANSWER" != "true" ]; then
+    echo "ERROR: Expected a completed, approved decision, got '$APPROVE_STATUS' / '$APPROVE_ANSWER'" >&2
     exit 1
   fi
-  APPROVE_ORIGIN=$(printf '%s\n' "$APPROVE_RESP" | jq -r '.origin')
-  if [ "$APPROVE_ORIGIN" != "tool_call" ]; then
-    echo "ERROR: Expected approval origin 'tool_call', got '$APPROVE_ORIGIN'" >&2
+  APPROVE_SOURCE=$(printf '%s\n' "$APPROVE_RESP" | jq -r '.source.type')
+  if [ "$APPROVE_SOURCE" != "generation" ]; then
+    echo "ERROR: Expected decision source type 'generation', got '$APPROVE_SOURCE'" >&2
     exit 1
   fi
   echo "Tool-call approval approved: OK"
@@ -3406,19 +3408,18 @@ else
   echo "WARNING: model did not call the gated tool (LLM response varies); skipping approve step." >&2
 fi
 
-# The recurrence view is a read-only rollup over the queue's own dedup_key
-# chains. Whether a recurring group exists depends on the nondeterministic LLM
+# Recurrences are a read-only rollup over the decisions' dedup_key chains. Whether a recurring group exists depends on the nondeterministic LLM
 # flow above, so assert the endpoint's envelope shape rather than a group count.
-echo "--- Approval recurrence view (read-only rollup) ---"
-RECURRENCES_RESP=$($NATURALI_ENGINE_CLI list-approval-recurrences \
+echo "--- Decision recurrences (read-only rollup) ---"
+RECURRENCES_RESP=$($NATURALI_ENGINE_CLI list-decision-recurrences \
   --project-id "$PROJECT_PUBLIC_ID" --min-count 2 | sanitize_json)
 if ! printf '%s\n' "$RECURRENCES_RESP" \
   | jq -e 'has("data") and (.data | type == "array") and has("next_cursor")' >/dev/null 2>&1; then
-  echo "ERROR: list-approval-recurrences did not return a paginated envelope" >&2
+  echo "ERROR: list-decision-recurrences did not return a paginated envelope" >&2
   echo "$RECURRENCES_RESP" >&2
   exit 1
 fi
-echo "Approval recurrence view: OK"
+echo "Decision recurrences: OK"
 
 # 22g-bis. Guardrail versioning on the shared archive engine. Version 1 is
 # written on create; a document change archives a new version; a metadata-only

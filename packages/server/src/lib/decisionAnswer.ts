@@ -2,10 +2,16 @@ import createDebug from 'debug';
 
 import { db } from '../db';
 import { DomainError } from '../errors';
+import { assertValidEdit } from './approvalEdit';
+import {
+  type ApprovalAnswer,
+  type ApprovalQuestion,
+  approvalQuestionOf,
+  readApprovalAnswer,
+} from './approvalQuestion';
 import {
   type ChoiceQuestion,
   type DeciderQuestion,
-  type DeciderQuestions,
   type DecisionAnswer,
   parseDeciderQuestions,
   type PredicateQuestion,
@@ -23,6 +29,7 @@ import {
 } from './decisionRecord';
 import { isPlainObject } from './plainObject';
 import type { RequestPrincipal } from './principals';
+import { sanitizeCallerToolContext } from './toolContext';
 
 const log = createDebug('naturali-engine:decisions');
 
@@ -73,12 +80,18 @@ const readScore: Reader<ScoreQuestion> = ({ at, question, value }) => {
   return { type: 'score', name: question.name, score: value };
 };
 
+/** A question a stored decision holds: a decider's, or the engine's approval. */
+type StoredQuestion = DeciderQuestion | ApprovalQuestion;
+
 const readAnswer = (args: {
   path: string;
-  question: DeciderQuestion;
+  question: StoredQuestion;
   answer: Record<string, unknown>;
-}): DecisionAnswer => {
+}): DecisionAnswer | ApprovalAnswer => {
   const { path, question, answer } = args;
+  if (question.type === 'approval') {
+    return readApprovalAnswer({ path, question, answer });
+  }
   const field = FIELD_OF[question.type];
   for (const key of Object.keys(answer)) {
     if (key !== 'name' && key !== field) {
@@ -101,9 +114,9 @@ const readAnswer = (args: {
 
 /** Reads the answers in question order, or throws naming the path at fault. */
 export const parsePersonAnswers = (args: {
-  questions: DeciderQuestions;
+  questions: StoredQuestion[];
   answers: unknown;
-}): DecisionAnswer[] => {
+}): Array<DecisionAnswer | ApprovalAnswer> => {
   if (!Array.isArray(args.answers)) {
     throw invalid('answers', 'must be an array.');
   }
@@ -151,7 +164,9 @@ const notPending = (row: DecisionRow): DomainError => {
 };
 
 /** The question set the decision was opened under. */
-const questionsOf = async (row: DecisionRow): Promise<DeciderQuestions> => {
+const questionsOf = async (row: DecisionRow): Promise<StoredQuestion[]> => {
+  const approval = approvalQuestionOf(row.questions);
+  if (approval) return [approval];
   if (row.questions) return parseDeciderQuestions(row.questions);
   const decider = await db.Decider.findOne({
     where: { publicId: row.deciderId, projectId: row.projectId },
@@ -182,6 +197,11 @@ export const answerDecision = async (args: {
   id: string;
   answers: unknown;
   principal: RequestPrincipal;
+  /**
+   * The bag the action an approval runs carries, held only for that run. The
+   * action runs outside any generation, so a forged `session_id` is stripped.
+   */
+  toolContext?: Record<string, string>;
 }): Promise<MappedDecision> => {
   log('answerDecision: id=%s', args.id);
   const row = await decisions.getByPublicId({
@@ -192,10 +212,19 @@ export const answerDecision = async (args: {
   const now = new Date();
   if (row.expiresAt && row.expiresAt <= now) throw await expiredError(row);
 
+  const toolContext = sanitizeCallerToolContext(args.toolContext);
   const answers = parsePersonAnswers({
     questions: await questionsOf(row),
     answers: args.answers,
   });
+  for (const answer of answers) {
+    if (answer.type !== 'approval') continue;
+    await assertValidEdit({
+      editedArguments: answer.arguments,
+      proposedAction: row.proposedAction ?? null,
+      projectId: row.projectId,
+    });
+  }
   const answeredBy: AnsweredBy = {
     type: args.principal.principalType,
     id: args.principal.principalId,
@@ -213,6 +242,9 @@ export const answerDecision = async (args: {
       ? await expiredError(current)
       : notPending(current);
   }
-  await announceDecision({ decisionDbId: row.id as number });
+  await announceDecision({
+    decisionDbId: row.id as number,
+    toolContext,
+  });
   return mapDecision(await decisions.reload(row));
 };

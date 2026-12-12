@@ -5,8 +5,7 @@ type Principal = { type: string; id: string };
 
 /**
  * Whom an approved tool call runs as: the end user and authority the proposing
- * generation stores, which resolution reads back (`approvals.md` §Continuation
- * identity). Two calls that differ here are two different actions.
+ * generation stores, which an approval reads back (`deciders.md` §Approvals). Two calls that differ here are two different actions.
  */
 export type ToolCallRunsAs = {
   actorId: string | null;

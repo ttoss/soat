@@ -1,4 +1,5 @@
 import { agentRefusal } from '../../fixtures/agentRefusal';
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import {
   createTurnScript,
   requestsOfTurn,
@@ -238,7 +239,7 @@ describe('write_memory usage', () => {
     });
   });
 
-  describe('POST /api/v1/approvals/:approval_id/approve', () => {
+  describe('POST /api/v1/decisions/{decision_id}/answer, approving', () => {
     test('an approved write is a tool_execution event of the proposing turn', async () => {
       const gatedProjectId = await create('/api/v1/projects', {
         name: unique('Write memory sign-off'),
@@ -266,8 +267,8 @@ describe('write_memory usage', () => {
       expect(await toolExecutionsOf(generationId)).toEqual([]);
 
       const approved = await asAdmin()
-        .post(`/api/v1/approvals/${result.approval_id as string}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${result.decision_id as string}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approved.status).toBe(200);
 
       // The decision runs after the response; its event is written once the

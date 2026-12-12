@@ -1,3 +1,4 @@
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { captureEvents } from '../../fixtures/eventCapture';
 import { authenticatedTestClient } from '../../testClient';
@@ -98,9 +99,9 @@ beforeAll(async () => {
       'tasks:ListTasks',
       'tasks:TransitionTask',
       'tasks:MigrateTask',
-      'approvals:ListApprovals',
-      'approvals:GetApproval',
-      'approvals:ResolveApproval',
+      'deciders:ListDecisions',
+      'deciders:GetDecision',
+      'deciders:AnswerDecision',
     ],
   });
   userToken = setup.userToken;
@@ -263,11 +264,13 @@ describe('POST /api/v1/tasks/:task_id/transitions — into a full state', () => 
     expect((await transition(holder, 'start')).status).toBe(200);
 
     const approvals = await client().get(
-      `/api/v1/approvals?project_id=${projectId}&status=pending`
+      `/api/v1/decisions?project_id=${projectId}&status=pending`
     );
-    const approval = approvals.body.data.find((a: { task_id: string }) => {
-      return a.task_id === gated;
-    });
+    const approval = approvals.body.data.find(
+      (a: { source: { id: string } | null }) => {
+        return a.source?.id === gated;
+      }
+    );
     const [failed] = await captureEvents({
       type: 'tasks.approval_failed',
       where: (event) => {
@@ -275,8 +278,8 @@ describe('POST /api/v1/tasks/:task_id/transitions — into a full state', () => 
       },
       action: async () => {
         const approved = await client()
-          .post(`/api/v1/approvals/${approval.id}/approve`)
-          .send({});
+          .post(`/api/v1/decisions/${approval.id}/answer`)
+          .send(approvalAnswer({ approved: true }));
         expect(approved.status).toBe(200);
       },
     });

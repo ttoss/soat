@@ -53,13 +53,14 @@ describe('server-side tool chokepoint', () => {
       'lib/agentToolResolver.ts': 'agent surface',
       'lib/agentToolSelection.ts': 'agent surface',
       'lib/agentWriteValidation.ts': 'agent surface',
-      'lib/approvals.ts': 'reads the schema an edit must satisfy',
+      'lib/approvalEdit.ts': 'reads the schema an edit must satisfy',
       'lib/formationLookups.ts': 'resolves an id; the module validates',
       'lib/orchestrationToolGuardrail.ts': 'collects guardrails at run',
       'lib/priceBookResource.ts': 'prices a tool',
       'lib/tools.ts': 'the call itself; the dispatcher refuses at run',
       'lib/usageResourcePricing.ts': 'prices a tool',
-      'rest/v1/approvals.ts': 'names the IAM action a proposal needs',
+      'rest/v1/decisionApprovalAccess.ts':
+        'names the IAM action a proposal needs',
     };
     // A lookup whose call is checked in a sibling holding the full shape.
     const ASKED_IN = {

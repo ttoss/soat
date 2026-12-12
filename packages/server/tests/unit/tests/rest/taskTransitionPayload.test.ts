@@ -1,5 +1,6 @@
 import { flushTaskAutomations } from 'src/lib/tasks';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
@@ -37,8 +38,8 @@ describe('Task transition payload', () => {
         'tasks:CreateTask',
         'tasks:GetTask',
         'tasks:TransitionTask',
-        'approvals:ListApprovals',
-        'approvals:ResolveApproval',
+        'deciders:ListDecisions',
+        'deciders:AnswerDecision',
       ],
       createNoPermUser: true,
     });
@@ -93,14 +94,20 @@ describe('Task transition payload', () => {
 
   const resolveGate = async (taskId: string, verb: 'approve' | 'reject') => {
     const list = await authenticatedTestClient(userToken)
-      .get('/api/v1/approvals')
+      .get('/api/v1/decisions')
       .query({ project_id: projectId, status: 'pending' });
-    const item = list.body.data.find((a: { task_id: string | null }) => {
-      return a.task_id === taskId;
+    const item = list.body.data.find((a: { source: { id: string } | null }) => {
+      return a.source?.id === taskId;
     });
     return authenticatedTestClient(userToken)
-      .post(`/api/v1/approvals/${item.id}/${verb}`)
-      .send(verb === 'reject' ? { reason: 'not yet' } : {});
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(
+        approvalAnswer(
+          verb === 'reject'
+            ? { approved: false, reason: 'not yet' }
+            : { approved: true }
+        )
+      );
   };
 
   const getTask = async (taskId: string) => {

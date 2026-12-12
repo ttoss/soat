@@ -22,7 +22,6 @@ export const MAX_LINES_EXEMPT = [
   'packages/server/src/lib/agentNonStreamGeneration.ts',
   'packages/server/src/lib/agentToolGuardrail.ts',
   'packages/server/src/lib/agentToolResolver.ts',
-  'packages/server/src/lib/approvals.ts',
   'packages/server/src/lib/orchestrationEngine.ts',
   'packages/server/src/lib/orchestrations.ts',
   'packages/website/scripts/generateCliCommandsDocs.ts',

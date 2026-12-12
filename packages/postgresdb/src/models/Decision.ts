@@ -47,6 +47,24 @@ import { Project } from './Project';
       name: 'decisions_status_expires_at_idx',
       fields: ['status', 'expires_at'],
     },
+    // At most one pending decision per proposal: a re-proposal gets it.
+    {
+      name: 'decisions_dedup_key_pending_unique',
+      unique: true,
+      fields: ['dedup_key'],
+      where: { status: 'pending' },
+    },
+    // A parked task transition's idempotency key, unique per task.
+    {
+      name: 'decisions_source_id_idempotency_key_unique',
+      unique: true,
+      fields: ['source_id', 'idempotency_key'],
+    },
+    // What waits on a producer: a generation's, a run's or a task's decisions.
+    {
+      name: 'decisions_source_type_source_id_idx',
+      fields: ['source_type', 'source_id'],
+    },
   ],
   hooks: {
     beforeValidate: (instance: Decision) => {
@@ -128,6 +146,72 @@ export class Decision extends Model {
   /** Until when a `pending` decision can be answered. */
   @Column({ type: DataType.DATE, allowNull: true })
   declare expiresAt: Date | null;
+
+  /**
+   * The action an approval question asks about, frozen when the engine opens
+   * the decision: `{ toolId, action?, arguments }`, null for a task transition.
+   */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare proposedAction: {
+    toolId: string;
+    action?: string;
+    arguments: object;
+  } | null;
+
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare reasoning: string | null;
+
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare evidence: object | null;
+
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare predictedImpact: string | null;
+
+  /** Set while a re-proposal of the same action must find this decision. */
+  @Column({ type: DataType.STRING, allowNull: true })
+  declare dedupKey: string | null;
+
+  /** The latest rejected decision with this `dedupKey`, when there is one. */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare previousDecisionId: string | null;
+
+  @Column({ type: DataType.STRING(64), allowNull: true })
+  declare policyVersion: string | null;
+
+  /** `generation` | `orchestration_run` | `task`: the work the decision holds. */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare sourceType: string | null;
+
+  /** The public id of that generation, run or task. */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare sourceId: string | null;
+
+  /** The run's node that waits, for an `orchestration_run` source. */
+  @Column({ type: DataType.STRING, allowNull: true })
+  declare sourceNode: string | null;
+
+  /** The transition that waits, for a `task` source. */
+  @Column({ type: DataType.STRING, allowNull: true })
+  declare sourceTransition: string | null;
+
+  /** The agent whose generation proposed the action, for a `generation` source. */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare sourceAgentId: string | null;
+
+  /** The session that generation ran in, which its continuation appends to. */
+  @Column({ type: DataType.STRING(32), allowNull: true })
+  declare sourceSessionId: string | null;
+
+  /** A parked task transition's idempotency key and request digest. */
+  @Column({ type: DataType.STRING(255), allowNull: true })
+  declare idempotencyKey: string | null;
+
+  @Column({ type: DataType.STRING(64), allowNull: true })
+  declare idempotencyDigest: string | null;
+
+  /** The payload a parked task transition merges when it is approved. */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare taskPayload: Record<string, unknown> | null;
 
   /** Until when the evaluating process owns an unsettled decision. */
   @Column({ type: DataType.DATE, allowNull: true })

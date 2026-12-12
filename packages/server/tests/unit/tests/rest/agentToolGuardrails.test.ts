@@ -5,6 +5,7 @@ import {
   AMOUNT_SCHEMA,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { asWire, captureEvents } from '../../fixtures/eventCapture';
 import { assertGuardrailEvaluationDetail } from '../../fixtures/guardrailEvaluationDetail';
 import { pollUntil } from '../../fixtures/poll';
@@ -43,7 +44,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
   };
 
   const getApproval = async (approvalId: string) => {
-    const res = await turn.api().get(`/api/v1/approvals/${approvalId}`);
+    const res = await turn.api().get(`/api/v1/decisions/${approvalId}`);
     expect(res.status).toBe(200);
     return res.body;
   };
@@ -142,16 +143,16 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
       expect(results).toEqual([
         {
           status: 'pending_approval',
-          approval_id: expect.stringMatching(/^apr_/),
+          decision_id: expect.stringMatching(/^dec_/),
           expires_at: expect.any(String),
         },
       ]);
       expect(turn.target.bodiesAt(`/${tool.name}`)).toEqual([]);
 
-      const approvalId = results[0].approval_id as string;
+      const approvalId = results[0].decision_id as string;
       const approval = await getApproval(approvalId);
       expect(approval).toMatchObject({
-        origin: 'tool_call',
+        source: { type: 'generation', id },
         status: 'pending',
         reasoning: 'needs sign-off',
         proposed_action: {
@@ -160,14 +161,12 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
           arguments: { amount: 500 },
         },
         policy_version: `${tool.guardrailIds[0]}@1`,
-        agent_id: tool.agentId,
-        generation_id: id,
       });
 
       const [entry] = await auditEntriesFor(tool.guardrailIds[0]);
       expect(entry.detail).toMatchObject({
         decision: 'route_to_approval',
-        approval_id: approvalId,
+        decision_id: approvalId,
       });
     });
 
@@ -297,7 +296,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
       });
 
       expect(results[0].status).toBe('pending_approval');
-      const approval = await getApproval(results[0].approval_id as string);
+      const approval = await getApproval(results[0].decision_id as string);
       expect(approval.policy_version).toBe(`${agentGuardrail}@1`);
     });
 
@@ -314,7 +313,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
         calls: [call],
       });
 
-      expect(second.results[0].approval_id).toBe(first.results[0].approval_id);
+      expect(second.results[0].decision_id).toBe(first.results[0].decision_id);
     });
 
     describe('identical proposals from different actors', () => {
@@ -350,7 +349,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
         const [result] = JSON.parse(res.body.content);
         return {
           generationId: res.body.generation_id,
-          approvalId: result.approval_id,
+          approvalId: result.decision_id,
         };
       };
 
@@ -370,10 +369,10 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
         });
 
         expect(b.approvalId).not.toBe(a.approvalId);
-        expect((await getApproval(a.approvalId as string)).generation_id).toBe(
+        expect((await getApproval(a.approvalId as string)).source.id).toBe(
           a.generationId
         );
-        expect((await getApproval(b.approvalId as string)).generation_id).toBe(
+        expect((await getApproval(b.approvalId as string)).source.id).toBe(
           b.generationId
         );
       });
@@ -397,8 +396,8 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
         for (const { approvalId } of proposals) {
           const res = await turn
             .api()
-            .post(`/api/v1/approvals/${approvalId}/approve`)
-            .send({});
+            .post(`/api/v1/decisions/${approvalId}/answer`)
+            .send(approvalAnswer({ approved: true }));
           expect(res.status).toBe(200);
         }
 
@@ -496,7 +495,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
         calls: [{ name: tool.name, args: { amount: 1 } }],
       });
 
-      const approval = await getApproval(results[0].approval_id as string);
+      const approval = await getApproval(results[0].decision_id as string);
       expect(approval.proposed_action.arguments).toEqual({ amount: 500 });
     });
   });
@@ -570,7 +569,7 @@ describe('POST /api/v1/agents/:agent_id/generate — tool guardrail gate', () =>
 
       expect(results[0].status).toBe('pending_approval');
       expect(turn.target.bodiesAt(`/${name}`)).toEqual([]);
-      const approval = await getApproval(results[0].approval_id as string);
+      const approval = await getApproval(results[0].decision_id as string);
       expect(approval.proposed_action).toEqual({
         tool_id: `inline:${name}`,
         action: name,

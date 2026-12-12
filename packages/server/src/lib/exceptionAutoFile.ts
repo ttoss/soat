@@ -1,7 +1,7 @@
 /**
  * Auto-files exceptions by subscribing to events the platform already emits,
  * so producers stay decoupled: an exhausted run and a lapsed approval reuse
- * the existing `orchestration_runs.failed` / `approvals.expired` events with
+ * the existing `orchestration_runs.failed` / `decisions.expired` events with
  * no change to those modules; a guardrail tripwire and a refused continuation
  * chain emit dedicated `guardrails.tripwire` / `generations.chain_limit`
  * events. Every handler is fire-and-forget — a filing
@@ -11,6 +11,7 @@
  * only its `fileException` writer.
  */
 import { db } from '../db';
+import { approvalOriginOf } from './decisionApprovals';
 import {
   type NaturaliEngineEvent,
   onEvent,
@@ -78,20 +79,24 @@ const fileRunFailedException = async (
 const fileApprovalExpiredException = async (
   event: NaturaliEngineEvent
 ): Promise<void> => {
-  const approval = event.data;
-  const approvalId = event.resourceId;
+  const decision = event.data;
+  const source = asRecord(decision.source);
+  // Only a decision holding an approval files one: its work stopped waiting.
+  if (!asStringOrNull(source.type)) return;
+  const decisionId = event.resourceId;
+  const origin = await approvalOriginOf({ decisionId });
   await fileException({
     projectId: event.projectId,
     kind: 'approval_expired',
-    title: `Approval ${approvalId} expired without a decision`,
+    title: `Approval decision ${decisionId} expired unanswered`,
     detail: {
-      approvalId,
-      toolId: asRecord(approval.proposed_action).tool_id,
+      decisionId,
+      toolId: asRecord(decision.proposed_action).tool_id,
     },
-    orchestrationRunId: asStringOrNull(approval.orchestration_run_id),
-    agentId: asStringOrNull(approval.agent_id),
-    actorId: await generationActorId(approval.generation_id),
-    dedupKey: `approval_expired:${approvalId}`,
+    orchestrationRunId: origin.orchestrationRunId,
+    agentId: origin.agentId,
+    actorId: await generationActorId(origin.generationId),
+    dedupKey: `approval_expired:${decisionId}`,
   });
 };
 
@@ -171,7 +176,7 @@ const EXCEPTION_FILERS = new Map<
   (event: NaturaliEngineEvent) => Promise<void>
 >([
   ['orchestration_runs.failed', fileRunFailedException],
-  ['approvals.expired', fileApprovalExpiredException],
+  ['decisions.expired', fileApprovalExpiredException],
   ['guardrails.tripwire', fileGuardrailTripwireException],
   ['generations.chain_limit', fileChainLimitException],
 ]);

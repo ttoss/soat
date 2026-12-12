@@ -133,6 +133,7 @@ describe('permissionCatalog', () => {
     test('keeps a sibling noun of the module out', () => {
       expect(readsShowing({ module: 'deciders', noun: 'Decision' })).toEqual([
         'deciders:GetDecision',
+        'deciders:ListDecisionRecurrences',
         'deciders:ListDecisions',
       ]);
     });

@@ -1207,12 +1207,14 @@ describe('Projects', () => {
         summary: 'late-module activity',
       });
 
-      const approval = await db.ApprovalItem.create({
+      const approval = await db.Decision.create({
         projectId: internalProjectId,
-        origin: 'tool_call',
         status: 'pending',
-        proposedAction: { tool: 'noop' },
+        answererType: 'person',
+        proposedAction: { toolId: 'noop', arguments: {} },
         expiresAt: new Date(Date.now() + 60_000),
+        sourceType: 'generation',
+        sourceId: 'gen_late000000000',
       });
 
       const exception = await db.ExceptionItem.create({
@@ -1372,7 +1374,7 @@ describe('Projects', () => {
         await db.ActivityEntry.findOne({ where: { id: records.activityId } })
       ).toBeNull();
       expect(
-        await db.ApprovalItem.findOne({ where: { id: records.approvalId } })
+        await db.Decision.findOne({ where: { id: records.approvalId } })
       ).toBeNull();
       expect(
         await db.ExceptionItem.findOne({ where: { id: records.exceptionId } })

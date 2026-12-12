@@ -3,8 +3,9 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { db } from 'src/db';
-import { emitApproval } from 'src/lib/approvals';
+import { openApprovalDecision } from 'src/lib/decisionApprovals';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { pollFor } from '../../fixtures/poll';
 import { authenticatedTestClient } from '../../testClient';
@@ -57,7 +58,7 @@ describe("an approved builtin action is held to the agent's boundary", () => {
       },
       pick: (texts) => {
         return texts.find((candidate) => {
-          return candidate.includes(`Approval ${approvalId} `);
+          return candidate.includes(`Approval decision ${approvalId} `);
         });
       },
     });
@@ -96,22 +97,21 @@ describe("an approved builtin action is held to the agent's boundary", () => {
       .send({ messages: [{ role: 'user', content: 'read the store' }] });
     expect(root.status).toBe(200);
 
-    const item = await emitApproval({
+    const item = await openApprovalDecision({
       projectId: projectInternalId,
-      origin: 'tool_call',
+      source: { type: 'generation', id: root.body.id as string },
       proposedAction: {
         toolId: builtinToolId,
         action: 'get-memory-store',
         arguments: { memory_store_id: memoryStoreId },
       },
       expiresInSeconds: 3600,
-      generationId: root.body.id as string,
       agentId,
     });
 
     const res = await authenticatedTestClient(adminToken)
-      .post(`/api/v1/approvals/${item.id}/approve`)
-      .send({});
+      .post(`/api/v1/decisions/${item.id}/answer`)
+      .send(approvalAnswer({ approved: true }));
     expect(res.status).toBe(200);
     return continuationMessageFor(item.id);
   };

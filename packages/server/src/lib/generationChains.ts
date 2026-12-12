@@ -298,8 +298,12 @@ const hasPendingApprovals = async (
       return member.publicId;
     }),
   ];
-  const pending = await db.ApprovalItem.count({
-    where: { status: 'pending', generationId: memberIds },
+  const pending = await db.Decision.count({
+    where: {
+      status: 'pending',
+      sourceType: 'generation',
+      sourceId: memberIds,
+    },
   });
   return pending > 0;
 };

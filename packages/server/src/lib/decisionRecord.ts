@@ -76,6 +76,33 @@ const answererOfRow = (row: DecisionRow) => {
     : { type: row.answererType };
 };
 
+/** The wire shape of a frozen proposed action. */
+export type WireProposedAction = {
+  tool_id: string;
+  action?: string;
+  arguments: object;
+} | null;
+
+const proposedActionOf = (row: DecisionRow): WireProposedAction => {
+  const proposed = row.proposedAction;
+  if (!proposed) return null;
+  return {
+    tool_id: proposed.toolId,
+    ...(proposed.action !== undefined ? { action: proposed.action } : {}),
+    arguments: proposed.arguments,
+  };
+};
+
+const sourceOf = (row: DecisionRow) => {
+  if (!row.sourceType || !row.sourceId) return null;
+  return {
+    type: row.sourceType,
+    id: row.sourceId,
+    ...(row.sourceNode ? { node: row.sourceNode } : {}),
+    ...(row.sourceTransition ? { transition: row.sourceTransition } : {}),
+  };
+};
+
 export const mapDecision = (row: DecisionRow) => {
   return {
     id: row.publicId,
@@ -95,6 +122,14 @@ export const mapDecision = (row: DecisionRow) => {
     error: row.error,
     generation_id: row.generationId,
     metadata: row.metadata ?? undefined,
+    proposed_action: proposedActionOf(row),
+    reasoning: row.reasoning ?? null,
+    evidence: row.evidence ?? null,
+    predicted_impact: row.predictedImpact ?? null,
+    dedup_key: row.dedupKey ?? null,
+    previous_decision_id: row.previousDecisionId ?? null,
+    policy_version: row.policyVersion ?? null,
+    source: sourceOf(row),
     created_at: row.createdAt,
     updated_at: row.updatedAt,
   };
@@ -115,9 +150,32 @@ const isAnnouncedStatus = (
   return status in EVENT_OF_STATUS;
 };
 
-/** Fires the event of the decision's status, carrying the decision as read now. */
+/**
+ * Called once a decision settles, whoever settled it: how the work that waits
+ * on it (a held tool call, a parked run or transition) resumes.
+ */
+export type DecisionSettledHandler = (args: {
+  row: DecisionRow;
+  /** The answering request's `tool_context`, held only for this call. */
+  toolContext?: Record<string, string>;
+}) => Promise<void>;
+
+const settledHandlers: DecisionSettledHandler[] = [];
+
+export const registerDecisionSettledHandler = (
+  handler: DecisionSettledHandler
+): void => {
+  settledHandlers.push(handler);
+};
+
+/**
+ * Fires the event of the decision's status, carrying the decision as read
+ * now, then resumes what waits on a settled one. Every write that moves a
+ * status calls it, so no settlement skips the resume.
+ */
 export const announceDecision = async (args: {
   decisionDbId: number;
+  toolContext?: Record<string, string>;
 }): Promise<void> => {
   const row = await decisions.reload({ id: args.decisionDbId });
   /* istanbul ignore next -- every caller announces a status it just wrote. */
@@ -130,6 +188,10 @@ export const announceDecision = async (args: {
     resourceId: row.publicId,
     data: mapDecision(row),
   });
+  if (row.status !== 'completed' && row.status !== 'expired') return;
+  for (const handler of settledHandlers) {
+    await handler({ row, toolContext: args.toolContext });
+  }
 };
 
 /** What a machine left when it escalated: its answers, or why it gave none. */

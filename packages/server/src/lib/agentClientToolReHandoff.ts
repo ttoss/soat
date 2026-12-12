@@ -7,24 +7,24 @@ import createDebug from 'debug';
 import { actingAgentOf } from './agentAuthority';
 import { buildGenerationContext } from './agentGenerationContext';
 import { savePendingGeneration } from './agentGenerationHelpers';
-import type { MappedApproval } from './approvals';
+import type { HeldApproval } from './decisionApprovals';
 import { resolveChainLineage } from './generationChain';
 import { provenanceForNewRow } from './generationProvenance';
 import { createGenerationRecord } from './generations';
 import { toolReferences } from './resourceReferences';
 import type { WorkAuthority } from './workAuthority';
 
-const log = createDebug('naturali-engine:approvals');
+const log = createDebug('naturali-engine:decisions');
 
 // The message the resumed agent sees once the client returns the approved call's
 // result — enough context for it to finish the turn it proposed.
 const buildReHandoffNote = (args: {
   toolName: string;
-  approvalId: string;
+  decisionId: string;
 }): string => {
   return [
     `Your proposed call to the client tool \`${args.toolName}\` was approved`,
-    `(approval ${args.approvalId}).`,
+    `(decision ${args.decisionId}).`,
     'It has been released to the client for execution; its result follows.',
   ].join(' ');
 };
@@ -105,7 +105,9 @@ const reHandoffToolContext = (args: {
  * caller falls back to the normal `callTool` continuation.
  */
 export const emitClientToolReHandoff = async (args: {
-  item: MappedApproval;
+  item: HeldApproval;
+  /** The answer's edited arguments, run instead of the proposed ones. */
+  editedArgs: object | null;
   projectInternalId: number;
   // The re-handoff generation resolves its tool surface here and is resumed
   // later by the client, so it runs under the same authority as the other two
@@ -113,21 +115,22 @@ export const emitClientToolReHandoff = async (args: {
   authority: WorkAuthority | null;
   toolContext?: Record<string, string>;
 }): Promise<boolean> => {
-  const proposed = args.item.proposed_action;
-  const agentId = args.item.agent_id;
+  const proposed = args.item.proposedAction;
+  const { agentId } = args.item;
   // Inline-tool proposals carry no persisted id to re-resolve the tool surface.
-  if (!proposed?.tool_id || !agentId) return false;
+  if (!proposed?.toolId || !agentId) return false;
 
   const tool = await toolReferences.find({
-    id: proposed.tool_id,
+    id: proposed.toolId,
     projectId: args.projectInternalId,
     reach: 'project',
   });
   if (!tool || tool.type !== 'client') return false;
 
-  const frozenArgs = (args.item.edited_arguments ??
-    proposed.arguments ??
-    {}) as Record<string, unknown>;
+  const frozenArgs = (args.editedArgs ?? proposed.arguments ?? {}) as Record<
+    string,
+    unknown
+  >;
 
   log(
     'emitClientToolReHandoff: id=%s tool=%s agent=%s',
@@ -138,7 +141,7 @@ export const emitClientToolReHandoff = async (args: {
 
   const note = buildReHandoffNote({
     toolName: tool.name,
-    approvalId: args.item.id,
+    decisionId: args.item.id,
   });
 
   // Rebuild the agent's model + tool surface so the loop can continue once the
@@ -150,9 +153,9 @@ export const emitClientToolReHandoff = async (args: {
     authority: args.authority,
     toolContext: reHandoffToolContext({
       toolContext: args.toolContext,
-      sessionId: args.item.session_id,
+      sessionId: args.item.sessionId,
     }),
-    initiatorGenerationId: args.item.generation_id,
+    initiatorGenerationId: args.item.generationId,
   });
 
   const traceId = generatePublicId(PUBLIC_ID_PREFIXES.trace);
@@ -161,7 +164,7 @@ export const emitClientToolReHandoff = async (args: {
   // chain is over budget: a human approved this specific call, which is the
   // one thing the runaway the budget exists for never had.
   const lineage = await resolveChainLineage({
-    initiatorGenerationId: args.item.generation_id,
+    initiatorGenerationId: args.item.generationId,
   });
   // Deliberately uncaught: swallowing here would seed a pending generation with
   // no DB row. A genuine failure belongs in `runToolCallContinuation`'s catch.
@@ -171,12 +174,12 @@ export const emitClientToolReHandoff = async (args: {
     agentId,
     traceId,
     ...lineage,
-    initiatorGenerationId: args.item.generation_id ?? null,
+    initiatorGenerationId: args.item.generationId ?? null,
     authority: args.authority,
     actsAsAgent: actingAgentOf(ctx.agentAuthority),
     // Keeps the continuation's usage attributed to the same end user as the
     // turn that produced the approval; the actor is derived from the session.
-    sessionId: args.item.session_id,
+    sessionId: args.item.sessionId,
     clock: ctx.clock,
     inputMessages: ctx.inputMessages,
     agentVersion: ctx.agentVersion,

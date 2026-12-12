@@ -965,12 +965,13 @@ components:
           type: boolean
           description: >-
             Gate the transition behind a human approval. When `true`, firing the
-            transition (by anyone other than the approval resolution itself)
-            parks a pending `ApprovalItem` instead of moving the task; the task
-            exposes `pending_transition` until the item resolves. Approval fires
-            the transition as the `approval` principal (its guard re-evaluated at
-            resolution time); rejection or expiry clears the gate and appends a
-            history note.
+            transition (by anyone other than the approval itself) opens a
+            pending decision holding an `approval` question instead of moving
+            the task; the task exposes `pending_transition` and
+            `pending_decision_id` until it settles. An approved answer fires
+            the transition as the `approval` principal (its guard re-evaluated
+            then); a rejection or expiry clears the gate and appends a history
+            note.
         fire_on:
           type: string
           nullable: true

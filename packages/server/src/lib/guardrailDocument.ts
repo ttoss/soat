@@ -8,7 +8,7 @@ import { isPlainObject } from './plainObject';
  * Guardrail action classes (see the guardrails module docs):
  *   A — read-only / harmless (always execute)
  *   B — autonomous with a guard (execute iff the guard passes)
- *   C — human sign-off (files an approval item)
+ *   C — human sign-off (opens an approval decision)
  *   D — forbidden (blocked at dispatch)
  */
 export const ACTION_CLASSES = ['A', 'B', 'C', 'D'] as const;

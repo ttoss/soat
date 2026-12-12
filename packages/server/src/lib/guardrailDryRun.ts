@@ -26,7 +26,7 @@ const log = createDebug('naturali-engine:guardrails');
  * the class expression, the guard, the context tool per `context_mode`, and live
  * `runtime.*`, over caller-supplied `args` / `guardrail_context`, and returns the
  * exact {@link GuardrailEvaluationRecord} a real call would produce. Nothing
- * executes, no approval item is filed, and no audit row is written — the
+ * executes, no approval decision is opened, and no audit row is written — the
  * adoption path before attaching a guardrail (or before editing a widely-attached
  * one). Fail-closed exactly as at runtime: a failing context tool or a missing
  * `runtime.*`/`context.*` key resolves the class to `default_class` and fails the

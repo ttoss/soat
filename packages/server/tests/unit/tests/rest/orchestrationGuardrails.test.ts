@@ -1,6 +1,7 @@
 import { DomainError } from 'src/errors';
 import * as toolsModule from 'src/lib/tools';
 
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import { setupProjectWithUsers } from '../../fixtures/bootstrap';
 import { nodeExecutionsOf } from '../../fixtures/nodeExecutions';
 import { authenticatedTestClient } from '../../testClient';
@@ -65,9 +66,9 @@ describe('Orchestration tool-node guardrails', () => {
         'orchestrations:StartRun',
         'orchestrations:GetRun',
         'orchestrations:ListRuns',
-        'approvals:ListApprovals',
-        'approvals:GetApproval',
-        'approvals:ResolveApproval',
+        'deciders:ListDecisions',
+        'deciders:GetDecision',
+        'deciders:AnswerDecision',
       ],
     });
     userToken = setup.userToken;
@@ -297,13 +298,13 @@ describe('Orchestration tool-node guardrails', () => {
       expect(runRes.body.status).toBe('awaiting_input');
       expect(runRes.body.required_action.type).toBe('approval');
       expect(runRes.body.required_action.node_id).toBe('act');
-      expect(runRes.body.required_action.approval_id).toMatch(/^apr_/);
+      expect(runRes.body.required_action.decision_id).toMatch(/^dec_/);
       // The tool has not run — it is held pending approval.
       expect(callToolSpy).not.toHaveBeenCalled();
 
       // The frozen proposal carries the resolved tool arguments.
       const item = await authenticatedTestClient(userToken).get(
-        `/api/v1/approvals/${runRes.body.required_action.approval_id}`
+        `/api/v1/decisions/${runRes.body.required_action.decision_id}`
       );
       expect(item.body.proposed_action.arguments).toEqual({ amount: 500 });
     });
@@ -315,11 +316,11 @@ describe('Orchestration tool-node guardrails', () => {
         .mockResolvedValue({ ok: 'yes' });
 
       const runRes = await startApprovalRun(orchestrationId);
-      const approvalId = runRes.body.required_action.approval_id;
+      const approvalId = runRes.body.required_action.decision_id;
 
       const approveRes = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approvalId}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: true }));
       expect(approveRes.status).toBe(200);
 
       // On approval the tool executes exactly once, with the frozen args, and
@@ -361,10 +362,10 @@ describe('Orchestration tool-node guardrails', () => {
       jest.spyOn(toolsModule, 'callTool').mockResolvedValue({ ok: 'yes' });
 
       const runRes = await startApprovalRun(createRes.body.id);
-      const approvalId = runRes.body.required_action.approval_id;
+      const approvalId = runRes.body.required_action.decision_id;
 
       const item = await authenticatedTestClient(userToken).get(
-        `/api/v1/approvals/${approvalId}`
+        `/api/v1/decisions/${approvalId}`
       );
       const windowSeconds =
         (new Date(item.body.expires_at).getTime() -
@@ -406,7 +407,7 @@ describe('Orchestration tool-node guardrails', () => {
 
         const runRes = await startApprovalRun(createRes.body.id);
         const item = await authenticatedTestClient(userToken).get(
-          `/api/v1/approvals/${runRes.body.required_action.approval_id}`
+          `/api/v1/decisions/${runRes.body.required_action.decision_id}`
         );
 
         const windowSeconds =
@@ -431,11 +432,11 @@ describe('Orchestration tool-node guardrails', () => {
 
       const runRes = await startApprovalRun(orchestrationId);
       expect(runRes.body.status).toBe('awaiting_input');
-      const approvalId = runRes.body.required_action.approval_id;
+      const approvalId = runRes.body.required_action.decision_id;
 
       const approveRes = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approvalId}/approve`)
-        .send({});
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: true }));
       // Approval itself succeeds; the failure is enacted on the resumed run.
       expect(approveRes.status).toBe(200);
       expect(callToolSpy).toHaveBeenCalledTimes(1);
@@ -476,10 +477,10 @@ describe('Orchestration tool-node guardrails', () => {
 
       const runRes = await startApprovalRun(createRes.body.id);
       expect(runRes.body.status).toBe('awaiting_input');
-      const approvalId = runRes.body.required_action.approval_id;
+      const approvalId = runRes.body.required_action.decision_id;
 
       const item = await authenticatedTestClient(userToken).get(
-        `/api/v1/approvals/${approvalId}`
+        `/api/v1/decisions/${approvalId}`
       );
       expect(item.body.policy_version).toBe(`${guardrailId}@1`);
     });
@@ -491,11 +492,11 @@ describe('Orchestration tool-node guardrails', () => {
         .mockResolvedValue({ ok: 'yes' });
 
       const runRes = await startApprovalRun(orchestrationId);
-      const approvalId = runRes.body.required_action.approval_id;
+      const approvalId = runRes.body.required_action.decision_id;
 
       const rejectRes = await authenticatedTestClient(userToken)
-        .post(`/api/v1/approvals/${approvalId}/reject`)
-        .send({ reason: 'Not allowed' });
+        .post(`/api/v1/decisions/${approvalId}/answer`)
+        .send(approvalAnswer({ approved: false, reason: 'Not allowed' }));
       expect(rejectRes.status).toBe(200);
 
       // A rejected call never executes, and the happy-path successor does not run.
@@ -516,7 +517,7 @@ describe('Orchestration tool-node guardrails', () => {
       expect(getRes.body.status).toBe('failed');
       expect(getRes.body.error.code).toBe('ORCHESTRATION_APPROVAL_REJECTED');
       expect(getRes.body.error.meta).toMatchObject({
-        approval_id: approvalId,
+        decision_id: approvalId,
         node_id: 'act',
       });
     });
@@ -554,9 +555,9 @@ describe('Orchestration tool-node guardrails', () => {
       const runRes = await startApprovalRun(createRes.body.id);
       const rejectRes = await authenticatedTestClient(userToken)
         .post(
-          `/api/v1/approvals/${runRes.body.required_action.approval_id}/reject`
+          `/api/v1/decisions/${runRes.body.required_action.decision_id}/answer`
         )
-        .send({ reason: 'Not allowed' });
+        .send(approvalAnswer({ approved: false, reason: 'Not allowed' }));
       expect(rejectRes.status).toBe(200);
 
       expect(callToolSpy).not.toHaveBeenCalled();

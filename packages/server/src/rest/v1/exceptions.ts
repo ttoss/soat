@@ -26,8 +26,7 @@ import { requireAllowed } from './resourceAccess';
 const exceptionsRouter = new Router<Context>();
 
 // Item-level SRN so a project-scoped principal (whose policy grants an SRN
-// pattern, never the bare `*`) is authorized on get/acknowledge/resolve — see
-// the equivalent note in approvals.ts.
+// pattern, never the bare `*`) is authorized on get/acknowledge/resolve.
 const exceptionSrn = (exception: { id: string } & ProjectOwned): string => {
   return projectSrn({
     projectId: exception.project_id!,

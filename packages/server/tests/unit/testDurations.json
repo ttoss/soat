@@ -264,7 +264,7 @@
   "tests/unit/tests/rest/approvalContinuation.test.ts": 9.2,
   "tests/unit/tests/rest/approvalNode.test.ts": 5.4,
   "tests/unit/tests/rest/approvalSessionContinuation.test.ts": 3.7,
-  "tests/unit/tests/rest/approvals.test.ts": 8.6,
+  "tests/unit/tests/rest/decisionApprovals.test.ts": 8.6,
   "tests/unit/tests/rest/approvalsToolContext.test.ts": 4.2,
   "tests/unit/tests/rest/approvalsWriteMemoryEdit.test.ts": 4,
   "tests/unit/tests/rest/auditLog.test.ts": 4.7,

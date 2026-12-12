@@ -10,9 +10,6 @@ const log = createDebug('naturali-engine:agents');
 /** A generation that reached one of these served traffic; the rest is in flight. */
 const SERVED_STATUSES = ['completed', 'failed'];
 
-/** An approval in one of these was decided by a person. */
-const DECIDED_STATUSES = ['approved', 'rejected'];
-
 /**
  * One agent version's production over a rolling `window`: the generations
  * of that version that started in the window and finished, started by
@@ -51,19 +48,21 @@ export const readLiveCounts = async (args: {
           JOIN served s ON e."generation_id" = s."public_id"
          WHERE e."decision" = 'tripwire') AS tripwires,
        (SELECT count(*)
-          FROM "approval_items" a
-          JOIN served s ON a."generation_id" = s."public_id"
-         WHERE a."status" IN (:decidedStatuses)) AS decided,
+          FROM "decisions" d
+          JOIN served s ON d."source_id" = s."public_id"
+         WHERE d."source_type" = 'generation'
+           AND d."status" = 'completed') AS decided,
        (SELECT count(*)
-          FROM "approval_items" a
-          JOIN served s ON a."generation_id" = s."public_id"
-         WHERE a."status" = 'rejected') AS rejected`,
+          FROM "decisions" d
+          JOIN served s ON d."source_id" = s."public_id"
+         WHERE d."source_type" = 'generation'
+           AND d."status" = 'completed'
+           AND d."answers"->0->>'approved' = 'false') AS rejected`,
     {
       replacements: {
         agentId: args.agentDbId,
         version: args.version,
         servedStatuses: SERVED_STATUSES,
-        decidedStatuses: DECIDED_STATUSES,
         since: rollingWindowStart({ window: args.window, now: args.now }),
         verificationSources: VERIFICATION_USAGE_SOURCES,
       },

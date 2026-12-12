@@ -1,3 +1,4 @@
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import {
   type ChatCompletionsStub,
   startChatCompletionsStub,
@@ -13,7 +14,7 @@ import { authenticatedTestClient, loginAs, testClient } from '../../testClient';
  * session's conversation, then a turn generated over it — not a standalone
  * generation the session never sees.
  */
-describe('POST /api/v1/approvals/:approval_id/reject on a session-backed tool call', () => {
+describe('POST /api/v1/decisions/{decision_id}/answer, rejecting on a session-backed tool call', () => {
   let stub: ChatCompletionsStub;
   let adminToken: string;
   let projectId: string;
@@ -132,16 +133,18 @@ describe('POST /api/v1/approvals/:approval_id/reject on a session-backed tool ca
     expect(turn.status).toBe(200);
 
     const pending = await asAdmin()
-      .get('/api/v1/approvals')
+      .get('/api/v1/decisions')
       .query({ project_id: projectId, status: 'pending' });
     expect(pending.status).toBe(200);
     expect(pending.body.data).toHaveLength(1);
     const [approval] = pending.body.data;
-    expect(approval.session_id).toBe(sessionId);
+    expect(approval.source.type).toBe('generation');
 
     const rejected = await asAdmin()
-      .post(`/api/v1/approvals/${approval.id}/reject`)
-      .send({ reason: 'over the refund limit' });
+      .post(`/api/v1/decisions/${approval.id}/answer`)
+      .send(
+        approvalAnswer({ approved: false, reason: 'over the refund limit' })
+      );
     expect(rejected.status).toBe(200);
 
     // The continuation is fired after the response, so the thread is read
@@ -154,7 +157,7 @@ describe('POST /api/v1/approvals/:approval_id/reject on a session-backed tool ca
     });
 
     const decision = texts.find((text) => {
-      return text.startsWith(`Approval ${approval.id} `);
+      return text.startsWith(`Approval decision ${approval.id} `);
     });
     expect(decision).toContain('was rejected');
     expect(decision).toContain('over the refund limit');

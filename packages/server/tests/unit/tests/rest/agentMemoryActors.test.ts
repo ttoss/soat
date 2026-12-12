@@ -1,3 +1,4 @@
+import { approvalAnswer } from '../../fixtures/approvalDecisions';
 import {
   type ChatRequest,
   createTurnScript,
@@ -268,15 +269,15 @@ describe('Agent memory per actor', () => {
         });
         approvalIds.push(
           JSON.parse(toolResultsOf(requests[requests.length - 1])[0])
-            .approval_id
+            .decision_id
         );
       }
       expect(new Set(approvalIds).size).toBe(2);
 
       for (const approvalId of approvalIds) {
         const res = await asAdmin()
-          .post(`/api/v1/approvals/${approvalId}/approve`)
-          .send({});
+          .post(`/api/v1/decisions/${approvalId}/answer`)
+          .send(approvalAnswer({ approved: true }));
         expect(res.status).toBe(200);
       }
 
