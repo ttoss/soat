@@ -130,7 +130,7 @@ describe('Evaluations — decider scorers', () => {
         policy_ids: [userPolicyId],
         project_id: projectId,
         name: unique('reply-review'),
-        tool_id: deciderToolId,
+        answerer: { type: 'tool', id: deciderToolId },
         questions: QUESTIONS,
         ...body,
       });
@@ -279,7 +279,7 @@ describe('Evaluations — decider scorers', () => {
         policy_ids: adminGrant,
         project_id: otherProjectId,
         name: 'other-review',
-        tool_id: otherToolRes.body.id,
+        answerer: { type: 'tool', id: otherToolRes.body.id },
         questions: QUESTIONS,
       });
     expect(otherDeciderRes.status).toBe(201);
@@ -344,6 +344,21 @@ describe('Evaluations — decider scorers', () => {
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
       expect(res.body.error.message).toContain(message);
+    });
+
+    test('refuses a decider a person answers', async () => {
+      const personDeciderId = await createDecider({
+        answerer: { type: 'person' },
+        policy_ids: undefined,
+      });
+
+      const res = await postEval([
+        deciderScorer({ decider_id: personDeciderId }),
+      ]);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('DECIDER_WAITS_ON_PERSON');
+      expect(res.body.error.meta).toEqual({ decider_id: personDeciderId });
     });
 
     test('refuses a name another scorer already keys', async () => {
@@ -448,8 +463,7 @@ describe('Evaluations — decider scorers', () => {
 
     test("an agent decider's generation for a scorer is verification spend", async () => {
       const agentDeciderId = await createDecider({
-        tool_id: undefined,
-        agent_id: agentId,
+        answerer: { type: 'agent', id: agentId },
       });
       const evalId = await createEval([
         deciderScorer({ decider_id: agentDeciderId }),
@@ -540,7 +554,9 @@ describe('Evaluations — decider scorers', () => {
           type: 'http',
           execute: { url: `${stubBaseUrl}/decide`, method: 'POST' },
         });
-      const refused = await createDecider({ tool_id: toolRes.body.id });
+      const refused = await createDecider({
+        answerer: { type: 'tool', id: toolRes.body.id },
+      });
       const evalId = await createEval([deciderScorer({ decider_id: refused })]);
       const pin = await asUser()
         .patch(`/api/v1/tools/${toolRes.body.id}`)

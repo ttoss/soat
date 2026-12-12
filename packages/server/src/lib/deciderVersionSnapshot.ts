@@ -12,17 +12,17 @@ import {
  */
 
 /**
- * Everything on a decider response but its questions. The backend and its
- * grant are metadata like the name: a version number is what a decision cites
- * to say which criteria it was answered under, and repointing changes none.
+ * Everything on a decider response but its questions and escalation. The
+ * answerer and its grant are metadata like the name: a version number is what
+ * a decision cites to say which criteria it was answered under, and
+ * repointing changes none.
  */
 const NON_CONFIG_DECIDER_FIELDS: ReadonlySet<string> = new Set([
   'id',
   'project_id',
   'name',
   'description',
-  'agent_id',
-  'tool_id',
+  'answerer',
   'policy_ids',
   'version',
   'created_at',

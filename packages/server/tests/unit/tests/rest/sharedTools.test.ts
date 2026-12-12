@@ -318,7 +318,7 @@ describe('Shared tools', () => {
           policy_ids: await testGrant({ token: adminToken }),
           project_id: granteeId,
           name: 'shared-backend',
-          tool_id: sharedToolId,
+          answerer: { type: 'tool', id: sharedToolId },
           questions: [
             {
               type: 'choice',

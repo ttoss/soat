@@ -96,7 +96,7 @@ describe('Deciders', () => {
         policy_ids: token === userToken ? [userPolicyId] : adminGrant,
         project_id: project,
         name: unique('triage'),
-        agent_id: agentId,
+        answerer: { type: 'agent', id: agentId },
         questions: QUESTIONS,
         ...body,
       });
@@ -206,7 +206,8 @@ describe('Deciders', () => {
       expect(res.status).toBe(201);
       expect(res.body.id).toMatch(/^dcd_/);
       expect(res.body.project_id).toBe(projectId);
-      expect(res.body.agent_id).toBe(agentId);
+      expect(res.body.answerer).toEqual({ type: 'agent', id: agentId });
+      expect(res.body.escalation).toBeNull();
       expect(res.body.description).toBe('Triage');
       expect(res.body.version).toBe(1);
       expect(res.body.questions).toEqual(QUESTIONS);
@@ -359,8 +360,41 @@ describe('Deciders', () => {
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    test('rejects a missing agent_id with 400', async () => {
-      const res = await createDecider(userToken, { agent_id: undefined });
+    test('rejects a missing answerer with 400', async () => {
+      const res = await createDecider(userToken, { answerer: undefined });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('rejects an agent answerer without an id with 400', async () => {
+      const res = await createDecider(userToken, {
+        answerer: { type: 'agent' },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.message).toBe('answerer.id is required.');
+    });
+
+    test('rejects a person answerer with an id with 400', async () => {
+      const res = await createDecider(userToken, {
+        answerer: { type: 'person', id: agentId },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('rejects an agent_id field with 400', async () => {
+      const res = await createDecider(userToken, { agent_id: agentId });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
+    test('rejects a machine answerer without policy_ids with 400', async () => {
+      const res = await createDecider(userToken, { policy_ids: undefined });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
@@ -368,7 +402,7 @@ describe('Deciders', () => {
 
     test('rejects an agent in another project with 400', async () => {
       const res = await createDecider(userToken, {
-        agent_id: otherProjectAgentId,
+        answerer: { type: 'agent', id: otherProjectAgentId },
       });
 
       expect(res.status).toBe(400);
@@ -376,7 +410,9 @@ describe('Deciders', () => {
     });
 
     test('rejects an agent bound to a tool', async () => {
-      const res = await createDecider(userToken, { agent_id: toolAgentId });
+      const res = await createDecider(userToken, {
+        answerer: { type: 'agent', id: toolAgentId },
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_AGENT_NOT_TOOL_LESS');
@@ -396,7 +432,9 @@ describe('Deciders', () => {
         ],
       });
 
-      const res = await createDecider(userToken, { agent_id: inlineAgentId });
+      const res = await createDecider(userToken, {
+        answerer: { type: 'agent', id: inlineAgentId },
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_AGENT_NOT_TOOL_LESS');
@@ -404,7 +442,9 @@ describe('Deciders', () => {
     });
 
     test('rejects an agent that writes memories', async () => {
-      const res = await createDecider(userToken, { agent_id: memoryAgentId });
+      const res = await createDecider(userToken, {
+        answerer: { type: 'agent', id: memoryAgentId },
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_AGENT_NOT_TOOL_LESS');
@@ -589,7 +629,7 @@ describe('Deciders', () => {
 
       const res = await authenticatedTestClient(userToken)
         .patch(`/api/v1/deciders/${created.body.id}`)
-        .send({ agent_id: toolAgentId });
+        .send({ answerer: { type: 'agent', id: toolAgentId } });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_AGENT_NOT_TOOL_LESS');
@@ -689,6 +729,7 @@ describe('Deciders', () => {
       expect(res.status).toBe(200);
       expect(res.body.version).toBe(1);
       expect(res.body.config.questions).toEqual(QUESTIONS);
+      expect(res.body.config.escalation).toBeNull();
     });
 
     test('POST /api/v1/deciders/{decider_id}/versions/{version}/restore appends the restored questions as a new version', async () => {
@@ -736,7 +777,9 @@ describe('Deciders', () => {
   describe('the agent a decider points at', () => {
     test('cannot be deleted while the decider names it', async () => {
       const judgeId = await createAgent({ name: unique('pinned-judge') });
-      await createDecider(userToken, { agent_id: judgeId });
+      await createDecider(userToken, {
+        answerer: { type: 'agent', id: judgeId },
+      });
 
       const res = await authenticatedTestClient(adminToken).delete(
         `/api/v1/agents/${judgeId}?force=true`

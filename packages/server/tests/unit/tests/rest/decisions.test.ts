@@ -159,7 +159,7 @@ describe('Decisions', () => {
         policy_ids: [userPolicyId],
         project_id: projectId,
         name: unique('triage'),
-        agent_id: agentId,
+        answerer: { type: 'agent', id: agentId },
         questions: QUESTIONS,
         ...body,
       });
@@ -297,7 +297,15 @@ describe('Decisions', () => {
       expect(res.body.error).toBeNull();
       expect(res.body.generation_id).toMatch(/^gen_/);
       expect(res.body.metadata).toEqual({ ticket_id: 'ZD-48213' });
-      expect(res.body.input).toBeUndefined();
+      expect(res.body.answerer).toEqual({ type: 'agent', id: agentId });
+      expect(res.body.answered_by).toEqual({
+        type: 'agent',
+        id: agentId,
+        acts_for: null,
+      });
+      expect(res.body.input).toBeNull();
+      expect(res.body.escalated_from).toBeNull();
+      expect(res.body.expires_at).toBeNull();
     });
 
     test('a predicate the agent holds true is recorded with probability 1', async () => {
@@ -674,7 +682,9 @@ describe('Decisions', () => {
 
     test('an agent that gained a tool after being named is refused before any decision is written', async () => {
       const judge = await createAgent({ name: unique('judge') });
-      const decider = await createDecider({ agent_id: judge });
+      const decider = await createDecider({
+        answerer: { type: 'agent', id: judge },
+      });
       const toolRes = await authenticatedTestClient(adminToken)
         .post('/api/v1/tools')
         .send({
@@ -724,7 +734,7 @@ describe('Decisions', () => {
           policy_ids: await testGrant({ token: adminToken }),
           project_id: fresh.projectPublicId,
           name: 'quota-triage',
-          agent_id: fresh.agentPublicId,
+          answerer: { type: 'agent', id: fresh.agentPublicId },
           questions: QUESTIONS,
         });
       expect(deciderRes.status).toBe(201);

@@ -21,7 +21,8 @@ import { Tool } from './Tool';
  * answered under, so rewording a level never reinterprets an earlier answer.
  * Name, description and the backend are metadata and leave it untouched.
  *
- * Exactly one of `agentId` and `toolId` is set: the backend that answers.
+ * The answerer is the one of `agentId` and `toolId` that is set, or a person
+ * when neither is. `escalation` is versioned with `questions`.
  */
 @Table({
   tableName: 'deciders',
@@ -114,6 +115,10 @@ export class Decider extends Model {
    */
   @Column({ type: DataType.JSON, allowNull: false })
   declare questions: object;
+
+  /** `{ when, expires_in }`, in the wire shape; null when it never escalates. */
+  @Column({ type: DataType.JSON, allowNull: true })
+  declare escalation: object | null;
 
   // Public ids of the policies its work runs under; queried by policy.
   @Column({ type: DataType.JSONB, allowNull: true })

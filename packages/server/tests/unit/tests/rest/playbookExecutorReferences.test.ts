@@ -4,6 +4,7 @@ import {
   setupProjectWithUsers,
   testGrant,
 } from '../../fixtures/bootstrap';
+import { createPlaybookCase } from '../../fixtures/playbookCase';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
 type ExecutorType = 'agent' | 'tool' | 'decider' | 'workflow' | 'orchestration';
@@ -86,6 +87,24 @@ describe('Playbook executor references', () => {
     );
   };
 
+  /** A person answerer takes no policy_ids; an agent or tool answerer needs them. */
+  const createDecider = async (answering: {
+    answerer: { type: string; id?: string };
+    escalation?: object;
+  }) => {
+    seq += 1;
+    return create('/api/v1/deciders', {
+      ...(answering.answerer.type === 'person'
+        ? {}
+        : { policy_ids: adminGrant }),
+      name: `refs-decider-${seq}`,
+      questions: [
+        { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
+      ],
+      ...answering,
+    });
+  };
+
   const createPlaybook = (
     definition: object,
     token = adminToken,
@@ -150,7 +169,7 @@ describe('Playbook executor references', () => {
     existing.decider = await create('/api/v1/deciders', {
       policy_ids: await testGrant({ token: adminToken }),
       name: 'refs-decider',
-      tool_id: toolId,
+      answerer: { type: 'tool', id: toolId },
       questions: [
         { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
       ],
@@ -248,6 +267,82 @@ describe('Playbook executor references', () => {
           path: 'definition.nodes[0].executor.id',
         },
       ]);
+    });
+
+    test.each([
+      [
+        'answered by a person',
+        () => {
+          return { answerer: { type: 'person' } };
+        },
+      ],
+      [
+        'that escalates to a person',
+        () => {
+          return {
+            answerer: { type: 'agent', id: existing.agent },
+            escalation: { when: { '==': [1, 1] } },
+          };
+        },
+      ],
+    ])('refuses a decider executor %s', async (_label, answering) => {
+      const deciderId = await createDecider(answering());
+      const res = await createPlaybook(
+        definitionOf({ type: 'decider', id: deciderId })
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('PLAYBOOK_VALIDATION_FAILED');
+      expect(codesOf(res.body.error.meta.problems)).toEqual([
+        {
+          code: 'DECIDER_WAITS_ON_PERSON',
+          path: 'definition.nodes[0].executor.id',
+        },
+      ]);
+    });
+
+    test('accepts a decider executor answered by an agent that never escalates', async () => {
+      const deciderId = await createDecider({
+        answerer: { type: 'agent', id: existing.agent },
+      });
+      const res = await createPlaybook(
+        definitionOf({ type: 'decider', id: deciderId })
+      );
+      expect(res.status).toBe(201);
+    });
+
+    test('fails the run of a decider that escalates since the playbook was written, without a decision', async () => {
+      const deciderId = await createDecider({
+        answerer: { type: 'tool', id: toolId },
+      });
+      const playbook = await createPlaybook(
+        definitionOf({ type: 'decider', id: deciderId })
+      );
+      expect(playbook.status).toBe(201);
+      const patched = await asAdmin()
+        .patch(`/api/v1/deciders/${deciderId}`)
+        .send({ escalation: { when: { '==': [1, 1] } } });
+      expect(patched.status).toBe(200);
+      const playbookCase = await createPlaybookCase({
+        client: asAdmin(),
+        playbookId: playbook.body.id,
+        body: { subject: `refs-case-${seq}` },
+      });
+      expect(playbookCase.status).toBe(201);
+
+      const run = await asAdmin()
+        .post(`/api/v1/playbook-cases/${playbookCase.body.id}/nodes/run/run`)
+        .send({ wait: true });
+
+      expect(run.status).toBe(201);
+      expect(run.body).toMatchObject({
+        status: 'failed',
+        error: { code: 'DECIDER_WAITS_ON_PERSON' },
+      });
+      const decisions = await asAdmin().get(
+        `/api/v1/decisions?project_id=${projectId}&decider_id=${deciderId}`
+      );
+      expect(decisions.status).toBe(200);
+      expect(decisions.body.data).toEqual([]);
     });
 
     test('refuses a client tool as a transformation tool', async () => {

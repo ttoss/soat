@@ -3683,7 +3683,7 @@ describe('MCP tools - happy path', () => {
         policy_ids: grant,
         project_id: projectId,
         name: 'mcp-triage',
-        agent_id: parseResult(agentRes).id,
+        answerer: { type: 'agent', id: parseResult(agentRes).id },
         questions,
       });
       expect(deciderRes.status).toBe(200);
@@ -3713,13 +3713,15 @@ describe('MCP tools - happy path', () => {
         policy_ids: grant,
         project_id: projectId,
         name: 'mcp-tool-triage',
-        tool_id: parseResult(toolRes).id,
+        answerer: { type: 'tool', id: parseResult(toolRes).id },
         questions,
       });
 
       expect(res.status).toBe(200);
-      expect(parseResult(res).tool_id).toBe(parseResult(toolRes).id);
-      expect(parseResult(res).agent_id).toBeNull();
+      expect(parseResult(res).answerer).toEqual({
+        type: 'tool',
+        id: parseResult(toolRes).id,
+      });
     });
 
     test('list-deciders pages the project’s deciders', async () => {
@@ -3793,7 +3795,7 @@ describe('MCP tools - happy path', () => {
         policy_ids: grant,
         project_id: projectId,
         name: 'mcp-rule-triage',
-        tool_id: engineId,
+        answerer: { type: 'tool', id: engineId },
         questions,
       });
       const ruleDeciderId = parseResult(ruleDeciderRes).id;
@@ -3819,7 +3821,7 @@ describe('MCP tools - happy path', () => {
 
       const res = await mcpCall('create-inline-decision', {
         project_id: projectId,
-        tool_id: engineId,
+        answerer: { type: 'tool', id: engineId },
         questions,
         input: { decider_id: deciderId },
         metadata: { ticket_id: 'mcp-inline-1' },
@@ -3838,7 +3840,7 @@ describe('MCP tools - happy path', () => {
       expect(decision.metadata).toEqual({ ticket_id: 'mcp-inline-1' });
     });
 
-    test('create-inline-decision refuses a call naming no backend', async () => {
+    test('create-inline-decision refuses a call naming no answerer', async () => {
       const res = await mcpCall('create-inline-decision', {
         project_id: projectId,
         questions,
@@ -3846,9 +3848,9 @@ describe('MCP tools - happy path', () => {
       });
 
       expect(res.body.result?.isError).toBe(true);
-      expect(JSON.stringify(res.body.result)).toMatch(
-        /exactly one of agent_id and tool_id/
-      );
+      const text = JSON.stringify(res.body.result);
+      expect(text).toContain('VALIDATION_FAILED');
+      expect(text).toContain('answerer');
     });
 
     test('delete-decider removes it', async () => {

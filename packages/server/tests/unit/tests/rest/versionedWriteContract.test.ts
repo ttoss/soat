@@ -100,7 +100,7 @@ describe('versioned write contract', () => {
           policy_ids: [userPolicyId],
           project_id: projectId,
           name: unique('contract-decider'),
-          agent_id: agentId,
+          answerer: { type: 'agent', id: agentId },
           questions: [
             { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
           ],

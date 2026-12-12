@@ -165,7 +165,7 @@ describe('POST /api/v1/agents/:agent_id/generate — builtin resource kinds', ()
       policy_ids: await testGrant({ token: adminToken }),
       project_id: projectId,
       name: 'kinds-decider',
-      agent_id: agentId,
+      answerer: { type: 'agent', id: agentId },
       questions: [
         { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
       ],

@@ -70,7 +70,7 @@ export const findDeciderTool = async (args: {
   toolPublicId: unknown;
 }): Promise<DeciderToolRow> => {
   if (typeof args.toolPublicId !== 'string' || args.toolPublicId === '') {
-    throw new DomainError('VALIDATION_FAILED', 'tool_id must be a string.');
+    throw new DomainError('VALIDATION_FAILED', 'answerer.id is required.');
   }
   const tool = await toolReferences.find({
     id: args.toolPublicId,

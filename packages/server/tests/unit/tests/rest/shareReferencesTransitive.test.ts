@@ -177,7 +177,7 @@ describe('Share references through local resources', () => {
     const decider = await createIn(granteeId, '/api/v1/deciders', {
       policy_ids: await testGrant({ token: adminToken }),
       name: 'calls-the-wrapper',
-      tool_id: pipeline,
+      answerer: { type: 'tool', id: pipeline },
       questions: [
         { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
       ],

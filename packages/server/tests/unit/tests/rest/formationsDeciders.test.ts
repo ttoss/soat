@@ -45,6 +45,9 @@ const NEEDS_HUMAN = {
 
 const QUESTIONS = [ROUTE, NEEDS_HUMAN];
 
+const AGENT_JUDGE = { answerer: { type: 'agent', id: { ref: 'Judge' } } };
+const TOOL_ENGINE = { answerer: { type: 'tool', id: { ref: 'Engine' } } };
+
 type FormationResource = {
   logical_id: string;
   status: string;
@@ -156,7 +159,7 @@ describe('Formations — decider resources', () => {
     test('a decider over an agent in the same template is valid', async () => {
       const res = await validate({
         Judge: agentResource(),
-        Triage: deciderResource({ agent_id: { ref: 'Judge' } }),
+        Triage: deciderResource(AGENT_JUDGE),
       });
 
       expect(res.status).toBe(200);
@@ -164,32 +167,24 @@ describe('Formations — decider resources', () => {
       expect(res.body.valid).toBe(true);
     });
 
-    test('a decider naming both an agent and a tool is invalid', async () => {
+    test('a decider naming its agent by agent_id is invalid', async () => {
       const res = await validate({
         Judge: agentResource(),
-        Engine: toolResource(),
-        Triage: deciderResource({
-          agent_id: { ref: 'Judge' },
-          tool_id: { ref: 'Engine' },
-        }),
+        Triage: deciderResource({ agent_id: { ref: 'Judge' } }),
       });
 
       expect(res.body.valid).toBe(false);
-      expect(res.body.errors).toEqual([
-        expect.objectContaining({
-          path: 'resources.Triage.properties',
-          message: expect.stringMatching(/exactly one of agent_id and tool_id/),
-        }),
-      ]);
+      expect(JSON.stringify(res.body.errors)).toMatch(/agent_id/);
     });
 
-    test('a decider naming no backend is invalid', async () => {
+    test('a decider naming no answerer is invalid', async () => {
       const res = await validate({ Triage: deciderResource({}) });
 
       expect(res.body.valid).toBe(false);
       expect(res.body.errors).toEqual([
         expect.objectContaining({
-          message: expect.stringMatching(/exactly one of agent_id and tool_id/),
+          path: 'resources.Triage.properties.answerer',
+          message: '`answerer` is required',
         }),
       ]);
     });
@@ -202,7 +197,7 @@ describe('Formations — decider resources', () => {
           properties: {
             policy_ids: [userPolicyId],
             name: 'triage',
-            agent_id: { ref: 'Judge' },
+            ...AGENT_JUDGE,
           },
         },
       });
@@ -224,7 +219,7 @@ describe('Formations — decider resources', () => {
           properties: {
             policy_ids: [userPolicyId],
             name: 'triage',
-            agent_id: { ref: 'Judge' },
+            ...AGENT_JUDGE,
             questions: [{ ...ROUTE, weight: 2 }],
           },
         },
@@ -242,7 +237,7 @@ describe('Formations — decider resources', () => {
           properties: {
             policy_ids: [userPolicyId],
             name: 'triage',
-            agent_id: { ref: 'Judge' },
+            ...AGENT_JUDGE,
             questions: [
               {
                 type: 'choice',
@@ -270,7 +265,7 @@ describe('Formations — decider resources', () => {
           properties: {
             policy_ids: [userPolicyId],
             name: 'triage',
-            agent_id: { ref: 'Judge' },
+            ...AGENT_JUDGE,
             questions: { route: ROUTE },
           },
         },
@@ -293,14 +288,16 @@ describe('Formations — decider resources', () => {
     test('creates a decider over the template’s agent', async () => {
       const formation = await deploy({
         Judge: agentResource(),
-        Triage: deciderResource({ agent_id: { ref: 'Judge' } }),
+        Triage: deciderResource(AGENT_JUDGE),
       });
 
       const deciderId = physicalId(formation, 'Triage');
       expect(deciderId).toMatch(/^dcd_/);
       const res = await getDecider(deciderId);
-      expect(res.body.agent_id).toBe(physicalId(formation, 'Judge'));
-      expect(res.body.tool_id).toBeNull();
+      expect(res.body.answerer).toEqual({
+        type: 'agent',
+        id: physicalId(formation, 'Judge'),
+      });
       expect(res.body.questions).toEqual(QUESTIONS);
       expect(res.body.version).toBe(1);
     });
@@ -308,12 +305,14 @@ describe('Formations — decider resources', () => {
     test('creates a decider over the template’s tool', async () => {
       const formation = await deploy({
         Engine: toolResource(),
-        Triage: deciderResource({ tool_id: { ref: 'Engine' } }),
+        Triage: deciderResource(TOOL_ENGINE),
       });
 
       const res = await getDecider(physicalId(formation, 'Triage'));
-      expect(res.body.tool_id).toBe(physicalId(formation, 'Engine'));
-      expect(res.body.agent_id).toBeNull();
+      expect(res.body.answerer).toEqual({
+        type: 'tool',
+        id: physicalId(formation, 'Engine'),
+      });
     });
 
     test('a deploy token without CreateDecider is refused before anything is applied', async () => {
@@ -351,7 +350,7 @@ describe('Formations — decider resources', () => {
           template: {
             resources: {
               Judge: agentResource(),
-              Triage: deciderResource({ agent_id: { ref: 'Judge' } }),
+              Triage: deciderResource(AGENT_JUDGE),
             },
           },
         });
@@ -371,7 +370,7 @@ describe('Formations — decider resources', () => {
     test('an unchanged decider plans as a no-op', async () => {
       const resources = {
         Judge: agentResource(),
-        Triage: deciderResource({ agent_id: { ref: 'Judge' } }),
+        Triage: deciderResource(AGENT_JUDGE),
       };
       const formation = await deploy(resources);
 
@@ -393,7 +392,7 @@ describe('Formations — decider resources', () => {
 
   describe('PUT /api/v1/formations/{formation_id}', () => {
     test('changing the questions archives a new decider version', async () => {
-      const triage = deciderResource({ agent_id: { ref: 'Judge' } });
+      const triage = deciderResource(AGENT_JUDGE);
       const judge = agentResource();
       const formation = await deploy({ Judge: judge, Triage: triage });
 
@@ -421,7 +420,7 @@ describe('Formations — decider resources', () => {
     });
 
     test('pointing the decider at a tool replaces its agent', async () => {
-      const triage = deciderResource({ agent_id: { ref: 'Judge' } });
+      const triage = deciderResource(AGENT_JUDGE);
       const judge = agentResource();
       const formation = await deploy({ Judge: judge, Triage: triage });
       const engine = toolResource();
@@ -439,7 +438,7 @@ describe('Formations — decider resources', () => {
                   policy_ids: [userPolicyId],
                   name: triage.properties.name,
                   questions: QUESTIONS,
-                  tool_id: { ref: 'Engine' },
+                  ...TOOL_ENGINE,
                 },
               },
             },
@@ -448,8 +447,10 @@ describe('Formations — decider resources', () => {
 
       expect(res.status).toBe(200);
       const decider = await getDecider(physicalId(formation, 'Triage'));
-      expect(decider.body.agent_id).toBeNull();
-      expect(decider.body.tool_id).toMatch(/^tool_/);
+      expect(decider.body.answerer).toEqual({
+        type: 'tool',
+        id: expect.stringMatching(/^tool_/),
+      });
     });
   });
 
@@ -457,7 +458,7 @@ describe('Formations — decider resources', () => {
     test('tears down a decider together with the agent it names', async () => {
       const formation = await deploy({
         Judge: agentResource(),
-        Triage: deciderResource({ agent_id: { ref: 'Judge' } }),
+        Triage: deciderResource(AGENT_JUDGE),
       });
 
       const res = await authenticatedTestClient(userToken).delete(
@@ -472,7 +473,7 @@ describe('Formations — decider resources', () => {
     test('tears down a decider together with the tool it names', async () => {
       const formation = await deploy({
         Engine: toolResource(),
-        Triage: deciderResource({ tool_id: { ref: 'Engine' } }),
+        Triage: deciderResource(TOOL_ENGINE),
       });
 
       const res = await authenticatedTestClient(userToken).delete(
@@ -483,11 +484,11 @@ describe('Formations — decider resources', () => {
     });
 
     test.each([
-      ['agent', agentResource, 'agent_id'],
-      ['tool', toolResource, 'tool_id'],
+      ['agent', agentResource],
+      ['tool', toolResource],
     ])(
       'an %s a decider outside the stack names blocks teardown before anything is deleted',
-      async (_label, backendResource, field) => {
+      async (label, backendResource) => {
         const formation = await deploy({ Backend: backendResource() });
         const outside = await authenticatedTestClient(userToken)
           .post('/api/v1/deciders')
@@ -496,7 +497,7 @@ describe('Formations — decider resources', () => {
             project_id: projectId,
             name: unique('outside'),
             questions: QUESTIONS,
-            [field]: physicalId(formation, 'Backend'),
+            answerer: { type: label, id: physicalId(formation, 'Backend') },
           });
         expect(outside.status).toBe(201);
 

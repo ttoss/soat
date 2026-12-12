@@ -1,6 +1,7 @@
 import { Router } from '@ttoss/http-server';
 import type { Context } from 'src/Context';
 import { DomainError } from 'src/errors';
+import { ANSWERER_TYPES } from 'src/lib/deciderAnswerer';
 import { DECIDER_USAGE_SOURCE } from 'src/lib/deciderQuestions';
 import {
   createDecider,
@@ -15,6 +16,7 @@ import {
   listDeciderVersions,
   restoreDeciderVersion,
 } from 'src/lib/deciderVersions';
+import { answerDecision } from 'src/lib/decisionAnswer';
 import {
   createDecision,
   createInlineDecision,
@@ -98,8 +100,8 @@ decidersRouter.post('/deciders', async (ctx: Context) => {
     projectId: Number(projectId),
     name: body.name,
     description: body.description,
-    agentId: body.agent_id,
-    toolId: body.tool_id,
+    answerer: body.answerer,
+    escalation: body.escalation,
     questions: body.questions,
     policyIds: body.policy_ids as string[] | undefined,
     versionLabel: parseString(body.version_label),
@@ -159,8 +161,8 @@ decidersRouter.patch('/deciders/:decider_id', async (ctx: Context) => {
     id: ctx.params.decider_id,
     name: body.name,
     description: body.description,
-    agentId: body.agent_id,
-    toolId: body.tool_id,
+    answerer: body.answerer,
+    escalation: body.escalation,
     questions: body.questions,
     policyIds: body.policy_ids as string[] | undefined,
     versionLabel: parseString(body.version_label),
@@ -285,8 +287,10 @@ decidersRouter.post('/deciders/:decider_id/decisions', async (ctx: Context) => {
     // 201 long before it settles.
     metadata: parseMetadataBag(body.metadata),
     wait: body.wait === true,
+    expiresIn: body.expires_in,
     authority: captureAuthority({ authUser: ctx.authUser }),
     source: DECIDER_USAGE_SOURCE,
+    personAnswers: 'wait',
   });
 });
 
@@ -310,12 +314,12 @@ decidersRouter.post('/decisions', async (ctx: Context) => {
   ctx.status = 201;
   ctx.body = await createInlineDecision({
     projectId: Number(projectId),
-    agentId: body.agent_id,
-    toolId: body.tool_id,
+    answerer: body.answerer,
     questions: body.questions,
     input: body.input,
     metadata: parseMetadataBag(body.metadata),
     wait: body.wait === true,
+    expiresIn: body.expires_in,
     authority: captureAuthority({ authUser: ctx.authUser }),
     source: DECIDER_USAGE_SOURCE,
   });
@@ -344,6 +348,11 @@ decidersRouter.get('/decisions', async (ctx: Context) => {
       name: 'status',
       allowed: DECISION_STATUSES,
     }),
+    answererTypes: parseEnumListQuery({
+      ctx,
+      name: 'answerer_type',
+      allowed: ANSWERER_TYPES,
+    }),
     ...parsePagination(ctx),
   });
 });
@@ -360,6 +369,28 @@ decidersRouter.get('/decisions/:decision_id', async (ctx: Context) => {
     action: 'deciders:GetDecision',
   });
   ctx.body = await getDecision({ projectIds, id: ctx.params.decision_id });
+});
+
+/**
+ * @openapi
+ * /api/v1/decisions/{decision_id}/answer:
+ *   post:
+ *     $ref: 'openapi/v1/deciders.yaml#/paths/~1api~1v1~1decisions~1{decision_id}~1answer/post'
+ */
+decidersRouter.post('/decisions/:decision_id/answer', async (ctx: Context) => {
+  const { projectIds } = await decisionAccess.authorizeWrite({
+    ctx,
+    action: 'deciders:AnswerDecision',
+  });
+  requireAuth(ctx);
+  const body = ctx.request.body as Record<string, unknown>;
+
+  ctx.body = await answerDecision({
+    projectIds,
+    id: ctx.params.decision_id,
+    answers: body.answers,
+    principal: requestPrincipalFromCtx(ctx),
+  });
 });
 
 export { decidersRouter };

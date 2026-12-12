@@ -5,6 +5,7 @@ import type {
   PlaybookNode,
 } from './playbookDefinition';
 import {
+  deciderWaitProblem,
   executorResolves,
   toolCallProblem,
   type ToolStart,
@@ -84,9 +85,42 @@ const ungrantedProblem = async (args: {
 };
 
 /**
+ * Why a run could not do what the node starts: call its tool, or wait for its
+ * decider's decision.
+ */
+const runProblems = async (args: {
+  executor: PlaybookExecutor;
+  start: ToolStart;
+  node: PlaybookNode;
+  at: string;
+  field: string;
+  projectId: number;
+}): Promise<ValidationProblem[]> => {
+  const { node, at, field } = args;
+  const problems: ValidationProblem[] = [];
+  const callProblem = await toolCallProblem(args);
+  if (callProblem) {
+    problems.push({
+      code: callProblem.code,
+      path: `${at}.${callProblem.on === 'tool' ? field : 'executor.operation_id'}`,
+      message: `Node '${node.id}': ${callProblem.message}`,
+    });
+  }
+  const waitProblem = await deciderWaitProblem(args);
+  if (waitProblem) {
+    problems.push({
+      code: 'DECIDER_WAITS_ON_PERSON',
+      path: `${at}.${field}`,
+      message: `Node '${node.id}': ${waitProblem}`,
+    });
+  }
+  return problems;
+};
+
+/**
  * Every executor `isAllowed` may start that names nothing a run in the project
- * could start, a tool or tool action a run could not call, or a start
- * `policyIds` do not grant. One it may not start is left to the permission
+ * could start, a tool or tool action a run could not call, a decider that can
+ * wait on a person, or a start `policyIds` do not grant. One it may not start is left to the permission
  * check, so the answer never tells a caller whether a resource it cannot
  * start exists.
  */
@@ -123,20 +157,16 @@ export const executorReferenceProblems = async (args: {
         path: `definition.nodes[${index}].${field}`,
       });
       if (ungranted) problems.push(ungranted);
-      const callProblem = await toolCallProblem({
-        executor,
-        start,
-        projectId: args.projectId,
-      });
-      if (callProblem) {
-        problems.push({
-          code: callProblem.code,
-          path: `definition.nodes[${index}].${
-            callProblem.on === 'tool' ? field : 'executor.operation_id'
-          }`,
-          message: `Node '${node.id}': ${callProblem.message}`,
-        });
-      }
+      problems.push(
+        ...(await runProblems({
+          executor,
+          start,
+          node,
+          at: `definition.nodes[${index}]`,
+          field,
+          projectId: args.projectId,
+        }))
+      );
     }
   }
   return problems;

@@ -287,7 +287,22 @@ export const ERROR_CODES = {
   DECISION_INTERRUPTED: {
     httpStatus: 500,
     description:
-      'Recorded on a decision, never returned by a request: the process evaluating it stopped before it settled. The evaluated input is not stored, so the decision cannot be re-run; request a new one.',
+      "Recorded on a decision, never returned by a request: the process evaluating it stopped before it settled. The decision is not re-run; request a new one. Under its decider's `escalation`, the decision waits on a person instead, with this error in `escalated_from`.",
+  },
+  DECISION_NOT_PENDING: {
+    httpStatus: 409,
+    description:
+      'The decision is not waiting on a person: it is still being evaluated by its agent or tool, or it already settled. Only a `pending` decision takes an answer. `meta.status` names its status.',
+  },
+  DECISION_EXPIRED: {
+    httpStatus: 409,
+    description:
+      'The decision passed its `expires_at` unanswered, or its decider was deleted while it waited, and settled as `expired`. It can never be answered; request a new one.',
+  },
+  DECIDER_WAITS_ON_PERSON: {
+    httpStatus: 400,
+    description:
+      'The decider can leave a decision waiting on a person — its answerer is a person, or it declares `escalation` — and the caller needs the decision settled within the call: an eval `decider` scorer refuses a person answerer, and a playbook `decider` executor refuses both. `meta.decider_id` names the decider.',
   },
   DECIDER_TOOL_NOT_CALLABLE: {
     httpStatus: 400,
@@ -302,7 +317,7 @@ export const ERROR_CODES = {
   TOOL_HAS_DEPENDENTS: {
     httpStatus: 409,
     description:
-      "The tool is the backend of one or more deciders, or another project has accepted a share of it, and it cannot be deleted. `meta.decider_count` counts the deciders, which block even under `force=true`: delete them or point them at another backend first. `meta.accepted_share_count` counts the accepted shares and `meta.ingestion_rule_count` the ingestion rules of the tool's own project converting with it; both block only until `force=true`, which revokes the shares and leaves the rules naming a converter that is gone.",
+      "The tool answers one or more deciders, or another project has accepted a share of it, and it cannot be deleted. `meta.decider_count` counts the deciders, which block even under `force=true`: delete them or point them at another answerer first. `meta.accepted_share_count` counts the accepted shares and `meta.ingestion_rule_count` the ingestion rules of the tool's own project converting with it; both block only until `force=true`, which revokes the shares and leaves the rules naming a converter that is gone.",
   },
   SHARE_CAP_EXCEEDED: {
     httpStatus: 429,

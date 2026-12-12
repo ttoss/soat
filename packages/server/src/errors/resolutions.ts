@@ -100,8 +100,14 @@ export const ERROR_RESOLUTIONS: Record<string, string> = {
     'Point the decider at an `http`, `pipeline` or `builtin` tool with no `input` or `questions` in its `preset_parameters`; a `builtin` tool names its `action` there. Reach an `mcp` tool through a `pipeline` step, which names its own `action`.',
   DECISION_ANSWER_INVALID:
     "Make the tool answer `{ answers: [{ name, probability | choice | score, probabilities?, confidence? }] }`, one per question, as OpenAI's Decisions API does; map an engine's own fields with the tool's `output_mapping` or a `pipeline` tool's `output`. Then request a new decision.",
+  DECISION_NOT_PENDING:
+    'Read the decision with {{GET /decisions/{decision_id}}}: a `queued` or `running` one is still with its agent or tool, and a settled one carries its `answers` or `error`. Only a `pending` decision takes an answer.',
+  DECISION_EXPIRED:
+    'Request a new decision; pass a longer `expires_in`, or a longer `escalation.expires_in` on the decider, to give a person more time.',
+  DECIDER_WAITS_ON_PERSON:
+    'Point the scorer or node at a decider answered by an agent or a tool, without `escalation` for a playbook node, or change the decider with {{PATCH /deciders/{decider_id}}}.',
   TOOL_HAS_DEPENDENTS:
-    'Delete the deciders that name the tool, or point them at another backend with `{{PATCH /deciders/{decider_id}}}`, then delete the tool. Accepted shares (`meta.accepted_share_count`) are revoked by retrying with `force=true`; ingestion rules (`meta.ingestion_rule_count`) are repointed with `{{PATCH /ingestion-rules/{ingestion_rule_id}}}`, or left without a converter by `force=true`.',
+    'Delete the deciders that name the tool, or point them at another answerer with `{{PATCH /deciders/{decider_id}}}`, then delete the tool. Accepted shares (`meta.accepted_share_count`) are revoked by retrying with `force=true`; ingestion rules (`meta.ingestion_rule_count`) are repointed with `{{PATCH /ingestion-rules/{ingestion_rule_id}}}`, or left without a converter by `force=true`.',
   ACTION_NOT_HELD:
     'Name a target or action you may perform yourself (`meta.action` on `meta.resource`), or have a caller who holds it make the change.',
   EVENT_NOT_REGISTERED:

@@ -269,7 +269,9 @@ describe('Decisions — tool backend', () => {
   /** Queues the stub's next answer on `path`, for a decider over its own tool. */
   const deciderAnswering = async (path: string, reply: StubReply) => {
     (replies[path] ??= []).push(reply);
-    return createDecider({ tool_id: await createHttpTool(path) });
+    return createDecider({
+      answerer: { type: 'tool', id: await createHttpTool(path) },
+    });
   };
 
   beforeAll(async () => {
@@ -328,7 +330,9 @@ describe('Decisions — tool backend', () => {
       },
     });
 
-    deciderId = await createDecider({ tool_id: httpToolId });
+    deciderId = await createDecider({
+      answerer: { type: 'tool', id: httpToolId },
+    });
   });
 
   afterAll(async () => {
@@ -341,29 +345,60 @@ describe('Decisions — tool backend', () => {
 
   describe('POST /api/v1/deciders', () => {
     test('a tool-backed decider names its tool and no agent', async () => {
-      const res = await postDecider({ tool_id: httpToolId });
+      const res = await postDecider({
+        answerer: { type: 'tool', id: httpToolId },
+      });
 
       expect(res.status).toBe(201);
-      expect(res.body.tool_id).toBe(httpToolId);
-      expect(res.body.agent_id).toBeNull();
+      expect(res.body.answerer).toEqual({ type: 'tool', id: httpToolId });
+      expect(res.body).not.toHaveProperty('tool_id');
+      expect(res.body).not.toHaveProperty('agent_id');
     });
 
-    test('naming both an agent and a tool is refused with 400', async () => {
-      const res = await postDecider({ agent_id: agentId, tool_id: httpToolId });
+    test.each([
+      ['a tool_id field', { tool_id: 'tool_x' }],
+      ['an agent_id field', { agent_id: 'agent_x' }],
+    ])('%s is refused with 400', async (_label, body) => {
+      const res = await postDecider({
+        answerer: { type: 'tool', id: httpToolId },
+        ...body,
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    test('naming neither an agent nor a tool is refused with 400', async () => {
+    test('no answerer is refused with 400', async () => {
       const res = await postDecider({});
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
+    test('a tool answerer without an id is refused with 400', async () => {
+      const res = await postDecider({ answerer: { type: 'tool' } });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatchObject({
+        code: 'VALIDATION_FAILED',
+        message: 'answerer.id is required.',
+      });
+    });
+
+    test('a tool answerer without policy_ids is refused with 400', async () => {
+      const res = await postDecider({
+        answerer: { type: 'tool', id: httpToolId },
+        policy_ids: undefined,
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    });
+
     test('a tool outside the project is refused with 400', async () => {
-      const res = await postDecider({ tool_id: 'tool_doesnotexist' });
+      const res = await postDecider({
+        answerer: { type: 'tool', id: 'tool_doesnotexist' },
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('TOOL_NOT_FOUND');
@@ -387,7 +422,9 @@ describe('Decisions — tool backend', () => {
         },
       ],
     ])('a %s tool is refused with 400', async (_type, toolBody) => {
-      const res = await postDecider({ tool_id: await createTool(toolBody) });
+      const res = await postDecider({
+        answerer: { type: 'tool', id: await createTool(toolBody) },
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_TOOL_NOT_CALLABLE');
@@ -401,7 +438,7 @@ describe('Decisions — tool backend', () => {
         preset_parameters: { action: 'list-tools' },
       });
 
-      const res = await postDecider({ tool_id: toolId });
+      const res = await postDecider({ answerer: { type: 'tool', id: toolId } });
 
       expect(res.status).toBe(201);
     });
@@ -411,7 +448,7 @@ describe('Decisions — tool backend', () => {
         preset_parameters: { input: 'always this' },
       });
 
-      const res = await postDecider({ tool_id: toolId });
+      const res = await postDecider({ answerer: { type: 'tool', id: toolId } });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_TOOL_NOT_CALLABLE');
@@ -421,32 +458,36 @@ describe('Decisions — tool backend', () => {
 
   describe('PATCH /api/v1/deciders/{decider_id}', () => {
     test('naming a tool replaces the agent and leaves the version', async () => {
-      const decider = await createDecider({ agent_id: agentId });
+      const decider = await createDecider({
+        answerer: { type: 'agent', id: agentId },
+      });
 
       const res = await authenticatedTestClient(userToken)
         .patch(`/api/v1/deciders/${decider}`)
-        .send({ tool_id: httpToolId });
+        .send({ answerer: { type: 'tool', id: httpToolId } });
 
       expect(res.status).toBe(200);
-      expect(res.body.tool_id).toBe(httpToolId);
-      expect(res.body.agent_id).toBeNull();
+      expect(res.body.answerer).toEqual({ type: 'tool', id: httpToolId });
       expect(res.body.version).toBe(1);
     });
 
     test('naming an agent replaces the tool', async () => {
-      const decider = await createDecider({ tool_id: httpToolId });
+      const decider = await createDecider({
+        answerer: { type: 'tool', id: httpToolId },
+      });
 
       const res = await authenticatedTestClient(userToken)
         .patch(`/api/v1/deciders/${decider}`)
-        .send({ agent_id: agentId });
+        .send({ answerer: { type: 'agent', id: agentId } });
 
       expect(res.status).toBe(200);
-      expect(res.body.agent_id).toBe(agentId);
-      expect(res.body.tool_id).toBeNull();
+      expect(res.body.answerer).toEqual({ type: 'agent', id: agentId });
     });
 
-    test('naming both is refused with 400', async () => {
-      const decider = await createDecider({ tool_id: httpToolId });
+    test('agent_id and tool_id fields are refused with 400', async () => {
+      const decider = await createDecider({
+        answerer: { type: 'tool', id: httpToolId },
+      });
 
       const res = await authenticatedTestClient(userToken)
         .patch(`/api/v1/deciders/${decider}`)
@@ -457,7 +498,9 @@ describe('Decisions — tool backend', () => {
     });
 
     test('a client tool is refused with 400', async () => {
-      const decider = await createDecider({ agent_id: agentId });
+      const decider = await createDecider({
+        answerer: { type: 'agent', id: agentId },
+      });
       const clientToolId = await createTool({
         type: 'client',
         description: 'Runs in the caller',
@@ -466,7 +509,7 @@ describe('Decisions — tool backend', () => {
 
       const res = await authenticatedTestClient(userToken)
         .patch(`/api/v1/deciders/${decider}`)
-        .send({ tool_id: clientToolId });
+        .send({ answerer: { type: 'tool', id: clientToolId } });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_TOOL_NOT_CALLABLE');
@@ -476,7 +519,7 @@ describe('Decisions — tool backend', () => {
   describe('DELETE /api/v1/tools/{tool_id}', () => {
     test('a tool a decider names cannot be deleted', async () => {
       const toolId = await createHttpTool('/engine');
-      await createDecider({ tool_id: toolId });
+      await createDecider({ answerer: { type: 'tool', id: toolId } });
 
       const res = await authenticatedTestClient(userToken).delete(
         `/api/v1/tools/${toolId}`
@@ -518,7 +561,7 @@ describe('Decisions — tool backend', () => {
 
     test('the tool receives the input and the stored question set', async () => {
       const decider = await createDecider({
-        tool_id: await createHttpTool('/request-shape'),
+        answerer: { type: 'tool', id: await createHttpTool('/request-shape') },
       });
 
       await decide({ decider, body: { input: { ticket: 'ZD-1' } } });
@@ -529,7 +572,9 @@ describe('Decisions — tool backend', () => {
     });
 
     test('a tool forwarding to OpenAI’s Decisions API answers unchanged, with the decider’s labels', async () => {
-      const decider = await createDecider({ tool_id: openaiToolId });
+      const decider = await createDecider({
+        answerer: { type: 'tool', id: openaiToolId },
+      });
       const before = received['/openai']?.length ?? 0;
 
       const res = await decide({ decider });
@@ -544,7 +589,9 @@ describe('Decisions — tool backend', () => {
     });
 
     test('a pipeline forwards to an engine and passes its answers through', async () => {
-      const decider = await createDecider({ tool_id: forwardToolId });
+      const decider = await createDecider({
+        answerer: { type: 'tool', id: forwardToolId },
+      });
       const before = received['/openai']?.length ?? 0;
 
       const res = await decide({ decider });
@@ -560,7 +607,9 @@ describe('Decisions — tool backend', () => {
 
     test('the call is metered as a tool execution with source decider', async () => {
       const toolId = await createHttpTool('/engine');
-      const decider = await createDecider({ tool_id: toolId });
+      const decider = await createDecider({
+        answerer: { type: 'tool', id: toolId },
+      });
 
       await decide({ decider });
 
@@ -774,7 +823,7 @@ describe('Decisions — tool backend', () => {
         actions: ['deciders:GetDecider'],
       });
       const decider = await createDecider({
-        tool_id: await createHttpTool('/ungranted'),
+        answerer: { type: 'tool', id: await createHttpTool('/ungranted') },
         policy_ids: [grantId],
       });
 
@@ -797,13 +846,14 @@ describe('Decisions — tool backend', () => {
           resolve();
         });
       });
+      const goneToolId = await createTool({
+        type: 'http',
+        description: 'Nobody is listening',
+        parameters: { type: 'object', additionalProperties: true },
+        execute: { url: `http://127.0.0.1:${port}/gone`, method: 'POST' },
+      });
       const decider = await createDecider({
-        tool_id: await createTool({
-          type: 'http',
-          description: 'Nobody is listening',
-          parameters: { type: 'object', additionalProperties: true },
-          execute: { url: `http://127.0.0.1:${port}/gone`, method: 'POST' },
-        }),
+        answerer: { type: 'tool', id: goneToolId },
       });
 
       const res = await decide({ decider });
@@ -821,7 +871,9 @@ describe('Decisions — tool backend', () => {
 
     test('a tool that came to pin the questions is refused before any decision is written', async () => {
       const toolId = await createHttpTool('/engine');
-      const decider = await createDecider({ tool_id: toolId });
+      const decider = await createDecider({
+        answerer: { type: 'tool', id: toolId },
+      });
       const update = await authenticatedTestClient(userToken)
         .patch(`/api/v1/tools/${toolId}`)
         .send({ preset_parameters: { questions: {} } });
@@ -858,7 +910,7 @@ describe('Decisions — tool backend', () => {
           policy_ids: await testGrant({ token: adminToken }),
           project_id: fresh.projectPublicId,
           name: 'quota-triage',
-          tool_id: toolRes.body.id,
+          answerer: { type: 'tool', id: toolRes.body.id },
           questions: QUESTIONS,
         });
       expect(deciderRes.status).toBe(201);
@@ -923,7 +975,7 @@ describe('Decisions — tool backend', () => {
           },
         },
       });
-      return createDecider({ tool_id: toolId });
+      return createDecider({ answerer: { type: 'tool', id: toolId } });
     };
 
     const inputFor = (decider: string) => {

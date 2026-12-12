@@ -51,7 +51,7 @@ export const findDeciderAgent = async (args: {
   agentPublicId: unknown;
 }): Promise<DeciderAgentRow> => {
   if (typeof args.agentPublicId !== 'string' || args.agentPublicId === '') {
-    throw new DomainError('VALIDATION_FAILED', 'agent_id is required.');
+    throw new DomainError('VALIDATION_FAILED', 'answerer.id is required.');
   }
   const agent = await agentReferences.find({
     id: args.agentPublicId,

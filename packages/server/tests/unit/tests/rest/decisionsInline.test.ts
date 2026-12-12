@@ -163,7 +163,7 @@ describe('Decisions — inline questions', () => {
       .post('/api/v1/decisions')
       .send({
         project_id: projectId,
-        agent_id: agentId,
+        answerer: { type: 'agent', id: agentId },
         questions: QUESTIONS,
         input: 'I was charged twice.',
         wait: true,
@@ -241,7 +241,15 @@ describe('Decisions — inline questions', () => {
       expect(res.body.error).toBeNull();
       expect(res.body.generation_id).toMatch(/^gen_/);
       expect(res.body.metadata).toEqual({ ticket_id: 'ZD-48213' });
-      expect(res.body.input).toBeUndefined();
+      expect(res.body.answerer).toEqual({ type: 'agent', id: agentId });
+      expect(res.body.answered_by).toEqual({
+        type: 'agent',
+        id: agentId,
+        acts_for: null,
+      });
+      expect(res.body.input).toBeNull();
+      expect(res.body.escalated_from).toBeNull();
+      expect(res.body.expires_at).toBeNull();
     });
 
     test('the agent is shown the inline questions and the input', async () => {
@@ -269,8 +277,7 @@ describe('Decisions — inline questions', () => {
 
       const res = await decideInline({
         body: {
-          agent_id: undefined,
-          tool_id: toolId,
+          answerer: { type: 'tool', id: toolId },
           input: { ticket: 'ZD-1' },
         },
       });
@@ -280,6 +287,12 @@ describe('Decisions — inline questions', () => {
       expect(res.body.questions).toEqual(QUESTIONS);
       expect(res.body.status).toBe('completed');
       expect(res.body.generation_id).toBeNull();
+      expect(res.body.answerer).toEqual({ type: 'tool', id: toolId });
+      expect(res.body.answered_by).toEqual({
+        type: 'tool',
+        id: toolId,
+        acts_for: null,
+      });
       expect(res.body.answers).toEqual([
         { type: 'choice', name: 'route', choice: 'billing' },
         { type: 'score', name: 'severity', score: 0 },
@@ -313,15 +326,32 @@ describe('Decisions — inline questions', () => {
       });
     });
 
-    test('naming both an agent and a tool is refused with 400', async () => {
-      const res = await decideInline({ body: { tool_id: toolId } });
+    test.each([
+      ['no answerer', undefined],
+      ['an agent answerer without an id', { type: 'agent' }],
+      ['a person answerer with an id', { type: 'person', id: 'x' }],
+    ])('%s is refused with 400', async (_label, answerer) => {
+      const before = await countDecisions();
+
+      const res = await decideInline({ body: { answerer } });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(await countDecisions()).toBe(before);
     });
 
-    test('naming neither an agent nor a tool is refused with 400', async () => {
-      const res = await decideInline({ body: { agent_id: undefined } });
+    test.each([['agent_id'], ['tool_id']])(
+      'a %s field is refused with 400',
+      async (field) => {
+        const res = await decideInline({ body: { [field]: agentId } });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      }
+    );
+
+    test('expires_in on a machine answerer is refused with 400', async () => {
+      const res = await decideInline({ body: { expires_in: 3600 } });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
@@ -342,7 +372,9 @@ describe('Decisions — inline questions', () => {
       expect(put.status).toBe(200);
       const before = await countDecisions();
 
-      const res = await decideInline({ body: { agent_id: armed } });
+      const res = await decideInline({
+        body: { answerer: { type: 'agent', id: armed } },
+      });
 
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('DECIDER_AGENT_NOT_TOOL_LESS');
@@ -357,7 +389,7 @@ describe('Decisions — inline questions', () => {
       });
 
       const res = await decideInline({
-        body: { agent_id: undefined, tool_id: clientToolId },
+        body: { answerer: { type: 'tool', id: clientToolId } },
       });
 
       expect(res.status).toBe(400);
@@ -366,7 +398,7 @@ describe('Decisions — inline questions', () => {
 
     test('an agent from another project is refused with 400', async () => {
       const res = await decideInline({
-        body: { agent_id: otherProjectAgentId },
+        body: { answerer: { type: 'agent', id: otherProjectAgentId } },
       });
 
       expect(res.status).toBe(400);
@@ -375,7 +407,7 @@ describe('Decisions — inline questions', () => {
 
     test('an unknown tool is refused with 400', async () => {
       const res = await decideInline({
-        body: { agent_id: undefined, tool_id: 'tool_doesnotexist' },
+        body: { answerer: { type: 'tool', id: 'tool_doesnotexist' } },
       });
 
       expect(res.status).toBe(400);
@@ -514,7 +546,7 @@ describe('Decisions — inline questions', () => {
     test('unauthenticated request returns 401', async () => {
       const res = await testClient.post('/api/v1/decisions').send({
         project_id: projectId,
-        agent_id: agentId,
+        answerer: { type: 'agent', id: agentId },
         questions: QUESTIONS,
         input: 'x',
       });

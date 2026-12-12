@@ -287,7 +287,7 @@ describe('Playbook executions', () => {
     deciderId = await create('/api/v1/deciders', {
       policy_ids: await testGrant({ token: adminToken }),
       name: 'exec-decider',
-      tool_id: await httpTool('/decide'),
+      answerer: { type: 'tool', id: await httpTool('/decide') },
       questions: [
         { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
       ],
@@ -318,7 +318,7 @@ describe('Playbook executions', () => {
     misdeciderId = await create('/api/v1/deciders', {
       policy_ids: await testGrant({ token: adminToken }),
       name: 'exec-misdecider',
-      tool_id: await httpTool('/misdecide'),
+      answerer: { type: 'tool', id: await httpTool('/misdecide') },
       questions: [
         { type: 'predicate', name: 'escalate', instructions: 'Escalate?' },
       ],

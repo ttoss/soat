@@ -1,15 +1,17 @@
 import { db } from '../db';
 import { notFound } from '../errors';
+import { type DeciderEscalation, storedEscalation } from './deciderEscalation';
 import {
   type DeciderQuestions,
   parseDeciderQuestions,
 } from './deciderQuestions';
 import { deciderQuestionsOf, type DeciderRow } from './deciders';
 
-/** A question set a decision is answered under, stored and parsed. */
+/** A question set a decision is answered under, with its escalation. */
 export type DeciderQuestionSet = {
   version: number;
   questions: DeciderQuestions;
+  escalation: DeciderEscalation | null;
 };
 
 /**
@@ -25,6 +27,7 @@ export const deciderQuestionSetAt = async (args: {
     return {
       version: decider.version,
       questions: deciderQuestionsOf(decider),
+      escalation: storedEscalation(decider.escalation),
     };
   }
   const archived = await db.DeciderVersion.findOne({
@@ -38,9 +41,13 @@ export const deciderQuestionSetAt = async (args: {
       id: String(args.version),
     });
   }
-  const { questions } = archived.config as { questions: unknown };
+  const { questions, escalation } = archived.config as {
+    questions: unknown;
+    escalation?: unknown;
+  };
   return {
     version: args.version,
     questions: parseDeciderQuestions(questions),
+    escalation: storedEscalation(escalation),
   };
 };
