@@ -1407,6 +1407,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       responses:
         '200':
@@ -1463,6 +1464,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       responses:
         '204':
@@ -1625,6 +1627,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       requestBody:
         required: true
@@ -1713,6 +1716,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - name: node_id
           in: query
@@ -1797,6 +1801,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       requestBody:
         required: false
@@ -1867,6 +1872,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - name: node_id
           in: query
@@ -2050,6 +2056,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - $ref: '#/components/parameters/NodeKey'
       requestBody:
@@ -2129,6 +2136,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - name: node_id
           in: query
@@ -2194,6 +2202,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - $ref: '#/components/parameters/ExecutionId'
       responses:
@@ -2300,6 +2309,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - $ref: '#/components/parameters/NodeKey'
       requestBody:
@@ -2392,6 +2402,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - name: node_id
           in: query
@@ -2465,6 +2476,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - $ref: '#/components/parameters/ExportId'
       responses:
@@ -2628,6 +2640,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       requestBody:
         required: false
@@ -2710,6 +2723,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
@@ -2775,6 +2789,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       responses:
         '200':
@@ -2922,6 +2937,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
       responses:
         '200':
@@ -3091,6 +3107,7 @@ paths:
       x-iam-resource-type: playbook_case
       parameters:
         - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/CasePlaybookId'
         - $ref: './actor-ownership.yaml#/components/parameters/ActorPin'
         - $ref: '#/components/parameters/NodeKey'
       requestBody:
@@ -3172,6 +3189,16 @@ components:
       schema:
         type: string
         example: pbk_case_V1StGXR8Z5jdHi6B
+    CasePlaybookId:
+      name: playbook_id
+      in: query
+      required: false
+      description: >-
+        The playbook the case must run. A case of another playbook is the
+        `404` of a case that does not exist.
+      schema:
+        type: string
+        example: pbk_V1StGXR8Z5jdHi6B
     NodeKey:
       name: node
       in: path

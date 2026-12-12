@@ -35,6 +35,7 @@ import {
 import { resolveListScope } from './listScope';
 import { compileChildList } from './readPolicy';
 import { requireAllowed } from './resourceAccess';
+import { resourcePins } from './resourcePins';
 
 const triggersRouter = new Router<Context>();
 
@@ -366,6 +367,8 @@ triggersRouter.get('/trigger-firings', async (ctx: Context) => {
         });
 });
 
+const firingPins = resourcePins({ listOperation: 'listTriggerFirings' });
+
 triggersRouter.get('/trigger-firings/:firing_id', async (ctx: Context) => {
   requireAuth(ctx);
 
@@ -386,7 +389,13 @@ triggersRouter.get('/trigger-firings/:firing_id', async (ctx: Context) => {
     notFound: notFound({ noun: 'Trigger firing', id: ctx.params.firing_id }),
   });
 
-  ctx.body = firing;
+  ctx.body = firingPins.assertItem({
+    ctx,
+    item: firing,
+    notFound: () => {
+      return notFound({ noun: 'Trigger firing', id: ctx.params.firing_id });
+    },
+  });
 });
 
 triggersRouter.get('/triggers/:trigger_id/secret', async (ctx: Context) => {

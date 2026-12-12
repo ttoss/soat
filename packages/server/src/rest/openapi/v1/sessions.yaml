@@ -136,9 +136,6 @@ paths:
         - name: agent_id
           in: query
           required: false
-          x-naturali-engine-pin:
-            field: agent_id
-            match: equals
           description: >-
             Only the sessions of this agent. Every `/sessions/{session_id}`
             operation takes the same pin, so a tool presetting it reaches no

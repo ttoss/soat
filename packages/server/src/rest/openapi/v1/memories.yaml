@@ -42,9 +42,6 @@ paths:
         - name: memory_store_id
           in: query
           required: true
-          x-naturali-engine-pin:
-            field: memory_store_id
-            match: equals
           description: Memory store to list memories from (mstore_...)
           schema:
             type: string

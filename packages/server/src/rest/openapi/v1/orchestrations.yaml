@@ -1083,10 +1083,12 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: orchestrations:CancelRun
       x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
+        - $ref: '#/components/parameters/RunOrchestrationId'
       responses:
         '200':
           description: Cancelled run
@@ -1170,10 +1172,12 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: orchestrations:PauseRun
       x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
+        - $ref: '#/components/parameters/RunOrchestrationId'
       requestBody:
         required: false
         content:
@@ -1317,6 +1321,7 @@ paths:
       x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
+        - $ref: '#/components/parameters/RunOrchestrationId'
       requestBody:
         required: true
         content:
@@ -1472,6 +1477,7 @@ paths:
       x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
+        - $ref: '#/components/parameters/RunOrchestrationId'
       responses:
         '200':
           description: Resumed run
@@ -1533,10 +1539,12 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: orchestrations:GetRun
       x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
+        - $ref: '#/components/parameters/RunOrchestrationId'
       responses:
         '200':
           description: Run details
@@ -1599,6 +1607,7 @@ paths:
       x-iam-resource-type: orchestration_run
       parameters:
         - $ref: '#/components/parameters/orchestration_run_id'
+        - $ref: '#/components/parameters/RunOrchestrationId'
         - $ref: './pagination.yaml#/components/parameters/Limit'
         - $ref: './pagination.yaml#/components/parameters/Cursor'
       responses:
@@ -1652,6 +1661,16 @@ components:
       schema:
         type: string
       description: Public ID of the orchestration (orch_...)
+    RunOrchestrationId:
+      name: orchestration_id
+      in: query
+      required: false
+      description: >-
+        The orchestration the run must be of. A run of another orchestration
+        is the `404` of a run that does not exist.
+      schema:
+        type: string
+        example: orch_V1StGXR8Z5jdHi6B
     orchestration_run_id:
       in: path
       name: orchestration_run_id

@@ -30,6 +30,7 @@ import {
 } from './helpers';
 import { authorizeOrganization } from './organizationAccess';
 import { authorizeResource } from './resourceAccess';
+import { resourcePins } from './resourcePins';
 
 const policiesRouter = new Router<Context>();
 
@@ -147,6 +148,8 @@ const globalPolicySrn = (policy?: { id: string }): string | null => {
   return topLevelSrn({ type: 'policy', id: policy?.id });
 };
 
+const policyPins = resourcePins({ listOperation: 'listPolicies' });
+
 const policyNotFound = (policyId: string): DomainError => {
   return notFound({ noun: 'Policy', id: policyId });
 };
@@ -196,7 +199,7 @@ const authorizeGlobalPolicies = async (args: {
  * policy against its own SRN, a global one as the global policies do; every
  * policy for the unrestricted admin stays behind the admin gate.
  */
-const authorizePolicy = async (args: {
+const authorizePolicyAccess = async (args: {
   ctx: Context;
   action: string;
   onDenied: 'hide' | 'refuse';
@@ -236,6 +239,28 @@ const authorizePolicy = async (args: {
     action: args.action,
     onDenied: args.onDenied,
     label: 'Policy',
+  });
+};
+
+/** Authorizes the call, then holds the policy to its organization pin. */
+const authorizePolicy = async (args: {
+  ctx: Context;
+  action: string;
+  onDenied: 'hide' | 'refuse';
+}): Promise<void> => {
+  await authorizePolicyAccess(args);
+  const policyId = args.ctx.params.policy_id;
+  if (!policyPins.isPinned(args.ctx)) return;
+  const found = await findPolicyScope({ policyId });
+  policyPins.assertItem({
+    ctx: args.ctx,
+    item: found && {
+      organization_id:
+        'organizationPublicId' in found ? found.organizationPublicId : null,
+    },
+    notFound: () => {
+      return policyNotFound(policyId);
+    },
   });
 };
 

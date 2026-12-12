@@ -463,6 +463,10 @@ What the redelivering worker does with a `running` key on a `tool` node is the n
 
 `on_interrupted` on another node type, and `retry` beside `on_interrupted: unknown` (a retry makes the call again), are refused on write (`FIELD_NOT_ALLOWED`, [Static Validation](#static-validation)).
 
+### Pinning a run to its orchestration
+
+Every `/orchestration-runs/{orchestration_run_id}` operation takes `orchestration_id`, the filter of [`GET /api/v1/orchestration-runs`](/docs/api/orchestrations/list-orchestration-runs), as a query parameter: given, a run of another orchestration is `404 ORCHESTRATION_RUN_NOT_FOUND`, as if it did not exist. A [builtin tool](./tools.md#builtin) presetting `orchestration_id` therefore reaches only that orchestration's runs.
+
 ### Pausing a run
 
 [`POST /api/v1/orchestration-runs/{orchestration_run_id}/pause`](/docs/api/orchestrations/pause-orchestration-run) parks a run in flight at its next **checkpoint**; [`POST /api/v1/orchestration-runs/{orchestration_run_id}/resume`](/docs/api/orchestrations/resume-orchestration-run) re-drives it from there. [`POST /api/v1/orchestration-runs/{orchestration_run_id}/cancel`](/docs/api/orchestrations/cancel-orchestration-run) discards completed work; a pause keeps the checkpoint and defers the rest.

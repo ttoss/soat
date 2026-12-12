@@ -11,6 +11,7 @@
  * different sets of routes.
  */
 import type { Context } from 'src/Context';
+import { notFound } from 'src/errors';
 import {
   findRunOrchestrationId,
   orchestrations,
@@ -22,6 +23,7 @@ import {
   makeItemRouteAuthorizer,
   type ResourceAccess,
 } from './resourceAccess';
+import { resourcePins } from './resourcePins';
 
 const orchestrationAccess = makeItemRouteAuthorizer({
   findScope: orchestrations.findScope,
@@ -38,6 +40,8 @@ export const authorizeOrchestrationRead = orchestrationAccess.authorizeRead;
 /** Anything that changes an orchestration or restores a version. */
 export const authorizeOrchestrationWrite = orchestrationAccess.authorizeWrite;
 
+const runPins = resourcePins({ listOperation: 'listOrchestrationRuns' });
+
 const authorizeRun = async (args: {
   ctx: Context;
   action: string;
@@ -46,7 +50,7 @@ const authorizeRun = async (args: {
   const runId = args.ctx.params.orchestration_run_id;
   const orchestrationId = await findRunOrchestrationId({ id: runId });
 
-  return authorizeResource({
+  const access = await authorizeResource({
     ctx: args.ctx,
     scope: orchestrationId
       ? await orchestrations.findScope({ id: orchestrationId })
@@ -62,6 +66,18 @@ const authorizeRun = async (args: {
     action: args.action,
     onDenied: args.onDenied,
   });
+  runPins.assertItem({
+    ctx: args.ctx,
+    item: { orchestration_id: orchestrationId },
+    notFound: () => {
+      return notFound({
+        noun: 'Run',
+        id: runId,
+        code: 'ORCHESTRATION_RUN_NOT_FOUND',
+      });
+    },
+  });
+  return access;
 };
 
 /** `GetRun`: a run the caller may not read is indistinguishable from absence. */

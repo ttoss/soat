@@ -264,6 +264,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: policies:GetPolicy
       x-iam-resource-type: policy
       parameters:
@@ -274,6 +275,7 @@ paths:
           schema:
             type: string
             example: pol_V1StGXR8Z5jdHi6B
+        - $ref: '#/components/parameters/PolicyOrganizationId'
       responses:
         '200':
           description: Policy details
@@ -342,6 +344,7 @@ paths:
           schema:
             type: string
             example: pol_V1StGXR8Z5jdHi6B
+        - $ref: '#/components/parameters/PolicyOrganizationId'
       requestBody:
         required: true
         content:
@@ -432,6 +435,7 @@ paths:
         - RESOURCE_NOT_FOUND
         - TOOL_NOT_FOUND
         - UNAUTHORIZED
+        - VALIDATION_FAILED
       x-iam-action: policies:DeletePolicy
       x-iam-resource-type: policy
       x-naturali-engine-agent-exclude: true
@@ -443,6 +447,7 @@ paths:
           schema:
             type: string
             example: pol_V1StGXR8Z5jdHi6B
+        - $ref: '#/components/parameters/PolicyOrganizationId'
       responses:
         '204':
           description: Policy deleted successfully
@@ -485,6 +490,18 @@ paths:
         '503':
           $ref: './errors.yaml#/components/responses/AuditUnavailable'
 components:
+  parameters:
+    PolicyOrganizationId:
+      name: organization_id
+      in: query
+      required: false
+      description: >-
+        The organization the policy must belong to. A project or global
+        policy, or one of another organization, is the `404` of a policy that
+        does not exist.
+      schema:
+        type: string
+        example: org_V1StGXR8Z5jdHi6B
   securitySchemes:
     bearerAuth:
       type: http

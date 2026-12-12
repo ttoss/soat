@@ -86,6 +86,10 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 
 A firing is named under its trigger, `srn:project/<project_id>/trigger/<trigger_id>/trigger_firing/<trigger_firing_id>` ([child resources](./iam.md#resource-types)): a statement on the trigger reaches its firings. [`GET /api/v1/trigger-firings`](/docs/api/triggers/list-trigger-firings) is checked on the trigger's firings, `…/trigger/<trigger_id>/trigger_firing`, and shows only the firings evaluation allows.
 
+### Pinning a firing to its trigger
+
+[`GET /api/v1/trigger-firings/{firing_id}`](/docs/api/triggers/get-trigger-firing) takes `trigger_id`, the filter of [`GET /api/v1/trigger-firings`](/docs/api/triggers/list-trigger-firings), as a query parameter: given, a firing of another trigger is `404`, as if it did not exist, so a [builtin tool](./tools.md#builtin) presetting `trigger_id` reads only that trigger's firings.
+
 ### Trigger Types
 
 | Type       | Started by                                                           | Notes                                                     |

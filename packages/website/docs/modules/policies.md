@@ -94,6 +94,10 @@ A policy created with `organization_id` belongs to that [organization](./organiz
 - Attaching and editing follow the carrier's grant check: a key narrowed by `policy_ids` cannot widen the policy narrowing it (`403 POLICY_GRANT_NOT_HELD`) nor write a key carrying a policy outside them (`403 API_KEY_POLICY_BOUNDARY`).
 - An IAM token's `policy_ids` take none. Deleting the organization deletes its policies.
 
+### Pinning a policy to its organization
+
+[`GET`](/docs/api/policies/get-policy), [`PUT`](/docs/api/policies/update-policy) and [`DELETE /api/v1/policies/{policy_id}`](/docs/api/policies/delete-policy) take `organization_id`, the filter of [`GET /api/v1/policies`](/docs/api/policies/list-policies), as a query parameter: given, a project or global policy, or one of another organization, is `404` as if it did not exist, so a [builtin tool](./tools.md#builtin) presetting `organization_id` reaches only that organization's policies.
+
 ### Attaching Policies to Users
 
 All of a user's policies are evaluated together. Attaching **replaces** the full list. See [Permissions in Practice - Step 5 (Attach policies to users)](/docs/tutorials/permissions#step-5--attach-policies-to-users), and the [Attach policies to a user](#attach-policies-to-a-user) example below.
