@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.169.0](https://github.com/naturali-ai/engine/compare/v0.168.0...v0.169.0) (2026-12-12)
+
+### Features
+
+* **server:** every SRN parent is a pin, derived from the SRN registry ([#2486](https://github.com/naturali-ai/engine/issues/2486)) ([4259314](https://github.com/naturali-ai/engine/commit/4259314ab680553ba796162f66ad2971144bcb0e))
+
 # [0.168.0](https://github.com/naturali-ai/engine/compare/v0.167.0...v0.168.0) (2026-12-11)
 
 ### Features
