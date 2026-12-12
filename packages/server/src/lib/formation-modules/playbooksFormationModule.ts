@@ -1,3 +1,4 @@
+import { DomainError } from '../../errors';
 import {
   createPlaybook,
   deletePlaybook,
@@ -5,6 +6,11 @@ import {
   getPlaybook,
   updatePlaybook,
 } from '../playbooks';
+import { validatePlaybookDefinition } from '../playbookValidation';
+import {
+  parsePlaybookDefinition,
+  throwPlaybookDefinitionProblems,
+} from '../playbookWire';
 import {
   toNullableArray,
   toNullableString,
@@ -20,6 +26,24 @@ export const playbooksFormationModule = defineFormationModule({
     create: 'playbooks:CreatePlaybook',
     update: 'playbooks:UpdatePlaybook',
     delete: 'playbooks:DeletePlaybook',
+  },
+
+  // The definition's shape and graph, as its create checks them; its upstreams
+  // and executors are read from the project at apply.
+  extraChecks: ({ properties, basePath, errors }) => {
+    if (properties.definition === undefined) return;
+    try {
+      throwPlaybookDefinitionProblems(
+        validatePlaybookDefinition({
+          definition: parsePlaybookDefinition({
+            definition: properties.definition,
+          }),
+        })
+      );
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      errors.push({ path: `${basePath}.definition`, message: error.message });
+    }
   },
 
   create: ({ properties, projectId, actor }) => {

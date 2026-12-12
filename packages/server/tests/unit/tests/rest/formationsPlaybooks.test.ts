@@ -164,6 +164,78 @@ describe('Formations — playbook resources', () => {
     });
   });
 
+  describe('a definition its create refuses', () => {
+    const template = () => {
+      return {
+        resources: {
+          Intake: {
+            type: 'playbook',
+            properties: {
+              policy_ids: grant,
+              name: unique('intake'),
+              definition: {
+                nodes: [
+                  {
+                    key: 'intake',
+                    title: 'Intake',
+                    kind: 'collect',
+                    inputs: [
+                      {
+                        name: 'amount',
+                        schema: { type: 'number' },
+                        required: true,
+                        source: 'manual',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      };
+    };
+
+    const refusal = [
+      {
+        path: 'resources.Intake.properties.definition',
+        message: expect.stringContaining('definition.nodes[0].id'),
+      },
+    ];
+
+    test('is invalid at validate', async () => {
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/formations/validate')
+        .send({ template: template() });
+
+      expect(res.status).toBe(200);
+      expect(res.body.valid).toBe(false);
+      expect(res.body.errors).toEqual(refusal);
+    });
+
+    test('is refused at plan', async () => {
+      const res = await authenticatedTestClient(userToken)
+        .post('/api/v1/formations/plan')
+        .send({ project_id: projectId, template: template() });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.meta.details).toEqual(refusal);
+    });
+
+    test('is refused by the deploy with the error validate gives', async () => {
+      const validated = await authenticatedTestClient(userToken)
+        .post('/api/v1/formations/validate')
+        .send({ template: template() });
+
+      const res = await deploy(userToken, template());
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      expect(res.body.error.meta.details).toEqual(validated.body.errors);
+    });
+  });
+
   describe('POST /api/v1/formations', () => {
     test('deploys a playbook bound to the tool it declares', async () => {
       const res = await deploy(userToken, { resources: resources() });

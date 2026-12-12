@@ -97,6 +97,8 @@ export type FormationModuleDefinition<TResource> = {
   /**
    * Checks of a value as it resolves. An error on a field still holding a
    * `ref`/`param`/`sub` is dropped: the apply runs them on the resolved value.
+   * Every synchronous check `create`/`update` reach runs here, by the same
+   * function (`tests/harness/formationWriteChecks.test.mjs`).
    */
   extraChecks?: (args: {
     properties: Record<string, unknown>;
