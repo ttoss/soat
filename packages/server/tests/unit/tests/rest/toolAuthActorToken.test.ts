@@ -4,6 +4,8 @@ import {
   type AgentToolTurn,
   startAgentToolTurn,
 } from '../../fixtures/agentToolTurn';
+import { testGrant } from '../../fixtures/bootstrap';
+import { createPlaybookCase } from '../../fixtures/playbookCase';
 import { authenticatedTestClient, testClient } from '../../testClient';
 
 /**
@@ -445,6 +447,80 @@ describe('actor issuer and execute.auth actor_token', () => {
       const [request] = turn.target.requestsAt(tool.path);
       const token = bearerOf(request.headers);
       expect(decodeSegment(token.split('.')[1]).sub).toBe(actorId);
+    });
+  });
+  describe("a playbook case's tool node — actor_token", () => {
+    /** A case of a playbook whose one node calls `toolId` with no input. */
+    const caseRunning = async (args: { toolId: string; actorId?: string }) => {
+      const playbook = await turn
+        .api()
+        .post('/api/v1/playbooks')
+        .send({
+          policy_ids: await testGrant({ token: turn.adminToken }),
+          project_id: turn.projectId,
+          name: turn.unique('actor-node'),
+          definition: {
+            nodes: [
+              {
+                id: 'call',
+                title: 'Call',
+                kind: 'execute',
+                final: true,
+                inputs: [],
+                executor: { type: 'tool', id: args.toolId },
+              },
+            ],
+          },
+        });
+      expect(playbook.status).toBe(201);
+      const created = await createPlaybookCase({
+        client: turn.api(),
+        playbookId: playbook.body.id,
+        body: {
+          subject: turn.unique('subject'),
+          ...(args.actorId ? { actor_id: args.actorId } : {}),
+        },
+      });
+      expect(created.status).toBe(201);
+      return created.body.id as string;
+    };
+
+    const executionOf = async (caseId: string) => {
+      const res = await turn
+        .api()
+        .get(`/api/v1/playbook-cases/${caseId}/executions`);
+      expect(res.status).toBe(200);
+      return res.body.data[0];
+    };
+
+    test("the case's actor is the token's subject", async () => {
+      const actorId = await createActor('case-owner');
+      const tool = await actorTokenTool();
+
+      const caseId = await caseRunning({ toolId: tool.id, actorId });
+
+      const execution = await executionOf(caseId);
+      expect({ status: execution.status, error: execution.error }).toEqual({
+        status: 'completed',
+        error: null,
+      });
+      const [request] = turn.target.requestsAt(tool.path);
+      const claims = decodeSegment(bearerOf(request.headers).split('.')[1]);
+      expect(claims).toMatchObject({
+        sub: actorId,
+        external_id: 'case-owner',
+      });
+    });
+
+    test('a case with no actor fails TOOL_AUTH_FAILED and sends nothing', async () => {
+      const tool = await actorTokenTool();
+
+      const caseId = await caseRunning({ toolId: tool.id });
+
+      const execution = await executionOf(caseId);
+      expect(execution.status).toBe('failed');
+      expect(execution.error.code).toBe('TOOL_AUTH_FAILED');
+      expect(turn.target.requestsAt(tool.path)).toHaveLength(0);
     });
   });
 });

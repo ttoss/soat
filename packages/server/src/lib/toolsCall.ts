@@ -8,13 +8,12 @@ import { runPipeline } from './pipelineTools';
 import { isPlainObject } from './plainObject';
 import { admitSharedCall } from './shareCaps';
 import type { CallerCredential } from './toolAuth';
+import { toolCallContext } from './toolCallContext';
 import { gateToolCall } from './toolCallGate';
 import {
   assertToolCallAllowed,
   type ToolCallGuardrailMode,
 } from './toolCallGuardrail';
-import { pinCallingProject } from './toolContext';
-import { stampToolContextLayer } from './toolContextLayer';
 import { assertToolInputValid } from './toolInputValidation';
 import {
   mergePresetParameters,
@@ -509,11 +508,10 @@ export const callResolvedTool = async (
     : null;
   return runResolvedTool({
     ...args,
-    toolContext: pinCallingProject({
-      toolContext: stampToolContextLayer({
-        toolContext: args.toolContext,
-        authority: args.authority,
-      }),
+    toolContext: await toolCallContext({
+      toolContext: args.toolContext,
+      authority: args.authority,
+      projectId: args.callerProjectId,
       callingProjectPublicId: caller?.publicId ?? null,
     }),
   });
