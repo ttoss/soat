@@ -31,10 +31,9 @@ import {
 import {
   announceDecision,
   DECISION_LEASE_MS,
-  decisionIncludes,
-  type DecisionRow,
   decisions,
   type DecisionStatus,
+  findDecisionRows,
   mapDecision,
   type MappedDecision,
   settleUnsettled,
@@ -429,16 +428,9 @@ export const listDecisions = async (args: {
     where,
     order: [['createdAt', 'DESC']],
     query: ({ where: pageWhere, limit, order }) => {
-      return db.Decision.findAll({
-        where: pageWhere,
-        include: decisionIncludes(),
-        order,
-        limit,
-      });
+      return findDecisionRows({ where: pageWhere, limit, order });
     },
-    map: (row) => {
-      return mapDecision(row as DecisionRow);
-    },
+    map: mapDecision,
   });
 };
 

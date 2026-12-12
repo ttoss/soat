@@ -6,6 +6,7 @@ import type { Transaction } from './dbTransaction';
 import { answersByName } from './deciderQuestions';
 import type { DecisionOutcome } from './decisionBackends';
 import { emitResourceEvent } from './eventBus';
+import type { ListOrderItem, ListWhere } from './pagination';
 import { makeResourceAccessor } from './resourceAccessor';
 import { rowSrn } from './srnNames';
 import type { StoredError } from './storedError';
@@ -54,7 +55,19 @@ export const decisions = makeResourceAccessor<DecisionRow>({
   label: 'Decision',
 });
 
-export { decisionIncludes };
+/** One page of decisions, each with what {@link mapDecision} reads. */
+export const findDecisionRows = (args: {
+  where?: ListWhere;
+  limit?: number;
+  order: ListOrderItem[];
+}): Promise<DecisionRow[]> => {
+  return db.Decision.findAll({
+    where: args.where,
+    include: decisionIncludes(),
+    order: args.order,
+    limit: args.limit,
+  }) as Promise<DecisionRow[]>;
+};
 
 const answererOfRow = (row: DecisionRow) => {
   if (!row.answererType) return null;
