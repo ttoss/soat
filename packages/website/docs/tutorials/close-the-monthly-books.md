@@ -21,7 +21,7 @@ A month-end close spans four layers:
 - **Close period** — a [workflow](/docs/modules/workflows): lives for days and
   moves backward when the controller sends it back.
 - **Cadence** — a [trigger](/docs/modules/triggers) on the first of the month.
-- **Sign-off** — an [approval](/docs/modules/approvals) recorded for audit.
+- **Sign-off** — an [approval](/docs/modules/deciders#approvals) recorded for audit.
 
 Every routing decision is arithmetic evaluated by
 [JSON Logic](https://jsonlogic.com); the [agent](/docs/modules/agents) only
@@ -1132,7 +1132,7 @@ curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
 the period backward into `reconciling`. After the corrected pass ties out, the
 card goes forward again with `reconciled: true`.
 
-Order matters: an approval-gated transition parks an approval item first and
+Order matters: an approval-gated transition parks an approval decision first and
 evaluates the guard when that item resolves (see
 [Approval-gated transitions](/docs/modules/workflows#approval-gated-transitions)),
 and no other transition may fire while an approval is pending, so the rework
@@ -1206,14 +1206,14 @@ curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
 ## Step 11 — Sign off: the human decides, the guard has the last word
 
 `payload.reconciled` is now `true`. Firing `close_period` does not move the
-card: `requires_approval: true` parks a pending item in the
-[Approvals](/docs/modules/approvals#examples) queue and the task exposes
-`pending_transition` until someone resolves it.
+card: `requires_approval: true` opens a pending
+[approval decision](/docs/modules/deciders#approvals) and the task exposes
+`pending_transition` and `pending_decision_id` until someone answers it.
 
 The guard is re-evaluated at resolution time as the `approval` principal. It is
-the same queue and audit trail an orchestration
-[`approval` node](/docs/tutorials/approval-gate) uses; each item carries an
-`origin`.
+the same decision and audit trail an orchestration
+[`approval` node](/docs/tutorials/approval-gate) uses; its `source` names the
+task and transition.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -1223,11 +1223,11 @@ the same queue and audit trail an orchestration
 naturali-engine transition-task --task-id "$TASK_ID" --transition close_period \
   | jq '{state, pending_transition}'
 
-CLOSE_APPROVAL_ID=$(naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
-  | jq -r '.data[0].id')
-echo "CLOSE_APPROVAL_ID: $CLOSE_APPROVAL_ID"
+CLOSE_DECISION_ID=$(naturali-engine get-task --task-id "$TASK_ID" | jq -r '.pending_decision_id')
+echo "CLOSE_DECISION_ID: $CLOSE_DECISION_ID"
 
-naturali-engine approve-approval --approval-id "$CLOSE_APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+naturali-engine answer-decision --decision-id "$CLOSE_DECISION_ID" \
+  --answers '[{"name":"approval","approved":true}]' | jq '{status, answered_by}'
 
 naturali-engine get-task --task-id "$TASK_ID" | jq '{state, status}'
 ```
@@ -1242,7 +1242,7 @@ task:
 }
 ```
 
-To reject instead, `naturali-engine reject-approval --approval-id "$CLOSE_APPROVAL_ID" --reason "Bank confirmation missing."` clears the gate and leaves the period in `controller_review`.
+To reject instead, answer `[{"name":"approval","approved":false,"reason":"Bank confirmation missing."}]`; it clears the gate and leaves the period in `controller_review`.
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
@@ -1254,14 +1254,9 @@ const { data: parked } = await adminNaturaliEngine.tasks.transitionTask({
 });
 console.log('Parked on:', parked.pending_transition);
 
-const { data: pending } = await adminNaturaliEngine.approvals.listApprovals({
-  query: { project_id: PROJECT_ID, status: ['pending'] },
-});
-const CLOSE_APPROVAL_ID = pending.data[0].id;
-
-await adminNaturaliEngine.approvals.approveApproval({
-  path: { approval_id: CLOSE_APPROVAL_ID },
-  body: {},
+await adminNaturaliEngine.deciders.answerDecision({
+  path: { decision_id: parked.pending_decision_id },
+  body: { answers: [{ name: 'approval', approved: true }] },
 });
 
 const { data: closed } = await adminNaturaliEngine.tasks.getTask({
@@ -1279,13 +1274,13 @@ curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID/transitions" \
   -H "Content-Type: application/json" \
   -d '{"transition":"close_period"}' | jq '{state, pending_transition}'
 
-CLOSE_APPROVAL_ID=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.data[0].id')
+CLOSE_DECISION_ID=$(curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.pending_decision_id')
 
-curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$CLOSE_APPROVAL_ID/approve" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$CLOSE_DECISION_ID/answer" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{}' | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+  -d '{"answers":[{"name":"approval","approved":true}]}' | jq '{status, answered_by}'
 
 curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/tasks/$TASK_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '{state, status}'

@@ -90,7 +90,7 @@ A generation also stores the authority it was started under (the starter's grant
 every cap on it: a key's `policy_ids`, an OAuth consent, an IAM token's bound, a
 trigger's `policy_ids`, or a [`run_as: agent`](./agents.md#execution-identity) agent's
 `policy_ids` alone when one of its actions started it), never a token. Work that resumes after the request is gone (an
-[approval continuation](./approvals.md#continuation-identity), possibly days later) runs
+[approval continuation](./deciders.md#continuation-identity), possibly days later) runs
 under it. A generation started by a [trigger](./triggers.md) names the trigger
 (`trigger`); one started by an [OAuth](./oauth.md) token names its user, held to the
 consented scope. Both fields are `null` only for a generation started with no authority
@@ -111,7 +111,7 @@ generation stores that narrower authority for the rest of the turn. A submitter 
 than the starter adds nothing; `acted_as` keeps naming the starter. Under
 `run_as: agent` the segment runs under the agent's grant either way.
 
-An [approved tool call](./approvals.md#continuation-identity) runs under the authority
+An [approved tool call](./deciders.md#continuation-identity) runs under the authority
 the generation that proposed it stores; the approver's is never used.
 
 ### Lifecycle
@@ -495,7 +495,7 @@ Two project settings turn the manual purge into a policy:
 `initiator_generation_id` names the generation that started this one; top-level generations leave it `null`. It is set on:
 
 - a **sub-agent invocation** — an agent calling another agent through a builtin tool, directly or in a [pipeline](./tools.md#pipeline) step, in the same project. It opens no [continuation chain](./chains.md): `max_call_depth` bounds it;
-- an **approval continuation** — the turn that resumes after an [approval](./approvals.md) settles, in a session or standalone;
+- an **approval continuation** — the turn that resumes after an [approval](./deciders.md#approvals) settles, in a session or standalone;
 - a **client-tool re-handoff** — the generation an approved [client tool](./tools.md#client) call is handed back to the caller on;
 - a **memory-rule handler turn** — the agent a [memory rule](./memories.md#memory-rules) runs on a finished turn.
 

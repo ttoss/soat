@@ -112,7 +112,7 @@ A record holds external I/O only (resolved input, returned artifact) and no gene
 | `knowledge`    | Searches a knowledge source via the [Knowledge](./knowledge.md) module. Uses `input_mapping` with `query` and optional `memoryStoreIds`. |
 | `condition`    | Evaluates a JSON Logic rule and emits a string label. Downstream edges use `condition: "<label>"` to select the active branch.      |
 | `human`        | Pauses the run and waits for external input. The run enters `awaiting_input` status with `required_action`.                         |
-| `approval`     | Proposes a guarded tool call and pauses for a human decision via the [Approvals](./approvals.md) queue. Uses `tool_id`, `arguments`, and `expires_in`. See [Approval Nodes](#approval-nodes).                         |
+| `approval`     | Proposes a guarded tool call and pauses for a human decision via the [Approvals](./deciders.md#approvals) queue. Uses `tool_id`, `arguments`, and `expires_in`. See [Approval Nodes](#approval-nodes).                         |
 | `loop`         | Iterates a state collection, running a sub-orchestration per item. Uses `orchestration_id`, `collection`, `item_variable`, `input_mapping`, `parallelism`, `on_item_error`, `context_keys` and `item_tool_context`. See [Loops](#loops-collection-iteration). |
 | `poll`         | Calls a tool on an interval until a JSON Logic exit condition on the response holds. Uses `tool_id`, `exit_condition`, and `interval`. See [Polling](#polling). |
 | `delay`        | Waits for a fixed `duration`, then continues. Accepts `5s`/`5m`/`2h`/`500ms` or ISO 8601 (`PT5S`).                                   |
@@ -134,7 +134,7 @@ Every completed node produces an **artifact**: what `state_mapping` reads as `ou
 | `condition` | No artifact; the node emits a branch label. Its namespace entry is `{ label }`, read as `{"var": "nodes.<id>.label"}`. |
 | `knowledge` | `{ results }` — the matched entries. |
 | `human`, `webhook` (`mode: "receive"`) | The payload submitted to `submit-human-input`, verbatim. |
-| `approval` | `{ decision, approvalId, resolvedByPrincipalType, resolvedByPrincipalId, reason, result, editedArgs }` — see [Approval Nodes](#approval-nodes). |
+| `approval` | `{ decision, decisionId, resolvedByPrincipalType, resolvedByPrincipalId, reason, result, editedArgs }` — see [Approval Nodes](#approval-nodes). |
 | `loop` | `{ results, failed_count }` — one entry per item, each the sub-run's `output`. See [Loops](#loops-collection-iteration). |
 | `poll` | `{ result, attempts, conditionMet, timedOut }`. See [Polling](#polling). |
 | `delay` | `{ waited }` — the `duration` as declared. |
@@ -158,7 +158,7 @@ A mismatch never fails the run. The node-level schema is a parsing aid, not a va
 [Guardrails](./guardrails.md) classify a `tool` node's call at dispatch over the **project + tool** scopes (no agent in scope); the strictest [action class](./guardrails.md#action-classes) applies:
 
 - **A / passing B** — the tool runs with the (cleaned) `input_mapping` result.
-- **C (human sign-off)** — the run parks on the node (`required_action.type: "approval"`) and files an [ApprovalItem](./approvals.md) with the frozen arguments, like an [approval node](#approval-nodes). Approval re-dispatches the tool and follows its success edge; rejection/expiry never runs it: a matching `condition: "rejected"` / `"expired"` edge follows, and with none the run fails (`ORCHESTRATION_APPROVAL_REJECTED` / `ORCHESTRATION_APPROVAL_EXPIRED`), as for an [approval node](#approval-nodes).
+- **C (human sign-off)** — the run parks on the node (`required_action.type: "approval"`) and files an [approval decision](./deciders.md#approvals) with the frozen arguments, like an [approval node](#approval-nodes). Approval re-dispatches the tool and follows its success edge; rejection/expiry never runs it: a matching `condition: "rejected"` / `"expired"` edge follows, and with none the run fails (`ORCHESTRATION_APPROVAL_REJECTED` / `ORCHESTRATION_APPROVAL_EXPIRED`), as for an [approval node](#approval-nodes).
 - **D / tripwire** — a routable **`blocked`** outcome: a `{ status, reason }` artifact plus a `blocked` (or `tripwire`) branch label for an edge with `condition: "blocked"`. An unlabeled success edge does not follow a blocked node.
 
 Guardrails attach to the [tool](./tools.md) (or the project) via `guardrail_ids`; there is no per-node guardrail field.
@@ -482,7 +482,7 @@ The parked run carries `required_action.type: "paused"` with the operator's `rea
 
 Pausing is **idempotent** (a second pause answers with the run unchanged); a settled run answers `409 ORCHESTRATION_RUN_NOT_PAUSABLE`.
 
-**Only `resume` lifts a pause.** While one is in force, `submit-human-input` answers `409 ORCHESTRATION_RUN_PAUSED` and an [approval](./approvals.md) decision does not drive the run; resolving the item still records the decision, and resume re-drives the parked node, which files a fresh proposal.
+**Only `resume` lifts a pause.** While one is in force, `submit-human-input` answers `409 ORCHESTRATION_RUN_PAUSED` and an [approval](./deciders.md#approvals) answer does not drive the run; answering still records the decision, and resume re-drives the parked node, which opens a fresh one.
 
 **A pause fans out to nested runs; a resume does not.** Every `loop` / `sub_orchestration` descendant parks at its own next checkpoint, and a child started after the pause is born paused. Each descendant is resumed by its own id, reachable through `parent_orchestration_run_id`.
 
@@ -1001,13 +1001,13 @@ At a `human` node the run pauses and the run read carries `required_action`:
 
 ### Approval Nodes
 
-An `approval` node proposes a guarded tool call, files an [ApprovalItem](./approvals.md) at emit time and pauses with `required_action.type: "approval"` (`approval_id`, `expires_at`). It resumes **only** by resolving that item through the [Approvals](./approvals.md) queue or by server-side expiry ([Expiry is a hard gate](./approvals.md#expiry-is-a-hard-gate): an expired item never executes).
+An `approval` node proposes a guarded tool call, opens an [approval decision](./deciders.md#approvals) (`source: { type: "orchestration_run", id, node }`) and pauses with `required_action.type: "approval"` (`decision_id`, `expires_at`). It resumes **only** when a person answers that decision with [`POST /api/v1/decisions/{decision_id}/answer`](/docs/api/deciders/answer-decision), or on server-side expiry (an expired decision never executes).
 
-`arguments`, `reasoning`, `evidence` and `predicted_impact` mappings are resolved against run state and **frozen** onto the item at emit time. The decision (`approved` | `rejected` | `expired`) is the node's branch label:
+`arguments`, `reasoning`, `evidence` and `predicted_impact` mappings are resolved against run state and **frozen** onto the decision when it opens. The decision (`approved` | `rejected` | `expired`) is the node's branch label:
 
 - Edges labeled `condition: "approved"` / `"rejected"` / `"expired"` route by decision.
 - An **unlabeled** edge follows **only on approval**.
-- A `rejected` / `expired` decision with no edge matching it fails the run: `status: failed`, `error.code` `ORCHESTRATION_APPROVAL_REJECTED` / `ORCHESTRATION_APPROVAL_EXPIRED`, `error.meta` naming `approval_id` and `node_id`. A parent run, a [workflow `on_enter` dispatch](./workflows.md) and a playbook node read it as any failed run.
+- A `rejected` / `expired` decision with no edge matching it fails the run: `status: failed`, `error.code` `ORCHESTRATION_APPROVAL_REJECTED` / `ORCHESTRATION_APPROVAL_EXPIRED`, `error.meta` naming `decision_id` and `node_id`. A parent run, a [workflow `on_enter` dispatch](./workflows.md) and a playbook node read it as any failed run.
 
 ### Common Errors
 

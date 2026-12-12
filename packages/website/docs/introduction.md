@@ -45,7 +45,7 @@ The platform is organized around the [four layers of an agent system](/docs/agen
 ### Governance & safety
 
 - [Guardrails](/docs/modules/guardrails) classify every tool call from its arguments, deterministically, before execution
-- [Approvals](/docs/modules/approvals) — a human-decision queue with frozen evidence, hard expiry, and a recurrence view over repeated corrections
+- [Approvals](/docs/modules/deciders#approvals) — a human-decision queue with frozen evidence, hard expiry, and a recurrence view over repeated corrections
 - [Quotas](/docs/modules/quotas) fail closed on request, token, or cost caps; [Usage](/docs/modules/usage) meters every call with alert thresholds
 - Append-only [agent versions](/docs/modules/agents#versioning-and-staged-rollout) with staged canary rollout and served-version stamping
 
@@ -62,7 +62,7 @@ The platform is organized around the [four layers of an agent system](/docs/agen
 
 ## Where naturali engine is going
 
-The **ratchet**: produce a verdict from evidence, gate every change on it, keep history append-only. Versioned agents, canary rollout, the approvals recurrence view, and:
+The **ratchet**: produce a verdict from evidence, gate every change on it, keep history append-only. Versioned agents, canary rollout, the decision recurrences, and:
 
 - **[Evaluations](/docs/modules/evaluations)** — datasets, scorers, and scored runs of the real agent compared against a baseline; a verdict read on the pass rate's interval: supported, refuted or insufficient
 - **[Eval-gated promotion](/docs/modules/agents#eval-gated-promotion)** — a canary release promotes only on a supported eval run against that canary

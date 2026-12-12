@@ -1,11 +1,11 @@
 ---
-description: "Pause an orchestration for a human decision with an approval node, then approve or reject it from the approvals queue."
+description: "Pause an orchestration for a human decision with an approval node, then approve or reject the decision it opens."
 keywords:
   - human in the loop
   - approval workflow
   - human approval gate
   - HITL
-  - approvals queue
+  - approval decision
 sidebar_position: 18
 ---
 
@@ -14,7 +14,7 @@ import TabItem from '@theme/TabItem';
 
 # Approval Gates with the `approval` Node
 
-An [`approval` node](/docs/modules/orchestrations#approval-nodes) pauses a run and files an item in the [Approvals](/docs/modules/approvals) queue; a person approves, rejects, or lets it expire, and the run resumes down the matching edge.
+An [`approval` node](/docs/modules/orchestrations#approval-nodes) pauses a run and opens a [decision](/docs/modules/deciders#approvals) holding one `approval` question; a person approves, rejects, or lets it expire, and the run resumes down the matching edge.
 
 You define an [orchestration](/docs/modules/orchestrations) with `approved` / `rejected` / `expired` edges, start runs that pause, then approve one and reject another. No AI provider is required.
 
@@ -279,7 +279,7 @@ echo "ORCHESTRATION_ID: $ORCHESTRATION_ID"
 
 ## Step 5 — Start a run — it pauses for approval
 
-The [run](/docs/modules/orchestrations#examples) pauses as `awaiting_input`; `required_action` carries the item's `approval_id` and `expires_at`.
+The [run](/docs/modules/orchestrations#examples) pauses as `awaiting_input`; `required_action` carries the decision's `decision_id` and `expires_at`.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -291,9 +291,9 @@ RUN=$(naturali-engine start-orchestration-run \
 
 printf '%s\n' "$RUN" | jq '{status, required_action}'
 RUN_ID=$(printf '%s\n' "$RUN" | jq -r '.id')
-APPROVAL_ID=$(printf '%s\n' "$RUN" | jq -r '.required_action.approval_id')
+DECISION_ID=$(printf '%s\n' "$RUN" | jq -r '.required_action.decision_id')
 echo "RUN_ID: $RUN_ID"
-echo "APPROVAL_ID: $APPROVAL_ID"
+echo "DECISION_ID: $DECISION_ID"
 ```
 
 Expected output:
@@ -304,7 +304,7 @@ Expected output:
   "required_action": {
     "type": "approval",
     "node_id": "gate",
-    "approval_id": "apr_...",
+    "decision_id": "dec_...",
     "expires_at": "..."
   }
 }
@@ -321,7 +321,7 @@ const { data: run } = await adminNaturaliEngine.orchestrations.startOrchestratio
 console.log('Status:', run.status);
 console.log('Required action:', run.required_action);
 const RUN_ID = run.id;
-const APPROVAL_ID = run.required_action.approval_id;
+const DECISION_ID = run.required_action.decision_id;
 ```
 
 </TabItem>
@@ -335,9 +335,9 @@ RUN=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
 
 printf '%s\n' "$RUN" | jq '{status, required_action}'
 RUN_ID=$(printf '%s\n' "$RUN" | jq -r '.id')
-APPROVAL_ID=$(printf '%s\n' "$RUN" | jq -r '.required_action.approval_id')
+DECISION_ID=$(printf '%s\n' "$RUN" | jq -r '.required_action.decision_id')
 echo "RUN_ID: $RUN_ID"
-echo "APPROVAL_ID: $APPROVAL_ID"
+echo "DECISION_ID: $DECISION_ID"
 ```
 
 </TabItem>
@@ -345,26 +345,30 @@ echo "APPROVAL_ID: $APPROVAL_ID"
 
 ---
 
-## Step 6 — See the pending item in the queue
+## Step 6 — See the pending decision
 
-The [Approvals](/docs/modules/approvals#data-model) queue holds the frozen proposed action and its provenance (run and node). Anyone with `approvals:ResolveApproval` on the project can act.
+The [decision](/docs/modules/deciders#approvals) holds the frozen proposed action and its `source` (run and node). Anyone with `deciders:AnswerDecision` on the project can answer it.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-naturali-engine list-approvals --project-id "$PROJECT_ID" --status pending \
-  | jq '.data[] | {id, status, origin, orchestration_run_id, node_id, proposed_action}'
+naturali-engine list-decisions --project-id "$PROJECT_ID" --status pending --source-type orchestration_run \
+  | jq '.data[] | {id, status, source, proposed_action}'
 ```
 
-Expect `origin: "node"`, `orchestration_run_id` = your run, `proposed_action.arguments` = `{ "amount": 500 }`.
+Expect `source` = `{ "type": "orchestration_run", "id": <your run>, "node": "gate" }` and `proposed_action.arguments` = `{ "amount": 500 }`.
 
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
 ```ts
-const { data: pending } = await adminNaturaliEngine.approvals.listApprovals({
-  query: { project_id: PROJECT_ID, status: ['pending'] },
+const { data: pending } = await adminNaturaliEngine.deciders.listDecisions({
+  query: {
+    project_id: PROJECT_ID,
+    status: ['pending'],
+    source_type: ['orchestration_run'],
+  },
 });
 console.log(pending);
 ```
@@ -373,9 +377,9 @@ console.log(pending);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&status=pending" \
+curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/decisions?project_id=$PROJECT_ID&status=pending&source_type=orchestration_run" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
-  | jq '.data[] | {id, status, origin, orchestration_run_id, node_id, proposed_action}'
+  | jq '.data[] | {id, status, source, proposed_action}'
 ```
 
 </TabItem>
@@ -385,13 +389,14 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/approvals?project_id=$PROJECT_ID&statu
 
 ## Step 7 — Approve it — the run resumes
 
-Approving resolves the [item](/docs/modules/approvals#approve-reject-edit-then-approve) and resumes the run down the `approved` edge to `issue`. Edit-then-approve: pass `--arguments '{"amount": 450}'`.
+[Answering](/docs/modules/deciders#answering-an-approval) `approved: true` completes the decision and resumes the run down the `approved` edge to `issue`. Edit-then-approve: add `"arguments": {"amount": 450}` to the answer.
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
 
 ```bash
-naturali-engine approve-approval --approval-id "$APPROVAL_ID" | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+naturali-engine answer-decision --decision-id "$DECISION_ID" \
+  --answers '[{"name":"approval","approved":true}]' | jq '{status, answered_by}'
 
 naturali-engine get-orchestration-run \
   --orchestration-run-id "$RUN_ID" | jq '{status, outcome: .state.outcome}'
@@ -410,9 +415,9 @@ Expected output:
 <TabItem value="sdk" label="SDK">
 
 ```ts
-await adminNaturaliEngine.approvals.approveApproval({
-  path: { approval_id: APPROVAL_ID },
-  body: {},
+await adminNaturaliEngine.deciders.answerDecision({
+  path: { decision_id: DECISION_ID },
+  body: { answers: [{ name: 'approval', approved: true }] },
 });
 
 const { data: resumed } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
@@ -426,10 +431,10 @@ console.log('Outcome:', resumed.state.outcome);
 <TabItem value="curl" label="curl">
 
 ```bash
-curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL_ID/approve" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION_ID/answer" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{}' | jq '{status, resolved_by_principal_type, resolved_by_principal_id}'
+  -d '{"answers":[{"name":"approval","approved":true}]}' | jq '{status, answered_by}'
 
 curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -443,7 +448,7 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN_ID" \
 
 ## Step 8 — Reject a second run
 
-A reason is required; the run resumes down the `rejected` edge to `declined`. Reasons and edit diffs feed the loop described in [Approvals](/docs/modules/approvals#approve-reject-edit-then-approve).
+A rejection needs a `reason`; the run resumes down the `rejected` edge to `declined`. Recurring rejections and their reasons surface in [decision recurrences](/docs/modules/deciders#recurrences).
 
 <Tabs groupId="client">
 <TabItem value="cli" label="CLI" default>
@@ -453,10 +458,11 @@ RUN2=$(naturali-engine start-orchestration-run \
   --orchestration-id "$ORCHESTRATION_ID" \
   --input '{"amount":999}')
 RUN2_ID=$(printf '%s\n' "$RUN2" | jq -r '.id')
-APPROVAL2_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.approval_id')
+DECISION2_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.decision_id')
 
-naturali-engine reject-approval --approval-id "$APPROVAL2_ID" --reason "Exceeds monthly budget." \
-  | jq '{status, resolution_reason}'
+naturali-engine answer-decision --decision-id "$DECISION2_ID" \
+  --answers '[{"name":"approval","approved":false,"reason":"Exceeds monthly budget."}]' \
+  | jq '{status, answer: .answers_by_name.approval}'
 
 naturali-engine get-orchestration-run \
   --orchestration-run-id "$RUN2_ID" | jq '{status, outcome: .state.outcome}'
@@ -479,9 +485,13 @@ const { data: run2 } = await adminNaturaliEngine.orchestrations.startOrchestrati
   body: { orchestration_id: ORCHESTRATION_ID, input: { amount: 999 } },
 });
 
-await adminNaturaliEngine.approvals.rejectApproval({
-  path: { approval_id: run2.required_action.approval_id },
-  body: { reason: 'Exceeds monthly budget.' },
+await adminNaturaliEngine.deciders.answerDecision({
+  path: { decision_id: run2.required_action.decision_id },
+  body: {
+    answers: [
+      { name: 'approval', approved: false, reason: 'Exceeds monthly budget.' },
+    ],
+  },
 });
 
 const { data: rejected } = await adminNaturaliEngine.orchestrations.getOrchestrationRun({
@@ -500,12 +510,13 @@ RUN2=$(curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs" \
   -H "Content-Type: application/json" \
   -d "{\"orchestration_id\":\"$ORCHESTRATION_ID\",\"input\":{\"amount\":999}}")
 RUN2_ID=$(printf '%s\n' "$RUN2" | jq -r '.id')
-APPROVAL2_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.approval_id')
+DECISION2_ID=$(printf '%s\n' "$RUN2" | jq -r '.required_action.decision_id')
 
-curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/approvals/$APPROVAL2_ID/reject" \
+curl -s -X POST "$NATURALI_ENGINE_BASE_URL/api/v1/decisions/$DECISION2_ID/answer" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"reason":"Exceeds monthly budget."}' | jq '{status, resolution_reason}'
+  -d '{"answers":[{"name":"approval","approved":false,"reason":"Exceeds monthly budget."}]}' \
+  | jq '{status, answer: .answers_by_name.approval}'
 
 curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN2_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -519,10 +530,10 @@ curl -s "$NATURALI_ENGINE_BASE_URL/api/v1/orchestration-runs/$RUN2_ID" \
 
 ## How It Works
 
-Items are [snapshotted at emit time](/docs/modules/approvals#snapshot-at-emit-time); [expiry is a hard gate](/docs/modules/approvals#expiry-is-a-hard-gate) enforced by a sweeper; every item carries an `origin`. An unlabeled edge from an approval node follows only on approval, so model rejection and expiry with labeled edges.
+The decision's proposal is [frozen when it opens](/docs/modules/deciders#approvals); [expiry is a hard gate](/docs/modules/deciders#answering-an-approval) enforced by a sweep; `source` names the run and node it holds. An unlabeled edge from an approval node follows only on approval, so model rejection and expiry with labeled edges.
 
 ## Next Steps
 
-- [Approvals](/docs/modules/approvals#examples) — filter the queue by status or origin.
+- [Approvals](/docs/modules/deciders#recurrences) — filter decisions by status or source type.
 - [Orchestration Control Flow](/docs/tutorials/orchestration-control-flow).
 - [Conditional Branching](/docs/tutorials/conditional-orchestration).

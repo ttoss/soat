@@ -25,7 +25,7 @@ No public create endpoint; entries are platform-written. The feed is read-only a
 |---|---|---|
 | `id` | string | Public ID, `acte_` prefix |
 | `project_id` | string | Owning project |
-| `kind` | string | `action_executed`, `approval_created`, `approval_resolved`, `exception_created`, `schedule_fired`, `share_cap_exceeded`, `share_resumed`, `share_revoked`, `share_suspended`, `tool_resolution_failed`, `usage_quantity_invalid` |
+| `kind` | string | `action_executed`, `decision_answered`, `decision_created`, `exception_created`, `schedule_fired`, `share_cap_exceeded`, `share_resumed`, `share_revoked`, `share_suspended`, `tool_resolution_failed`, `usage_quantity_invalid` |
 | `severity` | string | `info`, `warning`, `critical` |
 | `summary` | string | Human-readable one-line description |
 | `detail` | object \| null | Kind-specific structured context (tool id, node id, guardrail policy version) |
@@ -73,8 +73,8 @@ Severity defaults per kind, and a producer may override it:
 | Kind | Default severity | Why |
 |---|---|---|
 | `action_executed` | `info` | Routine autonomous operation |
-| `approval_created` | `info` | An approval waiting on a human is routine autonomous operation |
-| `approval_resolved` | `info` | Routine autonomous operation |
+| `decision_answered` | `info` | Routine autonomous operation |
+| `decision_created` | `info` | An approval waiting on a person is routine autonomous operation |
 | `exception_created` | `warning` | An exception was already filed — an anomaly, by definition |
 | `schedule_fired` | `info` | Routine autonomous operation |
 | `share_cap_exceeded` | `warning` | A call through an accepted share was refused by its cap |
@@ -118,8 +118,8 @@ One producer per kind:
 - **`action_executed`** — after a successful tool call, from the orchestration tool-node executor (attributed to run and node, `agent_id` null) or the agent tool resolver (attributed to agent and generation, covering [conversation](./conversations.md), [session](./sessions.md), and resumed generations). The orchestration path threads no agent identity into the resolver, so a tool node never double-records.
 
   Recording sits **inside** the [guardrail](./guardrails.md) interceptor, after the tool returns: a call blocked, tripped, routed to approval, or whose target threw is never recorded. Not recorded: [client tools](./tools.md) (no server-side execution to attest) and the built-in knowledge-retrieval tools (a [knowledge](./knowledge.md) lookup reads, it does not act).
-- **`approval_created`** — subscribes to `approvals.created` ([Approvals](./approvals.md)), filed while the approval is pending. `approvals.expired` is not filed.
-- **`approval_resolved`** — subscribes to `approvals.approved` / `approvals.rejected`.
+- **`decision_created`** — subscribes to `decisions.pending` for a decision holding an [approval](./deciders.md#approvals), filed while it waits. `ref_id` is the decision; a decision opened through the API files nothing, and `decisions.expired` is not filed.
+- **`decision_answered`** — subscribes to `decisions.completed` for the same decisions; `detail.approved` is the answer.
 - **`exception_created`** — subscribes to `exceptions.created` ([Exceptions](./exceptions.md#producers)).
 - **`schedule_fired`** — from the trigger scheduler's due-firing sweep, `source === 'schedule'` only; a manual or webhook [trigger](./triggers.md) fire does not produce it.
 - **`share_suspended`, `share_resumed`, `share_revoked`** — from the [shares](./shares.md#consumers-are-told) lifecycle, in each consumer project whose acceptance the publisher's suspend, resume, revoke or delete reached. `ref_id` is the share; `detail` carries `share_id`, `resource` and `publisher_project_id`.

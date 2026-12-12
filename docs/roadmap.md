@@ -152,7 +152,7 @@ that already ship. Gated on the knowledge Phase 7 point-in-time scenario.
       the substrate (persist-then-webhook, platform-automatic continuation) is
       settled and any client-controlled continuation timing is scoped here
 - [ ] ⏭️ **G6 learned rules** — semantic clustering, promotion lifecycle,
-      scoped rule listing. Gates: sustained demand on the approvals recurrence
+      scoped rule listing. Gates: sustained demand on the decision recurrences
       view (open) **and** evaluations P1 (satisfied). Design record recoverable
       from git history (`docs/prd-learned-rules.md`). A promoted rule spends
       the always-loaded instruction budget on every turn, so promotion needs a

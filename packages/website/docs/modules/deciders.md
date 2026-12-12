@@ -17,6 +17,7 @@ Getting a machine-readable judgment out of an agent otherwise means configuring 
 - **Every answer is confined** to its question's answer space: naturali engine compiles the questions to the schema the answer must satisfy and refuses anything outside it.
 - **A decision is append-only**: its `answers` are written once, when it settles, and never rewritten.
 - **Three answerers**: a tool-less agent, which naturali engine prompts; a tool, which receives the questions and answers them — a classifier, a calibrated model or any endpoint of your own; or a person, who answers a `pending` decision. A machine's decider can [escalate](#escalation) a decision to a person.
+- **An approval is a decision**: a guardrail that routes a tool call to approval, an orchestration `approval` node and a `requires_approval` task transition each open one holding a single `approval` question, and resume on its answer or expiry; see [Approvals](#approvals).
 - **The shapes are OpenAI's Decisions API**: questions, input and answers are those of its request and response, so a tool that forwards to `https://api.openai.com/v1/decisions`, with `model` as a preset parameter, answers a decider unchanged.
 
 How authority is formed, stored and narrowed: [The Permission Model](../advanced/permission-model.md).
@@ -26,6 +27,9 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 - [Route Work with a Decider](/docs/tutorials/route-work-with-a-decider) — a tool-backed decider applies rules to a customer's actor tags, and an orchestration branches on its answer
 - [Grade an Eval with a Decider](/docs/tutorials/grade-an-eval-with-a-decider) — a decider backed by TypeSafe Jev reviews a live reply, then grades every item of an eval
 - [Answer a Decider with OpenAI's Decisions API](/docs/tutorials/answer-a-decider-with-openai) — an `http` tool forwards a decider's questions to OpenAI
+- [Approval Gates - Step 7 (Approve it — the run resumes)](/docs/tutorials/approval-gate#step-7--approve-it--the-run-resumes) — an orchestration `approval` node waits on a decision
+- [Gate a Dangerous Tool with Guardrails - Step 9 (A class-C call parks for sign-off)](/docs/tutorials/gate-a-tool-with-guardrails#step-9--class-c-the-run-parks-for-sign-off)
+- [Close the Monthly Books - Step 11 (Sign off: the human decides, the guard has the last word)](/docs/tutorials/close-the-monthly-books#step-11--sign-off-the-human-decides-the-guard-has-the-last-word) — a `requires_approval` transition's decision
 
 > See the [Permissions Reference](../permissions.md) for the IAM action strings for this module.
 
@@ -67,6 +71,14 @@ How authority is formed, stored and narrowed: [The Permission Model](../advanced
 | `error`           | object  | `{ code, message, meta? }` on a `failed` decision ([recorded failure](/docs/api#recorded-failures))              |
 | `generation_id`   | string  | The generation that answered; its receipt carries what the decision cost. Null for a tool                        |
 | `metadata`        | object  | Caller-owned annotations, written once with the decision                                                         |
+| `proposed_action` | object  | `{ tool_id, action?, arguments }` an [approval](#approvals) asks about, frozen when opened; null otherwise and for a task transition |
+| `reasoning`       | string  | Why the action was proposed; null on a decision opened through the API                                           |
+| `evidence`        | object  | What supports the proposal                                                                                       |
+| `predicted_impact` | string | The expected effect of running the action                                                                        |
+| `dedup_key`       | string  | Shared by every decision on the same proposal; see [Duplicate proposals](#duplicate-proposals)                   |
+| `previous_decision_id` | string | The latest rejected decision with this `dedup_key`, when the proposal recurred after it                     |
+| `policy_version`  | string  | The `guardrail_id@version` that routed the call to approval                                                      |
+| `source`          | object  | `{ type, id, node?, transition? }`: the work the decision holds — `generation`, `orchestration_run` or `task`; null on a decision opened through the API |
 | `created_at`      | string  | ISO 8601 creation timestamp                                                                                      |
 | `updated_at`      | string  | ISO 8601 last-updated timestamp                                                                                  |
 
@@ -84,6 +96,8 @@ The question and answer shapes are those of OpenAI's Decisions API. `questions` 
 | `choice`    | Which option applies      | `choices`: 2 to 20 `{ value, description }`; each `value` unique within the question          |
 | `score`     | Where it sits on a scale  | `levels`: 2 to 20 `{ label, description }`, ordered; a level is named by its zero-based index |
 
+An `approval` question asks a person whether the decision's `proposed_action` runs. Only a decision naturali engine opens holds one, and then nothing else; a decider or a request declaring it is `400 VALIDATION_FAILED`. See [Approvals](#approvals).
+
 A `name` is unique within the set, starts with a letter or underscore and holds only letters, digits and underscores (at most 64). Every `value`, `label` and `description` is a non-empty string, and no field outside the table is accepted. A violation is `400 VALIDATION_FAILED`, naming the path.
 
 ### Answers
@@ -95,6 +109,7 @@ A `name` is unique within the set, starts with a letter or underscore and holds 
 | `predicate` | `{ "type": "predicate", "name", "probability" }` — the probability, 0 to 1, the condition holds         |
 | `choice`    | `{ "type": "choice", "name", "choice", "probabilities"?, "confidence"? }` — `choice` is a `value`       |
 | `score`     | `{ "type": "score", "name", "score", "probabilities"?, "confidence"? }` — `score` is in 0 to levels − 1 |
+| `approval`  | `{ "type": "approval", "name", "approved", "reason", "arguments" }` — `reason` and `arguments` null when none were given |
 
 `probabilities` is a distribution over the answer space: `[{ "value": "billing", "probability": 0.8 }]` for a choice, `[{ "value": 1, "label": "Workaround exists", "probability": 0.7 }]` for a score, `value` being the level index and `label` the decider's. `probabilities` and `confidence` come only from a [tool answerer](#the-tool-backend); naturali engine carries them as supplied and does not vouch for their meaning. An agent answers a predicate `true` or `false`, recorded as `probability` 1 or 0, and a score with a level index.
 
@@ -503,7 +518,7 @@ Everything that can refuse the request runs before the decision is written, so a
 
 A decision that settles `failed` carries the reason in `error.code` — for example `OUTPUT_SCHEMA_VALIDATION_FAILED` when the model answered outside the answer space, or `DECISION_ANSWER_INVALID` when a tool did. Failure is terminal: request a new decision.
 
-[`GET /api/v1/decisions`](/docs/api/deciders/list-decisions) lists a project's decisions, filtered by `decider_id`, `status` and `answerer_type`. Deleting a decider leaves its decisions in place; its `pending` ones settle `expired`, since their questions go with it.
+[`GET /api/v1/decisions`](/docs/api/deciders/list-decisions) lists a project's decisions, filtered by `decider_id`, `status`, `answerer_type`, `source_type` and `expires_from` / `expires_to` (both inclusive); `status=pending` answers everything waiting on a person. Deleting a decider leaves its decisions in place; its `pending` ones settle `expired`, since their questions go with it.
 
 ### A person answers
 
@@ -516,12 +531,16 @@ A decision whose answerer is a person is written `pending` and runs nothing: `20
 | `predicate` | `{ "name", "probability" }`, 0 or 1         |
 | `choice`    | `{ "name", "choice" }`, one of its `value`s |
 | `score`     | `{ "name", "score" }`, a level index        |
+| `approval`  | `{ "name", "approved", "reason"?, "arguments"? }`; `reason` required when `approved` is false, `arguments` on an approval only |
 
 The answers are stored in `answers` and `answers_by_name` in the shape a machine's have, `answered_by` names the principal that answered (`user`, `api_key`, …) and whom it acted for, and the decision is `200` `completed`. Holding `deciders:AnswerDecision` on the decision is what lets a caller answer, whatever kind of principal it is.
 
 | Refusal                                                                                  | Status                                   |
 | ---------------------------------------------------------------------------------------- | ---------------------------------------- |
 | An answer outside its space, missing, repeated or naming no question; nothing is written | `400 VALIDATION_FAILED`, naming the path |
+| A rejection without `reason`                                                             | `400 VALIDATION_FAILED`                  |
+| Edited `arguments` that are not an object, fail the tool's schema, or on no proposed action | `400 DECISION_INVALID_EDIT`           |
+| An approval answered by a `builtin` tool call                                            | `403 DECISION_ANSWERED_BY_PERSON`        |
 | The decision is not `pending`                                                            | `409 DECISION_NOT_PENDING`               |
 | The decision is past `expires_at`, or expired                                            | `409 DECISION_EXPIRED`                   |
 
@@ -571,6 +590,176 @@ curl -X POST https://api.example.com/api/v1/decisions/dec_…/answer \
       { "name": "needs_human", "probability": 0 }
     ]
   }'
+```
+
+</TabItem>
+</Tabs>
+
+### Approvals
+
+A wait on a person's approval is a decision the engine opens, answered by a person, holding one `approval` question about a frozen `proposed_action`. Three producers open one, each recorded in `source`:
+
+| Producer                                                                                          | `source`                                         | On approval                                              |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| A [guardrail](./guardrails.md) routing an agent's tool call to approval                           | `{ "type": "generation", "id": "gen_…" }`        | The tool runs; a continuation reports the result         |
+| An orchestration [`approval` node](./orchestrations.md#approval-nodes), or a guarded `tool` node  | `{ "type": "orchestration_run", "id", "node" }`  | The run follows the node's `approved` edge               |
+| A [`requires_approval`](./workflows.md#approval-gated-transitions) task transition                 | `{ "type": "task", "id", "transition" }`         | The transition fires as the `approval` principal         |
+
+`expires_at` comes from the expiry the producer declares (a guardrail's or node's `expires_in`, 24 hours otherwise). `proposed_action`, `reasoning`, `evidence` and `predicted_impact` are frozen when it opens; later state never changes what the answerer sees. A task transition proposes no action: its `proposed_action` is null and `source` names the transition.
+
+```json
+{
+  "id": "dec_V1StGXR8Z5jdHi6B",
+  "status": "pending",
+  "answerer": { "type": "person" },
+  "questions": [{ "type": "approval", "name": "approval", "instructions": "Approve or reject the proposed action." }],
+  "proposed_action": { "tool_id": "tool_…", "arguments": { "amount": 800 } },
+  "reasoning": "…",
+  "source": { "type": "orchestration_run", "id": "orch_run_…", "node": "review" },
+  "expires_at": "2026-12-13T13:00:00Z"
+}
+```
+
+#### Answering an approval
+
+[`POST /api/v1/decisions/{decision_id}/answer`](/docs/api/deciders/answer-decision) with `{ "name": "approval", "approved": true }` approves; `approved: false` rejects and needs a `reason`. Either way the decision is `completed`: the outcome is the answer, `answers_by_name.approval.approved`, never a status of its own.
+
+- **Edit, then approve**: `arguments` on an approval replaces the proposed arguments. It must be a JSON object satisfying the tool's `parameters` schema, or a native tool's own input rules; one on a decision with no `proposed_action` is refused too (`400 DECISION_INVALID_EDIT`, the decision staying `pending`). The original stays in `proposed_action`, the edit in the answer.
+- **`tool_context`** on the answer is forwarded to the approved action and the continuation turn, never stored (see [Continuation identity](#continuation-identity)). The server-pinned identity keys (`session_id`, `actor_id`, `actor_external_id`) are dropped from it; a key that is not a valid header name is `400 INVALID_TOOL_CONTEXT_KEY` and nothing is answered.
+- **Expiry is a hard gate**: the sweep settles a `pending` approval past `expires_at` as `expired`, and an answer past it is `409 DECISION_EXPIRED`. Of concurrent answers exactly one wins; the others are `409 DECISION_NOT_PENDING`.
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+naturali-engine answer-decision \
+  --decision-id dec_… \
+  --answers '[{ "name": "approval", "approved": true, "arguments": { "amount": 500 } }]'
+
+naturali-engine answer-decision \
+  --decision-id dec_… \
+  --answers '[{ "name": "approval", "approved": false, "reason": "Over the refund limit." }]'
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+const { data, error } = await naturaliEngine.deciders.answerDecision({
+  path: { decision_id: 'dec_…' },
+  body: {
+    answers: [{ name: 'approval', approved: true, arguments: { amount: 500 } }],
+  },
+});
+if (error) throw new Error(JSON.stringify(error));
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST https://api.example.com/api/v1/decisions/dec_…/answer \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "answers": [{ "name": "approval", "approved": false, "reason": "Over the refund limit." }] }'
+```
+
+</TabItem>
+</Tabs>
+
+#### Who may answer an approval
+
+`deciders:AnswerDecision` alone decides who answers: any principal holding it on the decision may approve or reject; there is no per-decision assignment. The check carries the action key `deciders:SourceType` — `generation`, `orchestration_run` or `task` — so a policy can grant answering by producer:
+
+```json
+{
+  "effect": "Allow",
+  "action": ["deciders:AnswerDecision"],
+  "resource": ["srn:project/proj_…"],
+  "condition": { "StringEquals": { "deciders:SourceType": "orchestration_run" } }
+}
+```
+
+A decision opened through the API carries no source, so a grant conditioned on the key does not reach it.
+
+- **An agent never answers an approval**: a [`builtin`](./tools.md#builtin) `answer-decision` call, or any other work running in process, is refused on a decision holding an `approval` question (`403 DECISION_ANSWERED_BY_PERSON`). It answers every other decision.
+- **Approving a task transition** also needs firing it: `tasks:TransitionTask` with [`tasks:Transition`](./iam.md#action-keys) on the task.
+- **Editing the arguments** takes what making the call would, since the approved action executes under the **proposing** work's principal:
+
+| Proposal                                                                  | Also required to edit                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| any tool                                                                  | `tools:CallTool` on that tool                                                                                                                                                                                          |
+| a `builtin` tool                                                          | the proposed action's own IAM action, anywhere in the project                                                                                                                                                          |
+| [`write_memory`](./memories.md#write_memory-tool) (`native:write_memory`) | `memories:CreateMemory` **and** `memories:UpdateMemory` on the memory collection (`…/memory_store/<memory_store_id>/memory`) of the store the agent's `write_memory_store_id` names, with the store's tags as condition inputs; anywhere in the project when it names none |
+
+An edit failing any check is `403 FORBIDDEN`; approving as proposed is unaffected.
+
+#### How the work resumes
+
+- **An `approval` node: the run parks** as `awaiting_input` with `required_action.decision_id`. The answer resumes it with the decision output as the node result, routing `approved` / `rejected` / `expired` edges; a rejection or expiry no edge handles fails the run ([Approval nodes](./orchestrations.md#approval-nodes)).
+- **A task transition: the gate parks.** The task shows `pending_transition` and `pending_decision_id`, and no other transition fires until the decision settles. An approval fires the transition (its guard re-evaluated then); a rejection or expiry clears the gate and appends a note to the task's history. See [Workflows](./workflows.md#approval-gated-transitions).
+- **A tool call: return-pending.** The held call returns `{ "status": "pending_approval", "decision_id": "dec_…", "expires_at": "…" }` as the **tool result**, and the generation completes its turn. The answer starts a **continuation generation** (linked by `initiator_generation_id`) that feeds the outcome back to the agent: on approval the frozen (or edited) arguments execute first and the tool's output becomes the outcome's `result`; on rejection nothing executes. **Expiry ends the chain** unless the agent sets `on_approval_expiry: "react"` ([Agents → Approval Expiry](./agents.md#approval-expiry)); the `expired` decision, its `decisions.expired` event and the auto-filed `approval_expired` exception are the record. When the original generation ran in a session or conversation, the continuation's messages append there. The continuation runs the agent's own config, [`tool_choice`](./agents.md#tool-choice) included.
+
+The outcome a node or a continuation receives:
+
+```json
+{
+  "decision": "approved",
+  "decisionId": "dec_x1y2z3a4b5c6d7e8",
+  "resolvedByPrincipalType": "user",
+  "resolvedByPrincipalId": "user_a1b2c3d4e5f6g7h8",
+  "editedArgs": { "amount": 450 },
+  "reason": null,
+  "result": null
+}
+```
+
+`decision` is `approved`, `rejected` or `expired`; `result` is the executed tool output of an approved tool call, `null` for a node, whose execution belongs to its downstream `tool` node.
+
+#### Continuation identity
+
+A continuation runs **under the authority the proposing generation stores**, never the answerer's: its starter's, narrowed by any caller who [resumed it with tool outputs](./generations.md#acting-principal). The continuation's [`builtin` tools](./tools.md#builtin) and the approved action execute under it, evaluated per request against current policies, so a chain started by a scoped API key never exceeds that key's policies. A proposing generation with no stored authority leaves the continuation none: its calls are refused with `409 WORK_AUTHORITY_MISSING`.
+
+The proposing turn's [`tool_context`](./agents.md#tool-context) is not stored on the decision; the answerer supplies it on the answer, for a credential minted at decision time. It does not reach the arguments: a [preset](./tools.md#preset-parameters) runs with the value the proposal resolved and froze, over edited arguments too.
+
+An approved `builtin` action is held to the proposing agent's [`policy_ids`](./agents.md#execution-identity) as they stand at decision time. A denied action does not run; its result is the [denial body](./iam.md#what-a-denial-looks-like). An approved [`write_memory`](./memories.md#write_memory-tool) call (`tool_id` `native:write_memory`) runs the agent's write path, held to the same `policy_ids`; any other `native:` `tool_id` is refused with an `error` result. An approved [inline tool](./agents.md#inline-ephemeral-tool-definitions) call (`tool_id` `inline:<name>`) has nothing to execute; its `result` is an `error`.
+
+#### Duplicate proposals
+
+A held tool call's decision carries a `dedup_key` derived from the agent, tool, action, resolved arguments and the identity the call runs as, so two end users proposing the same call get a decision each. While a decision with the key is `pending`, the same proposal gets that decision (its `decision_id` in the tool result). Once it settles, the proposal opens a fresh one; after a **rejection**, the fresh decision's `previous_decision_id` links back to it. A node's decision is not deduplicated; each run pauses once per `approval` node.
+
+#### Recurrences
+
+[`GET /api/v1/decisions/recurrences`](/docs/api/deciders/list-decision-recurrences) groups decisions by `dedup_key`, most recurrent first. Each group carries `agent_id`, `tool_id`, `count`, the `chain` oldest first (each `{ id, status, approved, reason }`) and the rejection `reasons` in order. Without `status`, only rejected approvals count; `status` counts every decision in those statuses. `min_count` (default `2`) is the floor. Grouping is exact-key only. A recurring rejection belongs in a [guardrail](./guardrails.md) `deny` or the agent's `instructions`, not in [memories](./memories.md#what-belongs-in-a-memory).
+
+<Tabs groupId="client">
+<TabItem value="cli" label="CLI" default>
+
+```bash
+naturali-engine list-decisions --project-id proj_… --status pending --source-type generation
+naturali-engine list-decision-recurrences --project-id proj_…
+```
+
+</TabItem>
+<TabItem value="sdk" label="SDK">
+
+```ts
+const pending = await naturaliEngine.deciders.listDecisions({
+  query: { project_id: 'proj_…', status: ['pending'], source_type: ['generation'] },
+});
+const recurrences = await naturaliEngine.deciders.listDecisionRecurrences({
+  query: { project_id: 'proj_…' },
+});
+```
+
+</TabItem>
+<TabItem value="curl" label="curl">
+
+```bash
+curl "https://api.example.com/api/v1/decisions?project_id=proj_…&status=pending&source_type=generation" \
+  -H "Authorization: Bearer <token>"
+curl "https://api.example.com/api/v1/decisions/recurrences?project_id=proj_…" \
+  -H "Authorization: Bearer <token>"
 ```
 
 </TabItem>
@@ -731,7 +920,7 @@ A [`decider` scorer](./evaluations.md#decider-scorers-decider) grades each item 
 | `decisions.pending`   | A decision started waiting on a person: asked of one, or escalated |
 | `decisions.expired`   | A pending decision passed `expires_at`, or its decider was deleted |
 
-Each carries the decision, inline or not. See [Webhooks](./webhooks.md).
+Each carries the decision, inline or not; an [approval](#approvals)'s answer is `answers_by_name.approval`. See [Webhooks](./webhooks.md).
 
 ### Formations
 
@@ -781,7 +970,7 @@ A `decider` [formation](./formations.md) resource (`DeciderResourceProperties`) 
 
 | Variable                          | Default | Description                                                |
 | --------------------------------- | ------- | ---------------------------------------------------------- |
-| `DECISIONS_SCHEDULER_INTERVAL_MS` | `60000` | How often the interrupted- and expired-decision sweeps run |
+| `DECISIONS_SCHEDULER_INTERVAL_MS` | `5000` | How often the interrupted- and expired-decision sweeps run |
 
 ## Errors
 
@@ -793,7 +982,9 @@ A `decider` [formation](./formations.md) resource (`DeciderResourceProperties`) 
 | `TOOL_NOT_FOUND`              | 400    | `answerer.id` names no tool in the project                                    |
 | `VALIDATION_FAILED`           | 400    | Invalid questions, `input`, `answerer`, `escalation`, `expires_in` or answers |
 | `DECIDER_WAITS_ON_PERSON`     | 400    | An eval scorer or a playbook node names a decider that can wait on a person   |
+| `DECISION_INVALID_EDIT`       | 400    | An approval's edited `arguments` are refused                                  |
 | `ACTION_NOT_HELD`             | 403    | The writer may not start the decider's answerer                               |
+| `DECISION_ANSWERED_BY_PERSON` | 403    | A `builtin` tool call answers an approval                                     |
 | `DECISION_NOT_PENDING`        | 409    | An answer to a decision that is not `pending`                                 |
 | `DECISION_EXPIRED`            | 409    | An answer to a decision past `expires_at`                                     |
 | `NAME_CONFLICT`               | 409    | Another decider in the project has the name                                   |
